@@ -20,8 +20,8 @@ interface CancelCfdiResponse {
 /**
  * Cancela un CFDI timbrado vía edge function `cancel-cfdi`.
  */
-export const PAC_UNCERTAIN_CANCEL_TITLE = "Cancelación en verificación";
-export const PAC_UNCERTAIN_CANCEL_DESCRIPTION =
+const PAC_UNCERTAIN_CANCEL_TITLE = "Cancelación en verificación";
+const PAC_UNCERTAIN_CANCEL_DESCRIPTION =
   "El PAC no confirmó el resultado. La factura quedó con cancelación pendiente y el sistema consultará su estado automáticamente. No vuelvas a cancelar; revisa en unos minutos.";
 
 export function useCancelCfdi() {

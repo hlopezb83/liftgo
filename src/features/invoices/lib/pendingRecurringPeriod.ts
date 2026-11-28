@@ -18,7 +18,7 @@ function nextDay(value: string): string {
 }
 
 /** Inclusive month from start, clamping the next anniversary to its month. */
-export function anniversaryCycleEnd(start: string): string {
+function anniversaryCycleEnd(start: string): string {
   const date = new Date(`${start}T00:00:00Z`);
   const day = date.getUTCDate();
   date.setUTCDate(1);
