@@ -51,8 +51,16 @@ Deno.test("history ending at month end keeps calendar months", async () => {
 Deno.test("a gap in history still blocks for review", async () => {
   const plan = await planRecurringInvoices([
     context({}, [
-      invoiceFixture({ id: "a", billing_period_start: "2026-09-11", billing_period_end: "2026-10-10" }),
-      invoiceFixture({ id: "b", billing_period_start: "2026-10-20", billing_period_end: "2026-11-10" }),
+      invoiceFixture({
+        id: "a",
+        billing_period_start: "2026-09-11",
+        billing_period_end: "2026-10-10",
+      }),
+      invoiceFixture({
+        id: "b",
+        billing_period_start: "2026-10-20",
+        billing_period_end: "2026-11-10",
+      }),
     ]),
   ], now);
   assertEquals(plan.lines.some((l) => !l.eligible), true);
