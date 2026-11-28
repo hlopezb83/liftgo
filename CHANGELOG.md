@@ -1,3 +1,7 @@
+## [8.56.2] - 2026-11-28
+
+- Cuando el PAC no confirma una cancelación, la factura muestra el aviso «Cancelación en verificación» en lugar del error rojo «Error al cancelar», indica no reintentar y refresca la factura para ver la cancelación pendiente.
+
 ## [8.56.1] - 2026-11-28
 
 - Las partidas de renta creadas por el motor recurrente incluyen clave SAT 78121604, unidad MON y objeto de impuesto 02; antes llegaban sin ellas y el borrador se abría con Clave/Unidad SAT vacías.

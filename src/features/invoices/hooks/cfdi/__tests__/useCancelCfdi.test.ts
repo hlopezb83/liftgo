@@ -73,4 +73,22 @@ describe("useCancelCfdi", () => {
     result.current.mutate({ invoiceId: "inv-1", motive: "02" });
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
+  it("PAC_UNCERTAIN se muestra como aviso de verificación, no como error", async () => {
+    const { notifyError } = await import("@/lib/ui/appFeedback");
+    cancelResp = {
+      data: null,
+      error: Object.assign(new Error("Edge Function returned a non-2xx status code"), {
+        context: new Response(JSON.stringify({ error: "El PAC no confirmó", code: "PAC_UNCERTAIN" }), { status: 502 }),
+      }),
+    } as FunctionsInvokeResponse;
+    const { Wrapper } = createQueryWrapper();
+    const { result } = renderHook(() => useCancelCfdi(), { wrapper: Wrapper });
+    result.current.mutate({ invoiceId: "inv-1", motive: "02" });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(notifyWarningMock).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Cancelación en verificación" }),
+      expect.anything(),
+    );
+    expect(notifyError).not.toHaveBeenCalled();
+  });
 });
