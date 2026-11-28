@@ -1,3 +1,8 @@
+## [8.56.1] - 2026-11-28
+
+- Las partidas de renta creadas por el motor recurrente incluyen clave SAT 78121604, unidad MON y objeto de impuesto 02; antes llegaban sin ellas y el borrador se abría con Clave/Unidad SAT vacías.
+- Requiere desplegar `generate-recurring-invoices`. No modifica borradores existentes.
+
 ## [8.56.0] - 2026-11-28
 
 - El motor de facturación recurrente continúa reservas cuyo historial termina a media mes (como RSV-0046) con ciclos de aniversario (11/11–10/12), cobrando la mensualidad completa.

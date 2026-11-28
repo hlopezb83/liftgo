@@ -128,6 +128,9 @@ Deno.test("handler: quote without extra charges permits preview and selected ren
     ),
     ["rental"],
   );
+  const rental = (writes[0].args?.p_line_items as Array<Record<string, unknown>>)[0];
+  assertEquals(rental.clave_prod_serv, "78121604");
+  assertEquals(rental.clave_unidad, "MON");
 });
 
 Deno.test("handler: incomplete empty-charge response still blocks rental preview and generation", async () => {

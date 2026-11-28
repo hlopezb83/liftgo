@@ -224,6 +224,11 @@ export async function executePlan(
             i.forkliftSerial ? ` (Serie: ${i.forkliftSerial})` : ""
           }`,
           line_kind: "rental",
+          // Renta de montacargas (catálogo SAT) y unidad mensual: sin estas
+          // claves el borrador se abre con Clave/Unidad SAT vacías.
+          clave_prod_serv: "78121604",
+          clave_unidad: "MON",
+          objeto_imp: "02",
           quantity: 1,
           unit_price: i.billedAmount,
           total: i.billedAmount,

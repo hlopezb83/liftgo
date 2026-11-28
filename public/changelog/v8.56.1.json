@@ -1,0 +1,7 @@
+{
+  "description": "Las facturas recurrentes ya incluyen clave y unidad SAT en las partidas de renta.",
+  "changes": [
+    "Las partidas de renta del motor recurrente llevan clave 78121604, unidad MON y objeto de impuesto 02.",
+    "No modifica borradores existentes; requiere desplegar generate-recurring-invoices."
+  ]
+}
