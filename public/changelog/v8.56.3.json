@@ -1,0 +1,8 @@
+{
+  "description": "Las claves SAT del menú coinciden con el catálogo oficial.",
+  "changes": [
+    "Se retiran 78181501, 78181600 y 81112100, cuya etiqueta no correspondía a su significado oficial.",
+    "La nota de crédito sin clave en la factura origen usa 78121604 en lugar de 78101803.",
+    "Facturas y borradores existentes no cambian."
+  ]
+}
