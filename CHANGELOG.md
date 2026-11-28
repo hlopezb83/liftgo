@@ -1,6 +1,7 @@
 ## [8.56.2] - 2026-11-28
 
 - Cuando el PAC no confirma una cancelación, la factura muestra el aviso «Cancelación en verificación» en lugar del error rojo «Error al cancelar», indica no reintentar y refresca la factura para ver la cancelación pendiente.
+- El mismo aviso aplica al cancelar complementos de pago (REP) y notas de crédito.
 
 ## [8.56.1] - 2026-11-28
 

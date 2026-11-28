@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
-import { notifyInfo, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { isPacPending } from "../../lib/pacPending";
 import { creditNoteKeys, invoiceKeys } from "../../lib/queryKeys";
 
@@ -86,6 +86,7 @@ export function useStampCreditNote() {
 }
 
 export function useCancelCreditNote() {
+  const queryClient = useQueryClient();
   return useEntityMutation({
     mutationFn: async (input: { creditNoteId: string; motive: string; substitutionUuid?: string | null }) => {
       return await invokeEdgeFunction<{ cancellation_status: string }>(
@@ -101,6 +102,15 @@ export function useCancelCreditNote() {
     },
     invalidateKeys: CREDIT_NOTE_INVALIDATIONS,
     errorTitle: "Error al cancelar nota de crédito",
+    onError: (error) => {
+      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") return false;
+      notifyWarning(
+        { title: "Cancelación en verificación", description: "El PAC no confirmó el resultado. La nota de crédito quedó con cancelación pendiente y el sistema consultará su estado automáticamente. No vuelvas a cancelar; revisa en unos minutos." },
+        { durationMs: 15000 },
+      );
+      for (const queryKey of CREDIT_NOTE_INVALIDATIONS) void queryClient.invalidateQueries({ queryKey });
+      return true;
+    },
     // El SAT puede devolver `accepted`, `in_progress`, etc. — mostramos toast
     // diferenciado según el estado real de la cancelación.
     onSuccess: (data) => {

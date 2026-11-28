@@ -1,6 +1,7 @@
 {
   "description": "El aviso de cancelación sin confirmación del PAC ya no aparece como error.",
   "changes": [
-    "Se muestra «Cancelación en verificación», pide no reintentar y refresca la factura."
+    "Se muestra «Cancelación en verificación», pide no reintentar y refresca la factura.",
+    "Aplica también al cancelar complementos de pago (REP) y notas de crédito."
   ]
 }

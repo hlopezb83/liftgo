@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { satStatusLabel } from "@/features/feedback";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
-import { notifyInfo, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { isPacPending } from "../../lib/pacPending";
 import { invoiceKeys, paymentKeys } from "../../lib/queryKeys";
 
@@ -63,6 +63,7 @@ export function useStampPaymentComplement() {
 }
 
 export function useCancelPaymentComplement() {
+  const queryClient = useQueryClient();
   return useEntityMutation({
     mutationFn: async ({ paymentId, motive }: { paymentId: string; motive: string }) => {
       return await invokeEdgeFunction<{ cancellation_status?: string }>("cancel-payment-complement", {
@@ -71,6 +72,15 @@ export function useCancelPaymentComplement() {
     },
     invalidateKeys: [paymentKeys.all, invoiceKeys.all],
     errorTitle: "No se pudo cancelar el complemento de pago",
+    onError: (error) => {
+      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") return false;
+      notifyWarning(
+        { title: "Cancelación en verificación", description: "El PAC no confirmó el resultado. El complemento de pago quedó con cancelación pendiente y el sistema consultará su estado automáticamente. No vuelvas a cancelar; revisa en unos minutos." },
+        { durationMs: 15000 },
+      );
+      for (const queryKey of [paymentKeys.all, invoiceKeys.all]) void queryClient.invalidateQueries({ queryKey });
+      return true;
+    },
     onSuccess: (data) => {
       if (data?.cancellation_status === "accepted") {
         notifySuccess("Complemento de pago cancelado");
