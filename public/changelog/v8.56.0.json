@@ -1,0 +1,9 @@
+{
+  "description": "El motor recurrente automático ya factura ciclos de aniversario.",
+  "changes": [
+    "Si el historial facturado es continuo desde el inicio del contrato y termina a media mes, el siguiente periodo empieza al día siguiente y dura un mes de aniversario (p. ej. 11/11–10/12).",
+    "Cada ciclo completo cobra la mensualidad pactada; solo se prorratea el tramo final del contrato.",
+    "Historiales que terminan en fin de mes siguen en meses calendario; huecos, traslapes e historiales sin fechas siguen bloqueando.",
+    "Requiere desplegar generate-recurring-invoices."
+  ]
+}

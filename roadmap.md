@@ -1,5 +1,10 @@
 # Roadmap operativo y estado de evidencia
 
+## Ciclos de aniversario en motor recurrente (28 de noviembre de 2026)
+
+- [x] Planificador continúa ciclos de aniversario tras historial continuo a media mes; 5 pruebas nuevas y 344 Deno del motor pasan.
+- [ ] Desplegar `generate-recurring-invoices` con crons en pausa (espera autorización). CI completa pendiente.
+
 ## Clave SAT de renta de montacargas (28 de noviembre de 2026)
 
 - [x] 78121604 como valor predeterminado de renta en pantalla y respaldo de timbrado; etiqueta de 78181500 corregida. 1,242 pruebas de facturación y 140 Deno de stamp-cfdi pasan.

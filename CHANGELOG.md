@@ -1,3 +1,9 @@
+## [8.56.0] - 2026-11-28
+
+- El motor de facturación recurrente continúa reservas cuyo historial termina a media mes (como RSV-0046) con ciclos de aniversario (11/11–10/12), cobrando la mensualidad completa.
+- Solo prorratea el tramo final del contrato. Los historiales en meses calendario no cambian; huecos, traslapes e historiales sin fechas siguen en revisión.
+- Requiere desplegar `generate-recurring-invoices`.
+
 ## [8.55.0] - 2026-11-28
 
 - Las nuevas partidas de renta (reservas, cotizaciones, extensiones y partidas manuales) usan la clave SAT 78121604 · Servicio de arriendo o leasing de montacargas.

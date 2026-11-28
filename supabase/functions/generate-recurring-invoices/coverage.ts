@@ -1,6 +1,9 @@
 import {
+  anniversaryCycleEnd,
   dateOnlyToMty,
+  inclusiveDays,
   lastOfMonth,
+  nextIsoDay,
   MAX_CATCHUP_ITERATIONS,
   toIsoDate,
 } from "./periods.ts";
@@ -104,4 +107,49 @@ export function pendingCanonicalPeriodsFromCoverage(
   }
   gap(cursor, lastMonth);
   return { starts, pendingCount: Math.max(0, totalPending - starts.length) };
+}
+
+export type AnniversaryPeriod = {
+  start: string;
+  end: string;
+  cycleDays: number;
+};
+
+/**
+ * Continue anniversary cycles only when verified history is one contiguous
+ * block from the contract start ending mid-month (e.g. 11/09–10/11). Calendar
+ * history, gaps, undated rows or no history return null: calendar rules apply.
+ */
+export function pendingAnniversaryPeriods(
+  startDate: string,
+  endDate: string | null | undefined,
+  limit: Date,
+  coverage: InvoicePeriods,
+): { periods: AnniversaryPeriod[]; pendingCount: number } | null {
+  if (!coverage || coverage.length !== 1) return null;
+  const [block] = coverage;
+  validDate(startDate);
+  if (endDate) validDate(endDate);
+  if (block.start > startDate || block.end < startDate) return null;
+  if (block.end === toIsoDate(lastOfMonth(validDate(block.end)))) return null;
+  const periods: AnniversaryPeriod[] = [];
+  let pendingCount = 0;
+  let cursor = nextIsoDay(block.end);
+  while (true) {
+    const start = dateOnlyToMty(cursor);
+    if (start > limit) break;
+    if (endDate && cursor > endDate) break;
+    const cycleEnd = anniversaryCycleEnd(cursor);
+    const end = endDate && endDate < cycleEnd ? endDate : cycleEnd;
+    if (periods.length < MAX_CATCHUP_ITERATIONS) {
+      periods.push({
+        start: cursor,
+        end,
+        cycleDays: inclusiveDays(cursor, cycleEnd),
+      });
+    } else pendingCount++;
+    if (pendingCount > 1200) break;
+    cursor = nextIsoDay(end);
+  }
+  return { periods, pendingCount };
 }

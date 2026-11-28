@@ -63,3 +63,33 @@ export function nextBillingPeriod(
   }
   return { billingStart, billingEnd, isProrated };
 }
+
+/** Inclusive anniversary month from start; day 31 clamps to short months. */
+export function anniversaryCycleEnd(start: string): string {
+  const date = dateOnlyToMty(start);
+  const day = date.getUTCDate();
+  const nextMonthLast = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 2, 0),
+  ).getUTCDate();
+  const anniversary = new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth() + 1,
+      Math.min(day, nextMonthLast),
+    ),
+  );
+  anniversary.setUTCDate(anniversary.getUTCDate() - 1);
+  return toIsoDate(anniversary);
+}
+
+export function nextIsoDay(value: string): string {
+  const date = dateOnlyToMty(value);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return toIsoDate(date);
+}
+
+export function inclusiveDays(start: string, end: string): number {
+  return Math.round(
+    (dateOnlyToMty(end).getTime() - dateOnlyToMty(start).getTime()) / 86400000,
+  ) + 1;
+}

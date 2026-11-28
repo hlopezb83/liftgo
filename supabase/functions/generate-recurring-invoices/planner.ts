@@ -1,6 +1,8 @@
 import { computeProrate } from "./prorate.ts";
 import {
+  dateOnlyToMty,
   fmtMx,
+  inclusiveDays,
   isBookingEnded,
   lastOfMonth,
   nextBillingPeriod,
@@ -15,7 +17,10 @@ import {
   mergedInvoicePeriods,
   periodCoverageFromIntervals,
 } from "./invoiceHistory.ts";
-import { pendingCanonicalPeriodsFromCoverage } from "./coverage.ts";
+import {
+  pendingAnniversaryPeriods,
+  pendingCanonicalPeriodsFromCoverage,
+} from "./coverage.ts";
 import { fiscalSnapshot, previewFingerprint } from "./planFingerprint.ts";
 import type {
   PlanItem,
@@ -61,12 +66,25 @@ export async function planRecurringInvoices(
       coverageIntervals === undefined
         ? (coverageIntervals = mergedInvoicePeriods(invoices))
         : coverageIntervals;
-    const pending = pendingCanonicalPeriodsFromCoverage(
+    // Contiguous mid-month history continues on anniversary cycles; any
+    // other history keeps calendar months and their review guards.
+    const anniversary = pendingAnniversaryPeriods(
       booking.start_date,
       booking.end_date,
       planningLimit,
-      getCoverage,
+      getCoverage(),
     );
+    const pending = anniversary
+      ? {
+        starts: anniversary.periods.map((p) => p.start),
+        pendingCount: anniversary.pendingCount,
+      }
+      : pendingCanonicalPeriodsFromCoverage(
+        booking.start_date,
+        booking.end_date,
+        planningLimit,
+        getCoverage,
+      );
     const coverageSnapshot = invoices.map((invoice) => ({
       id: invoice.id,
       start: invoice.billing_period_start,
@@ -75,7 +93,8 @@ export async function planRecurringInvoices(
     let emitted = 0;
     // Invocation-local and lazy: no cached fiscal state survives a new plan.
     let fiscalFingerprint: string | undefined;
-    for (const candidateStart of pending.starts) {
+    for (const [candidateIndex, candidateStart] of pending.starts.entries()) {
+      const anniversaryPeriod = anniversary?.periods[candidateIndex];
       // B5-01: la tarifa se recalcula EN CADA iteración del catch-up (antes se
       // calculaba una sola vez fuera del loop y todos los periodos atrasados
       // se facturaban a la tarifa vigente al momento de correr el cron).
@@ -91,11 +110,20 @@ export async function planRecurringInvoices(
           : null);
       const monthlyRate = configuredRate ?? 0;
       const { billingStart, billingEnd, isProrated: proratedPeriod } =
-        nextBillingPeriod(
-          null,
-          candidateStart,
-          booking.end_date,
-        );
+        anniversaryPeriod
+          ? {
+            billingStart: dateOnlyToMty(anniversaryPeriod.start),
+            billingEnd: dateOnlyToMty(anniversaryPeriod.end),
+            isProrated: inclusiveDays(
+              anniversaryPeriod.start,
+              anniversaryPeriod.end,
+            ) < anniversaryPeriod.cycleDays,
+          }
+          : nextBillingPeriod(
+            null,
+            candidateStart,
+            booking.end_date,
+          );
       if (
         !Number.isFinite(billingStart.getTime()) ||
         !Number.isFinite(billingEnd.getTime())
@@ -106,9 +134,12 @@ export async function planRecurringInvoices(
       const endStr = toIsoDate(billingEnd);
       const periodLabel = `${fmtMx(billingStart)} al ${fmtMx(billingEnd)}`;
 
-      const daysInMonth = lastOfMonth(billingStart).getUTCDate();
-      const billedDays = billingEnd.getUTCDate() - billingStart.getUTCDate() +
-        1;
+      const daysInMonth = anniversaryPeriod
+        ? anniversaryPeriod.cycleDays
+        : lastOfMonth(billingStart).getUTCDate();
+      const billedDays = anniversaryPeriod
+        ? inclusiveDays(anniversaryPeriod.start, anniversaryPeriod.end)
+        : billingEnd.getUTCDate() - billingStart.getUTCDate() + 1;
       // Prorrateo simétrico: computeProrate(startDay) factura
       // (daysInMonth - startDay + 1) días; invirtiendo, startDay =
       // daysInMonth - billedDays + 1 cubre el primer ciclo, el último y el mes
