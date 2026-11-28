@@ -64,15 +64,11 @@ export const MONEDA = [
   { code: "EUR", label: "EUR - Euro" },
 ] as const;
 
-/** Common SAT product/service codes; choices only, never automatic defaults. */
+/** Common SAT product/service codes verified against c_ClaveProdServ; choices only, never automatic defaults. 24101602/24101603 are goods, for equipment sale lines only. */
 export const CLAVE_PROD_SERV = [
   { code: "78121604", label: "78121604 - Servicio de arriendo o leasing de montacargas" },
   { code: "78181500", label: "78181500 - Servicios de mantenimiento y reparación de vehículos" },
-  { code: "78181501", label: "78181501 - Alquiler de montacargas" },
-  { code: "78181600", label: "78181600 - Alquiler de equipo de transporte" },
   { code: "81141601", label: "81141601 - Logística" },
-  
-  { code: "81112100", label: "81112100 - Servicios de mantenimiento de equipo" },
   { code: "24101602", label: "24101602 - Montacargas" },
   { code: "24101603", label: "24101603 - Elevadores forklift" },
 ] as const;

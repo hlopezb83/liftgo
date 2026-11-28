@@ -1,3 +1,9 @@
+## [8.56.3] - 2026-11-28
+
+- El menú de Clave SAT ya no ofrece 78181501 (pintura de carrocerías), 78181600 (panel y pintura) ni 81112100 (servicios de internet), cuyas etiquetas decían otra cosa; descripciones verificadas contra el catálogo oficial del SAT. 24101602/24101603 se conservan solo para venta de equipo.
+- Las notas de crédito cuya factura origen no trae clave usan 78121604 en lugar de 78101803 (transporte de vehículos). Requiere desplegar `stamp-credit-note`.
+- No modifica facturas ni borradores existentes; las claves antiguas se siguen mostrando como «fuera del catálogo habitual».
+
 ## [8.56.2] - 2026-11-28
 
 - Cuando el PAC no confirma una cancelación, la factura muestra el aviso «Cancelación en verificación» en lugar del error rojo «Error al cancelar», indica no reintentar y refresca la factura para ver la cancelación pendiente.

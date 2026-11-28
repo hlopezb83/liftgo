@@ -257,7 +257,7 @@ export function validateCreditNoteSourceLines(
       description: sourceString(source.description, "Servicio de renta"),
       productKey: sourceString(
         source.clave_prod_serv,
-        sourceString(source.product_key, "78101803"),
+        sourceString(source.product_key, "78121604"),
       ),
       unitKey: sourceString(
         source.clave_unidad,

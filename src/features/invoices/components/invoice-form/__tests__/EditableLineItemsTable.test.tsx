@@ -133,7 +133,7 @@ describe("EditableLineItemsTable — persistent quote origins", () => {
       clave_prod_serv: "78181501", clave_unidad: "ZZZ" };
     render(<Harness lines={[line]} />);
     expect(screen.getByRole("combobox", { name: "Clave SAT partida 1" }))
-      .toHaveTextContent("78181501 - Alquiler de montacargas");
+      .toHaveTextContent("78181501 (fuera del catálogo habitual)");
     expect(screen.getByRole("combobox", { name: "Unidad SAT partida 1" }))
       .toHaveTextContent("ZZZ (fuera del catálogo habitual)");
     expect(JSON.parse(screen.getByLabelText("Partidas conservadas").textContent ?? "[]")[0]).toEqual(line);

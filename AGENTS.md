@@ -21,3 +21,4 @@
 - QA effect guards wrap supplied clients only and reject unreviewed response streams/clones; post-await rejection never implies rollback of an already dispatched effect.
 - QA cached downloads materialize Storage Blobs through the supplied client's consumption scope before returning bytes; this makes the pre/post-consumption gate explicit without relying on Blob proxies or promising response withdrawal.
 - Facturapi 6 production activation goes only through the digest-guarded Phase 4 kit (`activation.py` apply/rollback, exact base/applied states) and ships `deno.lock` with `deno.json`; CI caches Deno with `--frozen`, so a stale lock breaks the release.
+- SAT unit for rental lines: DAY for day-priced bookings/quotes, MON for recurring monthly cycles; the SAT product-key menu lists only keys verified against c_ClaveProdServ, so mislabelled codes cannot be picked.
