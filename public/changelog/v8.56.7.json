@@ -1,0 +1,7 @@
+{
+  "description": "Filtros de cobro y estado fiscal en Facturas",
+  "changes": [
+    "Facturas distingue Estado de cobro de Estado fiscal (CFDI) con etiquetas visibles.",
+    "El selector fiscal muestra los estados sin repetir el prefijo y aclara «Timbrado en proceso»."
+  ]
+}

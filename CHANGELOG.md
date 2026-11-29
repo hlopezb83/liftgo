@@ -1,3 +1,8 @@
+## [8.56.7] - 2026-11-29
+
+- Facturas distingue Estado de cobro de Estado fiscal (CFDI) con etiquetas visibles.
+- El selector fiscal muestra los estados sin repetir el prefijo y aclara «Timbrado en proceso».
+
 ## [8.56.6] - 2026-11-29
 
 - Las descargas, cancelaciones, reintentos y conciliaciones consultan Facturapi en el ambiente original del CFDI.

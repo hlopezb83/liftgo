@@ -24,8 +24,8 @@ function Harness({ onSearch }: { onSearch: (value: string) => void }) {
 }
 
 function expectFacets() {
-  expect(screen.getByRole("combobox", { name: "Filtrar por estado" })).toHaveTextContent("Pagado");
-  expect(screen.getByRole("combobox", { name: "Filtrar por estado CFDI" })).toHaveTextContent("Timbrada");
+  expect(screen.getByRole("combobox", { name: "Estado de cobro" })).toHaveTextContent("Pagado");
+  expect(screen.getByRole("combobox", { name: "Estado fiscal (CFDI)" })).toHaveTextContent("Timbrada");
   expect(screen.getByRole("textbox", { name: "Fecha de emisión — inicio" })).toHaveValue("01/10/2026");
   expect(screen.getByRole("textbox", { name: "Fecha de emisión — fin" })).toHaveValue("17/10/2026");
 }
@@ -36,7 +36,7 @@ describe("V03 · búsqueda separada de facetas", () => {
     render(<Harness onSearch={onSearch} />);
     const search = screen.getByRole("searchbox", { name: "Buscar facturas…" });
     expect(search).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: "Filtrar por estado" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Estado de cobro" })).toBeNull();
     fireEvent.change(search, { target: { value: "FAC-0475" } });
     await waitFor(() => expect(onSearch).toHaveBeenCalledWith("FAC-0475"));
     expect(onSearch).toHaveBeenCalledTimes(1);

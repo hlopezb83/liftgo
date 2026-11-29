@@ -1,7 +1,9 @@
+import { useId } from "react";
 import { FiltersToolbar } from "@/components/filters/FiltersToolbar";
 import { DateRangePickerField } from "@/components/forms/DateRangePickerField";
 import { AddIcon, DownloadIcon, RefreshIcon, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { STATUS_LABELS } from "@/lib/constants";
@@ -55,9 +57,14 @@ interface FiltersProps {
   onClear: () => void;
 }
 
-const STATUS_OPTIONS = INVOICE_STATUS_FILTERS.map((s) => ({
-  value: s,
-  label: STATUS_LABELS[s] ?? s,
+const STATUS_OPTIONS = INVOICE_STATUS_FILTERS.map((value) => ({
+  value,
+  label: STATUS_LABELS[value] ?? value,
+}));
+
+const FISCAL_OPTIONS = INVOICE_CFDI_FILTERS.map((value) => ({
+  value,
+  label: INVOICE_CFDI_LABELS[value],
 }));
 
 export function InvoicesFiltersBar({
@@ -70,28 +77,35 @@ export function InvoicesFiltersBar({
   hasActive,
   onClear,
 }: FiltersProps) {
+  const fieldId = useId();
+  const statusFacets = [
+    { name: "collection", label: "Estado de cobro", value: statusFilter, onChange: setStatusFilter, options: STATUS_OPTIONS },
+    { name: "fiscal", label: "Estado fiscal (CFDI)", value: cfdiFilter, onChange: setCfdiFilter, options: FISCAL_OPTIONS },
+  ];
+
   return (
     <div className="space-y-3">
       <FiltersToolbar className="sm:items-end">
-        <FiltersToolbar.StatusTabs
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={STATUS_OPTIONS}
-        />
-        <div className="w-full sm:w-48">
-          <Select value={cfdiFilter} onValueChange={setCfdiFilter}>
-            <SelectTrigger aria-label="Filtrar por estado CFDI">
-              <SelectValue placeholder="Estado CFDI" />
-            </SelectTrigger>
-            <SelectContent>
-              {INVOICE_CFDI_FILTERS.map((v) => (
-                <SelectItem key={v} value={v}>
-                  CFDI: {INVOICE_CFDI_LABELS[v]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {statusFacets.map(({ name, label, value, onChange, options }) => {
+          const id = `${fieldId}-${name}`;
+          return (
+            <div key={name} className={`w-full space-y-2 ${name === "fiscal" ? "sm:w-56" : "sm:w-48"}`}>
+              <Label htmlFor={id}>{label}</Label>
+              <Select value={value} onValueChange={onChange}>
+                <SelectTrigger id={id} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {options.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          );
+        })}
         {/* V26-03: etiqueta visible + ancho suficiente para que dd/mm/aaaa se
             lea completo; los nombres accesibles pasan a ser
             "Fecha de emisión — inicio/fin" y "Abrir calendario de …". */}

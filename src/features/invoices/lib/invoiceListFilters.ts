@@ -26,6 +26,7 @@ export const INVOICE_CFDI_FILTERS: readonly InvoiceCfdiFilter[] = [
 export const INVOICE_CFDI_LABELS: Record<InvoiceCfdiFilter, string> = {
   all: "Todos",
   ...INVOICE_FISCAL_LABELS,
+  stamping: "Timbrado en proceso",
 };
 
 export interface InvoiceListFilters extends Record<string, unknown> {
