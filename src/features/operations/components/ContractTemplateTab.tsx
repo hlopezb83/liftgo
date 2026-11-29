@@ -6,6 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDefaultContractTemplate } from "@/features/contracts";
 import { useUserRole } from "@/features/users";
 import { LegalTemplateOverridesForm } from "./contractTemplate/LegalTemplateOverridesForm";
+import { SettingsSectionLinks } from "./SettingsSectionLinks";
+
+const templateSections = [
+  { id: "datos-legales-contrato", label: "Datos legales" },
+  { id: "clausulas-contrato", label: "Cláusulas" },
+  { id: "pagare-contrato", label: "Pagaré" },
+] as const;
 
 function TextList({ items }: { items: string[] }) {
   return (
@@ -47,8 +54,11 @@ export function ContractTemplateTab() {
         </Badge>
       </div>
 
+      <SettingsSectionLinks label="Secciones de la plantilla" sections={templateSections} />
+
       <LegalTemplateOverridesForm
         key={`${template.id}-${JSON.stringify(template.local_overrides)}`}
+        headingId="datos-legales-contrato"
         definitionId={template.definition_id}
         overrides={template.local_overrides}
         canEdit={role === "admin" || role === "administrativo"}
@@ -66,16 +76,19 @@ export function ContractTemplateTab() {
         <CardHeader><CardTitle className="text-base">Declaraciones del arrendatario</CardTitle></CardHeader>
         <CardContent><TextList items={template.declarations_tenant} /></CardContent>
       </Card>
-      <div className="space-y-3">
+      <section aria-labelledby="clausulas-contrato" className="space-y-3">
+        <h3 id="clausulas-contrato" tabIndex={-1} className="scroll-mt-24 text-base font-semibold">Cláusulas</h3>
         {template.clauses.map((clause, index) => (
           <Card key={`${index}-${clause.title}`}>
             <CardHeader><CardTitle className="text-base">{clause.title}</CardTitle></CardHeader>
             <CardContent className="whitespace-pre-wrap text-sm">{clause.body}</CardContent>
           </Card>
         ))}
-      </div>
+      </section>
       <Card>
-        <CardHeader><CardTitle className="text-base">Pagaré — Anexo B</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle id="pagare-contrato" tabIndex={-1} className="scroll-mt-24 text-base">Pagaré — Anexo B</CardTitle>
+        </CardHeader>
         <CardContent className="whitespace-pre-wrap text-sm">{template.pagare_text}</CardContent>
       </Card>
     </div>

@@ -1,0 +1,7 @@
+{
+  "description": "Formularios accesibles e índice de la plantilla de contrato",
+  "changes": [
+    "Los formularios de conductores y mecánicos asocian sus etiquetas con los campos y devuelven el foco al cerrar.",
+    "La plantilla de contrato incluye un índice para llegar a datos legales, cláusulas y pagaré."
+  ]
+}

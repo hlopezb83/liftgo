@@ -26,9 +26,10 @@ interface Props {
   definitionId: string;
   overrides: LegalTemplateOverrides;
   canEdit: boolean;
+  headingId?: string;
 }
 
-export function LegalTemplateOverridesForm({ definitionId, overrides, canEdit }: Props) {
+export function LegalTemplateOverridesForm({ definitionId, overrides, canEdit, headingId }: Props) {
   const [values, setValues] = useState<LegalTemplateOverrides>({
     ...EMPTY_LEGAL_TEMPLATE_OVERRIDES,
     ...overrides,
@@ -38,7 +39,7 @@ export function LegalTemplateOverridesForm({ definitionId, overrides, canEdit }:
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Datos legales de esta empresa</CardTitle>
+        <CardTitle id={headingId} tabIndex={headingId ? -1 : undefined} className="scroll-mt-24 text-base">Datos legales de esta empresa</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">

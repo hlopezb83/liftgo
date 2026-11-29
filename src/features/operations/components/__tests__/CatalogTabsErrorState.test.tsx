@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { DriversTab } from "../DriversTab";
 import { EquipmentModelsTab } from "../EquipmentModelsTab";
@@ -130,6 +130,76 @@ describe.each([
     access.full = false;
     view.rerender(<QueryClientProvider client={client}><Component /></QueryClientProvider>);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe.each([
+  { Component: DriversTab, mock: useDriversMock, add: "Agregar conductor", edit: "Editar conductor", extra: "Número de Licencia" },
+  { Component: MechanicsTab, mock: useMechanicsMock, add: "Agregar mecánico", edit: "Editar mecánico", extra: "Especialización" },
+])("$add: accesibilidad del formulario", ({ Component, mock, add, edit, extra }) => {
+  const rows = [
+    { id: "first", name: "Primera persona", is_active: true },
+    { id: "second", name: "Segunda persona", is_active: true },
+  ];
+
+  function setup() {
+    access.full = true;
+    mock.mockReturnValue({ ...idleQueryResult, data: rows });
+    const client = createTestQueryClient();
+    const view = () => <QueryClientProvider client={client}><Component /></QueryClientProvider>;
+    const result = render(view());
+    return () => result.rerender(view());
+  }
+
+  function markVisible(target: HTMLElement) {
+    // happy-dom no calcula la geometría del destino de foco.
+    vi.spyOn(target, "getClientRects").mockReturnValue([new DOMRect(0, 0, 120, 40)] as unknown as DOMRectList);
+  }
+
+  async function expectRestored(target: HTMLElement) {
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(target).toHaveFocus());
+  }
+
+  it.each(["Cancelar", "Cerrar"])("asocia todas las etiquetas y devuelve el foco tras %s", async (close) => {
+    setup();
+    const opener = screen.getByRole("button", { name: add });
+    markVisible(opener);
+    fireEvent.click(opener);
+    const dialog = within(screen.getByRole("dialog"));
+
+    for (const name of ["Nombre", "Teléfono", "Correo", extra, "Notas"]) {
+      expect(dialog.getByRole("textbox", { name })).toBeInTheDocument();
+    }
+    expect(dialog.getByRole("switch", { name: "Activo" })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: close }));
+    await expectRestored(opener);
+  });
+
+  it.each([false, true])("Escape devuelve el foco al botón de la fila correcta (mobile=%s)", async (mobile) => {
+    access.mobile = mobile;
+    setup();
+    const opener = screen.getAllByRole("button", { name: edit })[1];
+    markVisible(opener);
+    fireEvent.click(opener);
+    expect(within(screen.getByRole("dialog")).getByRole("textbox", { name: "Nombre" })).toHaveValue("Segunda persona");
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await expectRestored(opener);
+  });
+
+  it("devuelve el foco a Agregar si el disparador de edición se desmonta", async () => {
+    const rerender = setup();
+    const addButton = screen.getByRole("button", { name: add });
+    const opener = screen.getAllByRole("button", { name: edit })[1];
+    markVisible(addButton);
+    fireEvent.click(opener);
+    access.mobile = false;
+    rerender();
+    expect(opener).not.toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }));
+    await expectRestored(addButton);
   });
 });
 
