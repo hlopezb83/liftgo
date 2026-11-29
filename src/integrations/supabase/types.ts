@@ -1276,6 +1276,7 @@ export type Database = {
           credit_note_number: string
           currency: string
           customer_id: string | null
+          facturapi_env: string | null
           facturapi_invoice_id: string | null
           id: string
           invoice_id: string
@@ -1313,6 +1314,7 @@ export type Database = {
           credit_note_number: string
           currency?: string
           customer_id?: string | null
+          facturapi_env?: string | null
           facturapi_invoice_id?: string | null
           id?: string
           invoice_id: string
@@ -1350,6 +1352,7 @@ export type Database = {
           credit_note_number?: string
           currency?: string
           customer_id?: string | null
+          facturapi_env?: string | null
           facturapi_invoice_id?: string | null
           id?: string
           invoice_id?: string
@@ -2235,6 +2238,38 @@ export type Database = {
           },
           {
             foreignKeyName: "equipment_models_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      facturapi_webhook_settings: {
+        Row: {
+          facturapi_organization_id: string
+          mode: string
+          organization_id: string
+          signing_secret: string
+          webhook_id: string
+        }
+        Insert: {
+          facturapi_organization_id: string
+          mode: string
+          organization_id: string
+          signing_secret: string
+          webhook_id: string
+        }
+        Update: {
+          facturapi_organization_id?: string
+          mode?: string
+          organization_id?: string
+          signing_secret?: string
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facturapi_webhook_settings_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -3873,6 +3908,7 @@ export type Database = {
           rep_cfdi_status: string
           rep_cfdi_uuid: string | null
           rep_error_message: string | null
+          rep_facturapi_env: string | null
           rep_facturapi_id: string | null
           rep_folio: string | null
           rep_lookup_attempts: number
@@ -3911,6 +3947,7 @@ export type Database = {
           rep_cfdi_status?: string
           rep_cfdi_uuid?: string | null
           rep_error_message?: string | null
+          rep_facturapi_env?: string | null
           rep_facturapi_id?: string | null
           rep_folio?: string | null
           rep_lookup_attempts?: number
@@ -3949,6 +3986,7 @@ export type Database = {
           rep_cfdi_status?: string
           rep_cfdi_uuid?: string | null
           rep_error_message?: string | null
+          rep_facturapi_env?: string | null
           rep_facturapi_id?: string | null
           rep_folio?: string | null
           rep_lookup_attempts?: number
