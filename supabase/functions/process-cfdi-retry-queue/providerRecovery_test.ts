@@ -8,6 +8,7 @@ import type { SupabaseLike } from "../_shared/types.ts";
 async function runWithProvider(
   mutate: (db: ReturnType<typeof testDatabase>) => void,
   failSave = false,
+  outcome: { status: string; uuid?: string } = { status: "pending" },
 ) {
   const db = testDatabase();
   const originalFetch = globalThis.fetch;
@@ -26,7 +27,7 @@ async function runWithProvider(
         JSON.stringify({
           data: [{
             id: "provider-recovered",
-            status: "pending",
+            ...outcome,
             external_id: INVOICE_ID,
           }],
         }),
@@ -186,4 +187,23 @@ Deno.test("queue y timbrado reales: rotación durante GET bloquea la nueva llave
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+Deno.test("queue PAC real offline: CFDI cancelado conserva UUID sin volver a timbrar", async () => {
+  const uuid = "11111111-2222-4333-8444-555555555555";
+  const { db, result, providerReads } = await runWithProvider(() => {}, false, {
+    status: "canceled",
+    uuid,
+  });
+  assert.equal(providerReads, 1);
+  assert.equal(result.results[0].status, "succeeded_pac_canceled");
+  assert.equal(db.tables.cfdi_retry_queue[0].status, "succeeded");
+  assert.equal(
+    db.tables.invoices[0].facturapi_invoice_id,
+    "provider-recovered",
+  );
+  assert.equal(db.tables.invoices[0].cfdi_uuid, uuid);
+  assert.equal(db.tables.invoices[0].cancellation_status, "accepted");
+  assert.equal(db.tables.invoices[0].cfdi_status, "cancelled");
+  assert.equal(db.tables.invoices[0].status, "cancelled");
 });

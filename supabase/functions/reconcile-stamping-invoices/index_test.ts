@@ -13,7 +13,7 @@ import {
 const NOW = new Date().toISOString();
 const _ = NOW; // solo para documentar que las filas siempre traen updated_at real
 
-Deno.test("con facturapi_id + uuid → reconcile directo", () => {
+Deno.test("con facturapi_id + uuid y estado vigente → reconcile", () => {
   assertEquals(
     decideRowAction(
       {
@@ -22,7 +22,7 @@ Deno.test("con facturapi_id + uuid → reconcile directo", () => {
         facturapi_invoice_id: "f",
         stamping_attempts: 0,
       },
-      { kind: "miss" }, // irrelevante: reconcile cortocircuita antes de leer pac
+      { kind: "hit", facturapi_id: "f", uuid: "u" }, // irrelevante: reconcile cortocircuita antes de leer pac
     ),
     { kind: "reconcile" },
   );

@@ -1,3 +1,4 @@
+import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
@@ -134,6 +135,62 @@ async function archiveRepFiles(params: {
   return { xmlPath, pdfPath };
 }
 
+async function persistNonHitRepStamp({
+  req,
+  supabase,
+  ctx,
+  repInvoice,
+  pacResult,
+}: {
+  req: Request;
+  supabase: SupabaseLike;
+  ctx: PreparedRepContext;
+  repInvoice: RawRepDoc;
+  pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>;
+}): Promise<Response> {
+  if (pacResult.kind === "canceled") {
+    const { data, error } = await supabase.from("payments").update({
+      ...cancelledDocumentPatch("rep"),
+      rep_facturapi_id: pacResult.facturapi_id,
+      rep_cfdi_uuid: pacResult.uuid,
+      rep_stamping_started_at: null,
+      rep_error_message: null,
+    }).eq("id", ctx.paymentId).eq("organization_id", ctx.organizationId)
+      .eq("rep_cfdi_status", "stamping").select("id").maybeSingle();
+    return !error && data
+      ? jsonError(req, 409, "El REP ya está cancelado en Facturapi.", {
+        code: "PAC_CANCELED",
+      })
+      : jsonError(
+        req,
+        503,
+        "No se pudo guardar la cancelación del REP. Espera la conciliación.",
+      );
+  }
+  const repId = typeof repInvoice?.id === "string" ? repInvoice.id : null;
+  const isPending = pacResult.kind === "pending";
+  await supabase
+    .from("payments")
+    .update({
+      ...(repId ? { rep_facturapi_id: repId } : {}),
+      rep_cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
+      rep_error_message: isPending
+        ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
+        : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
+    })
+    .eq("id", ctx.paymentId);
+  return jsonResponse(
+    req,
+    {
+      error: isPending
+        ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
+        : "Facturapi no devolvió un UUID válido; requiere conciliación.",
+      code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
+    },
+    { status: isPending ? 202 : 502 },
+  );
+}
+
 export async function executeRepPacAndPersist(params: {
   req: Request;
   supabase: SupabaseLike;
@@ -154,28 +211,13 @@ export async function executeRepPacAndPersist(params: {
 
   const pacResult = classifyPacInvoice(repInvoice);
   if (pacResult.kind !== "hit") {
-    const repId = typeof repInvoice?.id === "string" ? repInvoice.id : null;
-    const isPending = pacResult.kind === "pending";
-    await supabase
-      .from("payments")
-      .update({
-        ...(repId ? { rep_facturapi_id: repId } : {}),
-        rep_cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
-        rep_error_message: isPending
-          ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
-          : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
-      })
-      .eq("id", ctx.paymentId);
-    return jsonResponse(
+    return await persistNonHitRepStamp({
       req,
-      {
-        error: isPending
-          ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
-          : "Facturapi no devolvió un UUID válido; requiere conciliación.",
-        code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
-      },
-      { status: isPending ? 202 : 502 },
-    );
+      supabase,
+      ctx,
+      repInvoice,
+      pacResult,
+    });
   }
 
   const repId = pacResult.facturapi_id;
@@ -189,7 +231,7 @@ export async function executeRepPacAndPersist(params: {
     repUuid,
   });
 
-  const { error: updErr } = await supabase
+  const { data: updated, error: updErr } = await supabase
     .from("payments")
     .update({
       installment_number: ctx.installmentNumber,
@@ -202,9 +244,12 @@ export async function executeRepPacAndPersist(params: {
       rep_pdf_url: pdfPath,
       rep_error_message: null,
     })
-    .eq("id", ctx.paymentId);
+    .eq("id", ctx.paymentId)
+    .eq("organization_id", ctx.organizationId)
+    .eq("rep_cfdi_status", "stamping")
+    .select("id").maybeSingle();
 
-  if (updErr) {
+  if (updErr || !updated) {
     console.error("DB update error after REP stamp:", updErr);
     return jsonError(req, 500, "REP timbrado pero no se pudo guardar en DB");
   }

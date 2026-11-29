@@ -169,6 +169,7 @@ export async function handleStampCreditNote(
       supabase,
       apiKey: fiscalCfg.apiKey,
       creditNoteId: validId,
+      organizationId,
       payload: built.payload,
       json,
       onPacAccepted: (fId, uuid) => {

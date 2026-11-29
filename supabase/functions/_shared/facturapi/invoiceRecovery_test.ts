@@ -69,3 +69,30 @@ Deno.test("exact external ID and ambiguous matches fail closed", async () => {
     kind: "lookup_failed",
   });
 });
+
+Deno.test("lookup conserva el UUID y distingue un CFDI cancelado de uno vigente", async () => {
+  const cancelled = {
+    id: "pac-1",
+    status: "canceled",
+    uuid: "sat-1",
+    external_id: "local-1",
+  };
+  assertEquals(classifyPacInvoice(cancelled), {
+    kind: "canceled",
+    facturapi_id: "pac-1",
+    uuid: "sat-1",
+  });
+  assertEquals(classifyPacInvoice({ id: "pac-1", status: "canceled" }), {
+    kind: "lookup_failed",
+  });
+  const client = { invoices: { retrieve: () => Promise.resolve(cancelled) } };
+  assertEquals(await lookupPacInvoice(client, "local-1", "pac-1", "sat-1"), {
+    kind: "canceled",
+    facturapi_id: "pac-1",
+    uuid: "sat-1",
+  });
+  assertEquals(
+    await lookupPacInvoice(client, "local-1", "pac-1", "sat-other"),
+    { kind: "lookup_failed" },
+  );
+});

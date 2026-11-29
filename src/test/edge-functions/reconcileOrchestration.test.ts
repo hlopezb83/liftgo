@@ -116,7 +116,7 @@ describe("Reconciler orchestration characterization (real handler, offline)", ()
     expect(invoice).toMatchObject({ facturapi_invoice_id: "recovered-fac-1", cfdi_uuid: DOC_UUID, cfdi_status: "stamping" });
     expect(writes.filter((write) => write.table === "invoices" && write.filters.some((filter) => filter.value === "fac-1"))
       .map((write) => write.patch)).toEqual([
-      { updated_at: expect.any(String) }, { facturapi_invoice_id: "recovered-fac-1", cfdi_uuid: DOC_UUID },
+      { updated_at: expect.any(String) }, { facturapi_invoice_id: "recovered-fac-1", cfdi_uuid: DOC_UUID, facturapi_env: "test" },
     ]);
     expect(mocks.xml.mock.calls.map(([id]) => id)).toEqual(["pac-fac-2", "recovered-rep-1", "recovered-nc-1"]);
     expect(mocks.pdf).not.toHaveBeenCalledWith("recovered-fac-1");
@@ -133,12 +133,48 @@ describe("Reconciler orchestration characterization (real handler, offline)", ()
     const { tables, rpc } = fixture(["fac", "rep", "nc"]);
     const invoice = tables.invoices[0];
     Object.assign(invoice, { cfdi_uuid: null, facturapi_invoice_id: null, stamping_attempts: attempts });
-    mocks.lookup.mockResolvedValue({ kind, facturapi_id: "pac-pending" });
+    mocks.lookup.mockResolvedValueOnce({ kind, facturapi_id: "pac-pending" });
     const result = await reconcile();
     expect(result.results.map((row) => row.status)).toEqual([status, "rep_reconciled", "nc_reconciled"]);
     expect(invoice).toMatchObject({ cfdi_status: state, stamping_attempts: count });
     expect(rpc).not.toHaveBeenCalled();
     expect(mocks.xml.mock.calls.map(([id]) => id)).toEqual(["pac-rep", "pac-nc"]);
+  });
+
+  it.each([false, true])("reconciles PAC-canceled FAC, NC and REP without archiving or promoting (known IDs=%s)", async (knownIds) => {
+    const { tables, upload, rpc, writes } = fixture(["fac", "rep", "nc"]);
+    if (!knownIds) {
+      Object.assign(tables.invoices[0], { facturapi_invoice_id: null, cfdi_uuid: null });
+      Object.assign(tables.credit_notes[0], { facturapi_invoice_id: null, cfdi_uuid: null });
+      Object.assign(tables.payments[0], { rep_facturapi_id: null, rep_cfdi_uuid: null });
+    }
+    mocks.lookup.mockImplementation(async (_client, id, knownId) => ({
+      kind: "canceled", facturapi_id: knownId ?? `recovered-${id}`, uuid: DOC_UUID,
+    }));
+    const result = await reconcile();
+    expect(result.results.map((row) => row.status)).toEqual([
+      "pac_canceled", "rep_pac_canceled", "nc_pac_canceled",
+    ]);
+    const remote = (lane: string) => knownIds ? `pac-${lane}` : `recovered-${lane}-1`;
+    expect(tables.invoices[0]).toMatchObject({
+      facturapi_invoice_id: remote("fac"), cfdi_uuid: DOC_UUID,
+      cfdi_status: "cancelled", status: "cancelled", cancellation_status: "accepted",
+    });
+    expect(tables.credit_notes[0]).toMatchObject({
+      facturapi_invoice_id: remote("nc"), cfdi_uuid: DOC_UUID,
+      cfdi_status: "cancelled", status: "cancelled", cancellation_status: "accepted",
+    });
+    expect(tables.payments[0]).toMatchObject({
+      rep_facturapi_id: remote("rep"), rep_cfdi_uuid: DOC_UUID,
+      rep_cfdi_status: "cancelled", rep_cancellation_status: "accepted",
+    });
+    expect(writes.filter(({ patch }) => patch?.cancellation_status === "accepted" || patch?.rep_cancellation_status === "accepted"))
+      .toHaveLength(3);
+    expect(mocks.xml).not.toHaveBeenCalled();
+    expect(mocks.pdf).not.toHaveBeenCalled();
+    expect(mocks.folio).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("scopes all five queues to server-resolved tenant, ignoring browser body organization", async () => {

@@ -1,3 +1,4 @@
+import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import type { OrgQueryClient } from "../_shared/orgContext.ts";
 import type { PacLookup } from "../_shared/facturapi/invoiceRecovery.ts";
 import { assertOwnedQueue, type QueueLease } from "./queueLease.ts";
@@ -24,7 +25,7 @@ export async function saveRecoveredInvoice(
   lease: QueueLease,
   invoiceId: string,
   invoice: RecoveryInvoice,
-  pac: Extract<PacLookup, { kind: "hit" | "pending" | "failed" }>,
+  pac: Extract<PacLookup, { kind: "hit" | "pending" | "failed" | "canceled" }>,
   mode: "test" | "live",
 ): Promise<void> {
   if (invoice.organization_id !== lease.organizationId || !invoice.updated_at) {
@@ -45,6 +46,13 @@ export async function saveRecoveredInvoice(
       ...(pac.kind === "hit" ? { cfdi_uuid: pac.uuid } : {}),
       cfdi_status: "stamping",
     };
+  if (pac.kind === "canceled") {
+    Object.assign(patch, cancelledDocumentPatch("invoice"), {
+      cfdi_uuid: pac.uuid,
+      cfdi_error_message: null,
+      stamping_attempts: 0,
+    });
+  }
   let result;
   try {
     result = await admin.from("invoices").update(patch)

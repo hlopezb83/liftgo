@@ -1,4 +1,8 @@
 // Pure handler for refresh-cancellation-status, deps-injected for testability.
+import {
+  cancelledDocumentPatch,
+  readPacCancellationState,
+} from "../_shared/facturapi/cancellationResult.ts";
 import { handleCors } from "../_shared/cors.ts";
 import { jsonError, jsonResponse } from "../_shared/http.ts";
 import { isUUID } from "../_shared/validate.ts";
@@ -17,12 +21,6 @@ import {
   sdkCallWithTimeout,
 } from "../_shared/facturapi/withTimeout.ts";
 
-const VALID_SAT_STATUSES = [
-  "accepted",
-  "pending",
-  "rejected",
-  "expired",
-];
 const TERMINAL_STATUSES = new Set(["accepted", "rejected", "expired"]);
 
 export interface RefreshCancellationDeps {
@@ -164,7 +162,7 @@ export async function handleRefreshCancellation(
           });
         }
       }
-      if (!facturApiInv.cancellation_status) {
+      if (readPacCancellationState(facturApiInv) === null) {
         facturApiInv = await sdkCallWithTimeout((signal) =>
           retrieveInvoiceWithSignal(client, fid, { signal })
         ) as Record<string, unknown>;
@@ -190,30 +188,20 @@ export async function handleRefreshCancellation(
         502,
       );
     }
-    const rawCancel =
-      (facturApiInv?.cancellation_status as string | undefined) ??
-        ((facturApiInv?.cancellation as Record<string, unknown> | undefined)
-          ?.status as string | undefined);
-    const rootStatus = facturApiInv?.status as string | undefined;
-    const prior =
-      ((isPayment ? inv.rep_cancellation_status : inv.cancellation_status) as
-        | string
-        | undefined) ?? "none";
-
-    // Facturapi marca la cancelación aceptada bajando el `status` raíz a
-    // "canceled" (a veces "cancelled") y no siempre poblando cancellation_status.
+    const statusColumn = isPayment
+      ? "rep_cancellation_status"
+      : "cancellation_status";
+    const observed = inv[statusColumn] as string | null | undefined;
+    const prior = observed ?? "none";
+    const remotelyObserved = readPacCancellationState(facturApiInv);
     let satStatus = prior;
     if (
-      rootStatus === "canceled" || rootStatus === "cancelled" ||
-      rawCancel === "accepted"
+      remotelyObserved && remotelyObserved !== "none" &&
+      prior !== "accepted" &&
+      !(TERMINAL_STATUSES.has(prior) && remotelyObserved === "pending")
     ) {
-      satStatus = "accepted";
-    } else if (rawCancel && VALID_SAT_STATUSES.includes(rawCancel)) {
-      // Nunca degradar un estado terminal a pending.
-      if (!(TERMINAL_STATUSES.has(prior) && rawCancel === "pending")) {
-        satStatus = rawCancel;
-      }
-    } else if (prior === "pending") {
+      satStatus = remotelyObserved;
+    } else if (prior === "pending" && remotelyObserved === "none") {
       // N-11: el PAC no reporta la cancelación pero llevamos >72h en
       // 'pending' → la solicitud quedó huérfana (nunca llegó al SAT o el PAC
       // la perdió). Resetear a 'none' para desbloquear un nuevo intento.
@@ -237,37 +225,37 @@ export async function handleRefreshCancellation(
         );
         satStatus = "none";
       }
-    } else if (prior === "none") {
-      // M-8: el documento nunca se canceló y el PAC no reporta nada → NO
-      // escribir un cancellation_status='pending' espurio (eso haría creer a
-      // la UI que hay una cancelación en trámite que nunca se solicitó).
+    }
+    if (satStatus === prior) {
       return json({ success: true, cancellation_status: prior }, 200);
     }
 
-    // N-27: para el REP el estado se persiste en rep_cancellation_status y
-    // rep_cfdi_status sólo baja a 'cancelled' cuando el SAT confirma.
-    const update: Record<string, unknown> = isPayment
-      ? { rep_cancellation_status: satStatus }
-      : { cancellation_status: satStatus };
-    if (satStatus === "accepted") {
-      if (isPayment) {
-        update.rep_cfdi_status = "cancelled";
-        update.rep_cancelled_at = new Date().toISOString();
-      } else {
-        update.cfdi_status = "cancelled";
-        update.status = "cancelled";
-        update.cancelled_at = new Date().toISOString();
-      }
+    const patch = satStatus === "accepted"
+      ? cancelledDocumentPatch(
+        isPayment ? "rep" : hasCreditNote ? "credit_note" : "invoice",
+      )
+      : { [statusColumn]: satStatus };
+    let update = supabase.from(table).update(patch)
+      .eq("id", docId)
+      .eq("organization_id", orgCheck.organizationId)
+      .eq(isPayment ? "rep_facturapi_id" : "facturapi_invoice_id", fid);
+    update = observed == null
+      ? update.is(statusColumn, null)
+      : update.eq(statusColumn, observed);
+    if (typeof inv.updated_at === "string") {
+      update = update.eq("updated_at", inv.updated_at);
     }
-
-    const updRes = await supabase.from(table).update(update).eq(
-      "id",
-      docId,
-    );
-    // M-8: verificar el error del UPDATE — antes un fallo silencioso dejaba
-    // la BD desactualizada mientras la función respondía success.
-    if ((updRes as { error: unknown }).error) {
+    const { data: updated, error: updateError } = await update.select("id")
+      .maybeSingle();
+    if (updateError) {
       return json({ error: "Failed to update document" }, 500);
+    }
+    if (!updated) {
+      return json({
+        error:
+          "La cancelación cambió durante la consulta. Actualiza su estado.",
+        code: "CANCELLATION_STATE_CHANGED",
+      }, 409);
     }
 
     return json({ success: true, cancellation_status: satStatus }, 200);

@@ -56,9 +56,11 @@ function computeCfdiFlags(invoice: InvoiceLike, cfdiStatus: string) {
     cfdiStatus === "cancelled" ||
     invoice.status === "cancelled" ||
     cancellationStatus === "accepted";
-  const isPendingCancel =
+  const isPendingCancel = !isCancelled && (
     cancellationStatus === "pending" ||
-    (hasMotive && !isCancelled && cancellationStatus !== "rejected");
+    cancellationStatus === "verifying" ||
+    (hasMotive && cancellationStatus === "none" && !invoice.cancellation_requested_at)
+  );
   return {
     isStamped,
     isCancelled,

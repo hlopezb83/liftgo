@@ -1124,3 +1124,51 @@ Deno.test("handler: Power10 null PAC preserves NC without downloading files", as
     mock.restore();
   }
 });
+
+Deno.test("handler: conflicto idempotente de Facturapi conserva la NC conciliable", async () => {
+  const mock = installFacturapiMock({
+    "/invoices": () =>
+      Response.json({
+        ok: false,
+        message: "Fixture: previous request exists",
+        status: 409,
+        code: "idempotency_key_in_use",
+      }, { status: 409 }),
+  });
+  try {
+    const { deps, serviceState } = makeDeps({
+      env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
+      service: {
+        selects: {
+          user_roles: { data: [{ role: "admin" }], error: null },
+          credit_notes: { data: VALID_CREDIT_NOTE, error: null },
+          invoices: { data: STAMPED_INVOICE, error: null },
+          company_settings: { data: { facturapi_mode: "test" }, error: null },
+          billing_secrets: { data: null, error: null },
+        },
+        selectsSeq: {
+          credit_notes: [
+            { data: VALID_CREDIT_NOTE, error: null },
+            { data: [], error: null },
+          ],
+        },
+      },
+    });
+    const res = await handleStampCreditNote(
+      makeRequest({ credit_note_id: NC_ID }),
+      deps,
+    );
+    assertEquals(res.status, 202);
+    assertEquals((await res.json()).code, "PAC_PENDING");
+    assertEquals(mock.calls.map((call) => call.method), ["POST"]);
+    assertEquals(JSON.parse(mock.calls[0].body ?? "{}").idempotency_key, NC_ID);
+    assertEquals(serviceState.updates.length, 0);
+    assert(
+      serviceState.rpcCalls.some((call) =>
+        call.fn === "claim_credit_note_for_stamping"
+      ),
+    );
+  } finally {
+    mock.restore();
+  }
+});

@@ -103,6 +103,7 @@ describe("cancellation status messages with mocked boundaries, no network", () =
     });
   for (const status of [
     "pending",
+    "verifying",
     "rejected",
     "expired",
     "accepted",
@@ -121,8 +122,10 @@ describe("cancellation status messages with mocked boundaries, no network", () =
             error: null,
           },
         },
-        updatesSeq: { invoices: [{ data: { id }, error: null }] },
-        updates: { invoices: { data: { id }, error: null } },
+        updatesSeq: { invoices: [
+          { data: { id }, error: null },
+          { data: { id }, error: null },
+        ] },
         rpcs: { assert_invoice_cancellable: { data: null, error: null } },
       } as any);
       h.supabase = mock.client;
@@ -142,14 +145,15 @@ describe("cancellation status messages with mocked boundaries, no network", () =
         return;
       }
       expect(res.status).toBe(200);
-      expect(body.cancellation_status).toBe(status);
+      const normalized = status === "verifying" ? "pending" : status;
+      expect(body.cancellation_status).toBe(normalized);
       expect(h.pac).toHaveBeenCalledTimes(1);
       if (status === "accepted") {
         expect(body.accepted).toBe(true);
         expect(body.warning).toBeUndefined();
       } else {
         expect(body.accepted).toBe(false);
-        if (status === "pending") expect(body.warning).toContain("72 horas");
+        if (normalized === "pending") expect(body.warning).toContain("72 horas");
         else {
           expect(body.warning).toContain(
             status === "rejected" ? "rechazada" : "venció",
@@ -160,7 +164,7 @@ describe("cancellation status messages with mocked boundaries, no network", () =
         }
       }
       const last = mock.updates.at(-1)?.patch;
-      expect(last?.cancellation_status).toBe(status);
+      expect(last?.cancellation_status).toBe(normalized);
       expect(last?.cfdi_status).toBe(
         status === "accepted" ? "cancelled" : undefined,
       );

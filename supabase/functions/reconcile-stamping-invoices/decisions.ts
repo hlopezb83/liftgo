@@ -12,7 +12,10 @@ export interface StuckRow {
 import type { PacLookup } from "../_shared/facturapi/invoiceRecovery.ts";
 export type { PacLookup };
 
+type CanceledPacDocument = Extract<PacLookup, { kind: "canceled" }>;
+
 export type RowAction =
+  | CanceledPacDocument
   | { kind: "reconcile" } // descargar XML/PDF con facturapi_id + uuid
   | { kind: "recover"; facturapi_id: string; uuid: string } // R12-B2: recuperado vía external_id
   | { kind: "pending"; facturapi_id: string }
@@ -27,11 +30,13 @@ export function decideRowAction(
   row: StuckRow,
   pac: PacLookup,
 ): RowAction {
-  // Camino feliz: tenemos ambos identificadores.
-  if (row.facturapi_invoice_id && row.cfdi_uuid) return { kind: "reconcile" };
+  if (pac.kind === "canceled") return pac;
   // R12-B2: sin identificadores NO se revierte de inmediato — primero se
   // consulta al PAC por external_id (la fila pudo timbrarse tras un timeout).
   if (pac.kind === "hit") {
+    if (row.facturapi_invoice_id && row.cfdi_uuid) {
+      return { kind: "reconcile" };
+    }
     return { kind: "recover", facturapi_id: pac.facturapi_id, uuid: pac.uuid };
   }
   if (pac.kind === "pending") return pac;
@@ -75,6 +80,7 @@ export function decideXmlFailure(
 export const MAX_LOOKUP_MISSES = 5;
 
 export type LookupOutcome =
+  | CanceledPacDocument
   | { kind: "recover"; facturapi_id: string; uuid: string }
   | { kind: "pending"; facturapi_id: string }
   | { kind: "manual_review"; facturapi_id: string }
@@ -95,6 +101,7 @@ export function decideLookupOutcome(
   pac: PacLookup,
   lookupAttempts: number | null,
 ): LookupOutcome {
+  if (pac.kind === "canceled") return pac;
   if (pac.kind === "hit") {
     return { kind: "recover", facturapi_id: pac.facturapi_id, uuid: pac.uuid };
   }

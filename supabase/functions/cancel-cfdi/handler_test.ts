@@ -255,7 +255,12 @@ Deno.test("cancel-cfdi: stub (sin apiKey) marca aceptada y actualiza", async () 
         },
         billing_secrets: { data: null, error: null },
       },
-      updates: { invoices: { data: null, error: null } },
+      updatesSeq: {
+        invoices: [{ data: { id: INVOICE_ID }, error: null }, {
+          data: { id: INVOICE_ID },
+          error: null,
+        }],
+      },
     },
   });
   const res = await handleCancelCfdi(
@@ -267,7 +272,7 @@ Deno.test("cancel-cfdi: stub (sin apiKey) marca aceptada y actualiza", async () 
   assertEquals(body.stub, true);
   assertEquals(body.accepted, true);
   assertEquals(body.cancellation_status, "accepted");
-  const upd = serviceState.updates.find((u) => u.table === "invoices");
+  const upd = serviceState.updates.findLast((u) => u.table === "invoices");
   assert(upd, "expected an invoice update");
   assertEquals(upd!.patch.cfdi_status, "cancelled");
   assertEquals(upd!.patch.status, "cancelled");
@@ -301,7 +306,12 @@ Deno.test("cancel-cfdi: happy path llama a Facturapi DELETE y acepta", async () 
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { invoices: { data: null, error: null } },
+        updatesSeq: {
+          invoices: [{ data: { id: INVOICE_ID }, error: null }, {
+            data: { id: INVOICE_ID },
+            error: null,
+          }],
+        },
       },
     });
     const res = await handleCancelCfdi(
@@ -319,14 +329,14 @@ Deno.test("cancel-cfdi: happy path llama a Facturapi DELETE y acepta", async () 
     assertEquals(mock.calls.length, 1);
     assert(mock.calls[0].url.includes("motive=01"));
     assert(mock.calls[0].url.includes("substitution="));
-    const upd = serviceState.updates.find((u) => u.table === "invoices");
+    const upd = serviceState.updates.findLast((u) => u.table === "invoices");
     assertEquals(upd!.patch.substitution_uuid, SUB_UUID);
   } finally {
     mock.restore();
   }
 });
 
-for (const satStatus of ["pending", "rejected", "expired"]) {
+for (const satStatus of ["pending", "verifying", "rejected", "expired"]) {
   Deno.test(`cancel-cfdi: SAT ${satStatus} devuelve warning preciso y no marca cancelled`, async () => {
     const mock = installFacturapiMock({
       "/invoices/fapi_p": () => facturapiOk({ cancellation_status: satStatus }),
@@ -352,7 +362,12 @@ for (const satStatus of ["pending", "rejected", "expired"]) {
             },
             billing_secrets: { data: null, error: null },
           },
-          updates: { invoices: { data: null, error: null } },
+          updatesSeq: {
+            invoices: [{ data: { id: INVOICE_ID }, error: null }, {
+              data: { id: INVOICE_ID },
+              error: null,
+            }],
+          },
         },
       });
       const res = await handleCancelCfdi(
@@ -362,9 +377,10 @@ for (const satStatus of ["pending", "rejected", "expired"]) {
       const body = await res.json();
       assertEquals(res.status, 200);
       assertEquals(body.accepted, false);
-      assertEquals(body.cancellation_status, satStatus);
+      const normalized = satStatus === "verifying" ? "pending" : satStatus;
+      assertEquals(body.cancellation_status, normalized);
       assert(typeof body.warning === "string");
-      if (satStatus === "pending") {
+      if (normalized === "pending") {
         assert(body.warning.includes("72 horas"));
       } else {
         assert(
@@ -375,8 +391,8 @@ for (const satStatus of ["pending", "rejected", "expired"]) {
         assert(!body.warning.includes("pendiente"));
         assert(!body.warning.includes("72 horas"));
       }
-      const upd = serviceState.updates.find((u) => u.table === "invoices");
-      assertEquals(upd!.patch.cancellation_status, satStatus);
+      const upd = serviceState.updates.findLast((u) => u.table === "invoices");
+      assertEquals(upd!.patch.cancellation_status, normalized);
       assertEquals(upd!.patch.cfdi_status, undefined);
     } finally {
       mock.restore();
@@ -568,7 +584,12 @@ Deno.test("cancel-cfdi: EC-A1 service_role JWT salta la verificación de rol", a
         },
         billing_secrets: { data: null, error: null },
       },
-      updates: { invoices: { data: null, error: null } },
+      updatesSeq: {
+        invoices: [{ data: { id: INVOICE_ID }, error: null }, {
+          data: { id: INVOICE_ID },
+          error: null,
+        }],
+      },
     },
   });
   const res = await handleCancelCfdi(
@@ -578,7 +599,7 @@ Deno.test("cancel-cfdi: EC-A1 service_role JWT salta la verificación de rol", a
   const body = await res.json();
   assertEquals(res.status, 200);
   assertEquals(body.stub, true);
-  const upd = serviceState.updates.find((u) => u.table === "invoices");
+  const upd = serviceState.updates.findLast((u) => u.table === "invoices");
   assert(upd, "expected an invoice update via service_role bypass");
   assertEquals(upd!.patch.cfdi_status, "cancelled");
 });
@@ -711,7 +732,12 @@ Deno.test("cancel-cfdi: BL-A4 sin pagos, RPC null, procede la cancelación stub 
         },
         billing_secrets: { data: null, error: null },
       },
-      updates: { invoices: { data: null, error: null } },
+      updatesSeq: {
+        invoices: [{ data: { id: INVOICE_ID }, error: null }, {
+          data: { id: INVOICE_ID },
+          error: null,
+        }],
+      },
       rpcs: {
         assert_invoice_cancellable: { data: null, error: null },
       },
@@ -722,7 +748,7 @@ Deno.test("cancel-cfdi: BL-A4 sin pagos, RPC null, procede la cancelación stub 
     deps,
   );
   assertEquals(res.status, 200);
-  const upd = serviceState.updates.find((u) => u.table === "invoices");
+  const upd = serviceState.updates.findLast((u) => u.table === "invoices");
   assert(upd, "expected invoice update");
 });
 

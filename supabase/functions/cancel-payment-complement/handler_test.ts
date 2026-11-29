@@ -69,7 +69,15 @@ for (
             },
             billing_secrets: { data: null, error: null },
           },
-          updates: { payments: { data: null, error: null } },
+          updatesSeq: {
+            payments: [{
+              data: {
+                rep_facturapi_id: "fapi_copy",
+                rep_cfdi_status: "stamped",
+              },
+              error: null,
+            }, { data: { id: PAYMENT_ID }, error: null }],
+          },
         },
       });
       const res = await handleCancelPaymentComplement(
@@ -206,7 +214,12 @@ Deno.test("handler: EC-A1 service_role JWT salta la verificación de rol", async
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { payments: { data: null, error: null } },
+        updatesSeq: {
+          payments: [{
+            data: { rep_facturapi_id: "fapi_xx", rep_cfdi_status: "stamped" },
+            error: null,
+          }, { data: { id: PAYMENT_ID }, error: null }],
+        },
       },
     });
     const res = await handleCancelPaymentComplement(
@@ -342,7 +355,12 @@ Deno.test("handler: happy path llama Facturapi DELETE y marca cancelled", async 
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { payments: { data: null, error: null } },
+        updatesSeq: {
+          payments: [{
+            data: { rep_facturapi_id: "fapi_xx", rep_cfdi_status: "stamped" },
+            error: null,
+          }, { data: { id: PAYMENT_ID }, error: null }],
+        },
       },
     });
     const res = await handleCancelPaymentComplement(

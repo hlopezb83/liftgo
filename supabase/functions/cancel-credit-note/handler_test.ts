@@ -192,7 +192,12 @@ Deno.test("cancel-credit-note: stub (sin apiKey en modo test) marca aceptada y a
         },
         billing_secrets: { data: null, error: null },
       },
-      updates: { credit_notes: { data: null, error: null } },
+      updatesSeq: {
+        credit_notes: [{ data: { id: NC_ID }, error: null }, {
+          data: { id: NC_ID },
+          error: null,
+        }],
+      },
     },
   });
   const res = await handleCancelCreditNote(
@@ -203,7 +208,7 @@ Deno.test("cancel-credit-note: stub (sin apiKey en modo test) marca aceptada y a
   assertEquals(res.status, 200);
   assertEquals(body.stub, true);
   assertEquals(body.accepted, true);
-  const upd = serviceState.updates.find((u) => u.table === "credit_notes");
+  const upd = serviceState.updates.findLast((u) => u.table === "credit_notes");
   assert(upd, "expected a credit note update");
   assertEquals(upd!.patch.cfdi_status, "cancelled");
 });
@@ -236,7 +241,12 @@ Deno.test("cancel-credit-note: happy path llama a Facturapi DELETE y acepta", as
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { credit_notes: { data: null, error: null } },
+        updatesSeq: {
+          credit_notes: [{ data: { id: NC_ID }, error: null }, {
+            data: { id: NC_ID },
+            error: null,
+          }],
+        },
       },
     });
     const res = await handleCancelCreditNote(
@@ -252,7 +262,9 @@ Deno.test("cancel-credit-note: happy path llama a Facturapi DELETE y acepta", as
     assertEquals(body.accepted, true);
     assertEquals(body.stub, false);
     assertEquals(mock.calls.length, 1);
-    const upd = serviceState.updates.find((u) => u.table === "credit_notes");
+    const upd = serviceState.updates.findLast((u) =>
+      u.table === "credit_notes"
+    );
     assertEquals(upd!.patch.substitution_uuid, SUB_UUID);
   } finally {
     mock.restore();
@@ -354,7 +366,12 @@ Deno.test("cancel-credit-note: service_role JWT salta la verificación de rol", 
         },
         billing_secrets: { data: null, error: null },
       },
-      updates: { credit_notes: { data: null, error: null } },
+      updatesSeq: {
+        credit_notes: [{ data: { id: NC_ID }, error: null }, {
+          data: { id: NC_ID },
+          error: null,
+        }],
+      },
     },
   });
   const res = await handleCancelCreditNote(
@@ -364,7 +381,7 @@ Deno.test("cancel-credit-note: service_role JWT salta la verificación de rol", 
   const body = await res.json();
   assertEquals(res.status, 200);
   assertEquals(body.stub, true);
-  const upd = serviceState.updates.find((u) => u.table === "credit_notes");
+  const upd = serviceState.updates.findLast((u) => u.table === "credit_notes");
   assert(upd, "expected an update via service_role bypass");
 });
 
