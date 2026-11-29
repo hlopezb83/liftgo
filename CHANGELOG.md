@@ -1,3 +1,8 @@
+## [8.56.9] - 2026-11-29
+
+- Los formularios de conductores y mecánicos asocian sus etiquetas con los campos y devuelven el foco al cerrar.
+- La plantilla de contrato incluye un índice para llegar a datos legales, cláusulas y pagaré.
+
 ## [8.56.8] - 2026-11-29
 
 - Configuración de operaciones muestra un selector de secciones en pantallas estrechas y admite flechas verticales en escritorio.
