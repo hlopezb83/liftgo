@@ -13,6 +13,13 @@ import type { ParsedCsfData } from "@/lib/fiscal/useParseCsf";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { fiscalSchema, type FiscalDataValues } from "../lib/operationsSchemas";
+import { SettingsSectionLinks } from "./SettingsSectionLinks";
+
+const fiscalSections = [
+  { id: "datos-empresa", label: "Datos de la empresa" },
+  { id: "timbrado-facturapi", label: "Timbrado con Facturapi" },
+  { id: "webhooks-facturapi", label: "Webhooks" },
+] as const;
 
 const defaultValues: FiscalDataValues = {
   rfc: "", razon_social: "", regimen_fiscal: "", lugar_expedicion: "",
@@ -124,6 +131,7 @@ export function FiscalDataTab() {
   return (
     <Form {...form}>
       <div className="max-w-3xl space-y-6">
+        <SettingsSectionLinks label="Secciones de datos fiscales" sections={fiscalSections} />
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className="space-y-3 rounded-lg border border-dashed p-4">
             <SectionHeading>Importar desde CSF</SectionHeading>
@@ -134,7 +142,7 @@ export function FiscalDataTab() {
             </p>
             <CsfDropzone<FiscalDataValues> onParsed={handleCsfParsed} mapData={mapCsf} />
           </div>
-          <CompanyFiscalForm isPending={isPending} />
+          <CompanyFiscalForm isPending={isPending} headingId="datos-empresa" />
         </form>
 
         <PacConfigForm

@@ -83,8 +83,8 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
   };
 
   return (
-    <section aria-labelledby={id + "-heading"} className="space-y-3 border-t pt-4">
-      <h3 id={id + "-heading"} className="text-sm font-semibold">Webhooks de Facturapi</h3>
+    <section aria-labelledby="webhooks-facturapi" className="space-y-3 border-t pt-4">
+      <h3 id="webhooks-facturapi" tabIndex={-1} className="text-sm font-semibold scroll-mt-24">Webhooks de Facturapi</h3>
       {settings.isPending && <p role="status" className="text-sm text-muted-foreground">Cargando webhooks…</p>}
       {settings.isError && (
         <QueryErrorState bare entity="la configuración de webhooks" error={settings.error}
@@ -95,7 +95,7 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
           <ReceiverUrl url={settings.data.receiver_url} fieldId={id + "-url"} />
           <p className="text-sm text-muted-foreground">
             Usa esta URL al crear el webhook en Facturapi. Habilita <code>invoice.status_updated</code> y{" "}
-            <code>invoice.cancellation_status_updated</code>. Después pega su ID aquí.
+            <code>invoice.cancellation_status_updated</code>. Después, selecciona el ambiente donde lo creaste y pega su ID.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -119,7 +119,11 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
           <p id={id + "-status"} role="status" className="text-sm text-muted-foreground">
             {settings.data.webhook_ids[activeMode] ? "Vinculado: " + settings.data.webhook_ids[activeMode] : "Sin webhook vinculado"}
           </p>
-          {!hasKey && <p className="text-sm text-muted-foreground">Guarda primero la API key de este ambiente.</p>}
+          {!hasKey && (
+            <p className="text-sm text-muted-foreground">
+              Guarda la llave de Facturapi de {activeMode === "live" ? "Producción" : "Pruebas"} para vincular este webhook.
+            </p>
+          )}
           <Button type="submit" variant="outline" disabled={!canConnect}>
             {connect.isPending ? "Vinculando…" : "Vincular webhook"}
           </Button>

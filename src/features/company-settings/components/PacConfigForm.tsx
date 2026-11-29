@@ -1,4 +1,4 @@
-import { useState, type FormEventHandler } from "react";
+import { useId, useState, type FormEventHandler } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import {
   SecurityIcon,
@@ -93,10 +93,11 @@ export function PacConfigForm({ onSubmit, isPending, hasTestKey, hasLiveKey }: P
   const form = useFormContext<PacFormValues>();
   const mode = useWatch({ control: form.control, name: "facturapi_mode" });
   const isLive = mode === "live";
+  const modeLabelId = useId();
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle id="timbrado-facturapi" tabIndex={-1} className="text-base flex items-center gap-2 scroll-mt-24">
           <SecurityIcon className="h-4 w-4" /> Configuración PAC (Facturapi)
         </CardTitle>
       </CardHeader>
@@ -104,11 +105,11 @@ export function PacConfigForm({ onSubmit, isPending, hasTestKey, hasLiveKey }: P
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium">Modo de operación</p>
-              <p className="text-xs text-muted-foreground">
+              <p id={modeLabelId} className="text-sm font-medium">Ambiente de timbrado</p>
+              <p id={modeLabelId + "-description"} className="text-xs text-muted-foreground">
                 {isLive
                   ? "Producción — Las facturas se timbran ante el SAT"
-                  : "Prueba — Las facturas se timbran en sandbox de Facturapi"}
+                  : "Pruebas — Las facturas se timbran en el entorno de pruebas de Facturapi"}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -120,6 +121,8 @@ export function PacConfigForm({ onSubmit, isPending, hasTestKey, hasLiveKey }: P
                   <FormItem>
                     <FormControl>
                       <Switch
+                        aria-labelledby={modeLabelId}
+                        aria-describedby={modeLabelId + "-description"}
                         checked={field.value === "live"}
                         onCheckedChange={(checked) =>
                           field.onChange(checked ? "live" : "test")
@@ -170,7 +173,7 @@ export function PacConfigForm({ onSubmit, isPending, hasTestKey, hasLiveKey }: P
           <div className="pt-2">
             <Button type="submit" disabled={isPending}>
               <SaveIcon className="h-4 w-4 mr-1" />
-              {isPending ? "Guardando…" : "Guardar configuración"}
+              {isPending ? "Guardando…" : "Guardar ambiente y llaves"}
             </Button>
           </div>
         </form>

@@ -1,6 +1,9 @@
+import { useId, useState } from "react";
 import { SettingsIcon, FleetIcon, MaintenanceIcon, DocumentIcon, SecurityIcon, CompanyIcon, ShieldAlert } from "@/components/icons";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { ContractTemplateTab } from "../components/ContractTemplateTab";
@@ -11,24 +14,51 @@ import { FiscalDataTab } from "../components/FiscalDataTab";
 import { MaintenancePoliciesTab } from "../components/MaintenancePoliciesTab";
 import { MechanicsTab } from "../components/MechanicsTab";
 
+const sections = [
+  { value: "equipment", label: "Modelos de equipo", icon: SettingsIcon },
+  { value: "drivers", label: "Conductores", icon: FleetIcon },
+  { value: "mechanics", label: "Mecánicos", icon: MaintenanceIcon },
+  { value: "policies", label: "Pólizas de mantenimiento", icon: SecurityIcon },
+  { value: "contract-template", label: "Plantilla de contrato", icon: DocumentIcon },
+  { value: "fiscal", label: "Datos fiscales", icon: CompanyIcon },
+  { value: "cxp-approval", label: "Aprobaciones CxP", icon: ShieldAlert },
+];
+
 export default function OperationsSetupPage() {
+  const [section, setSection] = useState("equipment");
+  const selectorId = useId();
+
   return (
     <PageContainer maxWidth="wide">
-      <PageHeader title="Configuración" subtitle="Administrar modelos de equipo, conductores, mecánicos, pólizas, plantillas, datos fiscales y aprobaciones" />
-      {/* v7.181: en desktop las pestañas se envolvían a dos filas. Layout
-          vertical en lg+ (sidebar de tabs) evita el wrap y mejora escaneo. */}
-      <Tabs defaultValue="equipment" className="mt-6 lg:grid lg:grid-cols-[220px_1fr] lg:gap-6">
-        <div className="-mx-4 sm:mx-0 overflow-x-auto lg:overflow-visible sm:[mask-image:none] [mask-image:linear-gradient(to_right,black_92%,transparent)] lg:[mask-image:none]">
-          <TabsList className="flex w-max min-w-full sm:w-full sm:flex-wrap lg:flex-col lg:w-full lg:items-stretch h-auto px-4 sm:px-1 lg:bg-muted/40 lg:p-1 lg:rounded-lg">
-            <TabsTrigger value="equipment" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><SettingsIcon className="h-4 w-4" />Modelos de equipo</TabsTrigger>
-            <TabsTrigger value="drivers" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><FleetIcon className="h-4 w-4" />Conductores</TabsTrigger>
-            <TabsTrigger value="mechanics" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><MaintenanceIcon className="h-4 w-4" />Mecánicos</TabsTrigger>
-            <TabsTrigger value="policies" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><SecurityIcon className="h-4 w-4" />Pólizas de mantenimiento</TabsTrigger>
-            <TabsTrigger value="contract-template" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><DocumentIcon className="h-4 w-4" />Plantilla de contrato</TabsTrigger>
-            <TabsTrigger value="fiscal" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><CompanyIcon className="h-4 w-4" />Datos fiscales</TabsTrigger>
-            <TabsTrigger value="cxp-approval" className="gap-2 whitespace-nowrap lg:justify-start lg:w-full"><ShieldAlert className="h-4 w-4" />Aprobaciones CxP</TabsTrigger>
-          </TabsList>
+      <PageHeader
+        title="Configuración de operaciones"
+        subtitle="Administra los catálogos operativos y los ajustes de tu empresa."
+      />
+      <Tabs value={section} onValueChange={setSection} orientation="vertical" className="mt-6 lg:grid lg:grid-cols-[220px_1fr] lg:gap-6">
+        <div className="space-y-2 lg:hidden">
+          <Label htmlFor={selectorId}>Sección de configuración</Label>
+          <Select value={section} onValueChange={setSection}>
+            <SelectTrigger id={selectorId} className="min-h-11">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sections.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
+        <TabsList
+          aria-label="Secciones de configuración"
+          className="hidden h-auto lg:flex lg:flex-col lg:items-stretch lg:self-start"
+        >
+          {sections.map(({ value, label, icon: Icon }) => (
+            <TabsTrigger key={value} value={value} className="justify-start gap-2 whitespace-normal text-left">
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
         <div className="min-w-0">
           <TabsContent value="equipment" className="mt-4 lg:mt-0"><EquipmentModelsTab /></TabsContent>
           <TabsContent value="drivers" className="mt-4 lg:mt-0"><DriversTab /></TabsContent>
