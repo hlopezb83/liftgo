@@ -54,7 +54,7 @@ function renderRep(p: Payment, { ppdStamped = true, allowRepMutations = true } =
 beforeEach(() => {
   vi.clearAllMocks(); mocks.canWrite = true; mocks.isPending = false;
   mocks.blocked.clear();
-  mocks.config.mockResolvedValue({ ok: true, apiKey: "synthetic-offline-key" });
+  mocks.config.mockResolvedValue({ ok: true, mode: "test", apiKey: "synthetic-offline-key" });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -68,11 +68,11 @@ async function runHandler({ role = "admin", claim = "claimed", paymentOverrides 
   const org = "44444444-4444-4444-8444-444444444444";
   const invoiceId = "33333333-3333-4333-8333-333333333333";
   const caller = buildSupabaseMock({ claims: { sub: "22222222-2222-4222-8222-222222222222" } });
-  const p = payment({
+  const p = { ...payment({
     organization_id: org, invoice_id: invoiceId, amount: 116,
     currency: "MXN", payment_form_sat: "03", payment_date: "2026-10-19",
     ...paymentOverrides,
-  });
+  }), rep_facturapi_env: null };
   const activeOrganizationLookup = vi.fn((filters: Array<{ col: string; val: unknown }>) => {
     expect(filters).toContainEqual({ col: "id", val: org });
     return { data: [{ id: org, is_active: true }], error: null };
@@ -87,10 +87,12 @@ async function runHandler({ role = "admin", claim = "claimed", paymentOverrides 
       invoices: { data: {
         id: invoiceId, organization_id: org, total: 116, metodo_pago: "PPD",
         cfdi_status: "stamped", cfdi_uuid: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
+        facturapi_env: "test", facturapi_invoice_id: "synthetic-source-id",
         moneda: "MXN", tipo_cambio: 1, tax_rate: 16, receptor_rfc: "XAXX010101000",
         line_items: [{ description: "Synthetic service", quantity: 1, unit_price: 100, total: 100 }],
       }, error: null },
     },
+    updatesSeq: { payments: Array.from({ length: 2 }, () => ({ data: { id: p.id }, error: null })) },
     rpcs: {
       claim_payment_rep_stamping: { data: claim, error: null },
       prepare_payment_complement: { data: { installment_number: 1, prior_balance: 116, amount_in_invoice_currency: 116 }, error: null },
@@ -235,7 +237,7 @@ describe("real REP handler to recovery UI (offline DI)", () => {
     expect(response.status).toBe(504);
     expect((await response.json()).code).toBe("TIMEOUT");
     expect(persisted.rep_cfdi_status).toBe("stamping");
-    expect(service.updates).toHaveLength(0);
+    expect(service.updates.map(({ patch }) => patch)).toEqual([{ rep_facturapi_env: "test" }]);
     renderRep(persisted);
     expect(screen.queryByRole("button", { name: "Timbrar REP" })).not.toBeInTheDocument();
   });
@@ -280,7 +282,7 @@ describe("real REP handler to recovery UI (offline DI)", () => {
     mocks.pacBoundary.mockResolvedValue({ id: "synthetic-pac-id", status: "pending" });
     const { response, persisted } = await runHandler();
     expect(response.status).toBe(202);
-    expect(persisted).toMatchObject({ rep_cfdi_status: "stamping", rep_facturapi_id: "synthetic-pac-id" });
+    expect(persisted).toMatchObject({ rep_cfdi_status: "stamping", rep_facturapi_env: "test", rep_facturapi_id: "synthetic-pac-id" });
     renderRep(persisted);
     expect(screen.queryByRole("button", { name: "Timbrar REP" })).not.toBeInTheDocument();
   });

@@ -111,10 +111,15 @@ START_EXCLUDES = {
 # retains tenant checks/RLS and filters positive stock before count/pagination.
 # Definitions/ACL/comments only; no business DML, policies, HTTP or cron.
 # See docs/qa/migration-0147-ci-source-review.md. Earlier bytes remain unchanged.
+# Candidate 0148 creates service-only webhook bindings keyed by organization
+# and mode, adds nullable fiscal provenance for credit notes and REP, and
+# denies browser changes to fiscal provenance through three guarded triggers.
+# Installation adds DDL and ACLs without business DML, HTTP or cron operations.
+# See docs/qa/migration-0148-ci-source-review.md. Earlier bytes remain unchanged.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "516f3b388f1bc955828b7486c2918b51b65eab0e",
+    "drizzle/migrations": "056d59f738ae00e8f53277047688e1f79f869f25",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",
