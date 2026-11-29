@@ -96,7 +96,7 @@ export function PacConfigForm({ onSubmit, isPending, hasTestKey, hasLiveKey }: P
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle id="timbrado-facturapi" tabIndex={-1} className="text-base flex items-center gap-2 scroll-mt-24">
           <SecurityIcon className="h-4 w-4" /> Configuración PAC (Facturapi)
         </CardTitle>
       </CardHeader>

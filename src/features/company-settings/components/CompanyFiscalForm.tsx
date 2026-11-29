@@ -28,14 +28,15 @@ export interface FiscalFormValues {
 
 interface Props {
   isPending: boolean;
+  headingId?: string;
 }
 
-export function CompanyFiscalForm({ isPending }: Props) {
+export function CompanyFiscalForm({ isPending, headingId }: Props) {
   const form = useFormContext<FiscalFormValues>();
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle id={headingId} tabIndex={headingId ? -1 : undefined} className="text-base flex items-center gap-2 scroll-mt-24">
           <CompanyIcon className="h-4 w-4" /> Información Fiscal
         </CardTitle>
       </CardHeader>

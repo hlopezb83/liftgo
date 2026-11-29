@@ -83,8 +83,8 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
   };
 
   return (
-    <section aria-labelledby={id + "-heading"} className="space-y-3 border-t pt-4">
-      <h3 id={id + "-heading"} className="text-sm font-semibold">Webhooks de Facturapi</h3>
+    <section aria-labelledby="webhooks-facturapi" className="space-y-3 border-t pt-4">
+      <h3 id="webhooks-facturapi" tabIndex={-1} className="text-sm font-semibold scroll-mt-24">Webhooks de Facturapi</h3>
       {settings.isPending && <p role="status" className="text-sm text-muted-foreground">Cargando webhooks…</p>}
       {settings.isError && (
         <QueryErrorState bare entity="la configuración de webhooks" error={settings.error}
