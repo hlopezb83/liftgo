@@ -37,3 +37,10 @@ verify_jwt = false
 # administrada por cron/service role; apply además requiere secreto explícito
 [functions.migrate-storage-org-prefix]
 verify_jwt = false
+
+# El receptor público valida Facturapi-Signature sobre el cuerpo original.
+[functions.facturapi-webhook]
+verify_jwt = false
+
+[functions.configure-facturapi-webhook]
+verify_jwt = true
