@@ -81,7 +81,7 @@ async function evaluateInvoiceBeforeStamp(params: {
   const { data: invRowFull, error: invReadErr } = await admin
     .from("invoices")
     .select(
-      "status, cfdi_status, cfdi_uuid, facturapi_invoice_id, organization_id, updated_at",
+      "status, cfdi_status, cfdi_uuid, facturapi_invoice_id, facturapi_env, organization_id, updated_at",
     )
     .eq("id", row.invoice_id)
     .eq("organization_id", row.organization_id)
@@ -168,6 +168,8 @@ export async function prepareStampRow(params: {
     admin,
     envGet,
     organizationId: check.organizationId,
+    boundMode: (check.invRowFull as { facturapi_env?: unknown } | null)
+      ?.facturapi_env,
     lease,
     row,
   });

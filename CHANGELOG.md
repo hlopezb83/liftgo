@@ -1,3 +1,9 @@
+## [8.56.6] - 2026-11-29
+
+- Las descargas, cancelaciones, reintentos y conciliaciones consultan Facturapi en el ambiente original del CFDI.
+- El primer intento conserva su ambiente. Las nuevas notas de crédito y complementos de pago heredan el de la factura relacionada.
+- Los documentos históricos sin ambiente confirmado sólo se verifican mediante consultas de lectura. Los casos ambiguos se detienen para revisión.
+
 ## [8.56.5] - 2026-11-29
 
 - Configuración PAC muestra la URL receptora y vincula un webhook por ID en el ambiente elegido.

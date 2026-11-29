@@ -48,6 +48,7 @@ const VALID_PAYMENT = {
   organization_id: ORG_ID,
   invoice_id: INVOICE_ID,
   rep_cfdi_status: "pending",
+  rep_facturapi_env: "test",
   payment_form_sat: "03",
   payment_date: "2024-05-01",
   amount: 116,
@@ -59,6 +60,8 @@ const VALID_INVOICE = {
   organization_id: ORG_ID,
   metodo_pago: "PPD",
   cfdi_status: "stamped",
+  facturapi_invoice_id: "fapi_parent",
+  facturapi_env: "test",
   cfdi_uuid: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   moneda: "MXN",
   tipo_cambio: 1,
@@ -432,7 +435,10 @@ Deno.test("handler: MULTIEMPRESA organización sin credenciales propias en modo 
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
           payments: { data: VALID_PAYMENT, error: null },
-          invoices: { data: VALID_INVOICE, error: null },
+          invoices: {
+            data: { ...VALID_INVOICE, facturapi_env: "live" },
+            error: null,
+          },
           company_settings: {
             data: { facturapi_mode: "live", organization_id: ORG_ID },
             error: null,
@@ -452,8 +458,8 @@ Deno.test("handler: MULTIEMPRESA organización sin credenciales propias en modo 
       deps,
     );
     const body = await res.json();
-    assertEquals(res.status, 400);
-    assert(String(body.error).includes("not configured"));
+    assertEquals(res.status, 412);
+    assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
     assertEquals(facturapiCalled, 0, "no debe llamarse al PAC sin key propia");
     // El claim se libera a `pending` (reintentable) con el motivo explícito;
     // nunca se timbra con llaves de otra empresa.
@@ -462,8 +468,10 @@ Deno.test("handler: MULTIEMPRESA organización sin credenciales propias en modo 
     );
     assert(released, "debe liberar el claim del pago");
     assert(
-      String(released?.patch.rep_error_message ?? "").includes("empresa"),
-      "el motivo debe señalar que falta configuración de esta empresa",
+      String(released?.patch.rep_error_message ?? "").includes(
+        "ambiente original",
+      ),
+      "el motivo debe identificar la llave fiscal histórica faltante",
     );
   } finally {
     mock.restore();

@@ -15,6 +15,7 @@ export function pdfPendingNote(overrides: Row = {}): Row {
     cancellation_status: "none",
     cfdi_uuid: "44444444-4444-4444-8444-444444444444",
     facturapi_invoice_id: "pac-note-1",
+    facturapi_env: "test",
     cfdi_xml_pending: false,
     cfdi_xml_url: `${ORGANIZATION_A}/credit-notes/note/original.xml`,
     cfdi_pdf_url: null,

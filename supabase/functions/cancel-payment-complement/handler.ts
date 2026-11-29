@@ -18,7 +18,7 @@ import {
   describeFacturapiError,
 } from "../_shared/facturapi/client.ts";
 import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
-import { loadRetryAwareFacturapiConfig } from "../_shared/facturapi/retryContext.ts";
+import { loadDocumentRetryFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import {
   isFacturapiTimeout,
   sdkCallWithTimeout,
@@ -176,7 +176,9 @@ export async function handleCancelPaymentComplement(
       .eq("organization_id", organizationId)
       .eq("rep_cfdi_status", "stamped")
       .in("rep_cancellation_status", ["none", "rejected", "expired"])
-      .select("rep_facturapi_id, rep_cfdi_status")
+      .select(
+        "rep_facturapi_id, rep_cfdi_status, rep_facturapi_env, rep_cfdi_uuid",
+      )
       .maybeSingle();
     if (!payment) {
       const { data: existing } = await supabase
@@ -207,7 +209,7 @@ export async function handleCancelPaymentComplement(
     // posterior chocaría con su propio 'pending'.
     const releaseClaim = releaseClaimRef;
 
-    const cfgOutcome = await loadRetryAwareFacturapiConfig({
+    const cfgOutcome = await loadDocumentRetryFacturapiConfig({
       admin: supabase,
       env: deps.env,
       organizationId,
@@ -215,6 +217,13 @@ export async function handleCancelPaymentComplement(
       isServiceRole: auth.isServiceRole,
       documentId: payment_id as string,
       operation: "cancel_rep",
+      document: {
+        mode: pay.rep_facturapi_env,
+        documentId: payment_id,
+        providerId: pay.rep_facturapi_id,
+        uuid: pay.rep_cfdi_uuid,
+        type: "P",
+      },
     });
     if (!cfgOutcome.ok) {
       // 8.8.7: configuración fiscal no resoluble ⇒ liberar claim, sin PAC.

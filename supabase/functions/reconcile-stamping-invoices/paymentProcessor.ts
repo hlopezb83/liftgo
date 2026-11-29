@@ -7,7 +7,11 @@ import {
 } from "../_shared/facturapi/client.ts";
 import { organizationStoragePath } from "../_shared/storagePath.ts";
 import { lookupPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
-import type { ProcessorContext, SelectionContext } from "./processorTypes.ts";
+import {
+  type ProcessorContext,
+  resolveProcessorDocument,
+  type SelectionContext,
+} from "./processorTypes.ts";
 import type { DocumentRow } from "./processorTypes.ts";
 import { assignRepFolio, repFolioPendingMessage } from "../_shared/repFolio.ts";
 import {
@@ -27,7 +31,7 @@ export async function selectStuckPayments({
   let paymentsQuery = admin
     .from("payments")
     .select(
-      "id, organization_id, invoice_id, rep_cfdi_uuid, rep_facturapi_id, rep_stamping_started_at, rep_lookup_attempts, rep_stamping_attempts, rep_number, rep_folio",
+      "id, organization_id, invoice_id, rep_cfdi_uuid, rep_facturapi_id, rep_facturapi_env, rep_stamping_started_at, rep_lookup_attempts, rep_stamping_attempts, rep_number, rep_folio",
     )
     .eq("rep_cfdi_status", "stamping")
     .lt("rep_stamping_started_at", cutoff)
@@ -46,7 +50,7 @@ export async function selectRepFolios({
   let folioPendingQuery = admin
     .from("payments")
     .select(
-      "id, organization_id, invoice_id, rep_facturapi_id, rep_number, rep_folio",
+      "id, organization_id, invoice_id, rep_cfdi_uuid, rep_facturapi_id, rep_facturapi_env, rep_number, rep_folio",
     )
     .eq("rep_cfdi_status", "stamped")
     .is("rep_number", null)
@@ -72,7 +76,7 @@ async function recoverRepFolio(
   // `SupabaseLike`; se estrecha al pasarlo al helper compartido.
   // deno-lint-ignore no-explicit-any
   admin: any,
-  client: { invoices: { retrieve?: (id: string) => Promise<unknown> } },
+  client: { invoices: { retrieve?: (id: string) => Promise<unknown> } } | null,
   payment: Record<string, unknown>,
   facturapiId: string,
 ): Promise<string | null> {
@@ -81,8 +85,8 @@ async function recoverRepFolio(
 
   let folio: unknown = payment.rep_folio ?? null;
   if (!folio) {
-    const retrieve = client.invoices.retrieve;
-    if (typeof retrieve !== "function") return "rep_folio_pending";
+    const retrieve = client?.invoices.retrieve;
+    if (!client || typeof retrieve !== "function") return "rep_folio_pending";
     try {
       const inv = await retryOnFacturapi5xx(() =>
         retrieve.call(client.invoices, facturapiId) as Promise<unknown>
@@ -115,12 +119,23 @@ async function recoverRepFolio(
   return "rep_folio_pending";
 }
 
+function repIdentity(payment: DocumentRow) {
+  return {
+    mode: payment.rep_facturapi_env,
+    documentId: payment.id as string,
+    providerId: payment.rep_facturapi_id,
+    uuid: payment.rep_cfdi_uuid,
+    type: "P" as const,
+  };
+}
+
 /** REP stamping recovery precedes folio-only recovery, with one shared budget. */
 export async function processPaymentComplements(
-  { admin, client, organizationId, outOfBudget, results }: ProcessorContext,
+  context: ProcessorContext,
   payments: DocumentRow[],
   folioPending: DocumentRow[],
 ): Promise<boolean> {
+  const { admin, organizationId, outOfBudget, results } = context;
   let truncated = false;
   // ── H4: reconciliación de COMPLEMENTOS DE PAGO (REP) ─────────────────────
   // Mismo patrón que invoices: payments atascados en rep_cfdi_status='stamping'
@@ -183,6 +198,10 @@ export async function processPaymentComplements(
       return false;
     };
 
+    const provider = await resolveProcessorDocument(context, repIdentity(p));
+    if (outOfBudget()) return true;
+    if (!provider) continue;
+    const { client, mode } = provider;
     let facturapiId = p.rep_facturapi_id as string | null;
     let repUuid = p.rep_cfdi_uuid as string | null;
 
@@ -206,6 +225,7 @@ export async function processPaymentComplements(
           !(await persistRepState({
             ...cancelledDocumentPatch("rep"),
             rep_facturapi_id: outcome.facturapi_id,
+            rep_facturapi_env: mode,
             rep_cfdi_uuid: outcome.uuid,
             rep_error_message: null,
             rep_stamping_started_at: null,
@@ -220,6 +240,7 @@ export async function processPaymentComplements(
           (!p.rep_facturapi_id || !p.rep_cfdi_uuid) &&
           !(await persistRepState({
             rep_facturapi_id: outcome.facturapi_id,
+            rep_facturapi_env: mode,
             rep_cfdi_uuid: outcome.uuid,
             rep_lookup_attempts: 0,
           }, "recover identifiers"))
@@ -230,6 +251,7 @@ export async function processPaymentComplements(
         if (
           !(await persistRepState({
             rep_facturapi_id: outcome.facturapi_id,
+            rep_facturapi_env: mode,
             rep_error_message:
               "Facturapi aceptó el REP; timbrado pendiente de resolución.",
           }, "pending state"))
@@ -240,6 +262,7 @@ export async function processPaymentComplements(
         if (
           !(await persistRepState({
             rep_facturapi_id: outcome.facturapi_id,
+            rep_facturapi_env: mode,
             rep_cfdi_status: "error",
             rep_error_message:
               "Facturapi confirmó fallo del REP. Revisar el comprobante antes de volver a emitir.",
@@ -363,6 +386,7 @@ export async function processPaymentComplements(
                   `Reconcile: descarga de XML del REP falló (intento ${attempts}/${MAX_STAMPING_ATTEMPTS}). Se reintentará automáticamente.`,
               }),
             rep_stamping_attempts: attempts,
+            rep_facturapi_env: mode,
           }, "XML state"))
         ) continue;
         results.push({
@@ -376,6 +400,7 @@ export async function processPaymentComplements(
       if (
         !(await persistRepState({
           rep_cfdi_status: "stamped",
+          rep_facturapi_env: mode,
           rep_stamping_started_at: null,
           rep_xml_url: xmlPath,
           rep_pdf_url: pdfPath,
@@ -432,7 +457,17 @@ export async function processPaymentComplements(
       continue;
     }
     try {
-      const status = await recoverRepFolio(admin, client, p, facturapiId);
+      const provider = p.rep_folio
+        ? null
+        : await resolveProcessorDocument(context, repIdentity(p));
+      if (outOfBudget()) return true;
+      if (!p.rep_folio && !provider) continue;
+      const status = await recoverRepFolio(
+        admin,
+        provider?.client ?? null,
+        p,
+        facturapiId,
+      );
       results.push({
         invoice_id: paymentId,
         status: status ?? "rep_folio_already_assigned",

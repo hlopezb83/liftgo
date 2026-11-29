@@ -15,7 +15,7 @@ import {
   updateInvoiceStatusWithSignal,
 } from "../_shared/facturapi/client.ts";
 import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
-import { loadRetryAwareFacturapiConfig } from "../_shared/facturapi/retryContext.ts";
+import { loadDocumentRetryFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import {
   isFacturapiTimeout,
   sdkCallWithTimeout,
@@ -91,8 +91,8 @@ export async function handleRefreshCancellation(
       .from(table)
       .select(
         isPayment
-          ? "rep_facturapi_id, rep_cancellation_status, rep_cfdi_status, rep_cancellation_requested_at, updated_at, organization_id"
-          : "facturapi_invoice_id, cancellation_status, cancellation_requested_at, updated_at, organization_id",
+          ? "rep_facturapi_id, rep_facturapi_env, rep_cfdi_uuid, rep_cancellation_status, rep_cfdi_status, rep_cancellation_requested_at, updated_at, organization_id"
+          : "facturapi_invoice_id, facturapi_env, cfdi_uuid, cancellation_status, cancellation_requested_at, updated_at, organization_id",
       )
       .eq("id", docId)
       .single();
@@ -117,7 +117,7 @@ export async function handleRefreshCancellation(
       return json({ error: orgCheck.message }, orgCheck.status);
     }
 
-    const cfgOutcome = await loadRetryAwareFacturapiConfig({
+    const cfgOutcome = await loadDocumentRetryFacturapiConfig({
       admin: supabase,
       env: deps.env,
       organizationId: orgCheck.organizationId,
@@ -129,6 +129,13 @@ export async function handleRefreshCancellation(
         : hasCreditNote
         ? "cancel_nc"
         : "cancel",
+      document: {
+        mode: isPayment ? inv.rep_facturapi_env : inv.facturapi_env,
+        documentId: docId,
+        providerId: facturapiId,
+        uuid: isPayment ? inv.rep_cfdi_uuid : inv.cfdi_uuid,
+        type: isPayment ? "P" : hasCreditNote ? "E" : "I",
+      },
     });
     if (!cfgOutcome.ok) {
       return json(

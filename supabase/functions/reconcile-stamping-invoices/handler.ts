@@ -8,8 +8,10 @@ import {
 } from "../_shared/edgeDiagnostics.ts";
 import {
   createFacturapiClient,
-  getFacturapiConfigForOrganization,
+  type FacturapiClient,
+  type FacturapiMode,
 } from "../_shared/facturapi/client.ts";
+import { createDocumentFacturapiResolver } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import { resolveCallerOrganization } from "../_shared/orgContext.ts";
 import { getAdminClient } from "../_shared/supabaseClients.ts";
@@ -23,7 +25,6 @@ import type {
   StuckInvoice,
 } from "./processorTypes.ts";
 import {
-  appendMisconfiguredOrg,
   appendOrphanResults,
   collectOrganizationIds,
   groupAllQueues,
@@ -59,24 +60,45 @@ async function resolveManualOrg(
   return { ok: true as const, organizationId: callerOrg.organizationId };
 }
 
-async function resolveOrgFacturapi(
+function createOrganizationPacResolver(
   admin: ReturnType<typeof getAdminClient>,
   organizationId: string,
-): Promise<{ apiKey: string | null; mode: "test" | "live" }> {
-  try {
-    const cfg = await getFacturapiConfigForOrganization({
-      admin,
-      env: (k) => Deno.env.get(k),
-      organizationId,
-    });
-    return { apiKey: cfg.apiKey, mode: cfg.mode };
-  } catch (err) {
-    console.error("[reconcile-stamping] config lookup failed", {
-      organization_id: organizationId,
-      err: err instanceof Error ? err.message : String(err),
-    });
-    return { apiKey: null, mode: "test" };
-  }
+) {
+  const resolve = createDocumentFacturapiResolver({
+    admin,
+    env: (key) => Deno.env.get(key),
+    organizationId,
+  });
+  const clients = new Map<FacturapiMode, FacturapiClient>();
+  let configError: string | undefined;
+  return {
+    async resolveDocumentPac(document: Parameters<typeof resolve>[0]) {
+      const outcome = await resolve(document);
+      if (!outcome.ok) {
+        if (
+          outcome.code === "FACTURAPI_DOCUMENT_KEY_MISSING" ||
+          outcome.code.startsWith("config_")
+        ) {
+          configError = outcome.message;
+        }
+        return outcome;
+      }
+      const client = clients.get(outcome.mode) ??
+        createFacturapiClient(outcome.apiKey);
+      clients.set(outcome.mode, client);
+      return { mode: outcome.mode, client };
+    },
+    summary(): OrgStatus {
+      if (configError && clients.size === 0) {
+        return {
+          organization_id: organizationId,
+          status: "misconfigured",
+          error: configError,
+        };
+      }
+      return { organization_id: organizationId, status: "ok" };
+    },
+  };
 }
 
 async function reconcileOrganization(
@@ -87,25 +109,13 @@ async function reconcileOrganization(
   results: ReconciliationResult[],
   organizations: OrgStatus[],
 ): Promise<boolean> {
-  const { apiKey, mode } = await resolveOrgFacturapi(admin, organizationId);
-  if (!apiKey) {
-    organizations.push({
-      organization_id: organizationId,
-      status: "misconfigured",
-      error: "Facturapi no configurado para esta empresa",
-    });
-    appendMisconfiguredOrg(results, organizationId, grouped);
-    return false;
-  }
-
-  organizations.push({ organization_id: organizationId, status: "ok" });
+  const resolver = createOrganizationPacResolver(admin, organizationId);
   const context: ProcessorContext = {
     admin,
-    client: createFacturapiClient(apiKey),
     organizationId,
-    mode,
     outOfBudget,
     results,
+    resolveDocumentPac: resolver.resolveDocumentPac,
   };
   const stuck = grouped.stuck.groups.get(organizationId) ?? [];
   const payments = grouped.payments.groups.get(organizationId) ?? [];
@@ -119,6 +129,7 @@ async function reconcileOrganization(
     truncated = true;
   }
   if (await processCreditNotes(context, ncs, pdfPending)) truncated = true;
+  organizations.push(resolver.summary());
   return truncated;
 }
 

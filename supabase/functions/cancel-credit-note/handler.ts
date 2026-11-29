@@ -27,7 +27,7 @@ import {
   isTransientFacturapiError,
 } from "../_shared/cfdiRetryQueue.ts";
 import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
-import { loadRetryAwareFacturapiConfig } from "../_shared/facturapi/retryContext.ts";
+import { loadDocumentRetryFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 
 export type { SupabaseLike };
@@ -48,6 +48,8 @@ interface CreditNoteRow {
   cfdi_status?: string | null;
   cancellation_status?: string | null;
   facturapi_invoice_id?: string | null;
+  facturapi_env?: string | null;
+  cfdi_uuid?: string | null;
 }
 
 export async function handleCancelCreditNote(
@@ -117,7 +119,7 @@ export async function handleCancelCreditNote(
     const { data: nc, error: ncErr } = await supabase
       .from("credit_notes")
       .select(
-        "organization_id, cfdi_status, cancellation_status, facturapi_invoice_id",
+        "organization_id, cfdi_status, cancellation_status, facturapi_invoice_id, facturapi_env, cfdi_uuid",
       )
       .eq("id", credit_note_id)
       .single();
@@ -176,7 +178,7 @@ export async function handleCancelCreditNote(
     claimed = true;
     const releaseClaim = releaseClaimRef;
 
-    const cfgOutcome = await loadRetryAwareFacturapiConfig({
+    const cfgOutcome = await loadDocumentRetryFacturapiConfig({
       admin: supabase,
       env: deps.env,
       organizationId,
@@ -184,6 +186,14 @@ export async function handleCancelCreditNote(
       isServiceRole: auth.isServiceRole,
       documentId: credit_note_id as string,
       operation: "cancel_nc",
+      allowTestStub: true,
+      document: {
+        mode: ncRow.facturapi_env,
+        documentId: credit_note_id,
+        providerId: ncRow.facturapi_invoice_id,
+        uuid: ncRow.cfdi_uuid,
+        type: "E",
+      },
     });
     if (!cfgOutcome.ok) {
       // 8.8.7: sin configuración resoluble no hay cancelación (ni stub).

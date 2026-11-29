@@ -1,7 +1,5 @@
-import {
-  getFacturapiConfigForOrganization,
-  isFacturapiConfigError,
-} from "../_shared/facturapi/client.ts";
+import type { FacturapiMode } from "../_shared/facturapi/client.ts";
+import { resolveRelatedInvoiceFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import { checkStampFx } from "../_shared/fxGate.ts";
 import { roundMoney } from "../_shared/money.ts";
 import {
@@ -20,94 +18,40 @@ export async function resolveCreditNoteFiscalConfig(params: {
   supabase: SupabaseLike;
   env: (k: string) => string | undefined;
   organizationId: string;
-  creditNoteId: string;
+  source: Record<string, unknown>;
+  sourceId: unknown;
+  attemptMode: unknown;
   releaseClaim: (errorMessage?: string) => Promise<void>;
   json: JsonResponder;
 }): Promise<
-  { ok: false; response: Response } | { ok: true; apiKey: string }
+  | { ok: false; response: Response }
+  | { ok: true; apiKey: string; mode: FacturapiMode }
 > {
-  const { supabase, env, organizationId, creditNoteId, releaseClaim, json } =
-    params;
-  const { data: company, error: companyErr } = await supabase
-    .from("company_settings")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .maybeSingle();
-  if (companyErr) {
-    await releaseClaim(
-      "No se pudo leer la configuración fiscal de la empresa. No se emitió CFDI de la NC.",
-    );
-    return {
-      ok: false,
-      response: json({
-        error:
-          "No se pudo leer la configuración fiscal de la empresa. Reintenta en unos segundos.",
-      }, 503),
-    };
-  }
-
-  const modeOverride = (company as Record<string, unknown> | null)
-    ?.facturapi_mode as string | undefined | null;
-  let apiKey: string | null;
-  let mode: string;
-  try {
-    const cfg = await getFacturapiConfigForOrganization({
-      admin: supabase,
-      env,
-      organizationId,
-      modeOverride: modeOverride ?? null,
-    });
-    apiKey = cfg.apiKey;
-    mode = cfg.mode;
-  } catch (err) {
-    if (isFacturapiConfigError(err)) {
-      console.error("[stamp-credit-note] configuración fiscal no resoluble", {
-        organization_id: organizationId,
-        code: err.code,
-      });
-      await releaseClaim(
-        "Configuración fiscal de la empresa no resoluble. No se emitió CFDI de la NC.",
-      );
-      return {
-        ok: false,
-        response: json(
-          { error: err.message },
-          err.code === "config_read_error" ? 503 : 400,
-        ),
-      };
-    }
-    throw err;
-  }
-
-  if (!apiKey) {
-    if (mode === "live") {
-      await releaseClaim(
-        "Facturapi API key no configurada para modo live. No se emitió CFDI de la NC.",
-      );
-      return {
-        ok: false,
-        response: json({
-          error:
-            "Facturapi API key no configurada para modo live. Configura la key antes de timbrar la nota de crédito.",
-        }, 400),
-      };
-    }
-    const mockUuid = crypto.randomUUID();
-    await supabase
-      .from("credit_notes")
-      .update({
-        cfdi_uuid: mockUuid,
-        cfdi_status: "stamped",
-        status: "stamped",
-      })
-      .eq("id", creditNoteId);
-    return {
-      ok: false,
-      response: json({ success: true, cfdi_uuid: mockUuid, stub: true }, 200),
-    };
-  }
-
-  return { ok: true, apiKey };
+  const {
+    supabase,
+    env,
+    organizationId,
+    source,
+    sourceId,
+    attemptMode,
+    releaseClaim,
+    json,
+  } = params;
+  const outcome = await resolveRelatedInvoiceFacturapiConfig(
+    { admin: supabase, env, organizationId },
+    source,
+    sourceId,
+    attemptMode,
+  );
+  if (outcome.ok) return outcome;
+  await releaseClaim(outcome.message);
+  return {
+    ok: false,
+    response: json(
+      { error: outcome.message, code: outcome.code },
+      outcome.status,
+    ),
+  };
 }
 
 function mapCreditNoteItems(

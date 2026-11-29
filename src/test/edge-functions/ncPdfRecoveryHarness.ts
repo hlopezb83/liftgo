@@ -48,7 +48,13 @@ vi.mock("../../../supabase/functions/_shared/repFolio.ts", () => ({
   repFolioPendingMessage: String,
 }));
 vi.mock("../../../supabase/functions/_shared/facturapi/client.ts", () => ({
-  getFacturapiConfigForOrganization: mocks.config,
+  async loadFacturapiConfigOutcome(input: unknown) {
+    try {
+      return { ok: true, ...(await mocks.config(input)) };
+    } catch {
+      return { ok: false, status: 503, code: "config_read_error", message: "Config unavailable" };
+    }
+  },
   createFacturapiClient: mocks.createClient,
   retrieveInvoiceWithSignal: mocks.retrieveWithSignal,
   downloadInvoicePdfWithSignal: mocks.pdfWithSignal,

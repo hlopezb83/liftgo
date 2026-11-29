@@ -36,6 +36,7 @@ function fixture(invoice: Record<string, unknown>) {
       invoices: [
         { data: { id: INVOICE_ID }, error: null },
         { data: { id: INVOICE_ID }, error: null },
+        { data: { id: INVOICE_ID }, error: null },
       ],
     },
   });
@@ -72,8 +73,10 @@ for (const snapshot of snapshots) {
       assertEquals(JSON.parse(pac.calls[0].body!), snapshot.expected);
       assertEquals(service.updates.map((update) => update.patch.cfdi_status), [
         "stamping",
+        undefined,
         "stamping",
       ]);
+      assertEquals(service.updates[1].patch, { facturapi_env: "test" });
     } finally {
       pac.restore();
     }

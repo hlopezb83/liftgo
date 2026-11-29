@@ -100,35 +100,3 @@ export function appendOrphanResults(
     });
   }
 }
-
-export function appendMisconfiguredOrg(
-  results: ReconciliationResult[],
-  organizationId: string,
-  g: GroupedQueues,
-): void {
-  const standardMsg = "Facturapi no configurado; no se puede reconciliar";
-  const folioMsg =
-    "Facturapi no configurado; no se puede recuperar el folio REP";
-  const standardRows = [
-    ...(g.stuck.groups.get(organizationId) ?? []),
-    ...(g.payments.groups.get(organizationId) ?? []),
-    ...(g.ncs.groups.get(organizationId) ?? []),
-    ...(g.pdfPending.groups.get(organizationId) ?? []),
-  ] as Array<{ id: string }>;
-  for (const row of standardRows) {
-    results.push({
-      invoice_id: row.id,
-      status: "org_misconfigured",
-      error: standardMsg,
-      organization_id: organizationId,
-    });
-  }
-  for (const p of g.folioPending.groups.get(organizationId) ?? []) {
-    results.push({
-      invoice_id: (p as { id: string }).id,
-      status: "org_misconfigured",
-      error: folioMsg,
-      organization_id: organizationId,
-    });
-  }
-}

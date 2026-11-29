@@ -1,5 +1,6 @@
 import { nextRetryAt } from "../_shared/cfdiRetryQueue.ts";
-import { getRetryAwareFacturapiConfig } from "../_shared/facturapi/retryContext.ts";
+import { loadDocumentRetryFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
+import { FiscalRetryContextError } from "../_shared/facturapi/retryContext.ts";
 import type { readStampOutcome } from "../_shared/stampOutcome.ts";
 import { decideTerminalStatus } from "./decisions.ts";
 import {
@@ -24,7 +25,11 @@ export async function prepareCancelRow(params: {
   const table = operationTable(row.operation);
   const document = await admin
     .from(table)
-    .select("organization_id")
+    .select(
+      table === "payments"
+        ? "organization_id, rep_facturapi_env, rep_facturapi_id, rep_cfdi_uuid"
+        : "organization_id, facturapi_env, facturapi_invoice_id, cfdi_uuid",
+    )
     .eq("id", row.invoice_id)
     .eq("organization_id", lease.organizationId)
     .maybeSingle();
@@ -42,7 +47,9 @@ export async function prepareCancelRow(params: {
         : "document_unavailable",
     };
   }
-  await getRetryAwareFacturapiConfig({
+  const rowData = document.data as Record<string, unknown>;
+  const payment = table === "payments";
+  const config = await loadDocumentRetryFacturapiConfig({
     admin,
     env: envGet,
     organizationId: lease.organizationId,
@@ -50,7 +57,30 @@ export async function prepareCancelRow(params: {
     operation: row.operation,
     isServiceRole: true,
     body: { retry_queue: { id: lease.id, token: lease.updatedAt } },
+    document: {
+      mode: payment ? rowData.rep_facturapi_env : rowData.facturapi_env,
+      providerId: payment
+        ? rowData.rep_facturapi_id
+        : rowData.facturapi_invoice_id,
+      uuid: payment ? rowData.rep_cfdi_uuid : rowData.cfdi_uuid,
+      documentId: row.invoice_id,
+      type: payment ? "P" : table === "credit_notes" ? "E" : "I",
+    },
   });
+  if (!config.ok) {
+    if (config.code === "FISCAL_RETRY_CHANGED") {
+      throw new FiscalRetryContextError("changed");
+    }
+    if (config.code === "FISCAL_RETRY_UNAVAILABLE") {
+      throw new FiscalRetryContextError("unavailable");
+    }
+    await markOwnedQueueRow(admin, lease, {
+      status: "pending",
+      last_error: config.message,
+      next_retry_at: nextRetryAt(row.attempts + 1).toISOString(),
+    });
+    return { id: row.id, status: "deferred_document_configuration" };
+  }
   return null;
 }
 

@@ -18,7 +18,7 @@ import {
   describeFacturapiError,
 } from "../_shared/facturapi/client.ts";
 import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
-import { loadRetryAwareFacturapiConfig } from "../_shared/facturapi/retryContext.ts";
+import { loadDocumentRetryFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import {
   isFacturapiTimeout,
   sdkCallWithTimeout,
@@ -125,7 +125,7 @@ export async function handleCancelCfdi(
     const { data: invoice, error: invErr } = await supabase
       .from("invoices")
       .select(
-        "cfdi_status, total, facturapi_invoice_id, is_e2e, customer_id, organization_id",
+        "cfdi_status, total, facturapi_invoice_id, facturapi_env, cfdi_uuid, is_e2e, customer_id, organization_id",
       )
       .eq("id", invoice_id as string)
       .single();
@@ -248,7 +248,7 @@ export async function handleCancelCfdi(
 
     claimedRef = true;
 
-    const cfgOutcome = await loadRetryAwareFacturapiConfig({
+    const cfgOutcome = await loadDocumentRetryFacturapiConfig({
       admin: supabase,
       env: deps.env,
       organizationId,
@@ -256,6 +256,14 @@ export async function handleCancelCfdi(
       isServiceRole: auth.isServiceRole,
       documentId: invoice_id as string,
       operation: "cancel",
+      allowTestStub: true,
+      document: {
+        mode: inv.facturapi_env,
+        documentId: invoice_id as string,
+        providerId: inv.facturapi_invoice_id,
+        uuid: inv.cfdi_uuid,
+        type: "I",
+      },
     });
     if (!cfgOutcome.ok) {
       // 8.8.7: configuración no resoluble ⇒ liberar el claim y responder

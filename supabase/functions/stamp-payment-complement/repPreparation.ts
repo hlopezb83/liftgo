@@ -1,3 +1,4 @@
+import type { FacturapiMode } from "../_shared/facturapi/client.ts";
 import { jsonError } from "../_shared/http.ts";
 import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
@@ -14,6 +15,7 @@ interface PaymentRow {
   amount?: number | string | null;
   rep_cfdi_status?: string | null;
   rep_facturapi_id?: string | null;
+  rep_facturapi_env?: string | null;
   rep_cfdi_uuid?: string | null;
   payment_form_sat?: string | null;
   payment_date?: string | null;
@@ -33,6 +35,8 @@ export interface RelatedInvoiceRow {
   tipo_cambio?: number | string | null;
   cfdi_uuid?: string | null;
   cfdi_status?: string | null;
+  facturapi_invoice_id?: string | null;
+  facturapi_env?: string | null;
   receptor_razon_social?: string | null;
   receptor_rfc?: string | null;
   receptor_regimen_fiscal?: string | null;
@@ -59,6 +63,7 @@ export interface PreparedRepContext {
   amount: number;
   taxes: RepTax[];
   apiKey: string;
+  mode: FacturapiMode;
   controls: RepClaimControls;
 }
 
@@ -271,6 +276,7 @@ export async function claimAndPrepareRep(params: {
     supabase,
     organizationId,
     invoiceId: paymentRow.invoice_id,
+    attemptMode: paymentRow.rep_facturapi_env,
     amount: claimed.amount,
     env,
     controls: claimed.controls,
@@ -289,6 +295,7 @@ export async function claimAndPrepareRep(params: {
       amount: claimed.amount,
       taxes: invAndCfg.taxes,
       apiKey: invAndCfg.apiKey,
+      mode: invAndCfg.mode,
       controls: claimed.controls,
     },
   };

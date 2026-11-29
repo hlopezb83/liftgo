@@ -45,7 +45,7 @@ describe("Reconciler single wall-clock budget (real handler, offline)", () => {
     expect(mocks.config).not.toHaveBeenCalled();
   });
 
-  it("checks again before the first row if configuration exhausts the budget", async () => {
+  it("checks again before the first PAC lookup if configuration exhausts the budget", async () => {
     const { writes } = fixture();
     mocks.config.mockImplementation(async () => {
       advance(50_001);
@@ -55,7 +55,9 @@ describe("Reconciler single wall-clock budget (real handler, offline)", () => {
       processed: 0, truncated: true, results: [],
       organizations: [{ organization_id: ORGANIZATION_A, status: "ok" }],
     });
-    expect(writes).toEqual([]);
+    expect(writes).toHaveLength(1);
+    expect(Object.keys(writes[0].patch ?? {})).toEqual(["updated_at"]);
+    expect(mocks.lookup).not.toHaveBeenCalled();
     expect(mocks.xml).not.toHaveBeenCalled();
     expect(mocks.folio).not.toHaveBeenCalled();
     expect(mocks.retrieve).not.toHaveBeenCalled();

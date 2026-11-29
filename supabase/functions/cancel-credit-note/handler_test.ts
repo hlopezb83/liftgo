@@ -159,6 +159,7 @@ Deno.test("cancel-credit-note: 400 si la NC no está timbrada", async () => {
             organization_id: ORG_ID,
             cfdi_status: "draft",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -183,6 +184,7 @@ Deno.test("cancel-credit-note: stub (sin apiKey en modo test) marca aceptada y a
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -232,6 +234,7 @@ Deno.test("cancel-credit-note: happy path llama a Facturapi DELETE y acepta", as
               organization_id: ORG_ID,
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_xyz",
+              facturapi_env: "test",
             },
             error: null,
           },
@@ -287,6 +290,7 @@ Deno.test("cancel-credit-note: Facturapi 500 devuelve 502", async () => {
               organization_id: ORG_ID,
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_e",
+              facturapi_env: "test",
             },
             error: null,
           },
@@ -320,6 +324,7 @@ Deno.test("cancel-credit-note: en modo live sin apiKey rechaza cancelación stub
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: "fapi_z",
+            facturapi_env: "live",
           },
           error: null,
         },
@@ -337,8 +342,8 @@ Deno.test("cancel-credit-note: en modo live sin apiKey rechaza cancelación stub
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 400);
-  assert(String(body.error).includes("API key no configurada"));
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
   const upd = serviceState.updates.find((u) =>
     u.table === "credit_notes" && u.patch.cfdi_status !== undefined
   );
@@ -357,6 +362,7 @@ Deno.test("cancel-credit-note: service_role JWT salta la verificación de rol", 
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -407,6 +413,7 @@ Deno.test("cancel-credit-note: MULTIEMPRESA rechaza NC de otra organización (40
             data: {
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_other",
+              facturapi_env: "test",
               organization_id: OTHER_ORG_ID,
             },
             error: null,
@@ -438,6 +445,7 @@ Deno.test("cancel-credit-note: MULTIEMPRESA sin credenciales propias en modo liv
           data: {
             cfdi_status: "stamped",
             facturapi_invoice_id: "fapi_z2",
+            facturapi_env: "live",
             organization_id: ORG_ID,
           },
           error: null,
@@ -460,8 +468,8 @@ Deno.test("cancel-credit-note: MULTIEMPRESA sin credenciales propias en modo liv
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 400);
-  assert(String(body.error).includes("API key no configurada"));
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
   const upd = serviceState.updates.find((u) =>
     u.table === "credit_notes" && u.patch.cfdi_status !== undefined
   );
@@ -496,6 +504,7 @@ for (
                 organization_id: ORG_ID,
                 cfdi_status: "stamped",
                 facturapi_invoice_id: "fapi_uncertain",
+                facturapi_env: "test",
               },
               error: null,
             },

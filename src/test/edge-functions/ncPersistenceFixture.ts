@@ -28,6 +28,7 @@ export function createNcPersistenceFixture(
     cfdi_status: "stamping",
     cfdi_uuid: existingIds ? "22222222-2222-4222-8222-222222222222" : null,
     facturapi_invoice_id: existingIds ? "pac-1" : null,
+    facturapi_env: "test",
     updated_at: "2026-01-01T00:00:00.000Z",
     lookup_attempts: 2,
     stamping_attempts: attempts,

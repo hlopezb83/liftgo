@@ -30,12 +30,14 @@ interface CreditNoteRow {
   cfdi_xml_url: string | null;
   cfdi_pdf_url: string | null;
   facturapi_invoice_id: string | null;
+  facturapi_env: string | null;
 }
 
 interface PaymentRow {
   organization_id: string | null;
   invoice_id: string | null;
   rep_facturapi_id: string | null;
+  rep_facturapi_env: string | null;
   rep_cfdi_uuid: string | null;
   rep_cfdi_status: string | null;
   rep_xml_url: string | null;
@@ -65,7 +67,7 @@ export async function downloadCreditNoteBranch(
   const { data: cn } = await supabase
     .from("credit_notes")
     .select(
-      "id, organization_id, customer_id, credit_note_number, cfdi_uuid, cfdi_status, cfdi_xml_url, cfdi_pdf_url, facturapi_invoice_id",
+      "id, organization_id, customer_id, credit_note_number, cfdi_uuid, cfdi_status, cfdi_xml_url, cfdi_pdf_url, facturapi_invoice_id, facturapi_env",
     )
     .eq("id", creditNoteId)
     .single() as { data: CreditNoteRow | null; error: unknown };
@@ -98,6 +100,13 @@ export async function downloadCreditNoteBranch(
     supabase,
     deps,
     orgCheck.organizationId,
+    {
+      mode: cn.facturapi_env,
+      documentId: creditNoteId,
+      providerId: cn.facturapi_invoice_id,
+      uuid: cn.cfdi_uuid,
+      type: "E",
+    },
   );
   if (!keyRes.ok) return keyRes.response;
 
@@ -174,7 +183,7 @@ export async function downloadRepBranch(
   const { data: payment } = await supabase
     .from("payments")
     .select(
-      "organization_id, invoice_id, rep_facturapi_id, rep_cfdi_uuid, rep_cfdi_status, rep_xml_url, rep_pdf_url",
+      "organization_id, invoice_id, rep_facturapi_id, rep_cfdi_uuid, rep_cfdi_status, rep_xml_url, rep_pdf_url, rep_facturapi_env",
     )
     .eq("id", paymentId)
     .single() as { data: PaymentRow | null; error: unknown };
@@ -216,6 +225,13 @@ export async function downloadRepBranch(
     supabase,
     deps,
     repOrgCheck.organizationId,
+    {
+      mode: payment.rep_facturapi_env,
+      documentId: paymentId,
+      providerId: payment.rep_facturapi_id,
+      uuid: payment.rep_cfdi_uuid,
+      type: "P",
+    },
   );
   if (!keyRes.ok) return keyRes.response;
 

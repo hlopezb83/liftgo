@@ -45,6 +45,7 @@ function fixture(
         data: {
           id: INVOICE_ID,
           organization_id: ORG_ID,
+          facturapi_env: "test",
           total: 1160,
           receptor_rfc: "AAA010101AA1",
           receptor_regimen_fiscal: "601",
@@ -124,6 +125,49 @@ for (const snapshot of snapshots) {
     },
   );
 }
+
+offlineTest(
+  "stores the selected mode before dispatching a new CFDI",
+  async () => {
+    const f = fixture({ invoice: { facturapi_env: null } });
+    f.deps.createInvoiceGateway = () => ({
+      ...pendingGateway,
+      create: (payload, options) => {
+        assertEquals(f.service.updates[1].patch, { facturapi_env: "test" });
+        assertEquals(f.service.updates[1].filters, [
+          { col: "id", val: INVOICE_ID },
+          { col: "organization_id", val: ORG_ID },
+          { col: "cfdi_status", val: "stamping" },
+          { col: "facturapi_invoice_id", val: null },
+          { col: "cfdi_uuid", val: null },
+          { col: "facturapi_env", val: null },
+        ]);
+        return pendingGateway.create(payload, options);
+      },
+    });
+    assertEquals((await handleStampCfdi(f.request(), f.deps)).status, 202);
+  },
+);
+
+offlineTest(
+  "uses the stored Test environment after the organization switches to Live",
+  async () => {
+    const f = fixture({
+      service: {
+        selects: {
+          company_settings: { data: { facturapi_mode: "live" }, error: null },
+        },
+      },
+    });
+    const keys: string[] = [];
+    f.deps.createInvoiceGateway = (key) => {
+      keys.push(key);
+      return pendingGateway;
+    };
+    assertEquals((await handleStampCfdi(f.request(), f.deps)).status, 202);
+    assertEquals(keys, ["sk_test_fixture_only"]);
+  },
+);
 
 offlineTest(
   "provider acceptance requires a confirmed local reference",

@@ -212,7 +212,7 @@ describe("Reconciler orchestration characterization (real handler, offline)", ()
     expect(mocks.config).not.toHaveBeenCalled();
   });
 
-  it.each(["missing", "throws"])("reports all five misconfigured lanes and still processes a configured tenant (%s)", async (kind) => {
+  it.each(["missing", "throws"])("reports missing historical credentials and continues with a configured tenant (%s)", async (kind) => {
     const { tables, writes } = fixture();
     const badBefore = structuredClone(tables);
     tables.invoices.push(laneRow("fac", { id: "fac-other", organization_id: ORGANIZATION_B }));
@@ -222,17 +222,27 @@ describe("Reconciler orchestration characterization (real handler, offline)", ()
       return { apiKey: null, mode: "test" };
     });
     const result = await reconcile();
-    expect(result.results.slice(0, 5).map((row) => [row.invoice_id, row.status])).toEqual(
-      ["fac", "rep", "nc", "pdf", "folio"].map((lane) => [laneId(lane as typeof LANE_ORDER[number]), "org_misconfigured"]),
-    );
+    const unavailable = kind === "throws" ? "config_read_error" : "FACTURAPI_DOCUMENT_KEY_MISSING";
+    expect(result.results.slice(0, 5).map((row) => [row.invoice_id, row.status])).toEqual([
+      [laneId("fac"), unavailable],
+      [laneId("rep"), unavailable],
+      [laneId("folio"), "rep_folio_recovered"],
+      [laneId("nc"), unavailable],
+      [laneId("pdf"), unavailable],
+    ]);
     expect(result.results[5]).toMatchObject({ invoice_id: "fac-other", status: "reconciled" });
     expect(result.organizations?.map((org) => [org.organization_id, org.status])).toEqual([
       [ORGANIZATION_A, "misconfigured"], [ORGANIZATION_B, "ok"],
     ]);
     expect(mocks.createClient).toHaveBeenCalledExactlyOnceWith("offline-other");
-    expect(writes.every((write) => write.filters.some((filter) => filter.column === "id" && filter.value === "fac-other"))).toBe(true);
-    for (const table of ["payments", "credit_notes"]) expect(tables[table]).toEqual(badBefore[table]);
-    expect(tables.invoices[0]).toEqual(badBefore.invoices[0]);
+    for (const { patch } of writes.filter((write) => !write.filters.some((filter) => filter.value === "fac-other"))) {
+      expect(Object.keys(patch ?? {})).toEqual(
+        [Object.hasOwn(patch ?? {}, "rep_stamping_started_at") ? "rep_stamping_started_at" : "updated_at"],
+      );
+    }
+    expect(tables.invoices[0].cfdi_status).toBe(badBefore.invoices[0].cfdi_status);
+    expect(tables.payments[0].rep_cfdi_status).toBe(badBefore.payments[0].rep_cfdi_status);
+    expect(tables.credit_notes[0].cfdi_status).toBe(badBefore.credit_notes[0].cfdi_status);
   });
 
   it("reports all orphan lanes in their existing diagnostic order without credentials or writes", async () => {

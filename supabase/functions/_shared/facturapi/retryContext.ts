@@ -49,20 +49,21 @@ type RetryConfigInput =
     documentId: string;
     operation: string;
   };
-/** Sólo la llamada interna presenta una reserva; el secreto nunca viaja en el payload. */
-export async function assertFiscalRetryContext(
-  input:
-    & Pick<
-      RetryConfigInput,
-      "body" | "isServiceRole" | "documentId" | "operation" | "organizationId"
-    >
-    & { admin: OrgQueryClient },
-  config: { apiKey: string | null; mode: FacturapiMode },
-): Promise<void> {
+type FiscalRetryIdentity =
+  & Pick<
+    RetryConfigInput,
+    "body" | "isServiceRole" | "documentId" | "operation" | "organizationId"
+  >
+  & { admin: OrgQueryClient };
+
+/** Validate the internal lease before any PAC lookup. */
+export async function assertFiscalRetryLease(
+  input: FiscalRetryIdentity,
+): Promise<string | null> {
   const body = input.body as
     | { retry_queue?: { id?: unknown; token?: unknown } }
     | null;
-  if (!body || !Object.hasOwn(body, "retry_queue")) return;
+  if (!body || !Object.hasOwn(body, "retry_queue")) return null;
   if (!input.isServiceRole) throw new FiscalRetryContextError("forbidden");
   const context = body.retry_queue;
   if (
@@ -78,11 +79,26 @@ export async function assertFiscalRetryContext(
       .eq("status", "processing").eq("updated_at", context.token).maybeSingle();
     if (queue.error) throw new FiscalRetryContextError("unavailable");
     if (!queue.data) throw new FiscalRetryContextError("changed");
+    return context.id;
+  } catch (error) {
+    if (error instanceof FiscalRetryContextError) throw error;
+    throw new FiscalRetryContextError("unavailable");
+  }
+}
+
+/** Sólo la llamada interna presenta una reserva; el secreto nunca viaja en el payload. */
+export async function assertFiscalRetryContext(
+  input: FiscalRetryIdentity,
+  config: { apiKey: string | null; mode: FacturapiMode },
+): Promise<void> {
+  const queueId = await assertFiscalRetryLease(input);
+  if (!queueId) return;
+  try {
     const metadata = await input.admin.from("platform_fiscal_jobs")
       .select(
         "organization_id, document_id, operation, mode_at_enqueue, key_fingerprint, config_source, removed",
       )
-      .eq("id", context.id).maybeSingle();
+      .eq("id", queueId).maybeSingle();
     if (metadata.error) throw new FiscalRetryContextError("unavailable");
     const job = metadata.data;
     if (

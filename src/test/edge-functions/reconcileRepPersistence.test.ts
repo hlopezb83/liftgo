@@ -30,7 +30,8 @@ vi.mock("../../../supabase/functions/_shared/repFolio.ts", () => ({
   repFolioPendingMessage: String,
 }));
 vi.mock("../../../supabase/functions/_shared/facturapi/client.ts", () => ({
-  getFacturapiConfigForOrganization: async () => ({
+  loadFacturapiConfigOutcome: async () => ({
+    ok: true,
     apiKey: "offline-test",
     mode: "test",
   }),

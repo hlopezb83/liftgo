@@ -81,12 +81,14 @@ function makeDeps(opts: {
     opts.download ?? { data: null, error: null },
     opts.onDownload,
   );
+  const pac = opts.fetchImpl ??
+    (() => Promise.reject(new Error("Unexpected Facturapi request")));
   const fetchImpl = opts.onFacturapiFetch
     ? ((...args: Parameters<typeof fetch>) => {
       opts.onFacturapiFetch!();
-      return (opts.fetchImpl ?? globalThis.fetch)(...args);
+      return pac(...args);
     }) as typeof fetch
-    : (opts.fetchImpl ?? globalThis.fetch);
+    : pac;
   const deps: DownloadCfdiDeps = {
     createCallerClient: () => caller.client,
     createServiceClient: () => downloadClient,
@@ -182,6 +184,7 @@ Deno.test("download-cfdi: organización sin credenciales propias devuelve error 
             acuse_pdf_url: null,
             acuse_xml_url: null,
             facturapi_invoice_id: "fapi_2",
+            facturapi_env: "live",
           },
           error: null,
         },
@@ -204,8 +207,8 @@ Deno.test("download-cfdi: organización sin credenciales propias devuelve error 
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 500);
-  assertEquals(body.error, "Facturapi key not configured");
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
 });
 
 Deno.test("download-cfdi: flujo de una sola empresa sirve el XML ya persistido en Storage", async () => {
@@ -416,6 +419,7 @@ const invoiceRow = (over: Record<string, unknown> = {}) => ({
   acuse_pdf_url: null,
   acuse_xml_url: null,
   facturapi_invoice_id: "fapi_p1",
+  facturapi_env: "live",
   ...over,
 });
 
@@ -820,4 +824,129 @@ Deno.test("portal: active organization does not override a mismatched membership
   assertEquals(res.status, 403);
   assertEquals(downloads, 0);
   assertEquals(pac, 0);
+});
+
+Deno.test("download-cfdi: Test invoices, acuses, NC and REP keep their key after switching company to Live", async () => {
+  const requests: string[][] = [];
+  const { deps } = makePortalDeps({
+    portal: {},
+    selects: {
+      invoices: {
+        data: invoiceRow({
+          cfdi_xml_url: null,
+          cancellation_status: "accepted",
+          facturapi_env: "test",
+        }),
+        error: null,
+      },
+      credit_notes: {
+        data: {
+          id: CREDIT_NOTE_ID,
+          organization_id: ORG_ID,
+          customer_id: CUSTOMER_ID,
+          cfdi_status: "stamped",
+          cfdi_uuid: "nc-uuid",
+          facturapi_invoice_id: "fapi_nc",
+          facturapi_env: "test",
+        },
+        error: null,
+      },
+      payments: {
+        data: {
+          organization_id: ORG_ID,
+          invoice_id: INVOICE_ID,
+          rep_cfdi_status: "stamped",
+          rep_cfdi_uuid: "rep-uuid",
+          rep_facturapi_id: "fapi_rep",
+          rep_facturapi_env: "test",
+        },
+        error: null,
+      },
+      company_settings: { data: { facturapi_mode: "live" }, error: null },
+      billing_secrets: {
+        data: {
+          facturapi_test_key: "sk_test_fixture_mi_empresa",
+          facturapi_live_key: "sk_live_fixture_mi_empresa",
+        },
+        error: null,
+      },
+    },
+    pacResponse: (req) => {
+      requests.push([
+        req.headers.get("Authorization") ?? "",
+        new URL(req.url).pathname,
+      ]);
+      return new Response("<fixture/>", { status: 200 });
+    },
+  });
+
+  const downloads = [
+    [{ invoice_id: INVOICE_ID, format: "xml" }, "/v2/invoices/fapi_p1/xml"],
+    [
+      { invoice_id: INVOICE_ID, format: "acuse_xml" },
+      "/v2/invoices/fapi_p1/cancellation_receipt/xml",
+    ],
+    [
+      { credit_note_id: CREDIT_NOTE_ID, format: "xml" },
+      "/v2/invoices/fapi_nc/xml",
+    ],
+    [{ payment_id: PAYMENT_ID, format: "xml" }, "/v2/invoices/fapi_rep/xml"],
+  ] as const;
+  for (const [body, path] of downloads) {
+    const response = await handleDownloadCfdi(makeRequest(body), deps);
+    assertEquals(response.status, 200);
+    assertEquals(await response.text(), "<fixture/>");
+    assertEquals(requests.pop(), ["Bearer sk_test_fixture_mi_empresa", path]);
+    assertEquals(requests, []);
+  }
+});
+
+Deno.test("download-cfdi: legacy invoice requires a unique PAC identity before fetching the binary", async () => {
+  const requests: string[][] = [];
+  const { deps } = makePortalDeps({
+    portal: {},
+    selects: {
+      invoices: {
+        data: invoiceRow({ cfdi_xml_url: null, facturapi_env: null }),
+        error: null,
+      },
+      billing_secrets: {
+        data: {
+          facturapi_test_key: "sk_test_fixture_mi_empresa",
+          facturapi_live_key: "sk_live_fixture_mi_empresa",
+        },
+        error: null,
+      },
+    },
+    pacResponse: (req) => {
+      const auth = req.headers.get("Authorization") ?? "";
+      const path = new URL(req.url).pathname;
+      requests.push([auth, path, req.method]);
+      if (auth.startsWith("Bearer sk_live_")) {
+        return new Response(null, { status: 404 });
+      }
+      if (path.endsWith("/xml")) return new Response("<fixture/>");
+      return Response.json({
+        id: "fapi_p1",
+        uuid: "uuid-p1",
+        livemode: false,
+        type: "I",
+        status: "valid",
+      });
+    },
+  });
+
+  const response = await handleDownloadCfdi(
+    makeRequest({ invoice_id: INVOICE_ID, format: "xml" }),
+    deps,
+  );
+  assertEquals(response.status, 200);
+  assertEquals(await response.text(), "<fixture/>");
+  assertEquals(requests.slice(0, 2).sort(), [
+    ["Bearer sk_live_fixture_mi_empresa", "/v2/invoices/fapi_p1", "GET"],
+    ["Bearer sk_test_fixture_mi_empresa", "/v2/invoices/fapi_p1", "GET"],
+  ]);
+  assertEquals(requests.slice(2), [
+    ["Bearer sk_test_fixture_mi_empresa", "/v2/invoices/fapi_p1/xml", "GET"],
+  ]);
 });

@@ -94,6 +94,7 @@ const STAMPED_INVOICE = {
   organization_id: ORG_ID,
   cfdi_status: "stamped",
   facturapi_invoice_id: "fapi_source",
+  facturapi_env: "test",
   cfdi_uuid: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
   receptor_rfc: "XAXX010101000",
   tax_rate: 16,
@@ -117,6 +118,7 @@ const VALID_CREDIT_NOTE = {
   id: NC_ID,
   organization_id: ORG_ID,
   invoice_id: INVOICE_ID,
+  facturapi_env: "test",
   tax_rate: 16,
   currency: "MXN",
   subtotal: 100,
@@ -578,7 +580,7 @@ Deno.test(
 );
 
 Deno.test(
-  "handler: stub mode (no API key) returns stub:true UUID",
+  "handler: falta la llave Test de la factura original y se bloquea la NC",
   async () => {
     const ncData = { ...VALID_CREDIT_NOTE };
     const { deps, serviceState } = makeDeps({
@@ -611,9 +613,12 @@ Deno.test(
       deps,
     );
     const body = await res.json();
-    assertEquals(res.status, 200);
-    assertEquals(body.stub, true);
-    assert(serviceState.updates.some((u) => u.patch.cfdi_status === "stamped"));
+    assertEquals(res.status, 412);
+    assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
+    assert(serviceState.updates.some((u) => u.patch.cfdi_status === "error"));
+    assert(
+      !serviceState.updates.some((u) => u.patch.cfdi_status === "stamped"),
+    );
   },
 );
 
@@ -1025,7 +1030,10 @@ Deno.test("handler: MULTIEMPRESA organización sin credenciales propias en modo 
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
           credit_notes: { data: ncData, error: null },
-          invoices: { data: STAMPED_INVOICE, error: null },
+          invoices: {
+            data: { ...STAMPED_INVOICE, facturapi_env: "live" },
+            error: null,
+          },
           company_settings: {
             data: { facturapi_mode: "live", organization_id: ORG_ID },
             error: null,
@@ -1054,8 +1062,8 @@ Deno.test("handler: MULTIEMPRESA organización sin credenciales propias en modo 
       deps,
     );
     const body = await res.json();
-    assertEquals(res.status, 400);
-    assert(String(body.error).includes("API key no configurada"));
+    assertEquals(res.status, 412);
+    assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
     assertEquals(facturapiCalled, 0, "no debe llamarse al PAC sin key propia");
     const errUpdate = serviceState.updates.find((u) =>
       u.table === "credit_notes" && u.patch.cfdi_status === "error"

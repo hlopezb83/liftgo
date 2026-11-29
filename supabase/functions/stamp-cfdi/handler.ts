@@ -6,6 +6,7 @@ import {
   createRequestDiagnostics,
   type EdgeDiagnostics,
 } from "../_shared/edgeDiagnostics.ts";
+import { pinFacturapiAttemptMode } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import { computeStampVariance } from "../_shared/money.ts";
 import { stampOutcome } from "../_shared/stampOutcome.ts";
@@ -134,6 +135,17 @@ export async function handleStampCfdi(
       await controls.releaseClaim(built.claimError);
       return json({ error: built.error }, built.status);
     }
+
+    if (
+      !(await pinFacturapiAttemptMode({
+        admin: supabase,
+        table: "invoices",
+        documentId: invoiceId,
+        organizationId,
+        previousMode: inv.facturapi_env,
+        mode: fiscalCfg.mode,
+      }))
+    ) return controls.unconfirmedRecovery();
 
     const pacExec = await executePacStamp({
       supabase,

@@ -119,7 +119,7 @@ function makeDeps(opts: {
     ...(opts.service ?? {}),
     updatesSeq: opts.service?.updatesSeq ?? {
       invoices: Array.from(
-        { length: 3 },
+        { length: 4 },
         () => ({ data: { id: INVOICE_ID }, error: null }),
       ),
     },

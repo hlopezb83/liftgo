@@ -7,7 +7,11 @@ import {
 } from "../_shared/facturapi/client.ts";
 import { organizationStoragePath } from "../_shared/storagePath.ts";
 import { lookupPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
-import type { ProcessorContext, SelectionContext } from "./processorTypes.ts";
+import {
+  type ProcessorContext,
+  resolveProcessorDocument,
+  type SelectionContext,
+} from "./processorTypes.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import type { DocumentRow } from "./processorTypes.ts";
 import { recoverCreditNotePdf } from "./recoverCreditNotePdf.ts";
@@ -28,7 +32,7 @@ export async function selectStuckCreditNotes({
   let creditNotesQuery = admin
     .from("credit_notes")
     .select(
-      "id, organization_id, cfdi_uuid, facturapi_invoice_id, updated_at, lookup_attempts, stamping_attempts",
+      "id, organization_id, cfdi_uuid, facturapi_invoice_id, facturapi_env, updated_at, lookup_attempts, stamping_attempts",
     )
     .eq("cfdi_status", "stamping")
     .lt("updated_at", cutoff)
@@ -49,7 +53,7 @@ export async function selectCreditNotePdfs({
   rowLimit,
 }: SelectionContext) {
   let pdfPendingQuery = admin.from("credit_notes").select(
-    "id, organization_id, status, cfdi_status, cancellation_status, cfdi_uuid, facturapi_invoice_id, cfdi_xml_url, cfdi_xml_pending, cfdi_pdf_url, updated_at",
+    "id, organization_id, status, cfdi_status, cancellation_status, cfdi_uuid, facturapi_invoice_id, facturapi_env, cfdi_xml_url, cfdi_xml_pending, cfdi_pdf_url, updated_at",
   ).eq("cfdi_status", "stamped").eq("status", "stamped")
     .eq("cancellation_status", "none").eq("cfdi_xml_pending", false).is(
       "cfdi_pdf_url",
@@ -68,13 +72,23 @@ export async function selectCreditNotePdfs({
   return await pdfPendingQuery;
 }
 
+function ncIdentity(nc: DocumentRow) {
+  return {
+    mode: nc.facturapi_env,
+    documentId: nc.id as string,
+    providerId: nc.facturapi_invoice_id,
+    uuid: nc.cfdi_uuid,
+    type: "E" as const,
+  };
+}
+
 /** Fiscal NC reconciliation and file-only PDF recovery remain separate lanes. */
 export async function processCreditNotes(
-  { admin, client, organizationId, mode, outOfBudget, results }:
-    ProcessorContext,
+  context: ProcessorContext,
   ncs: DocumentRow[],
   pdfPending: DocumentRow[],
 ): Promise<boolean> {
+  const { admin, organizationId, outOfBudget, results } = context;
   let truncated = false;
   // ── H5: reconciliación de NOTAS DE CRÉDITO ───────────────────────────────
   // El claim de stamp-credit-note solo admite pending|error y nada reconciliaba
@@ -137,6 +151,10 @@ export async function processCreditNotes(
         true,
       ))
     ) continue;
+    const provider = await resolveProcessorDocument(context, ncIdentity(nc));
+    if (outOfBudget()) return true;
+    if (!provider) continue;
+    const { client, mode } = provider;
     let facturapiId = nc.facturapi_invoice_id as string | null;
     let ncUuid = nc.cfdi_uuid as string | null;
 
@@ -159,6 +177,7 @@ export async function processCreditNotes(
           !(await persistNcState({
             ...cancelledDocumentPatch("credit_note"),
             facturapi_invoice_id: outcome.facturapi_id,
+            facturapi_env: mode,
             cfdi_uuid: outcome.uuid,
             cfdi_error_message: null,
             lookup_attempts: 0,
@@ -172,6 +191,7 @@ export async function processCreditNotes(
           (!nc.facturapi_invoice_id || !nc.cfdi_uuid) &&
           !(await persistNcState({
             facturapi_invoice_id: outcome.facturapi_id,
+            facturapi_env: mode,
             cfdi_uuid: outcome.uuid,
             lookup_attempts: 0,
           }, "recover identifiers"))
@@ -182,6 +202,7 @@ export async function processCreditNotes(
         if (
           !(await persistNcState({
             facturapi_invoice_id: outcome.facturapi_id,
+            facturapi_env: mode,
             cfdi_error_message:
               "Facturapi aceptó la NC; timbrado pendiente de resolución.",
           }, "PAC pending"))
@@ -192,6 +213,7 @@ export async function processCreditNotes(
         if (
           !(await persistNcState({
             facturapi_invoice_id: outcome.facturapi_id,
+            facturapi_env: mode,
             cfdi_status: "error",
             cfdi_error_message:
               "Facturapi confirmó fallo de la NC. Revisar el comprobante antes de volver a emitir.",
@@ -303,6 +325,7 @@ export async function processCreditNotes(
                   `Reconcile: descarga de XML de la NC falló (intento ${attempts}/${MAX_STAMPING_ATTEMPTS}). Se reintentará automáticamente.`,
               }),
             stamping_attempts: attempts,
+            facturapi_env: mode,
           }, "XML recovery"))
         ) continue;
         results.push({
@@ -317,6 +340,7 @@ export async function processCreditNotes(
         !(await persistNcState({
           cfdi_status: "stamped",
           status: "stamped",
+          facturapi_env: mode,
           cfdi_xml_url: xmlPath,
           cfdi_pdf_url: pdfPath,
           cfdi_error_message: null,
@@ -340,13 +364,16 @@ export async function processCreditNotes(
       truncated = true;
       break;
     }
+    const provider = await resolveProcessorDocument(context, ncIdentity(nc));
+    if (outOfBudget()) return true;
+    if (!provider) continue;
     results.push(
       await recoverCreditNotePdf(
         admin as unknown as SupabaseLike,
-        client,
+        provider.client,
         nc,
         organizationId,
-        mode,
+        provider.mode,
         outOfBudget,
       ),
     );

@@ -107,7 +107,11 @@ Deno.test("refresh-cancellation: 404 si la factura no tiene facturapi_invoice_id
       selects: {
         user_roles: { data: [{ role: "admin" }], error: null },
         invoices: {
-          data: { facturapi_invoice_id: null, organization_id: ORG_ID },
+          data: {
+            facturapi_invoice_id: null,
+            facturapi_env: "test",
+            organization_id: ORG_ID,
+          },
           error: null,
         },
       },
@@ -120,14 +124,18 @@ Deno.test("refresh-cancellation: 404 si la factura no tiene facturapi_invoice_id
   assertEquals(res.status, 404);
 });
 
-Deno.test("refresh-cancellation: 400 sin Facturapi key", async () => {
+Deno.test("refresh-cancellation: requiere la llave histórica de Facturapi", async () => {
   const { deps } = makeDeps({
     env: {},
     service: {
       selects: {
         user_roles: { data: [{ role: "admin" }], error: null },
         invoices: {
-          data: { facturapi_invoice_id: "fapi_1", organization_id: ORG_ID },
+          data: {
+            facturapi_invoice_id: "fapi_1",
+            facturapi_env: "test",
+            organization_id: ORG_ID,
+          },
           error: null,
         },
         company_settings: {
@@ -142,7 +150,8 @@ Deno.test("refresh-cancellation: 400 sin Facturapi key", async () => {
     makeRequest({ invoice_id: INVOICE_ID }),
     deps,
   );
-  assertEquals(res.status, 400);
+  assertEquals(res.status, 412);
+  assertEquals((await res.json()).code, "FACTURAPI_DOCUMENT_KEY_MISSING");
 });
 
 Deno.test("refresh-cancellation: SAT accepted marca cancelled", async () => {
@@ -161,7 +170,11 @@ Deno.test("refresh-cancellation: SAT accepted marca cancelled", async () => {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
           invoices: {
-            data: { facturapi_invoice_id: "fapi_1", organization_id: ORG_ID },
+            data: {
+              facturapi_invoice_id: "fapi_1",
+              facturapi_env: "test",
+              organization_id: ORG_ID,
+            },
             error: null,
           },
           company_settings: {
@@ -202,7 +215,11 @@ Deno.test("refresh-cancellation: SAT pending NO marca cancelled", async () => {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
           invoices: {
-            data: { facturapi_invoice_id: "fapi_p", organization_id: ORG_ID },
+            data: {
+              facturapi_invoice_id: "fapi_p",
+              facturapi_env: "test",
+              organization_id: ORG_ID,
+            },
             error: null,
           },
           company_settings: {
@@ -240,7 +257,11 @@ Deno.test("refresh-cancellation: Facturapi PUT falla -> 502", async () => {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
           invoices: {
-            data: { facturapi_invoice_id: "fapi_e", organization_id: ORG_ID },
+            data: {
+              facturapi_invoice_id: "fapi_e",
+              facturapi_env: "test",
+              organization_id: ORG_ID,
+            },
             error: null,
           },
           company_settings: {
@@ -301,7 +322,11 @@ Deno.test("refresh-cancellation: credit_note_id resuelve contra tabla credit_not
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
           credit_notes: {
-            data: { facturapi_invoice_id: "fapi_nc", organization_id: ORG_ID },
+            data: {
+              facturapi_invoice_id: "fapi_nc",
+              facturapi_env: "test",
+              organization_id: ORG_ID,
+            },
             error: null,
           },
           company_settings: {
@@ -351,6 +376,7 @@ Deno.test("refresh-cancellation: MULTIEMPRESA rechaza factura de otra organizaci
           invoices: {
             data: {
               facturapi_invoice_id: "fapi_other",
+              facturapi_env: "test",
               organization_id: OTHER_ORG_ID,
             },
             error: null,
@@ -381,6 +407,7 @@ Deno.test("refresh-cancellation: MULTIEMPRESA sin credenciales propias en modo l
         invoices: {
           data: {
             facturapi_invoice_id: "fapi_z2",
+            facturapi_env: "live",
             organization_id: ORG_ID,
           },
           error: null,
@@ -402,8 +429,8 @@ Deno.test("refresh-cancellation: MULTIEMPRESA sin credenciales propias en modo l
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 400);
-  assert(String(body.error).length > 0);
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
   assertEquals(
     serviceState.updates.length,
     0,
@@ -433,6 +460,7 @@ for (
             invoices: {
               data: {
                 facturapi_invoice_id: "fapi_old",
+                facturapi_env: "test",
                 organization_id: ORG_ID,
                 cancellation_status: prior,
                 cancellation_requested_at: "2020-01-01T00:00:00.000Z",
