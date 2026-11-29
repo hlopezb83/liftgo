@@ -1,11 +1,11 @@
-import type { SupabaseLike } from "../_shared/types.ts";
-import { isUUID } from "../_shared/validate.ts";
-import { organizationStoragePath } from "../_shared/storagePath.ts";
-import { sdkCallWithTimeout } from "../_shared/facturapi/withTimeout.ts";
+import type { SupabaseLike } from "../../types.ts";
+import { isUUID } from "../../validate.ts";
+import { organizationStoragePath } from "../../storagePath.ts";
+import { sdkCallWithTimeout } from "../withTimeout.ts";
 import {
   downloadInvoicePdfWithSignal,
   retrieveInvoiceWithSignal,
-} from "../_shared/facturapi/client.ts";
+} from "../client.ts";
 
 const CALL_TIMEOUT_MS = 8_000;
 const MAX_PDF_BYTES = 10 * 1024 * 1024;

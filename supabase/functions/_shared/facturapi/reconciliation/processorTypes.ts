@@ -1,9 +1,6 @@
-import type { getAdminClient } from "../_shared/supabaseClients.ts";
-import type {
-  FacturapiClient,
-  FacturapiMode,
-} from "../_shared/facturapi/client.ts";
-import type { FacturapiDocumentIdentity } from "../_shared/facturapi/documentEnvironment.ts";
+import type { getAdminClient } from "../../supabaseClients.ts";
+import type { FacturapiClient, FacturapiMode } from "../client.ts";
+import type { FacturapiDocumentIdentity } from "../documentEnvironment.ts";
 import type { StuckRow } from "./decisions.ts";
 
 type ReconciliationAdmin = ReturnType<typeof getAdminClient>;

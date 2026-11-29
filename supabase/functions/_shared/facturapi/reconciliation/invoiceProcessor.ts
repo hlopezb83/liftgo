@@ -1,12 +1,12 @@
-import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
+import { cancelledDocumentPatch } from "../cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
   describeFacturapiError,
   retryOnFacturapi5xx,
-} from "../_shared/facturapi/client.ts";
-import { organizationStoragePath } from "../_shared/storagePath.ts";
-import { lookupPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
+} from "../client.ts";
+import { organizationStoragePath } from "../../storagePath.ts";
+import { lookupPacInvoice } from "../invoiceRecovery.ts";
 import {
   type ProcessorContext,
   resolveProcessorDocument,

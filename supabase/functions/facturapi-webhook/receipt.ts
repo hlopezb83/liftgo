@@ -1,5 +1,8 @@
 import type { getAdminClient } from "../_shared/supabaseClients.ts";
-import { object, type WebhookBinding } from "./bindings.ts";
+import {
+  object,
+  type WebhookBinding,
+} from "../_shared/facturapi/reconciliation/bindings.ts";
 import type { WebhookClaim, WebhookEvent } from "./handler.ts";
 
 const LEASE_MS = 3 * 60_000;

@@ -1,15 +1,19 @@
 import { readPacCancellationState } from "../_shared/facturapi/cancellationResult.ts";
 import type { FacturapiClient } from "../_shared/facturapi/client.ts";
 import { isUUID } from "../_shared/validate.ts";
-import { processCreditNotes } from "../reconcile-stamping-invoices/creditNoteProcessor.ts";
-import { processInvoices } from "../reconcile-stamping-invoices/invoiceProcessor.ts";
-import { processPaymentComplements } from "../reconcile-stamping-invoices/paymentProcessor.ts";
+import { processCreditNotes } from "../_shared/facturapi/reconciliation/creditNoteProcessor.ts";
+import { processInvoices } from "../_shared/facturapi/reconciliation/invoiceProcessor.ts";
+import { processPaymentComplements } from "../_shared/facturapi/reconciliation/paymentProcessor.ts";
 import type {
   DocumentRow,
   ProcessorContext,
   StuckInvoice,
-} from "../reconcile-stamping-invoices/processorTypes.ts";
-import { object, type WebhookScope } from "./bindings.ts";
+} from "../_shared/facturapi/reconciliation/processorTypes.ts";
+import {
+  object,
+  type WebhookEvent,
+  type WebhookScope,
+} from "../_shared/facturapi/reconciliation/bindings.ts";
 import {
   type Admin,
   applyCancelState,
@@ -21,8 +25,7 @@ import {
   hasOtherMode,
   retrieveScopedInvoice,
   type RoutedEvent,
-} from "./document.ts";
-import type { WebhookEvent } from "./handler.ts";
+} from "../_shared/facturapi/reconciliation/document.ts";
 
 async function recoverStagedReference(
   admin: Admin,

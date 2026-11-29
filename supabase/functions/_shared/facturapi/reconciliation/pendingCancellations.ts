@@ -1,9 +1,7 @@
-import { readPacCancellationState } from "../_shared/facturapi/cancellationResult.ts";
-import type { FacturapiClient } from "../_shared/facturapi/client.ts";
-import { listStoredFacturapiWebhookScopes } from "../_shared/facturapi/webhookBindings.ts";
-import type {
-  ReconciliationResult,
-} from "../reconcile-stamping-invoices/processorTypes.ts";
+import { readPacCancellationState } from "../cancellationResult.ts";
+import type { FacturapiClient } from "../client.ts";
+import { listStoredFacturapiWebhookScopes } from "../webhookBindings.ts";
+import type { ReconciliationResult } from "./processorTypes.ts";
 import { object, providerId, type WebhookScope } from "./bindings.ts";
 import {
   type Admin,

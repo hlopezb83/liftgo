@@ -8,7 +8,7 @@ import {
   decideXmlFailure,
   MAX_LOOKUP_MISSES,
   MAX_STAMPING_ATTEMPTS,
-} from "./decisions.ts";
+} from "../_shared/facturapi/reconciliation/decisions.ts";
 
 const NOW = new Date().toISOString();
 const _ = NOW; // solo para documentar que las filas siempre traen updated_at real

@@ -5,13 +5,16 @@ import {
 import {
   selectCreditNotePdfs,
   selectStuckCreditNotes,
-} from "./creditNoteProcessor.ts";
-import { selectRepFolios, selectStuckPayments } from "./paymentProcessor.ts";
+} from "../_shared/facturapi/reconciliation/creditNoteProcessor.ts";
+import {
+  selectRepFolios,
+  selectStuckPayments,
+} from "../_shared/facturapi/reconciliation/paymentProcessor.ts";
 import type {
   ReconciliationResult,
   SelectionContext,
   StuckInvoice,
-} from "./processorTypes.ts";
+} from "../_shared/facturapi/reconciliation/processorTypes.ts";
 
 type RowRecord = Record<string, unknown>;
 

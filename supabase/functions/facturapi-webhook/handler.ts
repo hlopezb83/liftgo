@@ -1,17 +1,14 @@
 import type { FacturapiMode } from "../_shared/facturapi/client.ts";
-import { object, providerId, type WebhookBinding } from "./bindings.ts";
+import {
+  object,
+  providerId,
+  type WebhookBinding,
+  type WebhookEvent,
+} from "../_shared/facturapi/reconciliation/bindings.ts";
+export type { WebhookEvent } from "../_shared/facturapi/reconciliation/bindings.ts";
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const SIGNATURE_HEADER = "Facturapi-Signature";
-
-export interface WebhookEvent {
-  id: string;
-  type: "invoice.status_updated" | "invoice.cancellation_status_updated";
-  facturapiOrganizationId: string;
-  livemode: boolean;
-  invoiceId: string;
-  invoiceType: "I" | "E" | "P" | null;
-}
 
 export type WebhookClaim = "processed" | "busy" | { token: string };
 

@@ -1,18 +1,18 @@
-import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
+import { cancelledDocumentPatch } from "../cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
   describeFacturapiError,
   retryOnFacturapi5xx,
-} from "../_shared/facturapi/client.ts";
-import { organizationStoragePath } from "../_shared/storagePath.ts";
-import { lookupPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
+} from "../client.ts";
+import { organizationStoragePath } from "../../storagePath.ts";
+import { lookupPacInvoice } from "../invoiceRecovery.ts";
 import {
   type ProcessorContext,
   resolveProcessorDocument,
   type SelectionContext,
 } from "./processorTypes.ts";
-import type { SupabaseLike } from "../_shared/types.ts";
+import type { SupabaseLike } from "../../types.ts";
 import type { DocumentRow } from "./processorTypes.ts";
 import { recoverCreditNotePdf } from "./recoverCreditNotePdf.ts";
 import {
