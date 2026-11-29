@@ -94,10 +94,11 @@ function harness(provider = providerRecord, role = "admin") {
       {
         createCallerClient: () => ({
           auth: {
-            getClaims: async () => ({
-              data: { claims: { sub: "admin-fixture" } },
-              error: null,
-            }),
+            getClaims: () =>
+              Promise.resolve({
+                data: { claims: { sub: "admin-fixture" } },
+                error: null,
+              }),
           },
         }),
         createServiceClient: () => admin as unknown as SupabaseLike,
@@ -106,9 +107,9 @@ function harness(provider = providerRecord, role = "admin") {
             FACTURAPI_WEBHOOK_TEST_ONLY: "true",
             FACTURAPI_WEBHOOK_PUBLIC_URL: receiverUrl,
           } as Record<string, string>)[k],
-        retrieveWebhook: async (key, id) => {
+        retrieveWebhook: (key, id) => {
           lookedUp.push({ key, id });
-          return provider;
+          return Promise.resolve(provider);
         },
       },
     );
