@@ -1,4 +1,7 @@
-import { cancellationResult } from "../_shared/facturapi/cancellationResult.ts";
+import {
+  cancellationResult,
+  cancelledDocumentPatch,
+} from "../_shared/facturapi/cancellationResult.ts";
 // Pure handler for cancel-payment-complement, deps-injected for testability.
 import { handleCors } from "../_shared/cors.ts";
 import {
@@ -60,13 +63,15 @@ export async function handleCancelPaymentComplement(
   let paymentIdRef: string | null = null;
   let claimed = false;
   let pacAttempted = false;
+  let requestAt: string | null = null;
   const releaseClaimRef = async () => {
     if (!claimed || !supabaseRef || !paymentIdRef) return;
     claimed = false;
     await supabaseRef.from("payments")
       .update({ rep_cancellation_status: "none" })
       .eq("id", paymentIdRef)
-      .eq("rep_cancellation_status", "pending");
+      .eq("rep_cancellation_status", "pending")
+      .eq("rep_cancellation_requested_at", requestAt);
   };
 
   try {
@@ -154,12 +159,13 @@ export async function handleCancelPaymentComplement(
     // rep_cancellation_status='pending' en un solo UPDATE condicionado. Sólo
     // la primera petición concurrente pasa; las demás reciben 409 en vez de
     // mandar una segunda cancelación del REP al SAT.
+    requestAt = new Date().toISOString();
     const { data: payment } = await supabase
       .from("payments")
       .update({
         rep_cancellation_status: "pending",
         // R4-14: timestamp dedicado de la solicitud (ver cancel-cfdi).
-        rep_cancellation_requested_at: new Date().toISOString(),
+        rep_cancellation_requested_at: requestAt,
         rep_cancellation_motive: motiveCode,
         rep_substitution_uuid: motiveCode === "01" ? substitution_uuid : null,
         rep_cancellation_reason: typeof cancellation_reason === "string"
@@ -167,6 +173,7 @@ export async function handleCancelPaymentComplement(
           : null,
       })
       .eq("id", payment_id)
+      .eq("organization_id", organizationId)
       .eq("rep_cfdi_status", "stamped")
       .in("rep_cancellation_status", ["none", "rejected", "expired"])
       .select("rep_facturapi_id, rep_cfdi_status")
@@ -302,26 +309,27 @@ export async function handleCancelPaymentComplement(
     // pending/rejected/expired el REP sigue vigente (stamped) — el admin
     // puede refrescar el estado después (mismo criterio que cancel-cfdi).
     const isAccepted = satStatus === "accepted";
-    // N-49: el estado del SAT siempre se persiste (pending se conserva para
-    // que el refresh lo pueda consultar después).
-    const updRes = await supabase.from("payments")
+    const { data: saved, error: updateError } = await supabase.from("payments")
       .update({
         rep_cancellation_status: satStatus,
-        ...(isAccepted
-          ? {
-            rep_cfdi_status: "cancelled",
-            rep_cancelled_at: new Date().toISOString(),
-          }
-          : {}),
+        ...(isAccepted ? cancelledDocumentPatch("rep") : {}),
       })
-      .eq("id", payment_id);
-    // M-7: verificar el error del UPDATE — antes un fallo silencioso dejaba
-    // el REP cancelado en el SAT pero 'stamped' en la BD, divergencia
-    // imposible de detectar desde la app.
-    if ((updRes as { error: unknown }).error) {
-      return jsonError(req, 500, "Failed to update payment");
+      .eq("id", payment_id)
+      .eq("organization_id", organizationId)
+      .eq("rep_cancellation_status", "pending")
+      .eq("rep_cancellation_requested_at", requestAt)
+      .select("id").maybeSingle();
+    if (updateError) return jsonError(req, 500, "Failed to update payment");
+    if (!saved) {
+      return jsonError(
+        req,
+        409,
+        "La cancelación cambió durante la consulta. Actualiza su estado.",
+        {
+          code: "CANCELLATION_STATE_CHANGED",
+        },
+      );
     }
-
     return jsonResponse(req, {
       success: true,
       cancellation_status: satStatus,

@@ -1,4 +1,7 @@
-import { cancellationResult } from "../_shared/facturapi/cancellationResult.ts";
+import {
+  cancellationResult,
+  cancelledDocumentPatch,
+} from "../_shared/facturapi/cancellationResult.ts";
 // Pure handler for cancel-cfdi, deps-injected for testability.
 import { handleCors } from "../_shared/cors.ts";
 import {
@@ -61,6 +64,7 @@ export async function handleCancelCfdi(
   let invoiceIdRef: string | null = null;
   let claimedRef = false;
   let pacAttempted = false;
+  let requestAt: string | null = null;
   const releaseCancelClaim = async () => {
     if (!claimedRef || !supabaseRef || !invoiceIdRef) return;
     claimedRef = false;
@@ -70,7 +74,8 @@ export async function handleCancelCfdi(
       .eq("id", invoiceIdRef)
       // R5-13: liberar solo si el claim sigue 'pending' (patrón
       // cancel-credit-note): evita pisar un estado ya reconciliado.
-      .eq("cancellation_status", "pending");
+      .eq("cancellation_status", "pending")
+      .eq("cancellation_requested_at", requestAt);
   };
 
   try {
@@ -212,15 +217,17 @@ export async function handleCancelCfdi(
     // cancellation_status → 'pending' sobre una factura timbrada.
     // N-11: se admiten también 'rejected' y 'expired' (estados terminales de
     // un intento previo) para permitir reintentar la cancelación.
+    requestAt = new Date().toISOString();
     const claimRes = await supabase
       .from("invoices")
       .update({
         cancellation_status: "pending",
         // R4-14: timestamp dedicado de la solicitud — el reset stale de 72 h
         // (refresh-cancellation-status) ya no depende de updated_at.
-        cancellation_requested_at: new Date().toISOString(),
+        cancellation_requested_at: requestAt,
       })
       .eq("id", invoice_id as string)
+      .eq("organization_id", organizationId)
       .eq("cfdi_status", "stamped")
       .in("cancellation_status", ["none", "rejected", "expired"])
       .select("id")
@@ -350,23 +357,29 @@ export async function handleCancelCfdi(
     }
 
     const isAccepted = satStatus === "accepted";
-    const update: Record<string, unknown> = {
-      cancellation_status: satStatus,
-      cancellation_motive: motive,
-      substitution_uuid: motive === "01" ? substitution_uuid : null,
-      cancellation_reason: cancellation_reason ?? null,
-    };
-    if (isAccepted) {
-      update.cfdi_status = "cancelled";
-      update.status = "cancelled";
-      update.cancelled_at = new Date().toISOString();
-    }
-    const updRes = await supabase.from("invoices").update(update).eq(
-      "id",
-      invoice_id as string,
-    );
-    if ((updRes as { error: unknown }).error) {
-      return json({ error: "Failed to update invoice" }, 500);
+    const { data: saved, error: updateError } = await supabase.from("invoices")
+      .update({
+        cancellation_status: satStatus,
+        ...(isAccepted ? cancelledDocumentPatch("invoice") : {}),
+        cancellation_motive: motive,
+        substitution_uuid: motive === "01" ? substitution_uuid : null,
+        cancellation_reason: cancellation_reason ?? null,
+      })
+      .eq("id", invoice_id as string)
+      .eq("organization_id", organizationId)
+      .eq("cancellation_status", "pending")
+      .eq("cancellation_requested_at", requestAt)
+      .select("id").maybeSingle();
+    if (updateError) return json({ error: "Failed to update invoice" }, 500);
+    if (!saved) {
+      return jsonError(
+        req,
+        409,
+        "La cancelación cambió durante la consulta. Actualiza su estado.",
+        {
+          code: "CANCELLATION_STATE_CHANGED",
+        },
+      );
     }
     claimedRef = false;
 

@@ -185,7 +185,9 @@ beforeEach(() => {
       create: mocks.create, cancel: mocks.cancel, list: mocks.list,
     },
   }));
-  mocks.lookup.mockResolvedValue({ kind: "hit", facturapi_id: "pac-recovered", uuid: DOC_UUID });
+  mocks.lookup.mockImplementation(async (_client, _id, knownId) => ({
+    kind: "hit", facturapi_id: knownId ?? "pac-recovered", uuid: DOC_UUID,
+  }));
   mocks.retrieve.mockImplementation(async (id: string) => {
     mocks.events.push(`retrieve:${id}`);
     return { id, uuid: DOC_UUID, type: "E", livemode: false, status: "valid", folio_number: 100 };

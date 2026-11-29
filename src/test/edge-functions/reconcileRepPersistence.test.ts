@@ -130,7 +130,7 @@ describe("REP reconciler persistence boundaries (actual handler, no network)", (
         "22222222-2222-4222-8222-222222222222",
       );
       expect(payment.rep_stamping_started_at).toBeNull();
-      expect(mocks.lookup).toHaveBeenCalledTimes(existingIds ? 0 : 1);
+      expect(mocks.lookup).toHaveBeenCalledTimes(1);
     },
   );
   it.each([0, 100])(

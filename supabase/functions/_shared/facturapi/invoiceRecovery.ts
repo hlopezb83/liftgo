@@ -2,6 +2,7 @@ import { retryOnFacturapi5xx } from "./client.ts";
 
 export type PacLookup =
   | { kind: "hit"; facturapi_id: string; uuid: string }
+  | { kind: "canceled"; facturapi_id: string; uuid: string }
   | { kind: "pending"; facturapi_id: string }
   | { kind: "failed"; facturapi_id: string }
   | { kind: "miss" }
@@ -18,6 +19,11 @@ export function classifyPacInvoice(value: unknown): PacLookup {
   const invoice = value as Record<string, unknown>;
   const id = invoice.id;
   if (typeof id !== "string" || !id) return { kind: "lookup_failed" };
+  if (invoice.status === "canceled" || invoice.status === "cancelled") {
+    return typeof invoice.uuid === "string" && invoice.uuid
+      ? { kind: "canceled", facturapi_id: id, uuid: invoice.uuid }
+      : { kind: "lookup_failed" };
+  }
   if (invoice.status === "pending") {
     return { kind: "pending", facturapi_id: id };
   }
@@ -34,8 +40,17 @@ export async function lookupPacInvoice(
   client: { invoices: InvoiceResource },
   externalId: string,
   knownId: string | null,
+  knownUuid?: string | null,
 ): Promise<PacLookup> {
   const resource = client.invoices;
+  const classifyMatching = (invoice: unknown): PacLookup => {
+    const result = classifyPacInvoice(invoice);
+    if (
+      knownUuid && (!("uuid" in result) ||
+        knownUuid.toLowerCase() !== result.uuid.toLowerCase())
+    ) return { kind: "lookup_failed" };
+    return result;
+  };
   if (knownId) {
     if (typeof resource.retrieve !== "function") {
       return { kind: "lookup_failed" };
@@ -50,7 +65,7 @@ export async function lookupPacInvoice(
     if (remoteExternalId && remoteExternalId !== externalId) {
       return { kind: "lookup_failed" };
     }
-    return classifyPacInvoice(invoice);
+    return classifyMatching(invoice);
   }
   if (typeof resource.list !== "function") return { kind: "lookup_failed" };
   const response = await retryOnFacturapi5xx(() =>
@@ -62,5 +77,5 @@ export async function lookupPacInvoice(
   if (matches.length === 0) return { kind: "miss" };
   // Multiple remote invoices for one local document need human review.
   if (matches.length !== 1) return { kind: "lookup_failed" };
-  return classifyPacInvoice(matches[0]);
+  return classifyMatching(matches[0]);
 }

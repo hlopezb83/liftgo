@@ -5,6 +5,7 @@ import {
   buildSupabaseMock,
   type MockConfig,
 } from "../_shared/test/supabaseClientMock.ts";
+import { FacturapiError } from "../_shared/facturapi/client.ts";
 import { handleStampCfdi } from "./handler.ts";
 import type { InvoiceGateway } from "./invoiceGateway.ts";
 import snapshots from "./test/invoicePayload.snapshots.json" with {
@@ -442,5 +443,38 @@ offlineTest(
       cfdi_error_message: "Internal error during stamping",
     });
     assertEquals(f.service.uploads, []);
+  },
+);
+
+offlineTest(
+  "409 idempotency keeps the invoice in stamping for remote lookup",
+  async () => {
+    const f = fixture();
+    const collision = Object.assign(Object.create(FacturapiError.prototype), {
+      status: 409,
+      code: "idempotency_key_in_use",
+      message: "Fixture: previous request exists",
+    });
+    let posts = 0;
+    f.deps.createInvoiceGateway = () => ({
+      ...pendingGateway,
+      create: (payload) => {
+        posts++;
+        assertEquals(payload.external_id, INVOICE_ID);
+        assertEquals(payload.idempotency_key, INVOICE_ID);
+        return Promise.reject(collision);
+      },
+    });
+    const res = await handleStampCfdi(f.request(), f.deps);
+    assertEquals(res.status, 503);
+    assertEquals((await res.json()).stamp_outcome, {
+      kind: "recovery_required",
+      reference: "unconfirmed",
+    });
+    assertEquals(posts, 1);
+    assertEquals(f.service.updates.map((update) => update.patch), [{
+      cfdi_status: "stamping",
+    }]);
+    assertEquals(f.service.inserts.length, 0);
   },
 );

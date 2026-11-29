@@ -44,6 +44,21 @@ describe("rules/invoices computeInvoiceFlags", () => {
     expect(f.canCancelCfdi).toBe(false);
   });
 
+  it.each(["expired", "rejected", "none"])(
+    "allows actions again after an observed cancellation ends as %s",
+    (cancellation_status) => {
+      const result = computeInvoiceFlags(inv({
+        status: "sent",
+        cancellation_motive: "02",
+        cancellation_status,
+        cancellation_requested_at: "2026-01-01T00:00:00Z",
+      } as never), "stamped", null);
+      expect(result.isPendingCancel).toBe(false);
+      expect(result.canCancelCfdi).toBe(true);
+      expect(result.showPaymentBtn).toBe(true);
+    },
+  );
+
   it("cancelled: sync hint until acuse arrives", () => {
     const f = computeInvoiceFlags(
       inv({ status: "cancelled", cancellation_status: "pending" } as never),

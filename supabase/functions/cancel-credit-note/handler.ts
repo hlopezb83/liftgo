@@ -1,4 +1,7 @@
-import { cancellationResult } from "../_shared/facturapi/cancellationResult.ts";
+import {
+  cancellationResult,
+  cancelledDocumentPatch,
+} from "../_shared/facturapi/cancellationResult.ts";
 // Pure handler for cancel-credit-note, deps-injected for testability.
 // Multiempresa · Fase 1: la organización se valida contra la NC leída de BD
 // ANTES de cualquier claim, update o llamada al PAC.
@@ -62,13 +65,15 @@ export async function handleCancelCreditNote(
   let creditNoteIdRef: string | null = null;
   let claimed = false;
   let pacAttempted = false;
+  let requestAt: string | null = null;
   const releaseClaimRef = async () => {
     if (!claimed || !supabaseRef || !creditNoteIdRef) return;
     claimed = false;
     await supabaseRef.from("credit_notes")
       .update({ cancellation_status: "none" })
       .eq("id", creditNoteIdRef)
-      .eq("cancellation_status", "pending");
+      .eq("cancellation_status", "pending")
+      .eq("cancellation_requested_at", requestAt);
   };
 
   try {
@@ -146,14 +151,16 @@ export async function handleCancelCreditNote(
     // petición concurrente cambia cancellation_status 'none' → 'pending' sobre
     // una NC timbrada; las demás reciben 409 en vez de mandar una segunda
     // cancelación al SAT.
+    requestAt = new Date().toISOString();
     const { data: claim } = await supabase
       .from("credit_notes")
       .update({
         cancellation_status: "pending",
         // R4-14: timestamp dedicado de la solicitud (ver cancel-cfdi).
-        cancellation_requested_at: new Date().toISOString(),
+        cancellation_requested_at: requestAt,
       })
       .eq("id", credit_note_id)
+      .eq("organization_id", organizationId)
       .eq("cfdi_status", "stamped")
       .in("cancellation_status", ["none", "rejected", "expired"])
       .select("id")
@@ -285,22 +292,32 @@ export async function handleCancelCreditNote(
     }
 
     const isAccepted = satStatus === "accepted";
-    const update: Record<string, unknown> = {
-      cancellation_status: satStatus,
-      cancellation_motive: motive,
-      substitution_uuid: motive === "01" ? substitution_uuid : null,
-      cancellation_reason: cancellation_reason ?? null,
-    };
-    if (isAccepted) {
-      update.cfdi_status = "cancelled";
-      update.status = "cancelled";
-      update.cancelled_at = new Date().toISOString();
+    const { data: saved, error: updateError } = await supabase.from(
+      "credit_notes",
+    )
+      .update({
+        cancellation_status: satStatus,
+        ...(isAccepted ? cancelledDocumentPatch("credit_note") : {}),
+        cancellation_motive: motive,
+        substitution_uuid: motive === "01" ? substitution_uuid : null,
+        cancellation_reason: cancellation_reason ?? null,
+      })
+      .eq("id", credit_note_id)
+      .eq("organization_id", organizationId)
+      .eq("cancellation_status", "pending")
+      .eq("cancellation_requested_at", requestAt)
+      .select("id").maybeSingle();
+    if (updateError) return jsonError(req, 500, "Failed to update credit note");
+    if (!saved) {
+      return jsonError(
+        req,
+        409,
+        "La cancelación cambió durante la consulta. Actualiza su estado.",
+        {
+          code: "CANCELLATION_STATE_CHANGED",
+        },
+      );
     }
-
-    const { error: updErr } = await supabase.from("credit_notes").update(update)
-      .eq("id", credit_note_id);
-    if (updErr) return jsonError(req, 500, "Failed to update credit note");
-
     return jsonResponse(req, {
       success: true,
       stub: isStub,

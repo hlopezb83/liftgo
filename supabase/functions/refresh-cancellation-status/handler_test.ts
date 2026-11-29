@@ -170,7 +170,7 @@ Deno.test("refresh-cancellation: SAT accepted marca cancelled", async () => {
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { invoices: { data: null, error: null } },
+        updatesSeq: { invoices: [{ data: { id: INVOICE_ID }, error: null }] },
       },
     });
     const res = await handleRefreshCancellation(
@@ -211,7 +211,7 @@ Deno.test("refresh-cancellation: SAT pending NO marca cancelled", async () => {
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { invoices: { data: null, error: null } },
+        updatesSeq: { invoices: [{ data: { id: INVOICE_ID }, error: null }] },
       },
     });
     const res = await handleRefreshCancellation(
@@ -310,7 +310,9 @@ Deno.test("refresh-cancellation: credit_note_id resuelve contra tabla credit_not
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { credit_notes: { data: null, error: null } },
+        updatesSeq: {
+          credit_notes: [{ data: { id: CREDIT_NOTE_ID }, error: null }],
+        },
       },
     });
     const res = await handleRefreshCancellation(
@@ -408,3 +410,65 @@ Deno.test("refresh-cancellation: MULTIEMPRESA sin credenciales propias en modo l
     "no debe actualizarse sin key propia",
   );
 });
+
+for (
+  const [remote, prior, next] of [
+    ["verifying", "pending", "pending"],
+    ["verifying", "accepted", "accepted"],
+    ["rejected", "accepted", "accepted"],
+    ["none", "pending", "none"],
+  ] as const
+) {
+  Deno.test(`refresh-cancellation: estado antiguo ${prior} con PAC ${remote} queda ${next}`, async () => {
+    const mock = installFacturapiMock({
+      "/invoices/fapi_old/status": () =>
+        facturapiOk({ status: "valid", cancellation_status: remote }),
+    });
+    try {
+      const { deps, serviceState } = makeDeps({
+        env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
+        service: {
+          selects: {
+            user_roles: { data: [{ role: "admin" }], error: null },
+            invoices: {
+              data: {
+                facturapi_invoice_id: "fapi_old",
+                organization_id: ORG_ID,
+                cancellation_status: prior,
+                cancellation_requested_at: "2020-01-01T00:00:00.000Z",
+                updated_at: "2020-01-01T01:00:00.000Z",
+              },
+              error: null,
+            },
+            company_settings: { data: { facturapi_mode: "test" }, error: null },
+          },
+          updatesSeq: { invoices: [{ data: { id: INVOICE_ID }, error: null }] },
+        },
+      });
+      const res = await handleRefreshCancellation(
+        makeRequest({ invoice_id: INVOICE_ID }),
+        deps,
+      );
+      assertEquals(res.status, 200);
+      assertEquals((await res.json()).cancellation_status, next);
+      if (next === prior) assertEquals(serviceState.updates.length, 0);
+      else {
+        assertEquals(serviceState.updates.map((u) => u.patch), [{
+          cancellation_status: next,
+        }]);
+        assert(
+          serviceState.updates[0].filters.some(({ col, val }) =>
+            col === "organization_id" && val === ORG_ID
+          ),
+        );
+        assert(
+          serviceState.updates[0].filters.some(({ col, val }) =>
+            col === "cancellation_status" && val === prior
+          ),
+        );
+      }
+    } finally {
+      mock.restore();
+    }
+  });
+}

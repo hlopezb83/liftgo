@@ -262,7 +262,7 @@ Deno.test("handler: happy path calls Facturapi and persists REP", async () => {
           },
           billing_secrets: { data: null, error: null },
         },
-        updates: { payments: { data: null, error: null } },
+        updatesSeq: { payments: [{ data: { id: PAYMENT_ID }, error: null }] },
       },
     });
     const res = await handleStampPaymentComplement(
@@ -502,7 +502,7 @@ function repDeps(rpcs?: MockConfig["rpcs"]) {
         },
         billing_secrets: { data: null, error: null },
       },
-      updates: { payments: { data: null, error: null } },
+      updatesSeq: { payments: [{ data: { id: PAYMENT_ID }, error: null }] },
       ...(rpcs ? { rpcs } : {}),
     },
   });

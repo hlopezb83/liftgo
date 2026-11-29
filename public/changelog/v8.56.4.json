@@ -1,0 +1,8 @@
+{
+  "description": "Conciliación de timbrados y cancelaciones con Facturapi",
+  "changes": [
+    "Las solicitudes de cancelación que el SAT sigue verificando permanecen en trámite. Si expiran, LiftGo vuelve a permitir solicitar la cancelación.",
+    "Si Facturapi reporta un conflicto de idempotencia, LiftGo conserva el timbrado en conciliación y recupera el documento original.",
+    "Al recuperar un CFDI cancelado en Facturapi, LiftGo conserva sus identificadores y refleja la cancelación."
+  ]
+}

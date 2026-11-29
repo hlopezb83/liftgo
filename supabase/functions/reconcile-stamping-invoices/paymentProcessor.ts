@@ -1,3 +1,4 @@
+import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
@@ -186,10 +187,10 @@ export async function processPaymentComplements(
     let repUuid = p.rep_cfdi_uuid as string | null;
 
     // R12-B2 (payments): sin ids persistidos, lookup al PAC por external_id.
-    if (!facturapiId || !repUuid) {
+    {
       let pac: PacLookup;
       try {
-        pac = await lookupPacInvoice(client, paymentId, facturapiId);
+        pac = await lookupPacInvoice(client, paymentId, facturapiId, repUuid);
       } catch (err) {
         pac = { kind: "lookup_failed" };
         console.error("[reconcile-stamping] REP lookup failed", {
@@ -200,16 +201,31 @@ export async function processPaymentComplements(
       // N5/N9: la decisión (recover / defer / revert) vive en decisions.ts.
       const lookupAttempts = p.rep_lookup_attempts as number | null;
       const outcome = decideLookupOutcome(pac, lookupAttempts);
-      if (outcome.kind === "recover") {
-        facturapiId = outcome.facturapi_id;
-        repUuid = outcome.uuid;
+      if (outcome.kind === "canceled") {
         if (
           !(await persistRepState({
-            rep_facturapi_id: facturapiId,
-            rep_cfdi_uuid: repUuid,
+            ...cancelledDocumentPatch("rep"),
+            rep_facturapi_id: outcome.facturapi_id,
+            rep_cfdi_uuid: outcome.uuid,
+            rep_error_message: null,
+            rep_stamping_started_at: null,
             rep_lookup_attempts: 0,
-          }, "identifier"))
+            rep_stamping_attempts: 0,
+          }, "remote cancellation"))
         ) continue;
+        results.push({ invoice_id: paymentId, status: "rep_pac_canceled" });
+        continue;
+      } else if (outcome.kind === "recover") {
+        if (
+          (!p.rep_facturapi_id || !p.rep_cfdi_uuid) &&
+          !(await persistRepState({
+            rep_facturapi_id: outcome.facturapi_id,
+            rep_cfdi_uuid: outcome.uuid,
+            rep_lookup_attempts: 0,
+          }, "recover identifiers"))
+        ) continue;
+        facturapiId ??= outcome.facturapi_id;
+        repUuid ??= outcome.uuid;
       } else if (outcome.kind === "pending") {
         if (
           !(await persistRepState({

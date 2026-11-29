@@ -12,7 +12,6 @@ Deno.test("PAC cancellation needs explicit known status", () => {
       { cancellation_status: null },
       { cancellation_status: "new" },
       { cancellation_status: "none" },
-      { cancellation_status: "verifying" },
     ]
   ) {
     assertEquals(cancellationResult(value), { ok: false });
@@ -25,4 +24,22 @@ Deno.test("PAC cancellation needs explicit known status", () => {
       status,
     });
   }
+});
+
+Deno.test("PAC verifying es una cancelación pendiente y no una aceptación", () => {
+  assertEquals(
+    cancellationResult({ status: "valid", cancellation_status: "verifying" }),
+    {
+      ok: true,
+      status: "pending",
+    },
+  );
+  assertEquals(cancellationResult({ cancellation: { status: "verifying" } }), {
+    ok: true,
+    status: "pending",
+  });
+  assertEquals(cancellationResult({ status: "canceled" }), {
+    ok: true,
+    status: "accepted",
+  });
 });

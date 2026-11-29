@@ -1,3 +1,4 @@
+import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
@@ -41,111 +42,133 @@ export async function processInvoices(
   stuck: StuckInvoice[],
 ): Promise<boolean> {
   let truncated = false;
-  // N-29: claim optimista por fila. Dos ejecuciones concurrentes del cron
-  // (o un reintento manual encimado) podían procesar el mismo documento y
-  // duplicar llamadas al PAC. El UPDATE condicionado al valor leído del
-  // timestamp deja pasar sólo a la primera; la segunda salta la fila.
-  const claimRow = async (
-    table: string,
-    id: string,
-    tsColumn: string,
-    tsValue: unknown,
-  ): Promise<boolean> => {
-    if (typeof tsValue !== "string") return true;
-    const { data } = await admin.from(table)
-      .update({ [tsColumn]: new Date().toISOString() })
-      .eq("id", id)
-      .eq(tsColumn, tsValue)
-      .select("id")
-      .maybeSingle();
-    return Boolean(data);
-  };
-
   for (const row of stuck) {
     if (outOfBudget()) {
       truncated = true;
       break;
     }
-    if (!(await claimRow("invoices", row.id, "updated_at", row.updated_at))) {
-      results.push({ invoice_id: row.id, status: "claimed_by_other_run" });
+    // Keep the database's claim token, including trigger-generated precision.
+    const { data: claim, error: claimError } = await admin.from("invoices")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .eq("organization_id", row.organization_id)
+      .eq("cfdi_status", "stamping")
+      .eq("updated_at", row.updated_at)
+      .select("updated_at")
+      .maybeSingle();
+    if (!claim || claimError) {
+      results.push({
+        invoice_id: row.id,
+        status: claimError
+          ? "invoice_persistence_error"
+          : "claimed_by_other_run",
+        ...(claimError ? { error: claimError.message } : {}),
+      });
       continue;
     }
-    if (!row.facturapi_invoice_id || !row.cfdi_uuid) {
-      // R12-B2 / TESTS-ARQ2 DIFF 2: la decisión (recover vs retry vs revert)
-      // vive en `decisions.ts`; aquí solo materializamos la consulta al PAC y
-      // aplicamos la acción resuelta.
-      let pac: PacLookup;
-      try {
-        pac = await lookupPacInvoice(
-          client,
-          row.id,
-          row.facturapi_invoice_id,
-        );
-      } catch (err) {
-        console.error("[reconcile-stamping] lookup by external_id failed", {
-          invoice_id: row.id,
-          err: describeFacturapiError(err).message,
-        });
-        pac = { kind: "lookup_failed" };
-      }
+    const persistInvoiceState = async (
+      patch: Record<string, unknown>,
+    ): Promise<boolean> => {
+      const { data, error } = await admin.from("invoices").update(patch)
+        .eq("id", row.id).eq("organization_id", row.organization_id)
+        .eq("cfdi_status", "stamping").eq("updated_at", claim.updated_at)
+        .select("id").maybeSingle();
+      if (!error && data) return true;
+      results.push({
+        invoice_id: row.id,
+        status: "invoice_persistence_error",
+        error: error?.message ?? "La factura cambió después del claim",
+      });
+      return false;
+    };
 
-      const action = decideRowAction(row, pac);
-      if (action.kind === "recover") {
-        // Persistir los ids recuperados y dejar que el siguiente ciclo
-        // baje el XML/PDF y ejecute reconcile_stamping_invoice.
-        await admin.from("invoices")
-          .update({
-            facturapi_invoice_id: action.facturapi_id,
-            cfdi_uuid: action.uuid,
-          })
-          .eq("id", row.id);
-        results.push({ invoice_id: row.id, status: "recovered_from_pac" });
-        continue;
-      }
-      if (action.kind === "pending") {
-        await admin.from("invoices").update({
+    let pac: PacLookup;
+    try {
+      pac = await lookupPacInvoice(
+        client,
+        row.id,
+        row.facturapi_invoice_id,
+        row.cfdi_uuid,
+      );
+    } catch (err) {
+      console.error("[reconcile-stamping] lookup failed", {
+        invoice_id: row.id,
+        err: describeFacturapiError(err).message,
+      });
+      pac = { kind: "lookup_failed" };
+    }
+
+    const action = decideRowAction(row, pac);
+    if (action.kind === "canceled") {
+      if (
+        !(await persistInvoiceState({
+          ...cancelledDocumentPatch("invoice"),
           facturapi_invoice_id: action.facturapi_id,
+          facturapi_env: mode,
+          cfdi_uuid: action.uuid,
+          cfdi_error_message: null,
+          stamping_attempts: 0,
+        }))
+      ) continue;
+      results.push({ invoice_id: row.id, status: "pac_canceled" });
+      continue;
+    }
+    if (action.kind === "recover") {
+      // The next cycle archives the files after re-checking the fiscal status.
+      if (
+        !(await persistInvoiceState({
+          facturapi_invoice_id: action.facturapi_id,
+          facturapi_env: mode,
+          cfdi_uuid: action.uuid,
+        }))
+      ) continue;
+      results.push({ invoice_id: row.id, status: "recovered_from_pac" });
+      continue;
+    }
+    if (action.kind === "pending") {
+      if (
+        !(await persistInvoiceState({
+          facturapi_invoice_id: action.facturapi_id,
+          facturapi_env: mode,
           cfdi_error_message:
             "Facturapi aceptó el CFDI; timbrado pendiente de resolución.",
-        }).eq("id", row.id);
-        results.push({ invoice_id: row.id, status: "pac_pending" });
-        continue;
-      }
-      if (action.kind === "manual_review") {
-        await admin.from("invoices").update({
+        }))
+      ) continue;
+      results.push({ invoice_id: row.id, status: "pac_pending" });
+      continue;
+    }
+    if (action.kind === "manual_review") {
+      if (
+        !(await persistInvoiceState({
           facturapi_invoice_id: action.facturapi_id,
+          facturapi_env: mode,
           cfdi_status: "error",
           cfdi_error_message:
             "Facturapi confirmó fallo del timbrado. Revisar el comprobante antes de volver a emitir.",
-        }).eq("id", row.id);
-        results.push({
-          invoice_id: row.id,
-          status: "pac_failed_manual_review",
-        });
-        continue;
-      }
-      if (action.kind === "retry_lookup") {
-        // N9: solo un miss REAL consume el presupuesto de intentos; un
-        // lookup_failed (PAC caído / SDK sin list) difiere SIN bump — si no,
-        // 10 ciclos de PAC caído agotaban el presupuesto y el primer miss
-        // real revertía a 'error' de inmediato.
-        if (action.consume_attempt) {
-          await admin.from("invoices")
-            .update({ stamping_attempts: (row.stamping_attempts ?? 0) + 1 })
-            .eq("id", row.id);
-        }
-        results.push({ invoice_id: row.id, status: "pac_lookup_deferred" });
-        continue;
-      }
-      // revert_error: PAC confirmó reiteradamente que no existe (sin uuid).
-      await admin.from("invoices")
-        .update({
+        }))
+      ) continue;
+      results.push({ invoice_id: row.id, status: "pac_failed_manual_review" });
+      continue;
+    }
+    if (action.kind === "retry_lookup") {
+      // Only a definite miss consumes the lookup budget.
+      if (
+        action.consume_attempt && !(await persistInvoiceState({
+          stamping_attempts: (row.stamping_attempts ?? 0) + 1,
+        }))
+      ) continue;
+      results.push({ invoice_id: row.id, status: "pac_lookup_deferred" });
+      continue;
+    }
+    if (action.kind === "revert_error") {
+      if (
+        !(await persistInvoiceState({
           cfdi_status: "error",
           stamping_attempts: (row.stamping_attempts ?? 0) + 1,
           cfdi_error_message:
             "Timbrado interrumpido sin datos de Facturapi. Revisar en el portal de Facturapi antes de retimbrar.",
-        })
-        .eq("id", row.id);
+        }))
+      ) continue;
       results.push({
         invoice_id: row.id,
         status: "reverted_to_error",
@@ -228,8 +251,8 @@ export async function processInvoices(
         // FIX-R3-02: política de reintentos en una sola fuente (decisions.ts).
         const exhausted =
           decideXmlFailure(row.stamping_attempts) === "mark_error";
-        await admin.from("invoices")
-          .update({
+        if (
+          !(await persistInvoiceState({
             ...(exhausted
               ? {
                 // H6: estado RECUPERABLE. El CFDI YA existe ante el SAT (hay
@@ -252,8 +275,8 @@ export async function processInvoices(
                   }. Se reintentará automáticamente.`,
               }),
             stamping_attempts: attempts,
-          })
-          .eq("id", row.id);
+          }))
+        ) continue;
         results.push({
           invoice_id: row.id,
           status: exhausted ? "stamped_xml_pending_manual" : "xml_pending",

@@ -76,7 +76,7 @@ export async function runPacRecoveryLookup(params: {
   await assertOwnedQueue(admin, lease);
   const pacClient = createFacturapiClient(apiKey);
   const pac = await lookupFn(pacClient, row.invoice_id, facturapiInvoiceId);
-  if (pac.kind === "hit" || pac.kind === "pending") {
+  if (pac.kind === "hit" || pac.kind === "pending" || pac.kind === "canceled") {
     await saveRecoveredInvoice(
       admin,
       lease,
@@ -92,7 +92,9 @@ export async function runPacRecoveryLookup(params: {
     });
     return {
       id: row.id,
-      status: pac.kind === "hit"
+      status: pac.kind === "canceled"
+        ? "succeeded_pac_canceled"
+        : pac.kind === "hit"
         ? "succeeded_recovered_from_pac"
         : "succeeded_pac_pending",
     };

@@ -1,3 +1,4 @@
+import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
@@ -139,10 +140,10 @@ export async function processCreditNotes(
     let facturapiId = nc.facturapi_invoice_id as string | null;
     let ncUuid = nc.cfdi_uuid as string | null;
 
-    if (!facturapiId || !ncUuid) {
+    {
       let pac: PacLookup;
       try {
-        pac = await lookupPacInvoice(client, ncId, facturapiId);
+        pac = await lookupPacInvoice(client, ncId, facturapiId, ncUuid);
       } catch (err) {
         pac = { kind: "lookup_failed" };
         console.error("[reconcile-stamping] NC lookup failed", {
@@ -153,16 +154,30 @@ export async function processCreditNotes(
       // N5/N9: la decisión (recover / defer / revert) vive en decisions.ts.
       const lookupAttempts = nc.lookup_attempts as number | null;
       const outcome = decideLookupOutcome(pac, lookupAttempts);
-      if (outcome.kind === "recover") {
-        facturapiId = outcome.facturapi_id;
-        ncUuid = outcome.uuid;
+      if (outcome.kind === "canceled") {
         if (
           !(await persistNcState({
-            facturapi_invoice_id: facturapiId,
-            cfdi_uuid: ncUuid,
-            lookup_attempts: 0, // racha de misses consecutivos: reset
+            ...cancelledDocumentPatch("credit_note"),
+            facturapi_invoice_id: outcome.facturapi_id,
+            cfdi_uuid: outcome.uuid,
+            cfdi_error_message: null,
+            lookup_attempts: 0,
+            stamping_attempts: 0,
+          }, "remote cancellation"))
+        ) continue;
+        results.push({ invoice_id: ncId, status: "nc_pac_canceled" });
+        continue;
+      } else if (outcome.kind === "recover") {
+        if (
+          (!nc.facturapi_invoice_id || !nc.cfdi_uuid) &&
+          !(await persistNcState({
+            facturapi_invoice_id: outcome.facturapi_id,
+            cfdi_uuid: outcome.uuid,
+            lookup_attempts: 0,
           }, "recover identifiers"))
         ) continue;
+        facturapiId ??= outcome.facturapi_id;
+        ncUuid ??= outcome.uuid;
       } else if (outcome.kind === "pending") {
         if (
           !(await persistNcState({
