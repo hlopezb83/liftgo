@@ -38,6 +38,7 @@ for (const mode of ["test", "live"] as const) {
               data: {
                 cfdi_status: "stamped",
                 facturapi_invoice_id: "fapi_wrong",
+                facturapi_env: mode,
                 organization_id: ORG_ID,
               },
               error: null,
@@ -199,6 +200,7 @@ Deno.test("cancel-cfdi: 400 si la factura no está timbrada", async () => {
             organization_id: ORG_ID,
             cfdi_status: "draft",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -246,6 +248,7 @@ Deno.test("cancel-cfdi: stub (sin apiKey) marca aceptada y actualiza", async () 
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -297,6 +300,7 @@ Deno.test("cancel-cfdi: happy path llama a Facturapi DELETE y acepta", async () 
               organization_id: ORG_ID,
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_xyz",
+              facturapi_env: "test",
             },
             error: null,
           },
@@ -353,6 +357,7 @@ for (const satStatus of ["pending", "verifying", "rejected", "expired"]) {
                 organization_id: ORG_ID,
                 cfdi_status: "stamped",
                 facturapi_invoice_id: "fapi_p",
+                facturapi_env: "test",
               },
               error: null,
             },
@@ -416,6 +421,7 @@ Deno.test("cancel-cfdi: Facturapi 500 devuelve 502", async () => {
               organization_id: ORG_ID,
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_e",
+              facturapi_env: "test",
             },
             error: null,
           },
@@ -451,6 +457,7 @@ Deno.test("cancel-cfdi: C-2 live sin apiKey rechaza cancelación stub", async ()
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: "fapi_z",
+            facturapi_env: "live",
           },
           error: null,
         },
@@ -468,8 +475,8 @@ Deno.test("cancel-cfdi: C-2 live sin apiKey rechaza cancelación stub", async ()
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 400);
-  assert(String(body.error).includes("API key no configurada"));
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
   // Y nunca actualizamos la factura.
   // Solo el claim/release de cancellation_status: la factura nunca se canceló.
   const upd = serviceState.updates.find((u) =>
@@ -489,6 +496,7 @@ Deno.test("cancel-cfdi: C-2 live sin facturapi_invoice_id rechaza stub", async (
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "live",
           },
           error: null,
         },
@@ -527,6 +535,7 @@ Deno.test("cancel-cfdi: BL-A4 rechaza 409 si hay pagos aplicados", async () => {
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -575,6 +584,7 @@ Deno.test("cancel-cfdi: EC-A1 service_role JWT salta la verificación de rol", a
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -621,6 +631,7 @@ Deno.test("cancel-cfdi: BL-44 Facturapi 500 encola reintento con payload plano",
               organization_id: ORG_ID,
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_500",
+              facturapi_env: "test",
             },
             error: null,
           },
@@ -684,6 +695,7 @@ Deno.test("cancel-cfdi: BL-44 Facturapi 400 (negocio) NO encola reintento", asyn
               organization_id: ORG_ID,
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_400",
+              facturapi_env: "test",
             },
             error: null,
           },
@@ -723,6 +735,7 @@ Deno.test("cancel-cfdi: BL-A4 sin pagos, RPC null, procede la cancelación stub 
             organization_id: ORG_ID,
             cfdi_status: "stamped",
             facturapi_invoice_id: null,
+            facturapi_env: "test",
           },
           error: null,
         },
@@ -774,6 +787,7 @@ Deno.test("cancel-cfdi: MULTIEMPRESA rechaza factura de otra organización (403)
             data: {
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_other",
+              facturapi_env: "test",
               organization_id: OTHER_ORG_ID,
             },
             error: null,
@@ -805,6 +819,7 @@ Deno.test("cancel-cfdi: MULTIEMPRESA sin credenciales propias en modo live recha
           data: {
             cfdi_status: "stamped",
             facturapi_invoice_id: "fapi_z2",
+            facturapi_env: "live",
             organization_id: ORG_ID,
           },
           error: null,
@@ -827,8 +842,8 @@ Deno.test("cancel-cfdi: MULTIEMPRESA sin credenciales propias en modo live recha
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 400);
-  assert(String(body.error).includes("API key no configurada"));
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
   const upd = serviceState.updates.find((u) =>
     u.table === "invoices" && u.patch.cfdi_status !== undefined
   );
@@ -863,6 +878,7 @@ for (
                 organization_id: ORG_ID,
                 cfdi_status: "stamped",
                 facturapi_invoice_id: "fapi_uncertain",
+                facturapi_env: "test",
               },
               error: null,
             },
@@ -875,7 +891,11 @@ for (
           rpcs: { assert_invoice_cancellable: { data: "", error: null } },
           updatesSeq: {
             invoices: [{
-              data: { id: INVOICE_ID, rep_facturapi_id: "fapi_uncertain" },
+              data: {
+                id: INVOICE_ID,
+                rep_facturapi_id: "fapi_uncertain",
+                rep_facturapi_env: "test",
+              },
               error: null,
             }],
           },

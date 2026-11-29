@@ -1,4 +1,8 @@
-import { isFacturapiConfigError } from "../_shared/facturapi/client.ts";
+import {
+  type FacturapiMode,
+  isFacturapiConfigError,
+} from "../_shared/facturapi/client.ts";
+import { isFacturapiMode } from "../_shared/facturapi/documentEnvironment.ts";
 import {
   FiscalRetryContextError,
   getRetryAwareFacturapiConfig,
@@ -53,7 +57,8 @@ export async function resolveStampFiscalConfig(params: {
   controls: ClaimControls;
   json: JsonResponder;
 }): Promise<
-  { ok: false; response: Response } | { ok: true; apiKey: string; mode: string }
+  | { ok: false; response: Response }
+  | { ok: true; apiKey: string; mode: FacturapiMode }
 > {
   const {
     supabase,
@@ -101,14 +106,24 @@ export async function resolveStampFiscalConfig(params: {
   }
 
   const co = company as Record<string, unknown>;
+  const boundMode = inv.facturapi_env;
+  if (boundMode != null && !isFacturapiMode(boundMode)) {
+    const error = "No se pudo verificar el ambiente original del CFDI.";
+    await controls.releaseClaim(error);
+    return {
+      ok: false,
+      response: json({ error, code: "FACTURAPI_DOCUMENT_ENV_UNVERIFIED" }, 412),
+    };
+  }
   let apiKey: string | null;
-  let mode: string;
+  let mode: FacturapiMode;
   try {
     const cfg = await getRetryAwareFacturapiConfig({
       admin: supabase,
       env,
       organizationId,
-      modeOverride: (co.facturapi_mode as string | undefined) ?? null,
+      modeOverride: boundMode ?? (co.facturapi_mode as string | undefined) ??
+        null,
       body,
       isServiceRole,
       documentId: invoiceId,
@@ -145,6 +160,15 @@ export async function resolveStampFiscalConfig(params: {
   }
 
   if (!apiKey) {
+    if (boundMode != null) {
+      const error =
+        "Falta la llave de Facturapi del ambiente original del CFDI.";
+      await controls.releaseClaim(error);
+      return {
+        ok: false,
+        response: json({ error, code: "FACTURAPI_DOCUMENT_KEY_MISSING" }, 412),
+      };
+    }
     if (mode === "live") {
       await controls.releaseClaim(
         "Facturapi API key no configurada para modo live. No se emitió CFDI.",

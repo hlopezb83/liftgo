@@ -1,5 +1,6 @@
 import { createFacturapiClient } from "../_shared/facturapi/client.ts";
 import { lookupPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
+import { isFacturapiMode } from "../_shared/facturapi/documentEnvironment.ts";
 import {
   FiscalRetryContextError,
   getRetryAwareFacturapiConfig,
@@ -25,14 +26,19 @@ export async function resolveStampPacConfig(params: {
   admin: AdminClient;
   envGet: (key: string) => string | undefined;
   organizationId: string;
+  boundMode: unknown;
   lease: QueueLease;
   row: QueueRow;
 }): Promise<{ apiKey: string | null; pacMode?: "test" | "live" }> {
+  if (params.boundMode != null && !isFacturapiMode(params.boundMode)) {
+    throw new FiscalRetryContextError("changed");
+  }
   try {
     const cfg = await getRetryAwareFacturapiConfig({
       admin: params.admin,
       env: params.envGet,
       organizationId: params.organizationId,
+      modeOverride: params.boundMode ?? undefined,
       body: {
         retry_queue: { id: params.lease.id, token: params.lease.updatedAt },
       },

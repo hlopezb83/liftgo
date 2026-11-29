@@ -31,6 +31,7 @@ interface InvoiceRow {
   acuse_pdf_url: string | null;
   acuse_xml_url: string | null;
   facturapi_invoice_id: string | null;
+  facturapi_env: string | null;
 }
 
 async function downloadInvoiceAcuse(
@@ -61,7 +62,13 @@ async function downloadInvoiceAcuse(
     return jsonError(req, 404, "Missing facturapi reference");
   }
 
-  const keyRes = await loadFacturapiKey(req, supabase, deps, organizationId);
+  const keyRes = await loadFacturapiKey(req, supabase, deps, organizationId, {
+    mode: invoice.facturapi_env,
+    documentId: invoiceId,
+    providerId: invoice.facturapi_invoice_id,
+    uuid: invoice.cfdi_uuid,
+    type: "I",
+  });
   if (!keyRes.ok) return keyRes.response;
 
   const res = await fetchAcuseFromFacturapi(
@@ -134,7 +141,13 @@ async function downloadInvoiceCfdi(
   if (!invoice.facturapi_invoice_id) {
     return jsonError(req, 404, "Missing facturapi reference");
   }
-  const keyRes = await loadFacturapiKey(req, supabase, deps, organizationId);
+  const keyRes = await loadFacturapiKey(req, supabase, deps, organizationId, {
+    mode: invoice.facturapi_env,
+    documentId: invoiceId,
+    providerId: invoice.facturapi_invoice_id,
+    uuid: invoice.cfdi_uuid,
+    type: "I",
+  });
   if (!keyRes.ok) return keyRes.response;
 
   const res = await fetchFromFacturapi(
@@ -179,7 +192,7 @@ export async function downloadInvoiceOrAcuseBranch(
   const { data: invoice, error: invErr } = await supabase
     .from("invoices")
     .select(
-      "id, organization_id, customer_id, invoice_number, cfdi_uuid, cfdi_status, cancellation_status, cfdi_xml, cfdi_xml_url, cfdi_xml_pending, cfdi_pdf_url, acuse_pdf_url, acuse_xml_url, facturapi_invoice_id",
+      "id, organization_id, customer_id, invoice_number, cfdi_uuid, cfdi_status, cancellation_status, cfdi_xml, cfdi_xml_url, cfdi_xml_pending, cfdi_pdf_url, acuse_pdf_url, acuse_xml_url, facturapi_invoice_id, facturapi_env",
     )
     .eq("id", invoiceId)
     .single() as { data: InvoiceRow | null; error: unknown };

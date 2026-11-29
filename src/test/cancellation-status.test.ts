@@ -82,6 +82,7 @@ describe("cancellation status messages with mocked boundaries, no network", () =
             data: {
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_mock",
+              facturapi_env: "test",
               organization_id: "audit-org",
             },
             error: null,
@@ -117,6 +118,7 @@ describe("cancellation status messages with mocked boundaries, no network", () =
             data: {
               cfdi_status: "stamped",
               facturapi_invoice_id: "fapi_mock",
+              facturapi_env: "test",
               organization_id: "audit-org",
             },
             error: null,

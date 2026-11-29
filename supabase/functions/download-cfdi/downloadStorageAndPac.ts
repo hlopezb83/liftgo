@@ -1,9 +1,9 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { retryOnFacturapi5xx } from "../_shared/facturapi/client.ts";
 import {
-  FacturapiConfigError,
-  getFacturapiConfigForOrganization,
-  retryOnFacturapi5xx,
-} from "../_shared/facturapi/client.ts";
+  createDocumentFacturapiResolver,
+  type FacturapiDocumentIdentity,
+} from "../_shared/facturapi/documentEnvironment.ts";
 import {
   FacturapiTimeoutError,
   fetchWithTimeout,
@@ -104,31 +104,32 @@ export async function loadFacturapiKey(
   supabase: DownloadSupabaseLike,
   deps: DownloadCfdiDeps,
   organizationId: string,
+  document: FacturapiDocumentIdentity,
 ): Promise<KeyResult> {
-  try {
-    const { apiKey } = await getFacturapiConfigForOrganization({
-      admin: supabase,
-      env: deps.env,
-      organizationId,
-    });
-    if (!apiKey) {
-      return {
-        ok: false,
-        response: jsonError(req, 500, "Facturapi key not configured"),
-      };
-    }
-    return { ok: true, apiKey };
-  } catch (err) {
-    if (err instanceof FacturapiConfigError) {
-      console.error("[download-cfdi] configuración fiscal no resoluble", {
-        organization_id: organizationId,
-        code: err.code,
-      });
-      const status = err.code === "config_read_error" ? 503 : 500;
-      return { ok: false, response: jsonError(req, status, err.message) };
-    }
-    throw err;
-  }
+  const resolve = createDocumentFacturapiResolver({
+    admin: supabase,
+    env: deps.env,
+    organizationId,
+  }, {
+    lookup: async (apiKey, providerId) => {
+      const response = await fetchWithTimeout(
+        `${FACTURAPI_BASE}/invoices/${encodeURIComponent(providerId)}`,
+        { headers: { Authorization: `Bearer ${apiKey}` } },
+        8_000,
+        deps.fetchImpl,
+      );
+      if (response.status === 404) return undefined;
+      if (!response.ok) throw new Error("Facturapi document lookup failed");
+      return await response.json();
+    },
+  });
+  const outcome = await resolve(document);
+  return outcome.ok ? outcome : {
+    ok: false,
+    response: jsonError(req, outcome.status, outcome.message, {
+      code: outcome.code,
+    }),
+  };
 }
 
 export function attachmentResponse(

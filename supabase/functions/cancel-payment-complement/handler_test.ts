@@ -60,6 +60,7 @@ for (
                 organization_id: ORG_ID,
                 rep_cfdi_status: "stamped",
                 rep_facturapi_id: "fapi_copy",
+                rep_facturapi_env: "test",
               },
               error: null,
             },
@@ -73,6 +74,7 @@ for (
             payments: [{
               data: {
                 rep_facturapi_id: "fapi_copy",
+                rep_facturapi_env: "test",
                 rep_cfdi_status: "stamped",
               },
               error: null,
@@ -205,6 +207,7 @@ Deno.test("handler: EC-A1 service_role JWT salta la verificación de rol", async
               organization_id: ORG_ID,
               rep_cfdi_status: "stamped",
               rep_facturapi_id: "fapi_xx",
+              rep_facturapi_env: "test",
             },
             error: null,
           },
@@ -216,7 +219,11 @@ Deno.test("handler: EC-A1 service_role JWT salta la verificación de rol", async
         },
         updatesSeq: {
           payments: [{
-            data: { rep_facturapi_id: "fapi_xx", rep_cfdi_status: "stamped" },
+            data: {
+              rep_facturapi_id: "fapi_xx",
+              rep_facturapi_env: "test",
+              rep_cfdi_status: "stamped",
+            },
             error: null,
           }, { data: { id: PAYMENT_ID }, error: null }],
         },
@@ -277,6 +284,7 @@ Deno.test("handler: 400 si REP no está timbrado", async () => {
             organization_id: ORG_ID,
             rep_cfdi_status: "draft",
             rep_facturapi_id: null,
+            rep_facturapi_env: "test",
           },
           error: null,
         },
@@ -301,6 +309,7 @@ Deno.test("handler: 400 si no hay API key configurada", async () => {
             organization_id: ORG_ID,
             rep_cfdi_status: "stamped",
             rep_facturapi_id: "fapi_xx",
+            rep_facturapi_env: "test",
           },
           error: null,
         },
@@ -346,6 +355,7 @@ Deno.test("handler: happy path llama Facturapi DELETE y marca cancelled", async 
               organization_id: ORG_ID,
               rep_cfdi_status: "stamped",
               rep_facturapi_id: "fapi_xx",
+              rep_facturapi_env: "test",
             },
             error: null,
           },
@@ -357,7 +367,11 @@ Deno.test("handler: happy path llama Facturapi DELETE y marca cancelled", async 
         },
         updatesSeq: {
           payments: [{
-            data: { rep_facturapi_id: "fapi_xx", rep_cfdi_status: "stamped" },
+            data: {
+              rep_facturapi_id: "fapi_xx",
+              rep_facturapi_env: "test",
+              rep_cfdi_status: "stamped",
+            },
             error: null,
           }, { data: { id: PAYMENT_ID }, error: null }],
         },
@@ -401,6 +415,7 @@ Deno.test("handler: 502 si Facturapi falla y NO marca cancelled", async () => {
               organization_id: ORG_ID,
               rep_cfdi_status: "stamped",
               rep_facturapi_id: "fapi_xx",
+              rep_facturapi_env: "test",
             },
             error: null,
           },
@@ -478,6 +493,7 @@ Deno.test("handler: MULTIEMPRESA rechaza pago de otra organización (403) sin cl
               organization_id: OTHER_ORG_ID,
               rep_cfdi_status: "stamped",
               rep_facturapi_id: "fapi_other",
+              rep_facturapi_env: "test",
             },
             error: null,
           },
@@ -509,6 +525,7 @@ Deno.test("handler: MULTIEMPRESA sin credenciales propias en modo live rechaza (
             organization_id: ORG_ID,
             rep_cfdi_status: "stamped",
             rep_facturapi_id: "fapi_z2",
+            rep_facturapi_env: "live",
           },
           error: null,
         },
@@ -530,8 +547,8 @@ Deno.test("handler: MULTIEMPRESA sin credenciales propias en modo live rechaza (
     deps,
   );
   const body = await res.json();
-  assertEquals(res.status, 400);
-  assert(String(body.error).includes("Facturapi key no configurada"));
+  assertEquals(res.status, 412);
+  assertEquals(body.code, "FACTURAPI_DOCUMENT_KEY_MISSING");
   const upd = serviceState.updates.find((u) =>
     u.table === "payments" && u.patch.rep_cfdi_status !== undefined
   );
@@ -566,6 +583,7 @@ for (
                 organization_id: ORG_ID,
                 rep_cfdi_status: "stamped",
                 rep_facturapi_id: "fapi_uncertain",
+                rep_facturapi_env: "test",
               },
               error: null,
             },
@@ -578,7 +596,11 @@ for (
           rpcs: { assert_invoice_cancellable: { data: "", error: null } },
           updatesSeq: {
             payments: [{
-              data: { id: PAYMENT_ID, rep_facturapi_id: "fapi_uncertain" },
+              data: {
+                id: PAYMENT_ID,
+                rep_facturapi_id: "fapi_uncertain",
+                rep_facturapi_env: "test",
+              },
               error: null,
             }],
           },

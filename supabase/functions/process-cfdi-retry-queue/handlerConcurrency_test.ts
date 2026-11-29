@@ -159,6 +159,7 @@ Deno.test("queue handler: una terminación rechazada no se anuncia como éxito n
   const f = fixture();
   f.tables.cfdi_retry_queue[0].operation = "cancel";
   f.tables.platform_fiscal_jobs[0].operation = "cancel";
+  f.tables.invoices[0].facturapi_env = "test";
   f.failQuery((query) =>
     query.table === "cfdi_retry_queue" && query.patch?.status === "succeeded"
   );

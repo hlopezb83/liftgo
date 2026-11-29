@@ -200,7 +200,9 @@ describe("NC PDF-only reconciliation: auth, eligibility and isolation", () => {
       else mocks.config.mockResolvedValue({ apiKey: null, mode: "test" });
       const result = await reconcile();
       expect(result.results).toEqual([
-        expect.objectContaining({ status: "org_misconfigured" }),
+        expect.objectContaining({
+          status: kind === "throws" ? "config_read_error" : "FACTURAPI_DOCUMENT_KEY_MISSING",
+        }),
       ]);
       expect(notes[0].cfdi_pdf_url).toBeNull();
       expect(writes).toEqual([]);

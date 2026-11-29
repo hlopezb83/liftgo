@@ -1,4 +1,5 @@
-import { loadFacturapiConfigOutcome } from "../_shared/facturapi/client.ts";
+import type { FacturapiMode } from "../_shared/facturapi/client.ts";
+import { resolveRelatedInvoiceFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonError } from "../_shared/http.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import type { RelatedInvoiceRow, RepClaimControls } from "./repPreparation.ts";
@@ -11,6 +12,7 @@ export async function loadRelatedPpdInvoiceAndConfig(params: {
   supabase: SupabaseLike;
   organizationId: string;
   invoiceId: string | null | undefined;
+  attemptMode: unknown;
   amount: number;
   env: (k: string) => string | undefined;
   controls: RepClaimControls;
@@ -21,16 +23,26 @@ export async function loadRelatedPpdInvoiceAndConfig(params: {
     invoiceRow: RelatedInvoiceRow;
     taxes: RepTax[];
     apiKey: string;
+    mode: FacturapiMode;
   }
 > {
-  const { req, supabase, organizationId, invoiceId, amount, env, controls } =
-    params;
+  const {
+    req,
+    supabase,
+    organizationId,
+    invoiceId,
+    attemptMode,
+    amount,
+    env,
+    controls,
+  } = params;
   const { data: invoice } = await supabase
     .from("invoices")
     .select(
-      "id, organization_id, customer_id, total, tax_rate, line_items, metodo_pago, moneda, tipo_cambio, cfdi_uuid, cfdi_status, receptor_razon_social, receptor_rfc, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp, uso_cfdi, customer_name",
+      "id, organization_id, customer_id, total, tax_rate, line_items, metodo_pago, moneda, tipo_cambio, cfdi_uuid, cfdi_status, facturapi_invoice_id, facturapi_env, receptor_razon_social, receptor_rfc, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp, uso_cfdi, customer_name",
     )
     .eq("id", invoiceId)
+    .eq("organization_id", organizationId)
     .single();
   if (!invoice) {
     await controls.releaseClaim("Factura no encontrada");
@@ -81,31 +93,32 @@ export async function loadRelatedPpdInvoiceAndConfig(params: {
     };
   }
 
-  const cfgOutcome = await loadFacturapiConfigOutcome({
-    admin: supabase,
-    env,
-    organizationId,
-  });
+  const cfgOutcome = await resolveRelatedInvoiceFacturapiConfig(
+    { admin: supabase, env, organizationId },
+    {
+      organization_id: invoiceRow.organization_id,
+      facturapi_invoice_id: invoiceRow.facturapi_invoice_id,
+      facturapi_env: invoiceRow.facturapi_env,
+      cfdi_uuid: invoiceRow.cfdi_uuid,
+    },
+    invoiceId,
+    attemptMode,
+  );
   if (!cfgOutcome.ok) {
     await controls.releaseClaim(cfgOutcome.message);
     return {
       ok: false,
-      response: jsonError(req, cfgOutcome.status, cfgOutcome.message),
-    };
-  }
-  if (!cfgOutcome.apiKey) {
-    await controls.releaseClaim(
-      "Facturapi key no configurada para esta empresa",
-    );
-    return {
-      ok: false,
-      response: jsonError(
-        req,
-        400,
-        "Facturapi key not configured for this organization",
-      ),
+      response: jsonError(req, cfgOutcome.status, cfgOutcome.message, {
+        code: cfgOutcome.code,
+      }),
     };
   }
 
-  return { ok: true, invoiceRow, taxes, apiKey: cfgOutcome.apiKey };
+  return {
+    ok: true,
+    invoiceRow,
+    taxes,
+    apiKey: cfgOutcome.apiKey,
+    mode: cfgOutcome.mode,
+  };
 }

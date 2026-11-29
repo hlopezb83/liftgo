@@ -7,7 +7,11 @@ import {
 } from "../_shared/facturapi/client.ts";
 import { organizationStoragePath } from "../_shared/storagePath.ts";
 import { lookupPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
-import type { ProcessorContext, SelectionContext } from "./processorTypes.ts";
+import {
+  type ProcessorContext,
+  resolveProcessorDocument,
+  type SelectionContext,
+} from "./processorTypes.ts";
 import type { StuckInvoice } from "./processorTypes.ts";
 import {
   decideRowAction,
@@ -25,7 +29,7 @@ export async function selectStuckInvoices({
   let invoicesQuery = admin
     .from("invoices")
     .select(
-      "id, organization_id, cfdi_uuid, facturapi_invoice_id, serie, folio, updated_at, stamping_attempts",
+      "id, organization_id, cfdi_uuid, facturapi_invoice_id, facturapi_env, serie, folio, updated_at, stamping_attempts",
     )
     .eq("cfdi_status", "stamping")
     .lt("updated_at", cutoff)
@@ -38,9 +42,10 @@ export async function selectStuckInvoices({
 
 /** Materializes invoice decisions; recovered PAC IDs intentionally wait one cycle. */
 export async function processInvoices(
-  { admin, client, mode, outOfBudget, results }: ProcessorContext,
+  context: ProcessorContext,
   stuck: StuckInvoice[],
 ): Promise<boolean> {
+  const { admin, outOfBudget, results } = context;
   let truncated = false;
   for (const row of stuck) {
     if (outOfBudget()) {
@@ -81,6 +86,17 @@ export async function processInvoices(
       });
       return false;
     };
+
+    const provider = await resolveProcessorDocument(context, {
+      mode: row.facturapi_env,
+      documentId: row.id,
+      providerId: row.facturapi_invoice_id,
+      uuid: row.cfdi_uuid,
+      type: "I",
+    });
+    if (outOfBudget()) return true;
+    if (!provider) continue;
+    const { client, mode } = provider;
 
     let pac: PacLookup;
     try {

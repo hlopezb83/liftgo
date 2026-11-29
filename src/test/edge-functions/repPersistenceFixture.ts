@@ -28,6 +28,7 @@ export function createRepPersistenceFixture(
     rep_cfdi_status: "stamping",
     rep_cfdi_uuid: existingIds ? "22222222-2222-4222-8222-222222222222" : null,
     rep_facturapi_id: existingIds ? "pac-1" : null,
+    rep_facturapi_env: "test",
     rep_stamping_started_at: "2026-01-01T00:00:00.000Z",
     rep_lookup_attempts: 2,
     rep_stamping_attempts: attempts,

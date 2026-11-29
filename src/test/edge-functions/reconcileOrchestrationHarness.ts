@@ -49,7 +49,13 @@ vi.mock("../../../supabase/functions/_shared/repFolio.ts", () => ({
   repFolioPendingMessage: String,
 }));
 vi.mock("../../../supabase/functions/_shared/facturapi/client.ts", () => ({
-  getFacturapiConfigForOrganization: mocks.config,
+  async loadFacturapiConfigOutcome(input: unknown) {
+    try {
+      return { ok: true, ...(await mocks.config(input)) };
+    } catch {
+      return { ok: false, status: 503, code: "config_read_error", message: "Config unavailable" };
+    }
+  },
   createFacturapiClient: mocks.createClient,
   retrieveInvoiceWithSignal: mocks.retrieveWithSignal,
   downloadInvoicePdfWithSignal: mocks.pdfWithSignal,
@@ -92,6 +98,7 @@ export function laneRow(lane: Lane, overrides: Row = {}): Row {
     invoice_id: "parent-invoice",
     rep_cfdi_status: lane === "rep" ? "stamping" : "stamped",
     rep_facturapi_id: `pac-${lane}`,
+    rep_facturapi_env: "test",
     rep_cfdi_uuid: DOC_UUID,
     rep_stamping_started_at: STALE_AT,
     rep_lookup_attempts: 0,
@@ -102,7 +109,7 @@ export function laneRow(lane: Lane, overrides: Row = {}): Row {
   };
   return {
     ...common, status: "stamping", cfdi_status: "stamping",
-    facturapi_invoice_id: `pac-${lane}`, cfdi_uuid: DOC_UUID,
+    facturapi_invoice_id: `pac-${lane}`, facturapi_env: "test", cfdi_uuid: DOC_UUID,
     stamping_attempts: 0, lookup_attempts: 0, serie: "A", folio: "1",
     ...overrides,
   };

@@ -5,6 +5,7 @@ import {
   createRequestDiagnostics,
   type EdgeDiagnostics,
 } from "../_shared/edgeDiagnostics.ts";
+import { pinFacturapiAttemptMode } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import {
@@ -148,7 +149,9 @@ export async function handleStampCreditNote(
       supabase,
       env: deps.env,
       organizationId,
-      creditNoteId: validId,
+      source: inv,
+      sourceId: ncRow.invoice_id,
+      attemptMode: ncRow.facturapi_env,
       releaseClaim,
       json,
     });
@@ -163,6 +166,22 @@ export async function handleStampCreditNote(
       json,
     });
     if (!built.ok) return built.response;
+
+    if (
+      !(await pinFacturapiAttemptMode({
+        admin: supabase,
+        table: "credit_notes",
+        documentId: validId,
+        organizationId,
+        previousMode: ncRow.facturapi_env,
+        mode: fiscalCfg.mode,
+      }))
+    ) {
+      return json({
+        error:
+          "No se pudo fijar el ambiente de la nota de crédito. Revisa su estado antes de timbrar.",
+      }, 503);
+    }
 
     const pacExec = await executeCreditNotePacStamp({
       req,

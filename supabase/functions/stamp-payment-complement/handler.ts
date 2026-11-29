@@ -6,6 +6,7 @@ import {
   createRequestDiagnostics,
   type EdgeDiagnostics,
 } from "../_shared/edgeDiagnostics.ts";
+import { pinFacturapiAttemptMode } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonError } from "../_shared/http.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import {
@@ -48,6 +49,23 @@ export async function handleStampPaymentComplement(
 
     const built = await buildRepPayload(req, prepared.data);
     if (!built.ok) return built.response;
+
+    if (
+      !(await pinFacturapiAttemptMode({
+        admin: supabase,
+        table: "payments",
+        documentId: prepared.data.paymentId,
+        organizationId: prepared.data.organizationId,
+        previousMode: prepared.data.paymentRow.rep_facturapi_env,
+        mode: prepared.data.mode,
+      }))
+    ) {
+      return jsonError(
+        req,
+        503,
+        "No se pudo fijar el ambiente del REP. Revisa su estado antes de timbrar.",
+      );
+    }
 
     return await executeRepPacAndPersist({
       req,
