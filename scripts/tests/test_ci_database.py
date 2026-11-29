@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "516f3b388f1bc955828b7486c2918b51b65eab0e",
+            "drizzle/migrations": "056d59f738ae00e8f53277047688e1f79f869f25",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -216,6 +216,28 @@ class LocalCiDatabaseTests(unittest.TestCase):
         ]
         with mock.patch.object(ci, "command_lines", return_value=old_trees) as commands, \
                 mock.patch.object(ci, "check_http_sources") as inspect_sql, self.assertRaises(ValueError):
+            ci.preflight_sources()
+        self.assertEqual(commands.call_count, 1)
+        inspect_sql.assert_not_called()
+
+    def test_webhook148_has_exact_source_identity_and_journal_entry(self):
+        migrations = Path(__file__).parents[2] / "drizzle/migrations"
+        self.assertEqual(hashlib.sha256((migrations / "0148_facturapi_webhook_settings.sql").read_bytes()).hexdigest(),
+                         "b39f5960fcf12ad382674fc12b8711cb26253b602798d3a771fbd30f07a254ae")
+        journal = json.loads((migrations / "meta/_journal.json").read_text())
+        self.assertEqual(journal["entries"][148], {
+            "idx": 148, "version": "7", "when": 1794542400005,
+            "tag": "0148_facturapi_webhook_settings", "breakpoints": True,
+        })
+
+    def test_webhook148_previous_reviewed_tree_fails_before_sql_inspection(self):
+        old_trees = [
+            "040000 tree 3e3575f5ff6d509ecdd624ae7fc1772508b5dce6\tsupabase/migrations",
+            "040000 tree 516f3b388f1bc955828b7486c2918b51b65eab0e\tdrizzle/migrations",
+        ]
+        with mock.patch.object(ci, "command_lines", return_value=old_trees) as commands, \
+                mock.patch.object(ci, "check_http_sources") as inspect_sql, \
+                self.assertRaisesRegex(ValueError, "Canonical migration trees changed"):
             ci.preflight_sources()
         self.assertEqual(commands.call_count, 1)
         inspect_sql.assert_not_called()
@@ -434,6 +456,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0144_deliveries_server_page.sql",
             "drizzle/migrations/0145_archived_maintenance_children.sql",
             "drizzle/migrations/0146_maintenance_part_quantity.sql",
+            "drizzle/migrations/0148_facturapi_webhook_settings.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:
