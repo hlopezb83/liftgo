@@ -1,6 +1,6 @@
 // EC-A2 — Cron: recupera facturas atascadas en cfdi_status='stamping'.
 import { handleCors } from "../_shared/cors.ts";
-import { runCancellationFallback } from "../facturapi-webhook/pendingCancellations.ts";
+import { runCancellationFallback } from "../_shared/facturapi/reconciliation/pendingCancellations.ts";
 import { authenticateCronRequest } from "../_shared/cronAuth.ts";
 import {
   createRequestDiagnostics,
@@ -15,15 +15,18 @@ import { createDocumentFacturapiResolver } from "../_shared/facturapi/documentEn
 import { jsonResponse } from "../_shared/http.ts";
 import { resolveCallerOrganization } from "../_shared/orgContext.ts";
 import { getAdminClient } from "../_shared/supabaseClients.ts";
-import { processCreditNotes } from "./creditNoteProcessor.ts";
-import { processInvoices, selectStuckInvoices } from "./invoiceProcessor.ts";
-import { processPaymentComplements } from "./paymentProcessor.ts";
+import { processCreditNotes } from "../_shared/facturapi/reconciliation/creditNoteProcessor.ts";
+import {
+  processInvoices,
+  selectStuckInvoices,
+} from "../_shared/facturapi/reconciliation/invoiceProcessor.ts";
+import { processPaymentComplements } from "../_shared/facturapi/reconciliation/paymentProcessor.ts";
 import type {
   ProcessorContext,
   ReconciliationResult,
   SelectionContext,
   StuckInvoice,
-} from "./processorTypes.ts";
+} from "../_shared/facturapi/reconciliation/processorTypes.ts";
 import {
   appendOrphanResults,
   collectOrganizationIds,

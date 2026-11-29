@@ -1,6 +1,6 @@
 import { assertEquals } from "@std/assert";
 import type { getAdminClient } from "../_shared/supabaseClients.ts";
-import type { WebhookBinding } from "./bindings.ts";
+import type { WebhookBinding } from "../_shared/facturapi/reconciliation/bindings.ts";
 import { handleFacturapiWebhook, type WebhookDependencies } from "./handler.ts";
 import { claimWebhookEvent, finishWebhookEvent } from "./receipt.ts";
 import { verifyFacturapiSignature } from "./signature.ts";

@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { createFacturapiClient } from "../_shared/facturapi/client.ts";
-import { recoverCreditNotePdf } from "./recoverCreditNotePdf.ts";
+import { recoverCreditNotePdf } from "../_shared/facturapi/reconciliation/recoverCreditNotePdf.ts";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ORG = "22222222-2222-4222-8222-222222222222";

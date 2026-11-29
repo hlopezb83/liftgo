@@ -9,7 +9,7 @@ export interface StuckRow {
   stamping_attempts: number | null;
 }
 
-import type { PacLookup } from "../_shared/facturapi/invoiceRecovery.ts";
+import type { PacLookup } from "../invoiceRecovery.ts";
 export type { PacLookup };
 
 type CanceledPacDocument = Extract<PacLookup, { kind: "canceled" }>;

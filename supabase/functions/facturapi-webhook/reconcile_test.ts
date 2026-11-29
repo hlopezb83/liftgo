@@ -1,8 +1,8 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import type { getAdminClient } from "../_shared/supabaseClients.ts";
-import type { WebhookScope } from "./bindings.ts";
+import type { WebhookScope } from "../_shared/facturapi/reconciliation/bindings.ts";
 import type { WebhookEvent } from "./handler.ts";
-import { refreshPendingFacturapiCancellations } from "./pendingCancellations.ts";
+import { refreshPendingFacturapiCancellations } from "../_shared/facturapi/reconciliation/pendingCancellations.ts";
 import { synchronizeWebhook } from "./reconcile.ts";
 
 type RecordData = Record<string, unknown>;

@@ -1,19 +1,18 @@
 import {
   cancelledDocumentPatch,
   type PacCancellationState,
-} from "../_shared/facturapi/cancellationResult.ts";
+} from "../cancellationResult.ts";
 import {
   createFacturapiClient,
   type FacturapiClient,
   getFacturapiConfigForOrganization,
   retrieveInvoiceWithSignal,
-} from "../_shared/facturapi/client.ts";
-import { sdkCallWithTimeout } from "../_shared/facturapi/withTimeout.ts";
-import type { getAdminClient } from "../_shared/supabaseClients.ts";
-import { isUUID } from "../_shared/validate.ts";
-import type { DocumentRow } from "../reconcile-stamping-invoices/processorTypes.ts";
-import { object, type WebhookScope } from "./bindings.ts";
-import type { WebhookEvent } from "./handler.ts";
+} from "../client.ts";
+import { sdkCallWithTimeout } from "../withTimeout.ts";
+import type { getAdminClient } from "../../supabaseClients.ts";
+import { isUUID } from "../../validate.ts";
+import type { DocumentRow } from "./processorTypes.ts";
+import { object, type WebhookEvent, type WebhookScope } from "./bindings.ts";
 
 const GET_TIMEOUT_MS = 8_000;
 
