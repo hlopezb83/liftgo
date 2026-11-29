@@ -114,9 +114,13 @@ Deno.test("R6-08: 409 de cancel_nc/cancel_rep siempre es aplazable", () => {
   assertEquals(is409Deferrable("cancel_rep", { error: "x" }), true);
 });
 
-Deno.test("R6-08: 409 de cancel solo es aplazable con code de claim", () => {
+Deno.test("R6-08: 409 de cancel aplaza conflictos de claim o estado", () => {
   assertEquals(
     is409Deferrable("cancel", { code: CANCELLATION_IN_PROGRESS_CODE }),
+    true,
+  );
+  assertEquals(
+    is409Deferrable("cancel", { code: "CANCELLATION_STATE_CHANGED" }),
     true,
   );
   // Factura no cancelable (pagos aplicados) → terminal, no aplazable.

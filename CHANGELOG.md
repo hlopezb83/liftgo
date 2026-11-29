@@ -1,3 +1,9 @@
+## [8.56.5] - 2026-11-29
+
+- Configuración PAC muestra la URL receptora y vincula un webhook por ID en el ambiente elegido.
+- LiftGo valida la firma y reconcilia cambios de timbrado y cancelación sin volver a emitir CFDI.
+- Los eventos repetidos se registran una sola vez. La conciliación programada también revisa cancelaciones pendientes para empresas vinculadas.
+
 ## [8.56.4] - 2026-11-29
 
 - Las solicitudes de cancelación que el SAT sigue verificando permanecen en trámite. Si expiran, LiftGo vuelve a permitir solicitar la cancelación.

@@ -1037,6 +1037,13 @@
       "when": 1794542400004,
       "tag": "0147_maintenance_stock_options",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1794542400005,
+      "tag": "0148_facturapi_webhook_settings",
+      "breakpoints": true
     }
   ]
 }

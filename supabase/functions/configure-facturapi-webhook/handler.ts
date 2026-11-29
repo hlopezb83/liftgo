@@ -1,0 +1,224 @@
+import {
+  authenticateWithDeps,
+  type CallerLike,
+} from "../_shared/authWithDeps.ts";
+import { handleCors } from "../_shared/cors.ts";
+import { jsonResponse } from "../_shared/http.ts";
+import {
+  type OrgQueryClient,
+  resolveCallerOrganization,
+} from "../_shared/orgContext.ts";
+import type { SupabaseLike } from "../_shared/types.ts";
+import {
+  FacturapiConfigError,
+  type FacturapiMode,
+  getFacturapiConfigForOrganization,
+} from "../_shared/facturapi/client.ts";
+
+const REQUIRED_EVENTS = [
+  "invoice.status_updated",
+  "invoice.cancellation_status_updated",
+];
+const IDENTIFIER = /^[A-Za-z0-9_-]{1,128}$/;
+
+export interface ConfigureWebhookDeps {
+  createCallerClient(authHeader: string): CallerLike;
+  createServiceClient(): SupabaseLike;
+  env(key: string): string | undefined;
+  retrieveWebhook(apiKey: string, id: string): Promise<unknown>;
+}
+
+function receiverUrl(env: ConfigureWebhookDeps["env"]): string {
+  const customUrl = env("FACTURAPI_WEBHOOK_PUBLIC_URL");
+  const base = env("SUPABASE_URL");
+  if (!customUrl && !base) throw new Error("Missing webhook receiver");
+  const url = customUrl
+    ? new URL(customUrl)
+    : new URL("/functions/v1/facturapi-webhook", base);
+  if (
+    url.protocol !== "https:" || url.username || url.password || url.search ||
+    url.hash
+  ) {
+    throw new Error("Invalid webhook receiver");
+  }
+  return url.href;
+}
+
+function readBinding(
+  value: unknown,
+  options: { id: string; mode: FacturapiMode; url: string },
+): { facturapi_organization_id: string; signing_secret: string } | null {
+  if (typeof value !== "object" || !value) return null;
+  const row = value as Record<string, unknown>;
+  if (
+    row.id !== options.id || row.livemode !== (options.mode === "live") ||
+    row.url !== options.url || row.status !== "enabled" ||
+    typeof row.organization !== "string" ||
+    !IDENTIFIER.test(row.organization) ||
+    typeof row.secret !== "string" || row.secret.length === 0 ||
+    row.secret.length > 1024 ||
+    !Array.isArray(row.enabled_events)
+  ) return null;
+  const events: unknown[] = row.enabled_events;
+  if (REQUIRED_EVENTS.some((event) => !events.includes(event))) return null;
+  return {
+    facturapi_organization_id: row.organization,
+    signing_secret: row.secret,
+  };
+}
+
+async function listConfiguration(
+  admin: OrgQueryClient,
+  organizationId: string,
+  url: string,
+  testOnly: boolean,
+) {
+  const { data, error } = await admin.from("facturapi_webhook_settings")
+    .select("mode,webhook_id").eq("organization_id", organizationId);
+  if (error) throw new Error("Webhook settings unavailable");
+  const rows = (data ?? []) as Array<
+    { mode: FacturapiMode; webhook_id: string }
+  >;
+  return {
+    receiver_url: url,
+    test_only: testOnly,
+    webhook_ids: Object.fromEntries(
+      rows.map((row) => [row.mode, row.webhook_id]),
+    ),
+  };
+}
+
+type JsonResponder = (body: unknown, status?: number) => Response;
+
+function parseConnection(
+  body: Record<string, unknown> | null,
+): { id: string; mode: FacturapiMode } | null {
+  const id = typeof body?.webhook_id === "string" ? body.webhook_id.trim() : "";
+  const mode = body?.mode;
+  if (
+    body?.action !== "connect" || (mode !== "test" && mode !== "live") ||
+    !IDENTIFIER.test(id)
+  ) {
+    return null;
+  }
+  return { id, mode };
+}
+
+async function connectWebhook(
+  deps: ConfigureWebhookDeps,
+  admin: OrgQueryClient,
+  organizationId: string,
+  url: string,
+  testOnly: boolean,
+  body: Record<string, unknown> | null,
+  json: JsonResponder,
+): Promise<Response> {
+  const connection = parseConnection(body);
+  if (!connection) {
+    return json(
+      { error: "Indica el ambiente y un ID de webhook válido." },
+      400,
+    );
+  }
+  const { id, mode } = connection;
+  if (testOnly && mode !== "test") {
+    return json(
+      { error: "Este entorno solo admite webhooks de Pruebas." },
+      403,
+    );
+  }
+
+  const config = await getFacturapiConfigForOrganization({
+    admin,
+    env: deps.env,
+    organizationId,
+    modeOverride: mode,
+  });
+  if (!config.apiKey) {
+    return json({
+      error: "Configura primero la API key del ambiente seleccionado.",
+    }, 409);
+  }
+  let providerWebhook: unknown;
+  try {
+    providerWebhook = await deps.retrieveWebhook(config.apiKey, id);
+  } catch {
+    return json({
+      error: "Facturapi no devolvió el webhook. Revisa el ID y el ambiente.",
+    }, 502);
+  }
+  const binding = readBinding(providerWebhook, { id, mode, url });
+  if (!binding) {
+    return json({
+      error:
+        "Confirma que el webhook esté activo y use la URL y ambos eventos indicados para este ambiente.",
+    }, 422);
+  }
+  const { error } = await admin.from("facturapi_webhook_settings").upsert({
+    ...binding,
+    organization_id: organizationId,
+    mode,
+    webhook_id: id,
+  }, { onConflict: "organization_id,mode" });
+  if (error?.code === "23505") {
+    return json({ error: "El webhook ya está vinculado a otra empresa." }, 409);
+  }
+  if (error) throw new Error("Webhook settings write failed");
+  return json({ ok: true });
+}
+
+export async function handleConfigureFacturapiWebhook(
+  req: Request,
+  deps: ConfigureWebhookDeps,
+): Promise<Response> {
+  const cors = handleCors(req);
+  if (cors) return cors;
+  const json: JsonResponder = (body, status = 200) =>
+    jsonResponse(req, body, { status });
+  if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
+
+  try {
+    const auth = await authenticateWithDeps({
+      req,
+      createCallerClient: deps.createCallerClient,
+      createServiceClient: deps.createServiceClient,
+      allowedRoles: ["admin"],
+    });
+    if (!auth.ok) return json({ error: auth.message }, auth.status);
+    if (auth.isServiceRole) {
+      return json({ error: "Se requiere una sesión de administrador." }, 403);
+    }
+
+    const active = await resolveCallerOrganization(auth.supabase, auth.userId);
+    if (!active.ok) return json({ error: active.message }, active.status);
+    const organizationId = active.organizationId;
+    const admin = auth.supabase;
+    const testOnly = deps.env("FACTURAPI_WEBHOOK_TEST_ONLY") === "true";
+    const url = receiverUrl(deps.env);
+    const body = await req.json().catch(() => null) as
+      | Record<string, unknown>
+      | null;
+    if (body?.action === "status") {
+      return json(
+        await listConfiguration(admin, organizationId, url, testOnly),
+      );
+    }
+
+    return await connectWebhook(
+      deps,
+      admin,
+      organizationId,
+      url,
+      testOnly,
+      body,
+      json,
+    );
+  } catch (err) {
+    if (err instanceof FacturapiConfigError) {
+      return json({ error: err.message }, 409);
+    }
+    return json({
+      error: "No se pudo consultar o guardar la configuración de webhooks.",
+    }, 503);
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEventHandler } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import {
   SecurityIcon,
@@ -14,6 +14,7 @@ import { FormField, FormItem, FormControl } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { FacturapiWebhookSettings } from "./FacturapiWebhookSettings";
 
 export interface PacFormValues {
   facturapi_mode: string;
@@ -22,6 +23,7 @@ export interface PacFormValues {
 }
 
 interface Props {
+  onSubmit: FormEventHandler<HTMLFormElement>;
   isPending: boolean;
   hasTestKey?: boolean;
   hasLiveKey?: boolean;
@@ -87,7 +89,7 @@ function ApiKeyField({
   );
 }
 
-export function PacConfigForm({ isPending, hasTestKey, hasLiveKey }: Props) {
+export function PacConfigForm({ onSubmit, isPending, hasTestKey, hasLiveKey }: Props) {
   const form = useFormContext<PacFormValues>();
   const mode = useWatch({ control: form.control, name: "facturapi_mode" });
   const isLive = mode === "live";
@@ -99,77 +101,80 @@ export function PacConfigForm({ isPending, hasTestKey, hasLiveKey }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium">Modo de operación</p>
-            <p className="text-xs text-muted-foreground">
-              {isLive
-                ? "Producción — Las facturas se timbran ante el SAT"
-                : "Prueba — Las facturas se timbran en sandbox de Facturapi"}
-            </p>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Modo de operación</p>
+              <p className="text-xs text-muted-foreground">
+                {isLive
+                  ? "Producción — Las facturas se timbran ante el SAT"
+                  : "Prueba — Las facturas se timbran en sandbox de Facturapi"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Pruebas</span>
+              <FormField
+                control={form.control}
+                name="facturapi_mode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Switch
+                        checked={field.value === "live"}
+                        onCheckedChange={(checked) =>
+                          field.onChange(checked ? "live" : "test")
+                        }
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <span className="text-xs text-muted-foreground">Producción</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Pruebas</span>
+
+          <div className="space-y-3">
             <FormField
               control={form.control}
-              name="facturapi_mode"
+              name="facturapi_test_key"
               render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Switch
-                      checked={field.value === "live"}
-                      onCheckedChange={(checked) =>
-                        field.onChange(checked ? "live" : "test")
-                      }
-                    />
-                  </FormControl>
-                </FormItem>
+                <ApiKeyField
+                  label="API Key Test (Sandbox)"
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="sk_test_…"
+                  isConfigured={hasTestKey}
+                />
               )}
             />
-            <span className="text-xs text-muted-foreground">Producción</span>
+            <FormField
+              control={form.control}
+              name="facturapi_live_key"
+              render={({ field }) => (
+                <ApiKeyField
+                  label="API Key Live (Producción)"
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="sk_live_…"
+                  isConfigured={hasLiveKey}
+                />
+              )}
+            />
           </div>
-        </div>
 
-        <div className="space-y-3">
-          <FormField
-            control={form.control}
-            name="facturapi_test_key"
-            render={({ field }) => (
-              <ApiKeyField
-                label="API Key Test (Sandbox)"
-                value={field.value}
-                onChange={field.onChange}
-                placeholder="sk_test_…"
-                isConfigured={hasTestKey}
-              />
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="facturapi_live_key"
-            render={({ field }) => (
-              <ApiKeyField
-                label="API Key Live (Producción)"
-                value={field.value}
-                onChange={field.onChange}
-                placeholder="sk_live_…"
-                isConfigured={hasLiveKey}
-              />
-            )}
-          />
-        </div>
+          <p className="text-xs text-muted-foreground">
+            Por seguridad, las llaves nunca se descargan al navegador. Solo se
+            muestra si están configuradas; captura un valor para reemplazarlas.
+          </p>
 
-        <p className="text-xs text-muted-foreground">
-          Por seguridad, las llaves nunca se descargan al navegador. Solo se
-          muestra si están configuradas; captura un valor para reemplazarlas.
-        </p>
-
-        <div className="pt-2">
-          <Button type="submit" disabled={isPending}>
-            <SaveIcon className="h-4 w-4 mr-1" />
-            {isPending ? "Guardando…" : "Guardar configuración"}
-          </Button>
-        </div>
+          <div className="pt-2">
+            <Button type="submit" disabled={isPending}>
+              <SaveIcon className="h-4 w-4 mr-1" />
+              {isPending ? "Guardando…" : "Guardar configuración"}
+            </Button>
+          </div>
+        </form>
+        <FacturapiWebhookSettings hasTestKey={hasTestKey} hasLiveKey={hasLiveKey} />
       </CardContent>
     </Card>
   );

@@ -235,6 +235,9 @@ export async function resolvePortalAccess(
   return { ok: true, organizationId, customerId };
 }
 
+export type GroupedByOrganization<T extends { organization_id?: unknown }> =
+  ReturnType<typeof groupByOrganization<T>>;
+
 /**
  * Agrupa filas heterogéneas por `organization_id`, descartando (y reportando)
  * las que no la tengan. Base para que los crons procesen empresa por empresa.

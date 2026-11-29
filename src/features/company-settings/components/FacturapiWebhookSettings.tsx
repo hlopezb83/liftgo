@@ -1,0 +1,130 @@
+import { useQuery } from "@tanstack/react-query";
+import { useId, useState, type FormEvent } from "react";
+import { QueryErrorState } from "@/components/feedback/QueryErrorState";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
+import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
+import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
+
+type Mode = "test" | "live";
+
+interface WebhookSettings {
+  receiver_url: string;
+  test_only: boolean;
+  webhook_ids: Partial<Record<Mode, string>>;
+}
+
+interface KeyStatus {
+  hasTestKey?: boolean;
+  hasLiveKey?: boolean;
+}
+
+const endpoint = "configure-facturapi-webhook";
+const webhookIdPattern = /^[A-Za-z0-9_-]{1,128}$/;
+
+function ReceiverUrl({ url, fieldId }: { url: string; fieldId: string }) {
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      notifySuccess("URL del webhook copiada");
+    } catch {
+      notifyWarning("Selecciona la URL para copiarla.");
+    }
+  };
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={fieldId}>URL receptora</Label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input id={fieldId} value={url} readOnly />
+        <Button type="button" variant="outline" onClick={() => { void copyUrl(); }}>Copiar URL</Button>
+      </div>
+    </div>
+  );
+}
+
+export function FacturapiWebhookSettings(props: KeyStatus) {
+  const scope = useVerifiedIdentityScope();
+  return scope ? <WebhookConnection key={scope} scope={scope} {...props} /> : null;
+}
+
+function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scope: string }) {
+  const id = useId();
+  const [mode, setMode] = useState<Mode>("test");
+  const [webhookId, setWebhookId] = useState("");
+  const queryKey = ["facturapi-webhook-settings", scope] as const;
+  const settings = useQuery({
+    queryKey,
+    queryFn: () => invokeEdgeFunction<WebhookSettings>(endpoint, { body: { action: "status" } }),
+    retry: false,
+  });
+  const connect = useEntityMutation({
+    mutationFn: (input: { mode: Mode; webhook_id: string }) =>
+      invokeEdgeFunction<{ ok: true }>(endpoint, { body: { action: "connect", ...input } }),
+    invalidateKeys: [queryKey],
+    successMsg: "Webhook vinculado",
+    errorTitle: "No se pudo vincular el webhook",
+  });
+
+  const activeMode: Mode = settings.data?.test_only ? "test" : mode;
+  const hasKey = activeMode === "test" ? hasTestKey : hasLiveKey;
+  const trimmedId = webhookId.trim();
+  const canConnect = hasKey && webhookIdPattern.test(trimmedId) && !connect.isPending;
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canConnect || !settings.data) return;
+    connect.mutate({ mode: activeMode, webhook_id: trimmedId }, {
+      onSuccess: () => setWebhookId(""),
+    });
+  };
+
+  return (
+    <section aria-labelledby={id + "-heading"} className="space-y-3 border-t pt-4">
+      <h3 id={id + "-heading"} className="text-sm font-semibold">Webhooks de Facturapi</h3>
+      {settings.isPending && <p role="status" className="text-sm text-muted-foreground">Cargando webhooks…</p>}
+      {settings.isError && (
+        <QueryErrorState bare entity="la configuración de webhooks" error={settings.error}
+          onRetry={() => { void settings.refetch(); }} isRetrying={settings.isFetching} />
+      )}
+      {settings.data && (
+        <form className="space-y-3" onSubmit={submit}>
+          <ReceiverUrl url={settings.data.receiver_url} fieldId={id + "-url"} />
+          <p className="text-sm text-muted-foreground">
+            Usa esta URL al crear el webhook en Facturapi. Habilita <code>invoice.status_updated</code> y{" "}
+            <code>invoice.cancellation_status_updated</code>. Después pega su ID aquí.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor={id + "-mode"}>Ambiente del webhook</Label>
+              <Select value={activeMode} onValueChange={(value: Mode) => { setMode(value); setWebhookId(""); }}
+                disabled={connect.isPending}>
+                <SelectTrigger id={id + "-mode"}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="test">Pruebas</SelectItem>
+                  <SelectItem value="live" disabled={settings.data.test_only}>Producción</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={id + "-webhook"}>ID del webhook</Label>
+              <Input id={id + "-webhook"} value={webhookId} onChange={(e) => setWebhookId(e.target.value)}
+                maxLength={128} autoComplete="off" disabled={connect.isPending}
+                aria-describedby={id + "-status"} />
+            </div>
+          </div>
+          <p id={id + "-status"} role="status" className="text-sm text-muted-foreground">
+            {settings.data.webhook_ids[activeMode] ? "Vinculado: " + settings.data.webhook_ids[activeMode] : "Sin webhook vinculado"}
+          </p>
+          {!hasKey && <p className="text-sm text-muted-foreground">Guarda primero la API key de este ambiente.</p>}
+          <Button type="submit" variant="outline" disabled={!canConnect}>
+            {connect.isPending ? "Vinculando…" : "Vincular webhook"}
+          </Button>
+        </form>
+      )}
+    </section>
+  );
+}

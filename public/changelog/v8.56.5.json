@@ -1,0 +1,8 @@
+{
+  "description": "Webhooks de Facturapi para timbrado y cancelación",
+  "changes": [
+    "Configuración PAC muestra la URL receptora y vincula un webhook por ID en el ambiente elegido.",
+    "LiftGo valida la firma y reconcilia cambios de timbrado y cancelación sin volver a emitir CFDI.",
+    "Los eventos repetidos se registran una sola vez. La conciliación programada también revisa cancelaciones pendientes para empresas vinculadas."
+  ]
+}

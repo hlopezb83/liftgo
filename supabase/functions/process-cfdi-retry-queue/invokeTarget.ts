@@ -55,8 +55,9 @@ export const CANCELLATION_IN_PROGRESS_CODE = "CANCELLATION_IN_PROGRESS";
 export function is409Deferrable(operation: string, body: unknown): boolean {
   if (operation === "cancel_nc" || operation === "cancel_rep") return true;
   if (operation !== "cancel") return false;
-  return (body as { code?: string } | null)?.code ===
-    CANCELLATION_IN_PROGRESS_CODE;
+  const code = (body as { code?: string } | null)?.code;
+  return code === CANCELLATION_IN_PROGRESS_CODE ||
+    code === "CANCELLATION_STATE_CHANGED";
 }
 
 function operationIdKey(operation: string): string {

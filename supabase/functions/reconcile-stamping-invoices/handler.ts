@@ -1,5 +1,6 @@
 // EC-A2 — Cron: recupera facturas atascadas en cfdi_status='stamping'.
 import { handleCors } from "../_shared/cors.ts";
+import { runCancellationFallback } from "../facturapi-webhook/pendingCancellations.ts";
 import { authenticateCronRequest } from "../_shared/cronAuth.ts";
 import {
   createRequestDiagnostics,
@@ -163,7 +164,7 @@ export async function handleRequest(
     selection,
     (rows ?? []) as StuckInvoice[],
   );
-  if (isCompletelyIdle(queues)) return json({ processed: 0, results: [] }, 200);
+  const idle = isCompletelyIdle(queues);
 
   const grouped = groupAllQueues(queues);
   const results: ReconciliationResult[] = [];
@@ -197,6 +198,17 @@ export async function handleRequest(
     );
     if (orgTruncated) truncated = true;
   }
+
+  const cancellation = await runCancellationFallback(
+    admin,
+    (key) => Deno.env.get(key),
+    manualOrg.organizationId,
+    startedAt + RUN_BUDGET_MS,
+  );
+  results.push(...cancellation.results);
+  truncated ||= cancellation.truncated;
+
+  if (idle && !results.length) return json({ processed: 0, results: [] }, 200);
 
   return json(
     { processed: results.length, truncated, results, organizations },
