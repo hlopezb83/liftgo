@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { useGenerateRecurringInvoices } from "./useGenerateRecurringInvoices";
-import { usePreviewRecurringInvoices, type RecurringPreviewScope } from "./usePreviewRecurringInvoices";
+import { usePreviewRecurringInvoices, type RecurringPreviewLine, type RecurringPreviewScope } from "./usePreviewRecurringInvoices";
+
+export type RecurringBookingDetails = Pick<RecurringPreviewLine, "bookingId" | "bookingCode" | "customerName">;
 
 export function useRecurringInvoiceWorkflow(setPreviewOpen: (o: boolean) => void, setResultOpen: (o: boolean) => void) {
   const generateRecurring = useGenerateRecurringInvoices({ onShowDetails: () => setResultOpen(true) });
   const previewRecurring = usePreviewRecurringInvoices();
+  const [resultBookingDetails, setResultBookingDetails] = useState<RecurringBookingDetails[]>([]);
 
   const openPreview = () => {
     setPreviewOpen(true);
@@ -17,8 +21,13 @@ export function useRecurringInvoiceWorkflow(setPreviewOpen: (o: boolean) => void
     scope: RecurringPreviewScope = { includeFuturePeriods: false },
   ) => {
     const request = { selections, allowStaleRate, ...scope };
+    // Keep this result's labels even after another preview is opened or canceled.
+    const bookingDetails = previewRecurring.data?.lines.map(({ bookingId, bookingCode, customerName }) => ({
+      bookingId, bookingCode, customerName,
+    })) ?? [];
     generateRecurring.mutate(request, {
       onSuccess: (data) => {
+        setResultBookingDetails(bookingDetails);
         setPreviewOpen(false);
         setResultOpen(true);
         const count = data?.invoicesCreated ?? 0;
@@ -39,5 +48,5 @@ export function useRecurringInvoiceWorkflow(setPreviewOpen: (o: boolean) => void
     openPreview();
   };
 
-  return { generateRecurring, previewRecurring, openPreview, handleConfirm, handleRetry };
+  return { generateRecurring, previewRecurring, resultBookingDetails, openPreview, handleConfirm, handleRetry };
 }

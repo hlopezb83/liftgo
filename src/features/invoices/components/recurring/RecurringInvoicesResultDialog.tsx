@@ -2,14 +2,16 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { SuccessIcon, ErrorIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/lib/router-compat-ui";
-import { notifySuccess } from "@/lib/ui/appFeedback";
+import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import { formatRecurringFailure } from "../../lib/formatRecurringFailure";
 import type { GenerateRecurringResponse } from "../../hooks/recurring/useGenerateRecurringInvoices";
+import type { RecurringBookingDetails } from "../../hooks/recurring/useRecurringInvoiceWorkflow";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   result: GenerateRecurringResponse | undefined;
+  bookingDetails?: readonly RecurringBookingDetails[];
   onRetry: (bookingIds: string[]) => void;
   isRetrying: boolean;
   retryRequiresReview?: boolean;
@@ -22,10 +24,11 @@ function formatResultSummary(created: number, existing: number, failed: number):
   return `${parts.join(", ")}.`;
 }
 
-export function RecurringInvoicesResultDialog({ open, onOpenChange, result, onRetry, isRetrying, retryRequiresReview = false }: Props) {
+export function RecurringInvoicesResultDialog({ open, onOpenChange, result, bookingDetails = [], onRetry, isRetrying, retryRequiresReview = false }: Props) {
   const created = result?.created ?? [];
   const alreadyExisting = result?.alreadyExisting ?? [];
   const failed = result?.failed ?? [];
+  const bookingsById = new Map(bookingDetails.map((booking) => [booking.bookingId, booking]));
 
   return (
     <FormDialog
@@ -90,20 +93,34 @@ export function RecurringInvoicesResultDialog({ open, onOpenChange, result, onRe
               <div className="border rounded-md divide-y">
                 {failed.map((f, idx) => {
                   const message = formatRecurringFailure(f.error);
+                  const failedBookings = f.bookingIds.map((id) => {
+                    const booking = bookingsById.get(id);
+                    const code = booking?.bookingCode?.trim();
+                    const customer = booking?.customerName?.trim();
+                    const label = [code || `Reserva sin folio (${id})`, customer].filter(Boolean).join(" · ");
+                    return { id, label, detail: code ? `${label} (ID: ${id})` : label };
+                  });
                   return (
                     <div key={idx} className="px-3 py-2 text-sm space-y-2">
                       <p className="text-sm text-foreground whitespace-pre-wrap break-words">{message}</p>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground font-mono truncate">
-                          {f.bookingIds.length === 1 ? "Reserva" : "Reservas"}: {f.bookingIds.map((id) => id.slice(0, 8)).join(", ")}
-                        </span>
+                      <div className="space-y-2">
+                        <div className="min-w-0 text-xs text-muted-foreground">
+                          <p>{f.bookingIds.length === 1 ? "Reserva" : "Reservas"}:</p>
+                          <ul className="space-y-1">
+                            {failedBookings.map(({ id, label }) => (
+                              <li key={id} className="whitespace-normal break-words [overflow-wrap:anywhere]">{label}</li>
+                            ))}
+                          </ul>
+                        </div>
                         <div className="flex flex-wrap gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                              void navigator.clipboard?.writeText(`${message}\nReservas: ${f.bookingIds.join(", ")}`);
-                              notifySuccess("Detalle copiado");
+                              void copyWithFeedback(
+                                `${message}\nReservas:\n${failedBookings.map(({ detail }) => detail).join("\n")}`,
+                                "Detalle",
+                              );
                             }}
                           >
                             Copiar detalle
