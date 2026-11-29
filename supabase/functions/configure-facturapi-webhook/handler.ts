@@ -90,7 +90,9 @@ async function listConfiguration(
 
 type JsonResponder = (body: unknown, status?: number) => Response;
 
-function parseConnection(body: Record<string, unknown> | null) {
+function parseConnection(
+  body: Record<string, unknown> | null,
+): { id: string; mode: FacturapiMode } | null {
   const id = typeof body?.webhook_id === "string" ? body.webhook_id.trim() : "";
   const mode = body?.mode;
   if (
