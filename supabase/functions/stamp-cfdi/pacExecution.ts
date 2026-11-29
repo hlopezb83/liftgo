@@ -147,9 +147,10 @@ async function handleNonHitPacResult(params: {
     : typeof rawInvoiceId === "string"
     ? rawInvoiceId
     : null;
+  const reference = facturapiId ? { facturapi_invoice_id: facturapiId } : {};
   const isPending = pacResult.kind === "pending";
   const saved = await controls.saveClaim({
-    ...(facturapiId ? { facturapi_invoice_id: facturapiId } : {}),
+    ...reference,
     facturapi_env: mode === "live" ? "live" : "test",
     cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
     cfdi_error_message: isPending
@@ -163,7 +164,7 @@ async function handleNonHitPacResult(params: {
         ? "Facturapi aceptó el CFDI; timbrado pendiente de resolución."
         : "Facturapi no devolvió un UUID válido; requiere conciliación.",
       code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
-      ...(facturapiId ? { facturapi_invoice_id: facturapiId } : {}),
+      ...reference,
       ...stampOutcome(
         pacResult.kind === "failed" ? { kind: "rejected" } : {
           kind: "recovery_required",

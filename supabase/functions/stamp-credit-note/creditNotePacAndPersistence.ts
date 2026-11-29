@@ -32,6 +32,71 @@ export interface PacCreditNoteHit {
   cfdiUuid: string;
 }
 
+async function persistNonHitCreditNoteStamp({
+  supabase,
+  creditNoteId,
+  organizationId,
+  emittedFacturapiId,
+  pacResult,
+  json,
+}: {
+  supabase: SupabaseLike;
+  creditNoteId: string;
+  organizationId: string;
+  emittedFacturapiId: string | null;
+  pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>;
+  json: JsonResponder;
+}): Promise<{ ok: false; response: Response }> {
+  if (pacResult.kind === "canceled") {
+    const { data, error } = await supabase.from("credit_notes").update({
+      ...cancelledDocumentPatch("credit_note"),
+      facturapi_invoice_id: pacResult.facturapi_id,
+      cfdi_uuid: pacResult.uuid,
+      cfdi_error_message: null,
+    }).eq("id", creditNoteId).eq("organization_id", organizationId)
+      .eq("cfdi_status", "stamping").select("id").maybeSingle();
+    return {
+      ok: false,
+      response: !error && data
+        ? json({
+          error: "La nota de crédito ya está cancelada en Facturapi.",
+          code: "PAC_CANCELED",
+        }, 409)
+        : json({
+          error:
+            "No se pudo guardar la cancelación de la nota de crédito. Espera la conciliación.",
+          reconciling: true,
+        }, 503),
+    };
+  }
+  const isPending = pacResult.kind === "pending";
+  await supabase
+    .from("credit_notes")
+    .update({
+      ...(emittedFacturapiId
+        ? { facturapi_invoice_id: emittedFacturapiId }
+        : {}),
+      cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
+      cfdi_error_message: isPending
+        ? "Facturapi aceptó la NC; timbrado pendiente de resolución."
+        : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
+    })
+    .eq("id", creditNoteId)
+    .eq("cfdi_status", "stamping");
+  return {
+    ok: false,
+    response: json(
+      {
+        error: isPending
+          ? "Facturapi aceptó la NC; timbrado pendiente de resolución."
+          : "Facturapi no devolvió un UUID válido; requiere conciliación.",
+        code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
+      },
+      isPending ? 202 : 502,
+    ),
+  };
+}
+
 export async function executeCreditNotePacStamp(params: {
   req: Request;
   supabase: SupabaseLike;
@@ -119,55 +184,15 @@ export async function executeCreditNotePacStamp(params: {
   onPacAccepted(emittedFacturapiId, emittedCfdiUuid);
 
   const pacResult = classifyPacInvoice(fa);
-  if (pacResult.kind === "canceled") {
-    const { data, error } = await supabase.from("credit_notes").update({
-      ...cancelledDocumentPatch("credit_note"),
-      facturapi_invoice_id: pacResult.facturapi_id,
-      cfdi_uuid: pacResult.uuid,
-      cfdi_error_message: null,
-    }).eq("id", creditNoteId).eq("organization_id", organizationId)
-      .eq("cfdi_status", "stamping").select("id").maybeSingle();
-    return {
-      ok: false,
-      response: !error && data
-        ? json({
-          error: "La nota de crédito ya está cancelada en Facturapi.",
-          code: "PAC_CANCELED",
-        }, 409)
-        : json({
-          error:
-            "No se pudo guardar la cancelación de la nota de crédito. Espera la conciliación.",
-          reconciling: true,
-        }, 503),
-    };
-  }
   if (pacResult.kind !== "hit") {
-    const isPending = pacResult.kind === "pending";
-    await supabase
-      .from("credit_notes")
-      .update({
-        ...(emittedFacturapiId
-          ? { facturapi_invoice_id: emittedFacturapiId }
-          : {}),
-        cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
-        cfdi_error_message: isPending
-          ? "Facturapi aceptó la NC; timbrado pendiente de resolución."
-          : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
-      })
-      .eq("id", creditNoteId)
-      .eq("cfdi_status", "stamping");
-    return {
-      ok: false,
-      response: json(
-        {
-          error: isPending
-            ? "Facturapi aceptó la NC; timbrado pendiente de resolución."
-            : "Facturapi no devolvió un UUID válido; requiere conciliación.",
-          code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
-        },
-        isPending ? 202 : 502,
-      ),
-    };
+    return await persistNonHitCreditNoteStamp({
+      supabase,
+      creditNoteId,
+      organizationId,
+      emittedFacturapiId,
+      pacResult,
+      json,
+    });
   }
 
   return {

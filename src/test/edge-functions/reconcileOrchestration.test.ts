@@ -168,7 +168,7 @@ describe("Reconciler orchestration characterization (real handler, offline)", ()
       rep_facturapi_id: remote("rep"), rep_cfdi_uuid: DOC_UUID,
       rep_cfdi_status: "cancelled", rep_cancellation_status: "accepted",
     });
-    expect(writes.filter(({ patch }) => patch.cancellation_status === "accepted" || patch.rep_cancellation_status === "accepted"))
+    expect(writes.filter(({ patch }) => patch?.cancellation_status === "accepted" || patch?.rep_cancellation_status === "accepted"))
       .toHaveLength(3);
     expect(mocks.xml).not.toHaveBeenCalled();
     expect(mocks.pdf).not.toHaveBeenCalled();

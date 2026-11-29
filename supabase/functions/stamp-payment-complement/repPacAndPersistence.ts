@@ -135,25 +135,19 @@ async function archiveRepFiles(params: {
   return { xmlPath, pdfPath };
 }
 
-export async function executeRepPacAndPersist(params: {
+async function persistNonHitRepStamp({
+  req,
+  supabase,
+  ctx,
+  repInvoice,
+  pacResult,
+}: {
   req: Request;
   supabase: SupabaseLike;
   ctx: PreparedRepContext;
-  payload: Record<string, unknown>;
+  repInvoice: RawRepDoc;
+  pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>;
 }): Promise<Response> {
-  const { req, supabase, ctx, payload } = params;
-  const client = createFacturapiClient(ctx.apiKey);
-
-  let repInvoice: RawRepDoc;
-  try {
-    repInvoice = (await sdkCallWithTimeout((signal) =>
-      createInvoiceWithSignal(client, payload, { signal })
-    )) as RawRepDoc;
-  } catch (err) {
-    return await handleRepCreateError({ req, supabase, ctx, err });
-  }
-
-  const pacResult = classifyPacInvoice(repInvoice);
   if (pacResult.kind === "canceled") {
     const { data, error } = await supabase.from("payments").update({
       ...cancelledDocumentPatch("rep"),
@@ -173,29 +167,57 @@ export async function executeRepPacAndPersist(params: {
         "No se pudo guardar la cancelación del REP. Espera la conciliación.",
       );
   }
+  const repId = typeof repInvoice?.id === "string" ? repInvoice.id : null;
+  const isPending = pacResult.kind === "pending";
+  await supabase
+    .from("payments")
+    .update({
+      ...(repId ? { rep_facturapi_id: repId } : {}),
+      rep_cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
+      rep_error_message: isPending
+        ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
+        : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
+    })
+    .eq("id", ctx.paymentId);
+  return jsonResponse(
+    req,
+    {
+      error: isPending
+        ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
+        : "Facturapi no devolvió un UUID válido; requiere conciliación.",
+      code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
+    },
+    { status: isPending ? 202 : 502 },
+  );
+}
+
+export async function executeRepPacAndPersist(params: {
+  req: Request;
+  supabase: SupabaseLike;
+  ctx: PreparedRepContext;
+  payload: Record<string, unknown>;
+}): Promise<Response> {
+  const { req, supabase, ctx, payload } = params;
+  const client = createFacturapiClient(ctx.apiKey);
+
+  let repInvoice: RawRepDoc;
+  try {
+    repInvoice = (await sdkCallWithTimeout((signal) =>
+      createInvoiceWithSignal(client, payload, { signal })
+    )) as RawRepDoc;
+  } catch (err) {
+    return await handleRepCreateError({ req, supabase, ctx, err });
+  }
+
+  const pacResult = classifyPacInvoice(repInvoice);
   if (pacResult.kind !== "hit") {
-    const repId = typeof repInvoice?.id === "string" ? repInvoice.id : null;
-    const isPending = pacResult.kind === "pending";
-    await supabase
-      .from("payments")
-      .update({
-        ...(repId ? { rep_facturapi_id: repId } : {}),
-        rep_cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
-        rep_error_message: isPending
-          ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
-          : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
-      })
-      .eq("id", ctx.paymentId);
-    return jsonResponse(
+    return await persistNonHitRepStamp({
       req,
-      {
-        error: isPending
-          ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
-          : "Facturapi no devolvió un UUID válido; requiere conciliación.",
-        code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
-      },
-      { status: isPending ? 202 : 502 },
-    );
+      supabase,
+      ctx,
+      repInvoice,
+      pacResult,
+    });
   }
 
   const repId = pacResult.facturapi_id;
