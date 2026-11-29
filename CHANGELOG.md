@@ -1,3 +1,9 @@
+## [8.56.8] - 2026-11-29
+
+- Configuración de operaciones muestra un selector de secciones en pantallas estrechas y admite flechas verticales en escritorio.
+- Datos fiscales incorpora accesos directos a los datos de la empresa, al timbrado con Facturapi y a Webhooks.
+- La tarjeta PAC distingue el ambiente de timbrado del ambiente del webhook e identifica la llave faltante.
+
 ## [8.56.7] - 2026-11-29
 
 - Facturas distingue Estado de cobro de Estado fiscal (CFDI) con etiquetas visibles.

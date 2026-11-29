@@ -1,0 +1,8 @@
+{
+  "description": "Navegación y accesos fiscales en Configuración de operaciones",
+  "changes": [
+    "Configuración de operaciones muestra un selector de secciones en pantallas estrechas y admite flechas verticales en escritorio.",
+    "Datos fiscales incorpora accesos directos a los datos de la empresa, al timbrado con Facturapi y a Webhooks.",
+    "La tarjeta PAC distingue el ambiente de timbrado del ambiente del webhook e identifica la llave faltante."
+  ]
+}
