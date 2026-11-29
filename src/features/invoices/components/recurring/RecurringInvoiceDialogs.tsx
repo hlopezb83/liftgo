@@ -8,7 +8,7 @@ const RecurringInvoicesResultDialog = lazy(() => import("./RecurringInvoicesResu
 const RecurringInvoiceDialogs = memo(function RecurringInvoiceDialogs({ opening }: { opening: number }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
-  const { generateRecurring, previewRecurring, openPreview, handleConfirm, handleRetry } =
+  const { generateRecurring, previewRecurring, resultBookingDetails, openPreview, handleConfirm, handleRetry } =
     useRecurringInvoiceWorkflow(setPreviewOpen, setResultOpen);
   const openFromToolbar = useEffectEvent(openPreview);
   useEffect(() => { if (opening > 0) openFromToolbar(); }, [opening]);
@@ -35,6 +35,7 @@ const RecurringInvoiceDialogs = memo(function RecurringInvoiceDialogs({ opening 
         open
         onOpenChange={setResultOpen}
         result={generateRecurring.data}
+        bookingDetails={resultBookingDetails}
         onRetry={handleRetry}
         retryRequiresReview
         isRetrying={generateRecurring.isPending}
