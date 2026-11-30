@@ -255,7 +255,7 @@ La compensación respeta la auditoría inmutable: no borra filas de bitácora.
   mientras tanto las RPC de plataforma se invocan sin tipado generado
   (`asUntypedRpc`) con el contrato fijado en el servidor.
 - Alta real de la segunda empresa y prueba cross-tenant en producción (Storage,
-  branding por empresa) siguen abiertas; ver `storage-historico.md`. Con 0031
+  branding por empresa) siguen abiertas. Con 0031
   el Storage legado deja de ser legible para el personal, así que antes de
   habilitar la segunda empresa hace falta: **dry-run completo** del migrador
   (modo `plan`, sólo agregados) y **resolver o contener los históricos** —

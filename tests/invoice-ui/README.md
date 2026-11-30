@@ -24,10 +24,10 @@ Para reutilizar un build ya generado con el backend ficticio, configurar
 referencias productivas antes de servirlo. `SMOKE_CHROMIUM_PATH` permite usar un
 Chromium local instalado. El origen de la aplicación debe seguir siendo local.
 
-El grupo interno móvil/factura del job `browser-acceptance` en `ci.yml` ejecuta
-los 24 escenarios después de la aceptación móvil, con `SMOKE_REUSE_BUILD=1`.
-Reutiliza el artifact verificado de `quality-build`; el gate `quality` exige
-que todo el carril termine correctamente, sin cambiar los filtros de ramas.
+El grupo móvil/factura corre en el carril `browser-a` de
+`.github/workflows/validaciones-manuales.yml` (`suite=browser` o `all`), después
+de la aceptación móvil y con `SMOKE_REUSE_BUILD=1`. El carril compila su propio
+build ficticio; no es parte del job automático de Calidad.
 
 El fix de disponibilidad de factura ya se integró en `main` mediante
 [#351](https://github.com/hlopezb83/liftgo/pull/351). La UI conserva el ancestro
@@ -39,7 +39,7 @@ editar la UI, sobre `88a718141346430d32f283db2c750e53bcb092da`. Reproducirlo req
 la UI de ese commit más este fixture. `after` (predeterminado) añade la aceptación
 de las mejoras. En local, las capturas se guardan en `test-results/invoice-ui/`.
 CI genera sus propias capturas sintéticas y las conserva en el artifact
-`browser-acceptance-mobile-invoice-<run>-<intento>`, tanto al pasar como al fallar.
+`browser-a-<run>-<intento>`, tanto al pasar como al fallar.
 No consume la carpeta de evidencia local.
 Se capturan viewports de encabezado/conceptos/resumen y cada tarjeta de partida,
 porque la aplicación usa un contenedor principal con scroll interno.

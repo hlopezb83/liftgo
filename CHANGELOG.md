@@ -1,3 +1,9 @@
+## [8.58.2] - 2026-11-30
+
+- Se retiraron del repositorio 107 documentos fechados de auditorías y validaciones pasadas que ni el código ni la validación automática usaban, junto con sus archivos de evidencia; siguen disponibles en el historial de Git.
+- Se corrigieron 23 documentos que describían automatizaciones ya retiradas o versiones anteriores, y se rehicieron el índice de documentación y la lista de pendientes.
+- Sin cambios en pantallas, datos ni facturación.
+
 ## [8.58.1] - 2026-11-30
 
 - La validación automática del código reconoce los tres cambios recientes de base de datos (actualización de pagos y refacturación de extensiones) y vuelve a correr completa.

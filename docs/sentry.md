@@ -3,8 +3,8 @@
 ## Alcance
 
 LiftGo usa Sentry para registrar errores del navegador y del servidor
-TanStack Start/Nitro. El SDK de ambas capas está fijado en 11.7.0. Se conserva
-el piloto Deno compatible de `parse-csf`, con SDK 10.76.0.
+TanStack Start/Nitro. Los SDK de React, Cloudflare y los plugins de build están
+fijados en 11.15.0. El piloto Deno de `parse-csf` usa `@sentry/deno` 11.10.0.
 
 El perfil no instala la integración de rendimiento del router, no envía trazas
 y no activa Replay. La variable antigua `VITE_SENTRY_REPLAY` no tiene efecto.
@@ -69,14 +69,14 @@ esfuerzo; un fallo del transporte no debe bloquear la operación.
 
 ## Piloto de Cloud
 
-El runtime inspeccionado declara Deno 2.1.4; SDK 11 requiere Deno >=2.8.3.
 `parse-csf` usa el alias `@sentry/deno`, declarado como
-`npm:@sentry/deno@10.76.0` en `supabase/functions/deno.json`; `deno.lock` fija
-las versiones resueltas. La compatibilidad del empaquetador con el formato del
-lock se documenta en [CI](./ci.md#dependencias-de-funciones-cloud).
-Dependabot revisa el manifiesto semanalmente y excluye SDK Deno >=11 hasta
-comprobar un runtime Cloud compatible; véase [CI](./ci.md#dependencias-de-funciones-cloud).
-La entrada desplegada registró `liftgo.edge.sentry` con `active:true`.
+`npm:@sentry/deno@11.10.0` en `supabase/functions/deno.json`; `deno.lock` fija
+las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.8, pero
+eso no acredita la versión del runtime de Cloud (la observación histórica fue
+Deno 2.1.4 y no se ha vuelto a verificar). Dependabot sigue excluyendo
+actualizaciones automáticas de SDK Deno >=11. Véase
+[CI](./ci.md#dependencias-de-funciones-cloud).
+La entrada desplegada registró en su momento `liftgo.edge.sentry` con `active:true`.
 OPTIONS sin PDF ni credenciales aprobó HTTP/CORS; esto no demuestra recepción
 de un evento en la cuenta de Sentry.
 
@@ -89,7 +89,8 @@ mensajes del proveedor y extras. Capturas y cleanup fallidos no repiten trabajo.
 El envío alternativo tiene un presupuesto de 500 ms. Un rechazo esperado 4xx
 no genera incidente; un 500 explícito prevalece sobre un 4xx adjunto.
 
-No instalar SDK Deno 11 hasta verificar el runtime desplegado compatible.
+El repositorio ya declara SDK Deno 11.10.0; antes de desplegar `parse-csf`,
+verificar que el runtime de Cloud sea compatible.
 Si falla la importación, restaurar la entrada anterior y desplegarla.
 `SENTRY_ENABLED=0` desactiva capturas tras importar, pero no corrige una
 importación incompatible. No se requieren migraciones de datos.
@@ -133,7 +134,7 @@ resuelto y que los mapas no se sirvan públicamente.
 Las pruebas usan SDK real con transporte en memoria: incidentes saneados,
 deduplicación, cambios A/B, logout, ausencia de spans/Replay y resiliencia.
 SSR cubre concurrencia, plataforma, identidad anónima, streaming y transporte
-fallido o detenido. Deno prueba compatibilidad con CLI 2.1 y aislamiento.
+fallido o detenido. Las pruebas Deno corren en CI con CLI 2.9.8 y aislamiento; no acreditan el runtime desplegado.
 
 El smoke de producción usa DSN de loopback, bloquea red externa y comprueba
 SDK activo, Replay apagado, hidratación e interacción del ERP/portal.

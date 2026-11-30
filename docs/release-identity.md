@@ -41,10 +41,9 @@ con definiciones/hashes, permisos y verificaciones antes/después.
 
 ## Contratos de dependencias
 
-CI ejecuta `test:dependencies` en un único job cuando cambian package.json,
-bun.lock, la suite, el instalador o el workflow, y en dispatch manual. Se mantiene
-la instalación frozen, la revisión de vulnerabilidades y el guard de antigüedad.
-No se añaden dependencias ni permisos. El job termina fallido si la suite detecta
-resolución inesperada, una versión fuera del contrato o comportamiento inválido.
+CI ejecuta `test:dependencies` dentro del job de Calidad en cada PR hacia `main`,
+push a `main` y ejecución manual, sin filtro por archivos modificados. Se mantiene
+la instalación frozen y el guard de antigüedad. El job termina fallido si la suite detecta resolución
+inesperada, una versión fuera del contrato o comportamiento inválido.
 
 Every Vite config load recomputes the identity and rejects a stale or missing prebuild manifest, including direct Vite and build:dev invocations. Run the existing prebuild step after source edits; a stale manifest cannot relabel new code as an older source tree.
