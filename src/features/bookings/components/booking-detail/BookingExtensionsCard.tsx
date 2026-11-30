@@ -10,7 +10,7 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { useLocation } from "@/lib/router-compat";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
-import { extensionBillableRange, linkedInvoiceDefinitivelyCancelled, type ExtensionLinkedInvoice } from "../../lib/extensionBilling";
+import { extensionBillableRange, extensionBillingBadgeLabel, linkedInvoiceDefinitivelyCancelled, type ExtensionLinkedInvoice } from "../../lib/extensionBilling";
 import { ExtensionReleaseAction } from "./ExtensionReleaseAction";
 
 interface Extension {
@@ -32,6 +32,8 @@ interface Props {
   billingChecking?: boolean;
   billingError?: boolean;
   onRetryBilling?: () => void;
+  /** Extensiones con liberación autorizada al cancelar su factura (pendiente del SAT). */
+  releaseAuthorizedIds?: ReadonlySet<string>;
   /** Los días adicionales se incluyen al generar el borrador mensual de la reserva. */
   recurringBilling?: boolean | null;
 }
@@ -51,20 +53,15 @@ function billingView(ext: Extension) {
   return { invoiceId, pendingInvoiceId, isBilled, isPendingIssue, invoiceCancelled, releasableBookingId };
 }
 
-function billingBadgeLabel(isBilled: boolean, isPendingIssue: boolean, days: number, invoiceCancelled: boolean): string {
-  if (invoiceCancelled) return "Factura cancelada";
-  if (isBilled) return "Facturada";
-  if (isPendingIssue) return "Pendiente de emisión";
-  return `${days} ${days === 1 ? "día" : "días"} por facturar`;
-}
-
-export function BookingExtensionsCard({ extensions, recurringBilling, billingChecking = false, billingError = false, onRetryBilling }: Props) {
+export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurringBilling, billingChecking = false, billingError = false, onRetryBilling }: Props) {
   const navigate = useNavigateTransition();
   const location = useLocation();
   const canSeeFinancials = useHasFinancialAccess();
   const canInvoice = useHasModuleAccess("Facturas", "full");
   const showBilling = canSeeFinancials && !recurringBilling;
   const billingUnavailable = billingChecking || billingError;
+
+  const isReleaseAuthorized = (extensionId: string) => releaseAuthorizedIds?.has(extensionId) === true;
 
   if (!extensions.length && !billingChecking && !billingError) return null;
 
@@ -114,7 +111,7 @@ export function BookingExtensionsCard({ extensions, recurringBilling, billingChe
               {showBilling && range && (
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={isBilled && !invoiceCancelled ? "secondary" : "outline"}>
-                    {billingBadgeLabel(isBilled, isPendingIssue, range.days, invoiceCancelled)}
+                    {extensionBillingBadgeLabel({ isBilled, isPendingIssue, invoiceCancelled, releaseAuthorized: isReleaseAuthorized(ext.id), days: range.days })}
                   </Badge>
                   {(invoiceId || pendingInvoiceId) && (
                     <Button

@@ -2245,6 +2245,81 @@ export type Database = {
           },
         ]
       }
+      extension_rebill_authorizations: {
+        Row: {
+          authorized_by: string
+          created_at: string
+          extension_id: string
+          id: string
+          invoice_id: string
+          organization_id: string
+          reason: string
+          resolution_note: string | null
+          resolved_at: string | null
+          status: string
+        }
+        Insert: {
+          authorized_by: string
+          created_at?: string
+          extension_id: string
+          id?: string
+          invoice_id: string
+          organization_id: string
+          reason: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          status?: string
+        }
+        Update: {
+          authorized_by?: string
+          created_at?: string
+          extension_id?: string
+          id?: string
+          invoice_id?: string
+          organization_id?: string
+          reason?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extension_rebill_authorizations_extension_id_fkey"
+            columns: ["extension_id"]
+            isOneToOne: false
+            referencedRelation: "booking_extensions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extension_rebill_authorizations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extension_rebill_authorizations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "v_invoices_with_balance"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extension_rebill_authorizations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "v_overdue_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extension_rebill_authorizations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       facturapi_webhook_settings: {
         Row: {
           facturapi_organization_id: string
@@ -6626,6 +6701,16 @@ export type Database = {
         }
       }
       admin_correction_guard: { Args: never; Returns: string }
+      apply_extension_billing_release: {
+        Args: {
+          p_actor: string
+          p_expected_invoice_id: string
+          p_extension_id: string
+          p_reason: string
+          p_source: string
+        }
+        Returns: Json
+      }
       approve_payment_intent: {
         Args: {
           p_intent_id: string
@@ -9055,6 +9140,10 @@ export type Database = {
           p_notes?: string
           p_status: string
         }
+        Returns: Json
+      }
+      set_extension_rebill_authorization: {
+        Args: { p_authorize: boolean; p_invoice_id: string; p_reason?: string }
         Returns: Json
       }
       share_my_support_report: {

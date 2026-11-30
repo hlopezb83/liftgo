@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { bookingKeys } from "../../lib/queryKeys";
-import type { ExtensionLinkedInvoice } from "../../lib/extensionBilling";
+import type { ExtensionLinkedInvoice, ExtensionRebillAuthorization } from "../../lib/extensionBilling";
 
 const sel = (s: string): string => s;
 
@@ -36,6 +36,42 @@ export function useBookingExtensions(bookingId?: string) {
         .order("created_at", { ascending: false })
         .returns<BookingExtensionListRow[]>();
       if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+type UntypedFrom = (table: string) => {
+  select: (columns: string) => {
+    in: (column: string, values: string[]) => {
+      eq: (column: string, value: string) => PromiseLike<{
+        data: ExtensionRebillAuthorization[] | null;
+        error: { message: string } | null;
+      }>;
+    };
+  };
+};
+
+/**
+ * Autorizaciones pendientes de liberación para las extensiones de la reserva
+ * (registradas al cancelar su factura). Es informativo: si no se puede leer,
+ * la tarjeta muestra el estado normal y el bloqueo no cambia.
+ */
+export function useExtensionRebillAuthorizations(bookingId: string | undefined, extensionIds: string[]) {
+  return useQuery({
+    queryKey: [...(bookingId ? bookingKeys.extensions(bookingId) : bookingKeys.all), "rebill-authorizations", extensionIds],
+    enabled: !!bookingId && extensionIds.length > 0,
+    staleTime: 60_000,
+    refetchOnMount: "always",
+    retry: false,
+    queryFn: async () => {
+      // Tabla posterior a los tipos generados: mismo cliente y sesión.
+      const from = supabase.from.bind(supabase) as unknown as UntypedFrom;
+      const { data, error } = await from("extension_rebill_authorizations")
+        .select("extension_id, status")
+        .in("extension_id", extensionIds)
+        .eq("status", "pending");
+      if (error) return [];
       return data ?? [];
     },
   });

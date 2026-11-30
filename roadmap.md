@@ -1,5 +1,13 @@
 # Roadmap operativo y estado de evidencia
 
+
+## Liberación asistida de extensiones al cancelar (30 de noviembre de 2026)
+
+- [x] Casilla y motivo en la cancelación, aviso en la tarjeta de Extensiones; pruebas puntuales pasan. CI completa pendiente.
+- [x] Cambio de base de datos autorizado y aplicado (0151, idéntico al revisado); permisos, RLS y disparador verificados por consulta. Sin datos modificados.
+- [ ] Publicar la interfaz (espera al usuario). No se probó en navegador ni con una cancelación real.
+- [ ] Prueba SQL en base efímera de la liberación automática (no hay PostgreSQL local; pendiente en CI).
+
 ## Ciclos de aniversario en motor recurrente (28 de noviembre de 2026)
 
 - [x] Planificador continúa ciclos de aniversario tras historial continuo a media mes; 5 pruebas nuevas y 344 Deno del motor pasan.

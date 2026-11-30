@@ -1,3 +1,9 @@
+## [8.58.0] - 2026-11-30
+
+- Al cancelar una factura que cobra una extensión de reserva, el diálogo ofrece liberar la extensión para volver a facturarla en cuanto el SAT confirme la cancelación. Viene marcada con los motivos 01 y 02 y desmarcada con 03 y 04; se pide un motivo y queda en la bitácora.
+- Mientras el SAT no responde, la tarjeta de extensiones indica «Se liberará al confirmarse la cancelación». Si la cancelación se rechaza, la extensión sigue bloqueada.
+- Nunca se emite una factura en automático y el botón «Liberar para refacturar» sigue disponible. Requiere el cambio de base de datos correspondiente.
+
 ## [8.57.0] - 2026-11-30
 
 - La tarjeta de extensiones de la reserva muestra «Factura cancelada» cuando el SAT ya aceptó la cancelación y ofrece «Liberar para refacturar» a administración; se pide un motivo y queda en la bitácora con el usuario.

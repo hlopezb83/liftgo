@@ -161,3 +161,37 @@ export function linkedInvoiceDefinitivelyCancelled(invoice?: ExtensionLinkedInvo
   if (!invoice.cfdi_uuid && (cfdi === "none" || cfdi === "cancelled")) return true;
   return cfdi === "cancelled" && invoice.cancellation_status === "accepted";
 }
+
+/** Autorización registrada al cancelar la factura que cobra la extensión. */
+export interface ExtensionRebillAuthorization {
+  extension_id: string;
+  status: string;
+}
+
+/**
+ * Extensiones que se liberarán solas cuando la cancelación de su factura quede
+ * confirmada. Solo cuentan las autorizaciones pendientes: las aplicadas o
+ * descartadas ya no cambian nada.
+ */
+export function pendingRebillExtensionIds(
+  authorizations?: readonly ExtensionRebillAuthorization[] | null,
+): Set<string> {
+  return new Set(
+    (authorizations ?? []).filter((a) => a.status === "pending").map((a) => a.extension_id),
+  );
+}
+
+/** Texto del estado de cobro de una extensión en la tarjeta de la reserva. */
+export function extensionBillingBadgeLabel(view: {
+  isBilled: boolean;
+  isPendingIssue: boolean;
+  invoiceCancelled: boolean;
+  releaseAuthorized: boolean;
+  days: number;
+}): string {
+  if (view.invoiceCancelled) return "Factura cancelada";
+  if (view.isBilled && view.releaseAuthorized) return "Se liberará al confirmarse la cancelación";
+  if (view.isBilled) return "Facturada";
+  if (view.isPendingIssue) return "Pendiente de emisión";
+  return `${view.days} ${view.days === 1 ? "día" : "días"} por facturar`;
+}
