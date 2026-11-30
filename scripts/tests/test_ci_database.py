@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "056d59f738ae00e8f53277047688e1f79f869f25",
+            "drizzle/migrations": "b2ae68d9c8bcbba0f7c0f41b9777f34712a809bb",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -234,6 +234,36 @@ class LocalCiDatabaseTests(unittest.TestCase):
         old_trees = [
             "040000 tree 3e3575f5ff6d509ecdd624ae7fc1772508b5dce6\tsupabase/migrations",
             "040000 tree 516f3b388f1bc955828b7486c2918b51b65eab0e\tdrizzle/migrations",
+        ]
+        with mock.patch.object(ci, "command_lines", return_value=old_trees) as commands, \
+                mock.patch.object(ci, "check_http_sources") as inspect_sql, \
+                self.assertRaisesRegex(ValueError, "Canonical migration trees changed"):
+            ci.preflight_sources()
+        self.assertEqual(commands.call_count, 1)
+        inspect_sql.assert_not_called()
+
+    def test_rebill149_151_have_exact_source_identity_and_journal_entries(self):
+        migrations = Path(__file__).parents[2] / "drizzle/migrations"
+        journal = json.loads((migrations / "meta/_journal.json").read_text())
+        for idx, when, tag, digest in [
+            (149, 1796073788458, "0149_payments_updated_at",
+             "ad867e227cf440d4911a22233d57558f1e7c5f8f238586ba362b6a4091753756"),
+            (150, 1796075775746, "0150_extension_billing_release",
+             "eb1ddef0be83580db3c14b9a758d5d93c0f4ccda62416957d030f0ec58496ef7"),
+            (151, 1796077029723, "0151_extension_rebill_authorizations",
+             "74bef1a7f541240d83354f8cb43e5ac75f64d3631ed4f9fde1c28229d649c434"),
+        ]:
+            with self.subTest(source=tag):
+                self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
+                self.assertEqual(journal["entries"][idx], {
+                    "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
+                })
+        self.assertEqual(len(journal["entries"]), 152)
+
+    def test_rebill149_151_previous_reviewed_tree_fails_before_sql_inspection(self):
+        old_trees = [
+            "040000 tree 3e3575f5ff6d509ecdd624ae7fc1772508b5dce6\tsupabase/migrations",
+            "040000 tree 056d59f738ae00e8f53277047688e1f79f869f25\tdrizzle/migrations",
         ]
         with mock.patch.object(ci, "command_lines", return_value=old_trees) as commands, \
                 mock.patch.object(ci, "check_http_sources") as inspect_sql, \
@@ -457,6 +487,9 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0145_archived_maintenance_children.sql",
             "drizzle/migrations/0146_maintenance_part_quantity.sql",
             "drizzle/migrations/0148_facturapi_webhook_settings.sql",
+            "drizzle/migrations/0149_payments_updated_at.sql",
+            "drizzle/migrations/0150_extension_billing_release.sql",
+            "drizzle/migrations/0151_extension_rebill_authorizations.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:

@@ -1,3 +1,8 @@
+## [8.58.1] - 2026-11-30
+
+- La validación automática del código reconoce los tres cambios recientes de base de datos (actualización de pagos y refacturación de extensiones) y vuelve a correr completa.
+- Sin cambios en pantallas, datos ni facturación.
+
 ## [8.58.0] - 2026-11-30
 
 - Al cancelar una factura que cobra una extensión de reserva, el diálogo ofrece liberar la extensión para volver a facturarla en cuanto el SAT confirme la cancelación. Viene marcada con los motivos 01 y 02 y desmarcada con 03 y 04; se pide un motivo y queda en la bitácora.
