@@ -57,7 +57,13 @@ export function FacturapiWebhookSettings(props: KeyStatus) {
 function WebhookEventInstructions() {
   return (
     <div className="space-y-1 text-sm text-muted-foreground">
-      <p>Usa esta URL como destino del webhook en Facturapi. Habilita estos dos eventos.</p>
+      <p>
+        En Facturapi, abre <strong>Detalles del Webhook</strong>. Al crearlo, pega la URL receptora en <strong>URL</strong>.
+        Si ya existe, verifica que la URL coincida y que <strong>Estado general</strong> diga <strong>Activado</strong>.
+      </p>
+      <p>
+        En <strong>Recibir notificaciones de los siguientes eventos</strong>, activa estas dos opciones.
+      </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
           Estatus de factura actualizado{" "}
@@ -196,8 +202,9 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Selecciona el ambiente, pega el ID y pulsa <strong>Vincular webhook</strong>. Si LiftGo te pide la firma,
-              abre <strong>Detalles → Firma → Copiar firma</strong> en Facturapi.
+              Si hiciste cambios en Facturapi, pulsa <strong>Guardar</strong>. En LiftGo, selecciona el mismo ambiente,
+              pega el ID y pulsa <strong>Vincular webhook</strong>. Si LiftGo te pide la firma, abre{" "}
+              <strong>Detalles → Firma → Copiar firma</strong> en Facturapi.
             </p>
           )}
           <p id={id + "-status"} role="status" className="text-sm text-muted-foreground">
