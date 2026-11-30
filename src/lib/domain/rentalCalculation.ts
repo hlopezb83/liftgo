@@ -193,6 +193,23 @@ function parseRentalDate(input: string): Date {
   return new Date(input);
 }
 
+/**
+ * Clave de unidad SAT (c_ClaveUnidad) según cómo se cobró la partida de renta:
+ * meses → MON, semanas → WEE, días → DAY. Un prorrateo parcial de mes sale como
+ * una sola partida de importe parcial (cantidad 1); no equivale a un mes
+ * completo, así que se factura como "Unidad de servicio" (E48).
+ * Las partidas históricas sin `rate_type` se leen por su descripción y, si no
+ * dice nada, conservan DAY.
+ */
+export function satUnitForRentalItem(item: Pick<LineItem, "rate_type" | "description">): string {
+  const description = item.description ?? "";
+  const rate = item.rate_type
+    ?? (/Renta mensual/i.test(description) ? "monthly" : /Renta semanal/i.test(description) ? "weekly" : "daily");
+  if (rate === "monthly") return description.includes("Renta mensual (prorrateo") ? "E48" : "MON";
+  if (rate === "weekly") return "WEE";
+  return "DAY";
+}
+
 export function generateLineItems(
   forklift: Pick<Forklift, "name" | "serial_number" | "daily_rate" | "weekly_rate" | "monthly_rate">,
   startDate: string,

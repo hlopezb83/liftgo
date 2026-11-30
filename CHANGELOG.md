@@ -1,3 +1,9 @@
+## [8.58.3] - 2026-11-30
+
+- Al elegir una reserva en Nueva Factura, la partida de renta sale con la unidad SAT del cobro real: semana (WEE) si se cobra por semana, mes (MON) si se cobra por mes y día (DAY) si se cobra por día. Antes siempre salía como día.
+- Lo mismo aplica a las partidas con descuento que vienen de una cotización. Facturar extensión ya funcionaba así.
+- La unidad se puede seguir cambiando a mano en la partida. Las facturas ya guardadas o timbradas no cambian.
+
 ## [8.58.2] - 2026-11-30
 
 - Se retiraron del repositorio 107 documentos fechados de auditorías y validaciones pasadas que ni el código ni la validación automática usaban, junto con sus archivos de evidencia; siguen disponibles en el historial de Git.
