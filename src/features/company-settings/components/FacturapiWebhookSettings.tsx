@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 
 type Mode = "test" | "live";
+type WebhookSelection = { mode: Mode; webhook_id: string };
 
 interface WebhookSettings {
   receiver_url: string;
@@ -57,6 +58,9 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
   const id = useId();
   const [mode, setMode] = useState<Mode>("test");
   const [webhookId, setWebhookId] = useState("");
+  const [secretNeededFor, setSecretNeededFor] = useState<string | null>(null);
+  const [signingError, setSigningError] = useState<string | null>(null);
+  const secretField = useRef<HTMLInputElement>(null);
   const queryKey = ["facturapi-webhook-settings", scope] as const;
   const settings = useQuery({
     queryKey,
@@ -64,14 +68,26 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
     retry: false,
   });
   const connect = useEntityMutation({
-    mutationFn: (input: { mode: Mode; webhook_id: string }) =>
-      invokeEdgeFunction<{ ok: true }>(endpoint, { body: { action: "connect", ...input } }),
+    retry: false,
+    mutationFn: (input: WebhookSelection) => {
+      const field = secretField.current;
+      const signingSecret = field?.value.trim();
+      if (field) field.value = "";
+      return invokeEdgeFunction<{ ok: true }>(endpoint, {
+        body: { action: "connect", ...input, signing_secret: signingSecret },
+      });
+    },
     invalidateKeys: [queryKey],
     successMsg: "Webhook vinculado",
     errorTitle: connectErrorTitle,
-    onError: (error) => {
+    onError: (error, selection) => {
       const { code, status } = error as Error & { code?: string; status?: number };
       if (status !== 422 || !code?.startsWith("FACTURAPI_WEBHOOK_")) return;
+      if (code === "FACTURAPI_WEBHOOK_SECRET_UNAVAILABLE" || code === "FACTURAPI_WEBHOOK_SECRET_INVALID") {
+        setSecretNeededFor(`${selection.mode}:${selection.webhook_id}`);
+        setSigningError(code === "FACTURAPI_WEBHOOK_SECRET_INVALID" ? error.message : null);
+        return true;
+      }
       notifyError({
         error,
         errorCode: ERROR_CODES.CFDI_FACTURAPI_ERROR,
@@ -87,12 +103,21 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
   const hasKey = activeMode === "test" ? hasTestKey : hasLiveKey;
   const trimmedId = webhookId.trim();
   const canConnect = hasKey && webhookIdPattern.test(trimmedId) && !connect.isPending;
+  const needsSigningSecret = secretNeededFor === `${activeMode}:${trimmedId}`;
+
+  useEffect(() => {
+    if (needsSigningSecret && !connect.isPending) secretField.current?.focus();
+  }, [needsSigningSecret, connect.isPending]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canConnect || !settings.data) return;
+    setSigningError(null);
     connect.mutate({ mode: activeMode, webhook_id: trimmedId }, {
-      onSuccess: () => setWebhookId(""),
+      onSuccess: () => {
+        setWebhookId("");
+        setSecretNeededFor(null);
+      },
     });
   };
 
@@ -114,7 +139,11 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={id + "-mode"}>Ambiente del webhook</Label>
-              <Select value={activeMode} onValueChange={(value: Mode) => { setMode(value); setWebhookId(""); }}
+              <Select value={activeMode} onValueChange={(value: Mode) => {
+                setMode(value);
+                setWebhookId("");
+                setSecretNeededFor(null);
+              }}
                 disabled={connect.isPending}>
                 <SelectTrigger id={id + "-mode"}><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -125,11 +154,31 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={id + "-webhook"}>ID del webhook</Label>
-              <Input id={id + "-webhook"} value={webhookId} onChange={(e) => setWebhookId(e.target.value)}
+              <Input id={id + "-webhook"} value={webhookId} onChange={(e) => {
+                setWebhookId(e.target.value);
+                setSecretNeededFor(null);
+              }}
                 maxLength={128} autoComplete="off" disabled={connect.isPending}
                 aria-describedby={id + "-status"} />
             </div>
           </div>
+          {needsSigningSecret && (
+            <div className="space-y-1.5">
+              <Label htmlFor={id + "-signing-secret"}>Secreto de firma del webhook</Label>
+              <Input id={id + "-signing-secret"} ref={secretField} type="password" required
+                maxLength={1024} autoComplete="off" disabled={connect.isPending}
+                aria-invalid={!!signingError} onChange={() => setSigningError(null)}
+                aria-describedby={id + "-signing-help"} />
+              <div id={id + "-signing-help"} className="space-y-1 text-sm text-muted-foreground">
+                <p>
+                  Abre el mismo webhook en{" "}
+                  <a href="https://dashboard.facturapi.io/integration/webhooks" target="_blank" rel="noreferrer"
+                    className="underline">Facturapi</a>, elige <strong>Copiar firma</strong> y pega el valor aquí.
+                </p>
+                {signingError && <p role="alert" className="text-destructive">{signingError}</p>}
+              </div>
+            </div>
+          )}
           <p id={id + "-status"} role="status" className="text-sm text-muted-foreground">
             {settings.data.webhook_ids[activeMode] ? "Vinculado: " + settings.data.webhook_ids[activeMode] : "Sin webhook vinculado"}
           </p>
