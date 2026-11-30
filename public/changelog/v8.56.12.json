@@ -1,0 +1,8 @@
+{
+  "description": "Textos más claros para vincular webhooks de Facturapi",
+  "changes": [
+    "La pantalla indica cuándo se solicita la firma y dónde copiarla en Facturapi.",
+    "El selector muestra Live y Test junto a los nombres en español, y los eventos se identifican con las etiquetas del panel de Facturapi.",
+    "El estado indica si el webhook está vinculado en LiftGo."
+  ]
+}

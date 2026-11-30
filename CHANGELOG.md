@@ -1,3 +1,9 @@
+## [8.56.12] - 2026-11-29
+
+- La pantalla indica cuándo se solicita la firma y dónde copiarla en Facturapi.
+- El selector muestra Live y Test junto a los nombres en español, y los eventos se identifican con las etiquetas del panel de Facturapi.
+- El estado indica si el webhook está vinculado en LiftGo.
+
 ## [8.56.11] - 2026-11-29
 
 - LiftGo pide la firma del webhook cuando Facturapi no la devuelve. La puedes copiar desde los detalles del mismo webhook en Facturapi.

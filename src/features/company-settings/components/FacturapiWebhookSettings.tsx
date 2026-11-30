@@ -54,6 +54,30 @@ export function FacturapiWebhookSettings(props: KeyStatus) {
   return scope ? <WebhookConnection key={scope} scope={scope} {...props} /> : null;
 }
 
+function WebhookEventInstructions() {
+  return (
+    <div className="space-y-1 text-sm text-muted-foreground">
+      <p>
+        En Facturapi, abre <strong>Detalles del Webhook</strong>. Al crearlo, pega la URL receptora en <strong>URL</strong>.
+        Si ya existe, verifica que la URL coincida y que <strong>Estado general</strong> diga <strong>Activado</strong>.
+      </p>
+      <p>
+        En <strong>Recibir notificaciones de los siguientes eventos</strong>, activa estas dos opciones.
+      </p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          Estatus de factura actualizado{" "}
+          <code className="break-all text-xs">invoice.status_updated</code>
+        </li>
+        <li>
+          Estatus de cancelación de factura actualizado{" "}
+          <code className="break-all text-xs">invoice.cancellation_status_updated</code>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
 function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scope: string }) {
   const id = useId();
   const [mode, setMode] = useState<Mode>("test");
@@ -132,10 +156,7 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
       {settings.data && (
         <form className="space-y-3" onSubmit={submit}>
           <ReceiverUrl url={settings.data.receiver_url} fieldId={id + "-url"} />
-          <p className="text-sm text-muted-foreground">
-            Usa esta URL al crear el webhook en Facturapi. Habilita <code>invoice.status_updated</code> y{" "}
-            <code>invoice.cancellation_status_updated</code>. Después, selecciona el ambiente donde lo creaste y pega su ID.
-          </p>
+          <WebhookEventInstructions />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={id + "-mode"}>Ambiente del webhook</Label>
@@ -147,8 +168,8 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
                 disabled={connect.isPending}>
                 <SelectTrigger id={id + "-mode"}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="test">Pruebas</SelectItem>
-                  <SelectItem value="live" disabled={settings.data.test_only}>Producción</SelectItem>
+                  <SelectItem value="test">Pruebas (Test)</SelectItem>
+                  <SelectItem value="live" disabled={settings.data.test_only}>Producción (Live)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -162,9 +183,9 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
                 aria-describedby={id + "-status"} />
             </div>
           </div>
-          {needsSigningSecret && (
+          {needsSigningSecret ? (
             <div className="space-y-1.5">
-              <Label htmlFor={id + "-signing-secret"}>Secreto de firma del webhook</Label>
+              <Label htmlFor={id + "-signing-secret"}>Firma del webhook</Label>
               <Input id={id + "-signing-secret"} ref={secretField} type="password" required
                 maxLength={1024} autoComplete="off" disabled={connect.isPending}
                 aria-invalid={!!signingError} onChange={() => setSigningError(null)}
@@ -173,14 +194,23 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
                 <p>
                   Abre el mismo webhook en{" "}
                   <a href="https://dashboard.facturapi.io/integration/webhooks" target="_blank" rel="noreferrer"
-                    className="underline">Facturapi</a>, elige <strong>Copiar firma</strong> y pega el valor aquí.
+                    className="underline">Facturapi</a>. En <strong>Detalles → Firma</strong>, elige{" "}
+                  <strong>Copiar firma</strong> y pega el valor aquí.
                 </p>
                 {signingError && <p role="alert" className="text-destructive">{signingError}</p>}
               </div>
             </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Si hiciste cambios en Facturapi, pulsa <strong>Guardar</strong>. En LiftGo, selecciona el mismo ambiente,
+              pega el ID y pulsa <strong>Vincular webhook</strong>. Si LiftGo te pide la firma, abre{" "}
+              <strong>Detalles → Firma → Copiar firma</strong> en Facturapi.
+            </p>
           )}
           <p id={id + "-status"} role="status" className="text-sm text-muted-foreground">
-            {settings.data.webhook_ids[activeMode] ? "Vinculado: " + settings.data.webhook_ids[activeMode] : "Sin webhook vinculado"}
+            {settings.data.webhook_ids[activeMode]
+              ? "Vinculado en LiftGo: " + settings.data.webhook_ids[activeMode]
+              : "Sin vincular en LiftGo"}
           </p>
           {!hasKey && (
             <p className="text-sm text-muted-foreground">
