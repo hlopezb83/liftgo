@@ -36,6 +36,16 @@ const bindingErrors = {
 } as const;
 type BindingError = keyof typeof bindingErrors;
 
+interface ProviderWebhook {
+  id: string;
+  organization: string;
+  livemode: boolean;
+  url: string;
+  status: "enabled" | "disabled";
+  enabled_events: unknown[];
+  secret?: unknown;
+}
+
 export interface ConfigureWebhookDeps {
   createCallerClient(authHeader: string): CallerLike;
   createServiceClient(): SupabaseLike;
@@ -59,31 +69,34 @@ function receiverUrl(env: ConfigureWebhookDeps["env"]): string {
   return url.href;
 }
 
+function isProviderWebhook(value: unknown): value is ProviderWebhook {
+  if (typeof value !== "object" || !value) return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.id === "string" &&
+    typeof row.livemode === "boolean" &&
+    typeof row.url === "string" &&
+    (row.status === "enabled" || row.status === "disabled") &&
+    typeof row.organization === "string" &&
+    IDENTIFIER.test(row.organization) &&
+    Array.isArray(row.enabled_events);
+}
+
 function readBinding(
-  value: unknown,
+  row: unknown,
   options: { id: string; mode: FacturapiMode; url: string },
 ):
   | { facturapi_organization_id: string; signing_secret: string }
   | BindingError {
-  if (typeof value !== "object" || !value) {
+  if (!isProviderWebhook(row) || row.id !== options.id) {
     return "FACTURAPI_WEBHOOK_RESPONSE_INVALID";
   }
-  const row = value as Record<string, unknown>;
-  if (
-    row.id !== options.id || typeof row.livemode !== "boolean" ||
-    typeof row.url !== "string" ||
-    (row.status !== "enabled" && row.status !== "disabled") ||
-    typeof row.organization !== "string" ||
-    !IDENTIFIER.test(row.organization) ||
-    !Array.isArray(row.enabled_events)
-  ) return "FACTURAPI_WEBHOOK_RESPONSE_INVALID";
   if (row.livemode !== (options.mode === "live")) {
     return "FACTURAPI_WEBHOOK_MODE_MISMATCH";
   }
   if (row.url !== options.url) return "FACTURAPI_WEBHOOK_URL_MISMATCH";
   if (row.status === "disabled") return "FACTURAPI_WEBHOOK_DISABLED";
 
-  const events: unknown[] = row.enabled_events;
+  const events = row.enabled_events;
   // Facturapi conserva "*" en suscripciones existentes a todos los eventos.
   if (
     !events.includes("*") &&
