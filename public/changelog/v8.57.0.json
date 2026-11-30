@@ -1,0 +1,8 @@
+{
+  "description": "Refacturar una extensión cuya factura quedó cancelada",
+  "changes": [
+    "La tarjeta de extensiones de la reserva muestra «Factura cancelada» cuando el SAT ya aceptó la cancelación y ofrece «Liberar para refacturar» a administración; se pide un motivo y queda en la bitácora con el usuario.",
+    "Tras liberar, los días de la extensión vuelven a quedar por facturar. La factura anterior se conserva intacta y sigue visible en la reserva.",
+    "Con cancelación pendiente o sin confirmar la extensión sigue bloqueada. Cancelar una factura no cambia las fechas de la reserva."
+  ]
+}

@@ -140,3 +140,24 @@ export function buildExtensionLineItems({
     description: `${prefix}Extensión: ${item.description} (${range.start} al ${range.end})${serieSuffix}`,
   }));
 }
+
+/** Datos fiscales mínimos de la factura ligada a una extensión. */
+export interface ExtensionLinkedInvoice {
+  status: string | null;
+  cfdi_status: string | null;
+  cancellation_status: string | null;
+  cfdi_uuid: string | null;
+}
+
+/**
+ * Espejo de `extension_invoice_is_definitively_cancelled` (migración 0150):
+ * la factura ligada ya no cobra la extensión solo si está cancelada y, de
+ * haberse timbrado, el SAT aceptó la cancelación. Sin datos de la factura
+ * (lectura fallida o sin permiso) se conserva el bloqueo.
+ */
+export function linkedInvoiceDefinitivelyCancelled(invoice?: ExtensionLinkedInvoice | null): boolean {
+  if (!invoice || invoice.status !== "cancelled") return false;
+  const cfdi = invoice.cfdi_status ?? "none";
+  if (!invoice.cfdi_uuid && (cfdi === "none" || cfdi === "cancelled")) return true;
+  return cfdi === "cancelled" && invoice.cancellation_status === "accepted";
+}

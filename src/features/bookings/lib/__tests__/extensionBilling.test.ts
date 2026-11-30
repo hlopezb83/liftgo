@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildExtensionLineItems, extensionBillableRange, resolveExtensionRates } from "../extensionBilling";
+import { buildExtensionLineItems, extensionBillableRange, linkedInvoiceDefinitivelyCancelled, resolveExtensionRates } from "../extensionBilling";
 
 describe("extensionBillableRange", () => {
   it("cobra desde el día siguiente al fin original, fin inclusivo", () => {
@@ -120,5 +120,32 @@ describe("unidad SAT de las partidas de extensión", () => {
     expect(items).toHaveLength(1);
     expect(items[0].description).toContain("prorrateo");
     expect(items[0]).toMatchObject({ quantity: 1, clave_unidad: "E48" });
+  });
+});
+
+describe("linkedInvoiceDefinitivelyCancelled", () => {
+  const stamped = { status: "cancelled", cfdi_status: "cancelled", cancellation_status: "accepted", cfdi_uuid: "uuid" };
+
+  it("cancelación aceptada por el SAT permite liberar la extensión", () => {
+    expect(linkedInvoiceDefinitivelyCancelled(stamped)).toBe(true);
+  });
+
+  it("cancelación pendiente o sin confirmar mantiene el bloqueo", () => {
+    expect(linkedInvoiceDefinitivelyCancelled({ ...stamped, cancellation_status: "pending" })).toBe(false);
+    expect(linkedInvoiceDefinitivelyCancelled({ ...stamped, cancellation_status: "none" })).toBe(false);
+    expect(linkedInvoiceDefinitivelyCancelled({ ...stamped, cfdi_status: "stamped" })).toBe(false);
+  });
+
+  it("factura vigente mantiene el bloqueo", () => {
+    expect(linkedInvoiceDefinitivelyCancelled({ status: "sent", cfdi_status: "stamped", cancellation_status: "none", cfdi_uuid: "uuid" })).toBe(false);
+  });
+
+  it("factura cancelada que nunca se timbró permite liberar", () => {
+    expect(linkedInvoiceDefinitivelyCancelled({ status: "cancelled", cfdi_status: "none", cancellation_status: "none", cfdi_uuid: null })).toBe(true);
+  });
+
+  it("sin datos de la factura mantiene el bloqueo", () => {
+    expect(linkedInvoiceDefinitivelyCancelled(null)).toBe(false);
+    expect(linkedInvoiceDefinitivelyCancelled(undefined)).toBe(false);
   });
 });

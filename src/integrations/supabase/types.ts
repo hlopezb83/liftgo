@@ -7065,6 +7065,10 @@ export type Database = {
         }
         Returns: string
       }
+      extension_invoice_is_definitively_cancelled: {
+        Args: { p_invoice: Database["public"]["Tables"]["invoices"]["Row"] }
+        Returns: boolean
+      }
       extension_invoice_is_issued: {
         Args: { p_invoice: Database["public"]["Tables"]["invoices"]["Row"] }
         Returns: boolean
@@ -8591,6 +8595,10 @@ export type Database = {
         Returns: {
           id: string
         }[]
+      }
+      release_cancelled_extension_invoice: {
+        Args: { p_extension_id: string; p_reason: string }
+        Returns: Json
       }
       release_stale_payment_locks: {
         Args: { p_older_than_hours?: number }

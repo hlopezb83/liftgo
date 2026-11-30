@@ -1,3 +1,9 @@
+## [8.57.0] - 2026-11-30
+
+- La tarjeta de extensiones de la reserva muestra «Factura cancelada» cuando el SAT ya aceptó la cancelación y ofrece «Liberar para refacturar» a administración; se pide un motivo y queda en la bitácora con el usuario.
+- Tras liberar, los días de la extensión vuelven a quedar por facturar. La factura anterior se conserva intacta y sigue visible en la reserva.
+- Con cancelación pendiente o sin confirmar la extensión sigue bloqueada. Cancelar una factura no cambia las fechas de la reserva.
+
 ## [8.56.13] - 2026-11-30
 
 - Los avisos de Facturapi sobre complementos de pago (REP) vuelven a sincronizar su estado: la tabla de pagos ya registra su última actualización.
