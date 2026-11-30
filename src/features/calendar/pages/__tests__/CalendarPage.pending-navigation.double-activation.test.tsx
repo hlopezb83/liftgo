@@ -26,7 +26,10 @@ vi.mock("@/features/deliveries", () => ({
   deliveryQueries: { list: () => ({ queryKey: ["deliveries-offline"], queryFn: async () => [] }) },
 }));
 vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false, useHasFinancialAccess: () => false }));
-vi.mock("@/features/bookings/hooks/bookingActions/useBookingExtensions", () => ({ useBookingExtensions: () => ({ data: [] }) }));
+vi.mock("@/features/bookings/hooks/bookingActions/useBookingExtensions", () => ({
+  useBookingExtensions: () => ({ data: [] }),
+  useExtensionRebillAuthorizations: () => ({ data: [] }),
+}));
 vi.mock("@/features/bookings/components/BookingActions", () => ({ BookingActions: () => null }));
 vi.mock("@/features/bookings/components/BookingStatusHistory", () => ({ BookingStatusHistory: () => null }));
 vi.mock("@/features/bookings/components/booking-detail/BookingBillingCard", () => ({ BookingBillingCard: () => null }));

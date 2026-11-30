@@ -38,6 +38,7 @@ vi.mock("../../components/booking-detail/BookingBillingCard", () => ({ BookingBi
 
 vi.mock("../../hooks/bookingActions/useBookingExtensions", () => ({
   useBookingExtensions: () => useBookingExtensionsMock(),
+  useExtensionRebillAuthorizations: () => ({ data: [] }),
 }));
 
 function createTestQueryClient() {
