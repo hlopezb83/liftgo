@@ -1,3 +1,8 @@
+## [8.56.13] - 2026-11-30
+
+- Los avisos de Facturapi sobre complementos de pago (REP) vuelven a sincronizar su estado: la tabla de pagos ya registra su última actualización.
+- Una factura rechazada por Facturapi sin haberse emitido ya no queda atada al ambiente del intento; el siguiente intento usa el ambiente vigente de la empresa.
+
 ## [8.56.12] - 2026-11-29
 
 - La pantalla indica cuándo se solicita la firma y dónde copiarla en Facturapi.

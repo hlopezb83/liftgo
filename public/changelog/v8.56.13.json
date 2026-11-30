@@ -1,0 +1,7 @@
+{
+  "description": "Sincronización de REP y reintento de timbrado tras un rechazo",
+  "changes": [
+    "Los avisos de Facturapi sobre complementos de pago (REP) vuelven a sincronizar su estado: la tabla de pagos ya registra su última actualización.",
+    "Una factura rechazada por Facturapi sin haberse emitido ya no queda atada al ambiente del intento; el siguiente intento usa el ambiente vigente de la empresa."
+  ]
+}

@@ -1044,6 +1044,13 @@
       "when": 1794542400005,
       "tag": "0148_facturapi_webhook_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796073788458,
+      "tag": "0149_payments_updated_at",
+      "breakpoints": true
     }
   ]
 }
