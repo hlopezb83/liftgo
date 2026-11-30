@@ -204,6 +204,79 @@ Deno.test("connect accepts a legacy Live subscription to all events", async () =
   }]);
 });
 
+Deno.test("connect accepts the dashboard signing secret when Live retrieval omits it", async () => {
+  const signingSecret = "dashboard-signature-fixture";
+  const h = harness(
+    {
+      ...providerRecord,
+      livemode: true,
+      secret: undefined,
+    },
+    "admin",
+    false,
+  );
+  const response = await h.invoke({
+    action: "connect",
+    mode: "live",
+    webhook_id: webhookId,
+    signing_secret: signingSecret,
+    organization_id: "untrusted",
+  });
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { ok: true });
+  assertEquals(h.lookedUp, [{ key: "sk_live_fixture", id: webhookId }]);
+  assertEquals(h.writes, [{
+    organization_id: org,
+    mode: "live",
+    facturapi_organization_id: providerRecord.organization,
+    webhook_id: webhookId,
+    signing_secret: signingSecret,
+  }]);
+});
+
+Deno.test("connect prefers the secret returned by Facturapi over a supplied one", async () => {
+  const h = harness();
+  const response = await h.invoke({
+    action: "connect",
+    mode: "test",
+    webhook_id: webhookId,
+    signing_secret: "other-dashboard-signature-fixture",
+  });
+  assertEquals(response.status, 200);
+  assertEquals(
+    (h.writes[0] as { signing_secret: string }).signing_secret,
+    providerRecord.secret,
+  );
+});
+
+Deno.test("connect rejects API keys, masked values and invalid input as signing secrets", async () => {
+  const h = harness({ ...providerRecord, secret: undefined });
+  for (
+    const invalid of [
+      "sk_live_fixture",
+      "sk_test_fixture",
+      "****",
+      "••••",
+      "",
+      " ",
+      "x".repeat(1025),
+      123,
+    ]
+  ) {
+    const response = await h.invoke({
+      action: "connect",
+      mode: "test",
+      webhook_id: webhookId,
+      signing_secret: invalid,
+    });
+    assertEquals(response.status, 422);
+    const body = await response.json();
+    assertEquals(body.code, "FACTURAPI_WEBHOOK_SECRET_INVALID");
+    assertEquals(Object.keys(body).sort(), ["code", "error"]);
+  }
+  assertEquals(h.writes, []);
+});
+
 const rejectionCases = [
   ["RESPONSE_INVALID", { id: "wrong-id" }],
   ["RESPONSE_INVALID", { organization: undefined }],
@@ -236,3 +309,24 @@ for (const [code, changed] of rejectionCases) {
     assertEquals(h.writes, []);
   });
 }
+
+Deno.test("a supplied secret never bypasses provider metadata or administration checks", async () => {
+  const input = {
+    action: "connect",
+    mode: "test",
+    webhook_id: webhookId,
+    signing_secret: "dashboard-signature-fixture",
+  };
+  for (const [code, changed] of rejectionCases) {
+    if (code === "SECRET_UNAVAILABLE") continue;
+    const h = harness({ ...providerRecord, ...changed, secret: undefined });
+    const response = await h.invoke(input);
+    assertEquals(response.status, 422);
+    assertEquals((await response.json()).code, `FACTURAPI_WEBHOOK_${code}`);
+    assertEquals(h.writes, []);
+  }
+  const normalUser = harness(providerRecord, "ventas");
+  assertEquals((await normalUser.invoke(input)).status, 403);
+  assertEquals(normalUser.lookedUp, []);
+  assertEquals(normalUser.writes, []);
+});

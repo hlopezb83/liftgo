@@ -32,7 +32,9 @@ const bindingErrors = {
   FACTURAPI_WEBHOOK_EVENTS_MISSING:
     "Habilita invoice.status_updated e invoice.cancellation_status_updated en el webhook de Facturapi.",
   FACTURAPI_WEBHOOK_SECRET_UNAVAILABLE:
-    "Facturapi no devolvió un secreto de firma válido para este webhook. Comparte el reporte con soporte para revisarlo.",
+    "Copia la firma del webhook en Facturapi para completar la vinculación.",
+  FACTURAPI_WEBHOOK_SECRET_INVALID:
+    "Copia el valor de Firma desde los detalles del mismo webhook en Facturapi. La llave de API se configura por separado.",
 } as const;
 type BindingError = keyof typeof bindingErrors;
 
@@ -81,9 +83,17 @@ function isProviderWebhook(value: unknown): value is ProviderWebhook {
     Array.isArray(row.enabled_events);
 }
 
+function isSigningSecret(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 &&
+    value.length <= 1024 && !value.includes("\0") &&
+    !/\s/.test(value) && !/^[*•]+$/.test(value) &&
+    !/^sk_(?:test|live|user)_/i.test(value);
+}
+
 function readBinding(
   row: unknown,
   options: { id: string; mode: FacturapiMode; url: string },
+  submittedSecret: unknown,
 ):
   | { facturapi_organization_id: string; signing_secret: string }
   | BindingError {
@@ -102,14 +112,19 @@ function readBinding(
     !events.includes("*") &&
     REQUIRED_EVENTS.some((event) => !events.includes(event))
   ) return "FACTURAPI_WEBHOOK_EVENTS_MISSING";
-  if (
-    typeof row.secret !== "string" || row.secret.length === 0 ||
-    row.secret.length > 1024
-  ) return "FACTURAPI_WEBHOOK_SECRET_UNAVAILABLE";
+  // A secret returned by Facturapi takes precedence over the dashboard fallback.
+  const signingSecret = isSigningSecret(row.secret)
+    ? row.secret
+    : submittedSecret;
+  if (!isSigningSecret(signingSecret)) {
+    return submittedSecret === undefined
+      ? "FACTURAPI_WEBHOOK_SECRET_UNAVAILABLE"
+      : "FACTURAPI_WEBHOOK_SECRET_INVALID";
+  }
 
   return {
     facturapi_organization_id: row.organization,
-    signing_secret: row.secret,
+    signing_secret: signingSecret,
   };
 }
 
@@ -193,7 +208,11 @@ async function connectWebhook(
       error: "Facturapi no devolvió el webhook. Revisa el ID y el ambiente.",
     }, 502);
   }
-  const binding = readBinding(providerWebhook, { id, mode, url });
+  const binding = readBinding(
+    providerWebhook,
+    { id, mode, url },
+    body?.signing_secret,
+  );
   if (typeof binding === "string") {
     return json({ code: binding, error: bindingErrors[binding] }, 422);
   }

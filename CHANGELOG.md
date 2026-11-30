@@ -1,3 +1,8 @@
+## [8.56.11] - 2026-11-29
+
+- LiftGo pide la firma del webhook cuando Facturapi no la devuelve. La puedes copiar desde los detalles del mismo webhook en Facturapi.
+- La vinculación sigue verificando el ambiente, el destino y los eventos de la suscripción antes de guardar la firma.
+
 ## [8.56.10] - 2026-11-29
 
 - Los webhooks existentes de Facturapi suscritos a todos los eventos se pueden vincular desde Configuración.
