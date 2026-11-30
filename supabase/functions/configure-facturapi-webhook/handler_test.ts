@@ -1,4 +1,4 @@
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { assertEquals } from "@std/assert";
 import type { SupabaseLike } from "../_shared/types.ts";
 import { handleConfigureFacturapiWebhook } from "./handler.ts";
 
@@ -19,7 +19,11 @@ const providerRecord = {
   secret: "fixture-signature-secret",
 };
 
-function harness(provider = providerRecord, role = "admin") {
+function harness(
+  provider: unknown = providerRecord,
+  role = "admin",
+  testOnly = true,
+) {
   const writes: unknown[] = [];
   const reads: Array<
     { table: string; cols: string; filters: Record<string, unknown> }
@@ -52,9 +56,10 @@ function harness(provider = providerRecord, role = "admin") {
             throw new Error("Unexpected single query " + table);
           }
           return Promise.resolve({
-            data: filters["organization_id:neq"]
-              ? null
-              : { facturapi_test_key: "sk_test_fixture" },
+            data: filters["organization_id:neq"] ? null : {
+              facturapi_test_key: "sk_test_fixture",
+              facturapi_live_key: "sk_live_fixture",
+            },
             error: null,
           });
         },
@@ -104,7 +109,7 @@ function harness(provider = providerRecord, role = "admin") {
         createServiceClient: () => admin as unknown as SupabaseLike,
         env: (k) =>
           ({
-            FACTURAPI_WEBHOOK_TEST_ONLY: "true",
+            FACTURAPI_WEBHOOK_TEST_ONLY: String(testOnly),
             FACTURAPI_WEBHOOK_PUBLIC_URL: receiverUrl,
           } as Record<string, string>)[k],
         retrieveWebhook: (key, id) => {
@@ -173,15 +178,49 @@ Deno.test("Test-only staging and normal user access fail before provider request
   );
 });
 
-Deno.test("connect rejects mismatched URL, environment, missing event and disabled subscription", async () => {
-  for (
-    const changed of [
-      { url: "https://elsewhere.example.test" },
-      { livemode: true },
-      { enabled_events: ["invoice.status_updated"] },
-      { status: "disabled" },
-    ]
-  ) {
+Deno.test("connect accepts a legacy Live subscription to all events", async () => {
+  const h = harness(
+    {
+      ...providerRecord,
+      livemode: true,
+      enabled_events: ["*"],
+    },
+    "admin",
+    false,
+  );
+  const response = await h.invoke({
+    action: "connect",
+    mode: "live",
+    webhook_id: webhookId,
+  });
+  assertEquals(response.status, 200);
+  assertEquals(h.lookedUp, [{ key: "sk_live_fixture", id: webhookId }]);
+  assertEquals(h.writes, [{
+    organization_id: org,
+    mode: "live",
+    facturapi_organization_id: providerRecord.organization,
+    webhook_id: webhookId,
+    signing_secret: providerRecord.secret,
+  }]);
+});
+
+const rejectionCases = [
+  ["RESPONSE_INVALID", { id: "wrong-id" }],
+  ["RESPONSE_INVALID", { organization: undefined }],
+  ["RESPONSE_INVALID", { enabled_events: "*" }],
+  ["MODE_MISMATCH", { livemode: true, enabled_events: ["*"] }],
+  ["URL_MISMATCH", {
+    url: "https://elsewhere.example.test",
+    enabled_events: ["*"],
+  }],
+  ["DISABLED", { status: "disabled", enabled_events: ["*"] }],
+  ["EVENTS_MISSING", { enabled_events: ["invoice.status_updated"] }],
+  ["SECRET_UNAVAILABLE", { secret: undefined, enabled_events: ["*"] }],
+  ["SECRET_UNAVAILABLE", { secret: "x".repeat(1025) }],
+] as const;
+
+for (const [code, changed] of rejectionCases) {
+  Deno.test(`connect reports ${code} without writing or exposing provider data (${Object.keys(changed)[0]})`, async () => {
     const h = harness({ ...providerRecord, ...changed });
     const response = await h.invoke({
       action: "connect",
@@ -189,7 +228,11 @@ Deno.test("connect rejects mismatched URL, environment, missing event and disabl
       webhook_id: webhookId,
     });
     assertEquals(response.status, 422);
-    assertStringIncludes(await response.text(), "ambiente");
+    const body = await response.json();
+    assertEquals(body.code, `FACTURAPI_WEBHOOK_${code}`);
+    assertEquals(Object.keys(body).sort(), ["code", "error"]);
+    assertEquals(typeof body.error, "string");
+    assertEquals(body.error.includes(providerRecord.secret), false);
     assertEquals(h.writes, []);
-  }
-});
+  });
+}

@@ -1,0 +1,7 @@
+{
+  "description": "Corrección al vincular webhooks de Facturapi",
+  "changes": [
+    "Los webhooks existentes de Facturapi suscritos a todos los eventos se pueden vincular desde Configuración.",
+    "Los rechazos al vincular un webhook indican qué validación falló y el reporte incluye su código."
+  ]
+}

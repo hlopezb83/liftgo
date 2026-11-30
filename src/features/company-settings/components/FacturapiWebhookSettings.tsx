@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ERROR_CODES } from "@/lib/domain/errorCatalog";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
-import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 
 type Mode = "test" | "live";
 
@@ -25,6 +26,7 @@ interface KeyStatus {
 
 const endpoint = "configure-facturapi-webhook";
 const webhookIdPattern = /^[A-Za-z0-9_-]{1,128}$/;
+const connectErrorTitle = "No se pudo vincular el webhook";
 
 function ReceiverUrl({ url, fieldId }: { url: string; fieldId: string }) {
   const copyUrl = async () => {
@@ -66,7 +68,19 @@ function WebhookConnection({ scope, hasTestKey, hasLiveKey }: KeyStatus & { scop
       invokeEdgeFunction<{ ok: true }>(endpoint, { body: { action: "connect", ...input } }),
     invalidateKeys: [queryKey],
     successMsg: "Webhook vinculado",
-    errorTitle: "No se pudo vincular el webhook",
+    errorTitle: connectErrorTitle,
+    onError: (error) => {
+      const { code, status } = error as Error & { code?: string; status?: number };
+      if (status !== 422 || !code?.startsWith("FACTURAPI_WEBHOOK_")) return;
+      notifyError({
+        error,
+        errorCode: ERROR_CODES.CFDI_FACTURAPI_ERROR,
+        title: connectErrorTitle,
+        description: error.message,
+        phase: "facturapi_webhook_connect",
+      });
+      return true;
+    },
   });
 
   const activeMode: Mode = settings.data?.test_only ? "test" : mode;
