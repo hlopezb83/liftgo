@@ -24,7 +24,7 @@ interface Props {
   invoiceCurrency?: string | null;
   /** R7 Bloque 14: tipo de cambio de la factura para prellenar el TC del pago. */
   invoiceExchangeRate?: number | null;
-  /** N-34: fecha de emisión (YYYY-MM-DD) para validar la fecha del pago. */
+  /** N-34: Fecha de emisión (YYYY-MM-DD) para distinguir cobros previos. */
   invoiceIssuedAt?: string | null;
   /** If true, invoice is PPD + stamped => offer REP stamping */
   ppdStamped?: boolean;
@@ -39,7 +39,7 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
     exchangeRate, setExchangeRate, reference, setReference,
     notes, setNotes, stampRep, setStampRep,
     createPayment, stampComplement, handleSubmit, isDirty,
-    amountBlock, exceedsBalance, dateError, currencyError,
+    amountBlock, exceedsBalance, dateError, currencyError, isBeforeIssueDate,
   } = useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, onOpenChange });
 
 
@@ -76,7 +76,8 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
             {amountBlock && <BlockedActionNotice block={amountBlock} className="mt-2" />}
           </div>
           <DatePickerField
-            label="Fecha"
+            label="Fecha del pago"
+            description={isBeforeIssueDate ? "El pago se recibió antes de emitir la factura. Se guardará con la fecha capturada." : undefined}
             date={date}
             onSelect={setDate}
             required
@@ -139,7 +140,11 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
             <Label htmlFor={`${id}-notes`}>Notas</Label>
             <Textarea id={`${id}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
-          {ppdStamped && (
+          {ppdStamped && (isBeforeIssueDate ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              El pago se registrará sin timbrar el complemento automáticamente. Revisa el REP con Contabilidad.
+            </p>
+          ) : (
             <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
               <Checkbox
                 id={`${id}-stamp-rep`}
@@ -154,7 +159,7 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
                 </span>
               </Label>
             </div>
-          )}
+          ))}
         </div>
         <FormDialogFooter>
           <FormDialogCancelButton

@@ -1,3 +1,8 @@
+## [8.58.4] - 2026-11-30
+
+- En Registrar pago puedes aplicar un cobro previo a la emisión de la factura con la fecha real en que se recibió.
+- Si la factura está timbrada como PPD, el cobro previo se guarda y el complemento queda para revisión manual.
+
 ## [8.58.3] - 2026-11-30
 
 - Al elegir una reserva en Nueva Factura, la partida de renta sale con la unidad SAT del cobro real: semana (WEE) si se cobra por semana, mes (MON) si se cobra por mes y día (DAY) si se cobra por día. Antes siempre salía como día.

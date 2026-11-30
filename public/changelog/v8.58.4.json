@@ -1,0 +1,7 @@
+{
+  "description": "Aplicar cobros recibidos antes de emitir una factura",
+  "changes": [
+    "En Registrar pago puedes aplicar un cobro previo a la emisión de la factura con la fecha real en que se recibió.",
+    "Si la factura está timbrada como PPD, el cobro previo se guarda y el complemento queda para revisión manual."
+  ]
+}
