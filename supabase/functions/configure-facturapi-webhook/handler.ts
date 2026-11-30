@@ -20,6 +20,31 @@ const REQUIRED_EVENTS = [
   "invoice.cancellation_status_updated",
 ];
 const IDENTIFIER = /^[A-Za-z0-9_-]{1,128}$/;
+const bindingErrors = {
+  FACTURAPI_WEBHOOK_RESPONSE_INVALID:
+    "Facturapi devolvió datos incompletos para este webhook. Verifica el ID y contacta a soporte si el problema continúa.",
+  FACTURAPI_WEBHOOK_MODE_MISMATCH:
+    "Selecciona el mismo ambiente en el que creaste el webhook en Facturapi.",
+  FACTURAPI_WEBHOOK_URL_MISMATCH:
+    "Copia la URL receptora de LiftGo y úsala como destino del webhook en Facturapi.",
+  FACTURAPI_WEBHOOK_DISABLED:
+    "Activa el webhook en Facturapi y vuelve a vincularlo.",
+  FACTURAPI_WEBHOOK_EVENTS_MISSING:
+    "Habilita invoice.status_updated e invoice.cancellation_status_updated en el webhook de Facturapi.",
+  FACTURAPI_WEBHOOK_SECRET_UNAVAILABLE:
+    "Facturapi no devolvió un secreto de firma válido para este webhook. Comparte el reporte con soporte para revisarlo.",
+} as const;
+type BindingError = keyof typeof bindingErrors;
+
+interface ProviderWebhook {
+  id: string;
+  organization: string;
+  livemode: boolean;
+  url: string;
+  status: "enabled" | "disabled";
+  enabled_events: unknown[];
+  secret?: unknown;
+}
 
 export interface ConfigureWebhookDeps {
   createCallerClient(authHeader: string): CallerLike;
@@ -44,23 +69,44 @@ function receiverUrl(env: ConfigureWebhookDeps["env"]): string {
   return url.href;
 }
 
-function readBinding(
-  value: unknown,
-  options: { id: string; mode: FacturapiMode; url: string },
-): { facturapi_organization_id: string; signing_secret: string } | null {
-  if (typeof value !== "object" || !value) return null;
+function isProviderWebhook(value: unknown): value is ProviderWebhook {
+  if (typeof value !== "object" || !value) return false;
   const row = value as Record<string, unknown>;
+  return typeof row.id === "string" &&
+    typeof row.livemode === "boolean" &&
+    typeof row.url === "string" &&
+    (row.status === "enabled" || row.status === "disabled") &&
+    typeof row.organization === "string" &&
+    IDENTIFIER.test(row.organization) &&
+    Array.isArray(row.enabled_events);
+}
+
+function readBinding(
+  row: unknown,
+  options: { id: string; mode: FacturapiMode; url: string },
+):
+  | { facturapi_organization_id: string; signing_secret: string }
+  | BindingError {
+  if (!isProviderWebhook(row) || row.id !== options.id) {
+    return "FACTURAPI_WEBHOOK_RESPONSE_INVALID";
+  }
+  if (row.livemode !== (options.mode === "live")) {
+    return "FACTURAPI_WEBHOOK_MODE_MISMATCH";
+  }
+  if (row.url !== options.url) return "FACTURAPI_WEBHOOK_URL_MISMATCH";
+  if (row.status === "disabled") return "FACTURAPI_WEBHOOK_DISABLED";
+
+  const events = row.enabled_events;
+  // Facturapi conserva "*" en suscripciones existentes a todos los eventos.
   if (
-    row.id !== options.id || row.livemode !== (options.mode === "live") ||
-    row.url !== options.url || row.status !== "enabled" ||
-    typeof row.organization !== "string" ||
-    !IDENTIFIER.test(row.organization) ||
+    !events.includes("*") &&
+    REQUIRED_EVENTS.some((event) => !events.includes(event))
+  ) return "FACTURAPI_WEBHOOK_EVENTS_MISSING";
+  if (
     typeof row.secret !== "string" || row.secret.length === 0 ||
-    row.secret.length > 1024 ||
-    !Array.isArray(row.enabled_events)
-  ) return null;
-  const events: unknown[] = row.enabled_events;
-  if (REQUIRED_EVENTS.some((event) => !events.includes(event))) return null;
+    row.secret.length > 1024
+  ) return "FACTURAPI_WEBHOOK_SECRET_UNAVAILABLE";
+
   return {
     facturapi_organization_id: row.organization,
     signing_secret: row.secret,
@@ -148,11 +194,8 @@ async function connectWebhook(
     }, 502);
   }
   const binding = readBinding(providerWebhook, { id, mode, url });
-  if (!binding) {
-    return json({
-      error:
-        "Confirma que el webhook esté activo y use la URL y ambos eventos indicados para este ambiente.",
-    }, 422);
+  if (typeof binding === "string") {
+    return json({ code: binding, error: bindingErrors[binding] }, 422);
   }
   const { error } = await admin.from("facturapi_webhook_settings").upsert({
     ...binding,

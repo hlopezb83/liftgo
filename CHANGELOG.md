@@ -1,3 +1,8 @@
+## [8.56.10] - 2026-11-29
+
+- Los webhooks existentes de Facturapi suscritos a todos los eventos se pueden vincular desde Configuración.
+- Los rechazos al vincular un webhook indican qué validación falló y el reporte incluye su código.
+
 ## [8.56.9] - 2026-11-29
 
 - Los formularios de conductores y mecánicos asocian sus etiquetas con los campos y devuelven el foco al cerrar.
