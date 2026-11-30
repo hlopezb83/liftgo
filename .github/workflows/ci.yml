@@ -100,8 +100,22 @@ jobs:
         run: |
           node --test scripts/tests/release-identity.test.mjs scripts/tests/eslint-guardrails.test.mjs scripts/tests/feature-imports.test.mjs scripts/tests/browser-typecheck.test.mjs scripts/tests/lint-migrations.test.mjs scripts/tests/quality-workflow.test.mjs
           node --test tests/offlineTeardown.test.mjs tests/design-group-c/artifactGuard.test.mjs
-          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
           node --test scripts/tests/deno-ci-import-map.test.mjs
+      - name: Contratos Python con PostgreSQL efímero
+        env:
+          RUN_LOCAL_SUMMARY_TESTS: "1"
+          RUN_LOCAL_OVERLAP_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "55432"
+          PGUSER: postgres
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          data_dir="$(mktemp -d "$RUNNER_TEMP/liftgo-contracts-XXXXXX")"
+          initdb -D "$data_dir" -U "$PGUSER" --auth=trust --no-locale --encoding=UTF8
+          pg_ctl -D "$data_dir" -l "$data_dir/server.log" \
+            -o "-h $PGHOST -p $PGPORT -k $data_dir" -w start
+          trap 'pg_ctl -D "$data_dir" -m fast -w stop' EXIT
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Validar workflows
         uses: reviewdog/action-actionlint@ae857e78c1b42b3d0a49637181b09d3d56d402b4 # v1.84.1
         with:

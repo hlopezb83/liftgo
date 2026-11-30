@@ -124,10 +124,14 @@ START_EXCLUDES = {
 # invoice trigger that never blocks the fiscal write. Their business writes run
 # only when called; installation has no business DML, HTTP or cron operations.
 # See docs/qa/migration-0149-0151-ci-source-review.md. Earlier bytes remain unchanged.
+# 0152 updates the payment-date trigger to accept a real receipt date earlier
+# than invoice issuance. The existing future-date limit, function privileges
+# and payment permissions remain in place. Installation changes only the
+# function and trigger. The journal appends entry 152; prior sources are unchanged.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "b2ae68d9c8bcbba0f7c0f41b9777f34712a809bb",
+    "drizzle/migrations": "a820fe1f976c4e863656ea0be508db3ee101f7e4",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

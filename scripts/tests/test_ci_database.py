@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "b2ae68d9c8bcbba0f7c0f41b9777f34712a809bb",
+            "drizzle/migrations": "a820fe1f976c4e863656ea0be508db3ee101f7e4",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -242,7 +242,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         self.assertEqual(commands.call_count, 1)
         inspect_sql.assert_not_called()
 
-    def test_rebill149_151_have_exact_source_identity_and_journal_entries(self):
+    def test_migrations_149_to_152_have_exact_source_identity_and_journal_entries(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
         for idx, when, tag, digest in [
@@ -252,18 +252,20 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "eb1ddef0be83580db3c14b9a758d5d93c0f4ccda62416957d030f0ec58496ef7"),
             (151, 1796077029723, "0151_extension_rebill_authorizations",
              "74bef1a7f541240d83354f8cb43e5ac75f64d3631ed4f9fde1c28229d649c434"),
+            (152, 1796081285937, "0152_allow_payment_before_invoice",
+             "d607e2af419b96fd5fc72c8af73bd2ff8203546c27a8cf12f51f6b03d7ecb7c4"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 152)
+        self.assertEqual(len(journal["entries"]), 153)
 
-    def test_rebill149_151_previous_reviewed_tree_fails_before_sql_inspection(self):
+    def test_previous_reviewed_tree_fails_before_sql_inspection(self):
         old_trees = [
             "040000 tree 3e3575f5ff6d509ecdd624ae7fc1772508b5dce6\tsupabase/migrations",
-            "040000 tree 056d59f738ae00e8f53277047688e1f79f869f25\tdrizzle/migrations",
+            "040000 tree b2ae68d9c8bcbba0f7c0f41b9777f34712a809bb\tdrizzle/migrations",
         ]
         with mock.patch.object(ci, "command_lines", return_value=old_trees) as commands, \
                 mock.patch.object(ci, "check_http_sources") as inspect_sql, \
@@ -490,6 +492,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0149_payments_updated_at.sql",
             "drizzle/migrations/0150_extension_billing_release.sql",
             "drizzle/migrations/0151_extension_rebill_authorizations.sql",
+            "drizzle/migrations/0152_allow_payment_before_invoice.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:
