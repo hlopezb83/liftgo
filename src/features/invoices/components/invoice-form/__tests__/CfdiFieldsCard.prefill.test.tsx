@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@/lib/forms/zodResolver";
@@ -107,15 +107,19 @@ describe("CfdiFieldsCard existing USD invoice prefill", () => {
     expect(JSON.parse(screen.getByLabelText("CFDI values").textContent ?? "{}")).toMatchObject({ metodoPago: "PUE", formaPago: "01" });
   });
 
-  it("volver a PUE tras seleccionar 99 restaura forma 03", () => {
+  it("volver a PUE tras seleccionar 99 restaura forma 03", async () => {
     const view = render(<Harness onSubmit={vi.fn()} trace={[]} />);
     const selects = () => Array.from(view.container.querySelectorAll("select"));
     const forma = selects().find((element) => element.value === "03");
     if (!forma) throw new Error("Falta selector de forma de pago 03");
-    fireEvent.change(forma, { target: { value: "99" } });
+    await act(async () => {
+      fireEvent.change(forma, { target: { value: "99" } });
+    });
     const metodo = selects().find((element) => element.value === "PPD");
     if (!metodo) throw new Error("Falta selector de método PPD");
-    fireEvent.change(metodo, { target: { value: "PUE" } });
+    await act(async () => {
+      fireEvent.change(metodo, { target: { value: "PUE" } });
+    });
     expect(JSON.parse(screen.getByLabelText("CFDI values").textContent ?? "{}")).toMatchObject({ metodoPago: "PUE", formaPago: "03" });
   });
 

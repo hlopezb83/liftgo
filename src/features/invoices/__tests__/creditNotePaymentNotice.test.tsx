@@ -19,7 +19,7 @@ function paymentFixture(overrides: Partial<Tables<"payments">>): Tables<"payment
     rep_cancellation_status: "none", rep_cancellation_motive: null, rep_cancellation_reason: null,
     rep_cancellation_requested_at: null, rep_cancelled_at: null, rep_substitution_uuid: null,
     rep_number: null, rep_folio: null, rep_pdf_url: null, rep_xml_url: null, rep_xml_pending: false,
-    rep_error_message: null, rep_lookup_attempts: 0, rep_stamping_attempts: 0, rep_stamping_started_at: null, rep_facturapi_env: null,
+    rep_error_message: null, rep_lookup_attempts: 0, rep_stamping_attempts: 0, rep_stamping_started_at: null, rep_facturapi_env: null, updated_at: "2026-10-20T12:00:00Z",
     ...overrides,
   };
 }

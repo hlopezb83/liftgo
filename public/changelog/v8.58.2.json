@@ -1,0 +1,8 @@
+{
+  "description": "Limpieza y actualización de la documentación del proyecto",
+  "changes": [
+    "Se retiraron del repositorio 107 documentos fechados de auditorías y validaciones pasadas que ni el código ni la validación automática usaban, junto con sus archivos de evidencia; siguen disponibles en el historial de Git.",
+    "Se corrigieron 23 documentos que describían automatizaciones ya retiradas o versiones anteriores, y se rehicieron el índice de documentación y la lista de pendientes.",
+    "Sin cambios en pantallas, datos ni facturación."
+  ]
+}

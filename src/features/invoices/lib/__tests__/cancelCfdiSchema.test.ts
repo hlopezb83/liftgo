@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cancelCfdiSchema } from "../cancelCfdiSchema";
+import { cancelCfdiSchema, defaultRebillAuthorization } from "../cancelCfdiSchema";
 
 /**
  * Top-10 #9 (Auditoría de Tests): cancelación motivo 01 sin substitution_uuid
@@ -51,5 +51,28 @@ describe("cancelCfdiSchema", () => {
   it("motive vacío → bloqueado (guard base)", () => {
     const r = cancelCfdiSchema.safeParse({ motive: "", substitutionUuid: "" });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("refacturación de la extensión al cancelar", () => {
+  it.each([
+    ["01", true],
+    ["02", true],
+    ["03", false],
+    ["04", false],
+  ])("motivo %s → casilla marcada por defecto: %s", (motive, expected) => {
+    expect(defaultRebillAuthorization(motive)).toBe(expected);
+  });
+
+  it("autorizar la refacturación exige un motivo", () => {
+    const r = cancelCfdiSchema.safeParse({ motive: "02", authorizeRebill: true, rebillReason: "  " });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(r.error.issues.map((i) => i.path.join("."))).toContain("rebillReason");
+    }
+  });
+
+  it("sin autorizar no se pide motivo", () => {
+    expect(cancelCfdiSchema.safeParse({ motive: "03", authorizeRebill: false, rebillReason: "" }).success).toBe(true);
   });
 });

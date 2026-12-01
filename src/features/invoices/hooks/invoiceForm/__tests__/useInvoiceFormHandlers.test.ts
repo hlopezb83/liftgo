@@ -67,9 +67,26 @@ describe("buildLinesForBooking", () => {
     );
     expect(items[0]).toMatchObject({
       clave_prod_serv: "78121604",
-      clave_unidad: "DAY",
+      clave_unidad: "MON",
       objeto_imp: "02",
     });
+  });
+
+  it("una semana cobrada a tarifa semanal sale con unidad SAT WEE, no DAY", () => {
+    const items = buildLinesForBooking(
+      { id: "bk-w", forklift_id: "fk-1", start_date: "2026-11-06", end_date: "2026-11-12", weekly_rate: 8_000 },
+      [forklift],
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ quantity: 1, unit_price: 8_000, total: 8_000, clave_unidad: "WEE" });
+  });
+
+  it("semanas con días sueltos salen con WEE y DAY por separado", () => {
+    const items = buildLinesForBooking(
+      { id: "bk-wd", forklift_id: "fk-1", start_date: "2026-11-06", end_date: "2026-11-14", daily_rate: 600, weekly_rate: 2_500 },
+      [forklift],
+    );
+    expect(items.map((i) => [i.quantity, i.clave_unidad])).toEqual([[1, "WEE"], [2, "DAY"]]);
   });
 
   it("devuelve [] si no encuentra el montacargas", () => {

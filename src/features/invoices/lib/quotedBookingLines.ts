@@ -1,5 +1,6 @@
 import { extensionBillableRange } from "@/features/bookings";
 import { allocateQuotedRentalLines, hasQuotedDiscount, type QuotedRentalBooking, type RentalQuoteSource, type QuotedRentalUnit } from "@/features/quotes";
+import { satUnitForRentalItem } from "@/lib/domain/invoiceHelpers";
 import type { LineItemValues } from "./invoiceFormSchema";
 
 export type QuotedBooking = QuotedRentalBooking;
@@ -76,7 +77,7 @@ export function buildQuotedBookingLines(
       throw new Error("Esta cotización tiene descuentos y un periodo recurrente o modificado. Revisa las partidas del periodo en una factura manual; no se precargarán tarifas sin descuento.");
     }
     result.push(...allocateQuotedRentalLines(quote, chosen, allBookings, units).map((line) => ({
-      ...line, line_kind: "rental" as const, clave_prod_serv: "78121604", clave_unidad: "DAY", objeto_imp: "02",
+      ...line, line_kind: "rental" as const, clave_prod_serv: "78121604", clave_unidad: satUnitForRentalItem(line), objeto_imp: "02",
     })));
   }
   return result;

@@ -1,7 +1,7 @@
 # N7/N8: pagos por API autenticada en el gate A/B
 
-`payment-currency-api.spec.ts` usa el Supabase local efímero del workflow
-`multi-tenant-ab.yml`, con las migraciones oficiales y el arnés existente.
+`payment-currency-api.spec.ts` usa el Supabase local efímero del job `multiempresa` de
+`.github/workflows/validaciones-manuales.yml` (`suite=multiempresa` o `all`), con las migraciones oficiales y el arnés existente.
 Cada caso inicia sesión mediante `createLocalUserClient` y realiza las
 operaciones de factura y pago con el SDK normal, sujeto a RLS.
 

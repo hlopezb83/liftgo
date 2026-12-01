@@ -1,7 +1,7 @@
 # Tramo 8 · Propuesta de migraciones reversibles de unicidad por empresa
 
 Base: commit `7b0f5632b5e6ef201c24c35caa10a65a1f11e7b7` (8.8.26) y
-`docs/multiempresa/tramo-7-colisiones-unicidad.md`.
+el inventario de colisiones del tramo 7 (retirado del repositorio; disponible en el historial de Git).
 
 Esto es **solo el diseño**. No se crean migraciones, no se ejecuta SQL y no se toca
 producción. Cada lote requiere aprobación humana explícita antes de existir como archivo.

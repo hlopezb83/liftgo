@@ -64,21 +64,20 @@ El shell debe expandir los archivos del segundo comando (en PowerShell, pasar un
 array de rutas). Las pruebas no ejecutan SQL ni requieren instalar dependencias.
 El resumen informa WARN y errores; sólo los errores provocan salida 1.
 
-Resultado local en esta base: 8/8 pruebas pasan con Node 24.22.1 y Bun 1.4.3;
-Drizzle analiza 123 archivos con 3 WARN y 0 errores. Sin argumentos, Supabase
-analiza 593 archivos con 0 WARN y 65 errores en Windows, salida 1: las 65
-anotaciones son idénticas a las del linter original. Ese historial adicional
-queda fuera de este baseline. No se ejecutó SQL, Supabase, Docker, build ni la
-suite completa de la aplicación; no se instalaron dependencias.
+Resultado histórico de la revisión original: 8/8 pruebas con Node 24.22.1 y Bun 1.4.3;
+Drizzle analizó 123 archivos con 3 WARN y 0 errores. Sin argumentos, Supabase
+analizó 593 archivos con 0 WARN y 65 errores en Windows, salida 1: las 65
+anotaciones eran idénticas a las del linter original. Ese historial adicional
+queda fuera de este baseline. Al 30 de noviembre de 2026 el repositorio contiene
+152 SQL de Drizzle (0000–0151) y 593 de Supabase, con Node 26.13.0 y Bun 1.4.4;
+el linter no se volvió a ejecutar para esta nota.
 
-## Revisión pendiente antes de publicar
+## Replay de migraciones y efectos de red
 
-No se ha publicado este cambio. Sobre la base indicada, `rls-db-tests.yml` se
-dispara por PR a main y push a main cuando cambia `scripts/tests/**`; ejecuta
-`patch_legacy_migrations.py` y `supabase start`. Un PR draft también cumple esos
-triggers. `multi-tenant-ab.yml` incluye package.json/bun.lock y patrones concretos
-de pruebas CI; este ajuste no cambia esos archivos. `ci.yml` selecciona el job de
-lint al cambiar el linter, pero sólo analiza SQL cambiado en PR/push.
+En la configuración actual, RLS y multiempresa se ejecutan sólo por selección
+explícita en `.github/workflows/validaciones-manuales.yml`. Abrir una PR, incluso draft,
+no inicia esas bases. `ci.yml` ejecuta los controles rápidos de calidad y analiza
+las migraciones modificadas.
 
 El historial `20260831203519_bb578f8c-da6a-431a-ae66-437908ec41e5.sql:14–19,43–48,66–72`
 crea un secreto aleatorio si falta y programa `net.http_post` a un host productivo
@@ -86,9 +85,5 @@ fijo, con tareas cada cinco minutos y diarias. La preparación de CI y el parche
 histórico no acreditan aislamiento de salida de red. No se ha ejecutado el replay
 para comprobar si llega a disparar HTTP.
 
-Antes de publicar, revalidar SHA y filtros contra el diff final. Un push a una
-rama nueva y la apertura de PR tienen triggers distintos; abrir/actualizar PR a
-main activaría RLS por el archivo de pruebas. Mantener esa apertura pendiente de
-revisión y autorización concreta del replay y sus efectos de red. No cambiar
-workflows ni usar skip-ci en este ajuste. No cerrar PR360, fusionar ni borrar
-ramas como parte de esta fase local.
+La ejecución manual de RLS o multiempresa requiere revisar y autorizar el replay
+y sus efectos de red; esa autorización no se infiere de abrir una PR.

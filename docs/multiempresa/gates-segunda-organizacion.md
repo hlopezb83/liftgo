@@ -23,12 +23,12 @@ versionado.
 
 ## Automatización A/B
 
-El workflow
-`.github/workflows/multi-tenant-ab.yml` y las suites en
-`tests/multi-tenant-ab/` están diseñados para un backend local efímero. Cubren
-separación de datos, Storage y portal mediante un guard que impide usar
-producción. Ejecuta el workflow sobre el SHA que se propone liberar y conserva
-el reporte del mismo SHA.
+El gate A/B es el job `multiempresa` de
+`.github/workflows/validaciones-manuales.yml`; se lanza manualmente con
+`suite=multiempresa` (o `all`). Sus suites en `tests/multi-tenant-ab/` están
+diseñadas para un backend local efímero. Cubren separación de datos, Storage y
+portal mediante un guard que impide usar producción. Ejecútalo sobre el SHA que
+se propone liberar y conserva el reporte del mismo SHA.
 
 Los siguientes pasos son procedimientos, no
 evidencia de ejecución. Registra conclusiones fechadas con SHA, run y resultado.
@@ -139,27 +139,18 @@ administrador de la plataforma:
 1. Seleccionar un respaldo reciente y registrar su timestamp UTC y el momento
    UTC del incidente simulado.
 2. Crear un proyecto o instancia desechable, separado de producción.
-3. Restaurar allí el respaldo por el canal oficial del proveedor. El workflow
-   del repositorio **no ejecuta** `pg_restore` ni modifica ninguna base.
-4. En GitHub, crear el environment protegido `restore-rehearsal` y guardar
-   únicamente el secret `RESTORE_REHEARSAL_DATABASE_URL` de la copia. El
-   environment debe requerir aprobación y el secret se elimina al cerrar el
-   ensayo.
-5. Lanzar manualmente
-   `.github/workflows/restore-rehearsal-verify.yml` con el ref/host esperado,
-   timestamps UTC de backup, incidente, inicio y fin del restore, objetivos
-   RPO/RTO y la confirmación exacta `VERIFY-ISOLATED-RESTORE`.
-6. Revisar el artefacto `restore-rehearsal-evidence`. Sólo contiene JSON y
-   Markdown con conteos agregados, etiquetas `ORG-001` y buckets canónicos;
-   nunca incluye la conexión, host/ref, UUID, rutas, nombres, correos o tokens.
-7. Registrar la evidencia del restore real y destruir la instancia aislada.
-   Borrar el secret del environment.
+3. Restaurar allí el respaldo por el canal oficial del proveedor, fuera del
+   repositorio.
+4. Verificar la copia con `bun run restore:verify`
+   (`scripts/restore-rehearsal/verify.ts`). El workflow
+   `restore-rehearsal-verify.yml` y su artifact automático se retiraron; antes
+   de ejecutar el verificador revisa sus parámetros y guards y obtén
+   autorización expresa para el destino aislado.
+5. Registrar la evidencia del restore y de la verificación, los RPO/RTO
+   aprobados y la destrucción de la instancia aislada. No publiques conexiones,
+   secretos ni identificadores operativos.
 
-El workflow valida el destino antes de conectarse, bloquea el ref productivo
-`zxefrzfaynnfwazqhwxp` y ejecuta todas las consultas dentro de una única
-transacción `READ ONLY` con timeouts. Una corrida verde sólo acredita la
-verificación posterior: el gate continúa **Pendiente** hasta adjuntar además la
-evidencia del restore real, RPO/RTO aprobados y destrucción del entorno.
+El gate continúa **Pendiente** hasta reunir esas evidencias.
 
 ### 3.2 Métricas a medir
 

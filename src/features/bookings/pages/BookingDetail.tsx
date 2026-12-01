@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
@@ -20,9 +21,10 @@ import { BookingSummaryCard } from "../components/booking-detail/BookingSummaryC
 import { BookingTransportsCard } from "../components/booking-detail/BookingTransportsCard";
 import { BookingActions } from "../components/BookingActions";
 import { BookingStatusHistory } from "../components/BookingStatusHistory";
-import { useBookingExtensions } from "../hooks/bookingActions/useBookingExtensions";
+import { useBookingExtensions, useExtensionRebillAuthorizations } from "../hooks/bookingActions/useBookingExtensions";
 import { useBookingHourometer } from "../hooks/bookingDetail/useBookingHourometer";
 import { useBooking } from "../hooks/useBookings";
+import { pendingRebillExtensionIds } from "../lib/extensionBilling";
 
 function bookingBackTo(state: unknown): string {
   const quoteOrigin = (state as { quoteReturnTo?: unknown } | null)?.quoteReturnTo;
@@ -43,6 +45,12 @@ export default function BookingDetail() {
     enabled: canReadTransports,
   });
   const extensionsQuery = useBookingExtensions(id);
+  const extensionIds = useMemo(() => (extensionsQuery.data ?? []).map((e) => e.id), [extensionsQuery.data]);
+  const rebillAuthorizations = useExtensionRebillAuthorizations(id, extensionIds);
+  const releaseAuthorizedIds = useMemo(
+    () => pendingRebillExtensionIds(rebillAuthorizations.data),
+    [rebillAuthorizations.data],
+  );
 
   const readableDeliveries = canReadTransports ? deliveries : undefined;
   const hourometer = useBookingHourometer(
@@ -129,6 +137,7 @@ export default function BookingDetail() {
       </div>
       <BookingExtensionsCard
         extensions={extensionsList}
+        releaseAuthorizedIds={releaseAuthorizedIds}
         billingChecking={!extensionsQuery.isFetchedAfterMount || extensionsQuery.fetchStatus !== "idle"}
         billingError={extensionsQuery.isError}
         onRetryBilling={() => { void extensionsQuery.refetch(); }}

@@ -49,11 +49,25 @@ jobs:
           bun install --frozen-lockfile
           test "$lock_before" = "$(sha256sum bun.lock)"
       - name: Secretos
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITLEAKS_ENABLE_SUMMARY: "true"
-          GITLEAKS_ENABLE_COMMENTS: "false"
+          SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SCAN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          directory="$(mktemp -d "$RUNNER_TEMP/gitleaks-XXXXXX")"
+          archive="$directory/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$archive" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$directory" gitleaks
+
+          head="$(git rev-parse --verify "$SCAN_HEAD^{commit}")"
+          range="$head"
+          if [ -n "$SCAN_BASE" ] && base="$(git rev-parse --verify "$SCAN_BASE^{commit}" 2>/dev/null)"; then
+            range="$base..$head"
+          fi
+          "$directory/gitleaks" git --redact=100 --no-banner --verbose \
+            --config .gitleaks.toml --log-opts="--no-merges $range" .
       - name: Caché de ESLint
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -100,8 +114,23 @@ jobs:
         run: |
           node --test scripts/tests/release-identity.test.mjs scripts/tests/eslint-guardrails.test.mjs scripts/tests/feature-imports.test.mjs scripts/tests/browser-typecheck.test.mjs scripts/tests/lint-migrations.test.mjs scripts/tests/quality-workflow.test.mjs
           node --test tests/offlineTeardown.test.mjs tests/design-group-c/artifactGuard.test.mjs
-          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
           node --test scripts/tests/deno-ci-import-map.test.mjs
+      - name: Contratos Python con PostgreSQL efímero
+        env:
+          RUN_LOCAL_SUMMARY_TESTS: "1"
+          RUN_LOCAL_OVERLAP_TESTS: "1"
+          PGHOST: 127.0.0.1
+          PGPORT: "55432"
+          PGUSER: postgres
+        run: |
+          pg_bin="$(pg_config --bindir)"
+          export PATH="$pg_bin:$PATH"
+          data_dir="$(mktemp -d "$RUNNER_TEMP/liftgo-contracts-XXXXXX")"
+          initdb -D "$data_dir" -U "$PGUSER" --auth=trust --no-locale --encoding=UTF8
+          pg_ctl -D "$data_dir" -l "$data_dir/server.log" \
+            -o "-h $PGHOST -p $PGPORT -k $data_dir" -w start
+          trap 'pg_ctl -D "$data_dir" -m fast -w stop' EXIT
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Validar workflows
         uses: reviewdog/action-actionlint@ae857e78c1b42b3d0a49637181b09d3d56d402b4 # v1.84.1
         with:
@@ -309,6 +338,8 @@ jobs:
         run: node --test scripts/tests/browser-test-*.test.mjs
       - name: Arranque e interacción del Worker
         run: node node_modules/@playwright/test/cli.js test --config playwright.smoke.config.ts
+      - name: Descarga local de PDF en navegador
+        run: node node_modules/@playwright/test/cli.js test pdf-download.spec.ts --config playwright.invoice-ui.config.ts --project=desktop
       - name: Identidad del código probado
         run: |
           identity=$(node scripts/release-identity.mjs)

@@ -1,8 +1,9 @@
 # Revisión visual local de reservas
 
 Este harness sirve el build real en `http://127.0.0.1:4186` con fixtures
-sintéticos. El job `quality` de CI ejecuta esta suite offline contra el build
-real con backend ficticio. No inicia sesión en LiftGO remoto, crea reservas,
+sintéticos. En CI corre en el carril `browser-b` de
+`.github/workflows/validaciones-manuales.yml` (`suite=browser` o `all`); no forma
+parte del job automático de Calidad. No inicia sesión en LiftGO remoto, crea reservas,
 confirma extensiones ni envía otras mutaciones.
 Coordina el turno de build/navegador antes de ejecutarlo en una máquina compartida.
 
@@ -53,8 +54,8 @@ al último comando. Las capturas PNG y los registros de red/geometría se guarda
 en `../booking-evidence` respecto de la raíz del checkout; se puede cambiar
 con `BOOKINGS_EVIDENCE_DIR` a otro directorio local autorizado. No se suben a Library.
 En CI, `BOOKINGS_EVIDENCE_DIR=test-results/bookings/evidence` mantiene las capturas
-y registros dentro del árbol ignorado; se sube `test-results/bookings/` como
-artefacto de la ejecución.
+y registros dentro del árbol ignorado; quedan en el artifact del carril,
+`browser-b-<run>-<intento>`.
 
 ## Barrera de red
 

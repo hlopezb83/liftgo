@@ -10,7 +10,8 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { useLocation } from "@/lib/router-compat";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
-import { extensionBillableRange } from "../../lib/extensionBilling";
+import { extensionBillableRange, extensionBillingBadgeLabel, linkedInvoiceDefinitivelyCancelled, type ExtensionLinkedInvoice } from "../../lib/extensionBilling";
+import { ExtensionReleaseAction } from "./ExtensionReleaseAction";
 
 interface Extension {
   id: string;
@@ -21,6 +22,9 @@ interface Extension {
   invoice_id?: string | null;
   billed_at?: string | null;
   pending_invoice_id?: string | null;
+  booking_id?: string | null;
+  /** Estado fiscal de la factura ligada; ausente = no verificado (se conserva el bloqueo). */
+  invoice?: ExtensionLinkedInvoice | null;
 }
 
 interface Props {
@@ -28,23 +32,36 @@ interface Props {
   billingChecking?: boolean;
   billingError?: boolean;
   onRetryBilling?: () => void;
+  /** Extensiones con liberación autorizada al cancelar su factura (pendiente del SAT). */
+  releaseAuthorizedIds?: ReadonlySet<string>;
   /** Los días adicionales se incluyen al generar el borrador mensual de la reserva. */
   recurringBilling?: boolean | null;
 }
 
-function billingBadgeLabel(isBilled: boolean, isPendingIssue: boolean, days: number): string {
-  if (isBilled) return "Facturada";
-  if (isPendingIssue) return "Pendiente de emisión";
-  return `${days} ${days === 1 ? "día" : "días"} por facturar`;
+/** Estado de cobro de una extensión, derivado de sus vínculos con facturas. */
+function billingView(ext: Extension) {
+  const invoiceId = ext.invoice_id ?? null;
+  const isBilled = !!invoiceId;
+  // La cancelación fiscal no desliga la extensión: se libera de forma
+  // explícita y auditada, solo con cancelación definitiva.
+  const invoiceCancelled = isBilled && linkedInvoiceDefinitivelyCancelled(ext.invoice);
+  // Bloque 1 · G: reservada a una factura en borrador — pendiente de
+  // emisión, todavía no cuenta como facturada.
+  const pendingInvoiceId = ext.pending_invoice_id ?? null;
+  const isPendingIssue = !isBilled && !!pendingInvoiceId;
+  const releasableBookingId = invoiceCancelled ? ext.booking_id ?? null : null;
+  return { invoiceId, pendingInvoiceId, isBilled, isPendingIssue, invoiceCancelled, releasableBookingId };
 }
 
-export function BookingExtensionsCard({ extensions, recurringBilling, billingChecking = false, billingError = false, onRetryBilling }: Props) {
+export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurringBilling, billingChecking = false, billingError = false, onRetryBilling }: Props) {
   const navigate = useNavigateTransition();
   const location = useLocation();
   const canSeeFinancials = useHasFinancialAccess();
   const canInvoice = useHasModuleAccess("Facturas", "full");
   const showBilling = canSeeFinancials && !recurringBilling;
   const billingUnavailable = billingChecking || billingError;
+
+  const isReleaseAuthorized = (extensionId: string) => releaseAuthorizedIds?.has(extensionId) === true;
 
   if (!extensions.length && !billingChecking && !billingError) return null;
 
@@ -69,13 +86,7 @@ export function BookingExtensionsCard({ extensions, recurringBilling, billingChe
         )}
         {extensions.map((ext) => {
           const range = extensionBillableRange(ext.original_end_date, ext.new_end_date);
-          const invoiceId = ext.invoice_id ?? null;
-          const isBilled = !!invoiceId;
-          // Bloque 1 · G: reservada a una factura en borrador — pendiente de
-          // emisión, todavía no cuenta como facturada.
-          const pendingInvoiceId = ext.pending_invoice_id ?? null;
-          const isPendingIssue = !isBilled && !!pendingInvoiceId;
-
+          const { invoiceId, pendingInvoiceId, isBilled, isPendingIssue, invoiceCancelled, releasableBookingId } = billingView(ext);
           // La acción permitida por permisos permanece visible: si ya está
           // facturada se muestra deshabilitada con el motivo, junto al enlace
           // directo a la factura existente.
@@ -99,8 +110,8 @@ export function BookingExtensionsCard({ extensions, recurringBilling, billingChe
               {ext.reason && <p className="text-xs">{ext.reason}</p>}
               {showBilling && range && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={isBilled ? "secondary" : "outline"}>
-                    {billingBadgeLabel(isBilled, isPendingIssue, range.days)}
+                  <Badge variant={isBilled && !invoiceCancelled ? "secondary" : "outline"}>
+                    {extensionBillingBadgeLabel({ isBilled, isPendingIssue, invoiceCancelled, releaseAuthorized: isReleaseAuthorized(ext.id), days: range.days })}
                   </Badge>
                   {(invoiceId || pendingInvoiceId) && (
                     <Button
@@ -115,7 +126,9 @@ export function BookingExtensionsCard({ extensions, recurringBilling, billingChe
                   )}
 
 
-                  {showBillAction && (
+                  {showBillAction && (releasableBookingId ? (
+                    <ExtensionReleaseAction extensionId={ext.id} bookingId={releasableBookingId} disabled={billingUnavailable} />
+                  ) : (
                     <BlockedActionButton
                       disabled={billingUnavailable}
                       block={
@@ -129,7 +142,7 @@ export function BookingExtensionsCard({ extensions, recurringBilling, billingChe
                     >
                       <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
                     </BlockedActionButton>
-                  )}
+                  ))}
                 </div>
               )}
             </div>

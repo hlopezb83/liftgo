@@ -17,8 +17,8 @@ import { useCreatePayment } from "./usePayments";
 const MAX_PAYMENT_AMOUNT = 99_999_999.99;
 const INVALID_PAYMENT_DATE_MESSAGE = "Captura una fecha válida para el pago.";
 
-function isValidPaymentDate(date: Date | undefined): date is Date {
-  return !!date && Number.isFinite(date.getTime());
+function validPaymentDateKey(date: Date | undefined): string | undefined {
+  return date && Number.isFinite(date.getTime()) ? toYMD(date) : undefined;
 }
 
 interface Args {
@@ -30,7 +30,7 @@ interface Args {
   invoiceCurrency?: string | null;
   /** R7 Bloque 14: tipo de cambio de la factura para prellenar el TC del pago. */
   invoiceExchangeRate?: number | null;
-  /** N-34: fecha de emisión de la factura (YYYY-MM-DD) para validar payment_date >= issued_at. */
+  /** N-34: Fecha de emisión de la factura (YYYY-MM-DD) para distinguir cobros previos. */
   invoiceIssuedAt?: string | null;
   onOpenChange: (open: boolean) => void;
 }
@@ -89,7 +89,10 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
         reason: `El monto es mayor que el saldo pendiente ($${balanceRounded.toFixed(2)}).`,
       })
     : serverBlock;
-  const dateError = isValidPaymentDate(date) ? undefined : INVALID_PAYMENT_DATE_MESSAGE;
+  const paymentDate = validPaymentDateKey(date);
+  const isBeforeIssueDate = !!(paymentDate && invoiceIssuedAt && paymentDate < invoiceIssuedAt.slice(0, 10));
+  const canAutoStampRep = ppdStamped && !isBeforeIssueDate;
+  const dateError = paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE;
 
   const handleSubmit = async () => {
     if (currencyChanged) { notifyValidation({ message: PAYMENT_CURRENCY_CHANGED }); return; }
@@ -105,22 +108,11 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
     }
     // La captura vacía, parcial o rechazada por el calendario no conserva una
     // fecha anterior. Validar también aquí cubre Enter y submits programáticos.
-    if (!isValidPaymentDate(date)) { notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE }); return; }
+    if (!paymentDate) { notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE }); return; }
     // R10 Bloque 8.1: la fecha de pago no puede ser futura (SAT rechaza REP con
     // fecha posterior a la del timbrado y contabilidad se rompe).
-    const endOfToday = nowMty();
-    endOfToday.setHours(23, 59, 59, 999);
-    if (date > endOfToday) {
+    if (paymentDate > toYMD(nowMty())) {
       notifyValidation({ message: "La fecha del pago no puede ser futura." });
-      return;
-    }
-    // N-34: alineado con trg_payment_date_window — el pago no puede ser
-    // anterior a la emisión de la factura. Validar en cliente evita el error
-    // crudo del trigger.
-    if (invoiceIssuedAt && toYMD(date) < invoiceIssuedAt.slice(0, 10)) {
-      notifyValidation({
-        message: `La fecha del pago no puede ser anterior a la fecha de emisión de la factura (${invoiceIssuedAt.slice(0, 10)}).`,
-      });
       return;
     }
     // BL-11: rechazar sobrepagos. Antes se permitía registrar un pago mayor al
@@ -146,7 +138,7 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
       {
         invoice_id: invoiceId,
         amount: amt,
-        payment_date: toYMD(date),
+        payment_date: paymentDate,
         payment_method: method,
         payment_form_sat: paymentFormSat,
         currency,
@@ -157,7 +149,7 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
       {
         onSuccess: async (created) => {
           notifySuccess("Pago registrado");
-          if (ppdStamped && stampRep && created?.id) {
+          if (canAutoStampRep && stampRep && created?.id) {
             stampComplement.mutate(created.id);
           }
           onOpenChange(false);
@@ -188,7 +180,7 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
     stampRep, setStampRep: (value: boolean) => patchDraft({ stampRep: value }),
     createPayment, stampComplement, handleSubmit,
     isDirty: isPaymentFormDirty(session.draft, session.initial),
-    amountBlock, exceedsBalance, dateError,
+    amountBlock, exceedsBalance, dateError, isBeforeIssueDate, canAutoStampRep,
     currencyError: currencyChanged ? PAYMENT_CURRENCY_CHANGED : null,
   };
 }

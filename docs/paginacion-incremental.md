@@ -7,7 +7,8 @@ desplazamiento (**offset**), no keyset cursor basado en la última fila.
 ## Ejemplo actual
 
 La consulta de facturas está en
-`src/features/invoices/hooks/invoices/useInvoices.ts`. Lee páginas de tamaño
+`src/features/invoices/hooks/invoiceQueries.ts` y se reexporta desde
+`src/features/invoices/hooks/useInvoices.ts`. Lee páginas de tamaño
 limitado con un rango derivado del índice de página; el componente puede
 solicitar páginas adicionales.
 

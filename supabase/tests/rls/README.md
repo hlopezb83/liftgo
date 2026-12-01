@@ -6,15 +6,18 @@ A/B Playwright de API, Storage y portal en `tests/multi-tenant-ab/`.
 
 ## CI
 
-El workflow `.github/workflows/rls-db-tests.yml` usa una base local
-efímera, reconstruye el esquema desde migraciones y ejecuta archivos SQL en
-modo estricto. Consulta [docs/ci.md](../../../docs/ci.md) para disparadores y
+El job `rls` de `.github/workflows/validaciones-manuales.yml` usa una base local
+efímera y se lanza manualmente con `suite=rls` o `all`. Reconstruye el historial
+Supabase y el replay Drizzle antes de ejecutar los archivos SQL en modo estricto.
+Consulta [docs/ci.md](../../../docs/ci.md) para las suites y
 [docs/migrations.md](../../../docs/migrations.md) para el orden.
 
 ## Ejecución local
 
 Requiere Docker, Supabase CLI, Python 3 y Postgres local iniciado por Supabase.
 Ejecuta desde la raíz:
+`supabase db reset --no-seed` no aplica el replay Drizzle que sí ejecuta CI; para
+el esquema completo y actual, el procedimiento de referencia es el job `rls`.
 
 ```bash
 supabase start

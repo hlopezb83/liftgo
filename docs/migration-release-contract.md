@@ -14,13 +14,15 @@ bun run migrations:check
 bunx drizzle-kit migrate --config=drizzle.config.ts
 ```
 
-La instalación congelada es la que usa `.github/actions/setup-bun-project/action.yml:42–44`; allí Bun está fijado a `1.4.2` (`:5–8`). `drizzle.config.ts:3–8` selecciona PostgreSQL, `./drizzle/migrations` y esa variable de entorno. La URL se proporciona al proceso; no se coloca en argumentos, documentación, commits ni salida de diagnóstico.
+La instalación congelada actual está definida directamente en `.github/workflows/ci.yml`, con Bun `1.4.4`; la action local `setup-bun-project` que citaba la revisión original ya no existe. `drizzle.config.ts:3–8` selecciona PostgreSQL, `./drizzle/migrations` y esa variable de entorno. La URL se proporciona al proceso; no se coloca en argumentos, documentación, commits ni salida de diagnóstico.
 
 El runner debe tener conectividad al destino aprobado y una identidad con permisos para el DDL del lote pendiente y para leer/escribir su ledger. Esto es un requisito de ejecución, no una solicitud de ampliar permisos ni una certificación del acceso actual. Identificar el canal oficial disponible, su inyección de secretos y su mecanismo de exclusión sigue siendo una validación operativa pendiente. Esta inspección no permite afirmar que falte acceso en Lovable Cloud ni determina qué DDL admite una herramienta de consulta existente.
 
-Las invocaciones comprobadas del comando en el repositorio son de **CI efímera**: `.github/workflows/rls-db-tests.yml:71–73,175–180` y `.github/workflows/multi-tenant-ab.yml:134–139,186–191`. No constituyen por sí mismas un runner productivo. `docs/migrations.md:44–57` exige canal oficial y ledger fresco antes/después; no identifica ni implementa ese canal.
+Las invocaciones comprobadas del comando en el repositorio son de **CI efímera**: hoy, las suites `rls` y `multiempresa` de `.github/workflows/validaciones-manuales.yml`, con `bunx drizzle-kit migrate --config=drizzle.ci.config.ts` (la revisión original citaba `rls-db-tests.yml` y `multi-tenant-ab.yml`, ya retirados). No constituyen por sí mismas un runner productivo. `docs/migrations.md:44–57` exige canal oficial y ledger fresco antes/después; no identifica ni implementa ese canal.
 
 ## Versiones y ruta real inspeccionadas
+
+La tabla corresponde a la revisión inspeccionada. Hoy `package.json` declara `drizzle-orm ^0.45.4` y `postgres 4.1.0`; el recorrido interno descrito abajo no se ha vuelto a inspeccionar con esas versiones.
 
 | Componente | Versión exacta | Evidencia |
 | --- | --- | --- |
@@ -43,7 +45,7 @@ La CLI `node_modules/drizzle-kit/bin.cjs:92019–92062` carga la configuración 
 | Exclusión | En el camino CLI → migrator → dialect → session → `postgres.begin` inspeccionado **no hay advisory lock, `FOR UPDATE` ni bloqueo explícito del ledger**. Los locks implícitos de PostgreSQL existen, pero no son un mutex de migraciones. `max:1` sólo limita ese cliente. |
 | Reejecución | Tras un éxito y con un único ejecutor, un segundo recorrido omite fechas anteriores/iguales. Esto no demuestra igualdad de hashes ni “exactamente una vez” concurrente. Dos ejecutores pueden leer la misma última fecha e intentar el lote; la consecuencia concreta depende de su SQL. Esa carrera es una inferencia estática, no un ensayo productivo. |
 
-La exclusión requerida debe cubrir **un solo ejecutor por base durante preflight, aplicación y verificación posterior**. El grupo GitHub `workflow + ref` de CI (`.github/workflows/rls-db-tests.yml:53–55`) no acredita esa exclusión productiva. El `InMemoryMutex` de Kit (`bin.cjs:15236,15859–15871`) protege la carga de configuración, no la ejecución de migraciones.
+La exclusión requerida debe cubrir **un solo ejecutor por base durante preflight, aplicación y verificación posterior**. El grupo de concurrencia `manual-<ref>-<suite>` del workflow manual no acredita esa exclusión productiva. El `InMemoryMutex` de Kit (`bin.cjs:15236,15859–15871`) protege la carga de configuración, no la ejecución de migraciones.
 
 ## Preflight y verificación posterior con SELECT fresco
 

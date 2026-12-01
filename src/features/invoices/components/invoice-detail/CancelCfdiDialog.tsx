@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { SelectField, TextField } from "@/components/forms/fields";
+import { CheckboxField, SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,25 @@ import { Form } from "@/components/ui/form";
 import { CANCELLATION_REASONS } from "@/lib/domain/satCatalogs";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { useCancelCfdi } from "../../hooks/cfdi/useCancelCfdi";
-import { cancelCfdiSchema, type CancelCfdiFormValues } from "../../lib/cancelCfdiSchema";
+import { useInvoiceHasLinkedExtension } from "../../hooks/cfdi/useInvoiceLinkedExtensions";
+import { cancelCfdiSchema, defaultRebillAuthorization, type CancelCfdiFormValues } from "../../lib/cancelCfdiSchema";
 
 type FormValues = CancelCfdiFormValues;
+
+const INITIAL_MOTIVE = "02";
+
+function motiveLabel(code: string): string {
+  return CANCELLATION_REASONS.find((r) => r.code === code)?.label ?? code;
+}
+
+function initialValues(): FormValues {
+  return {
+    motive: INITIAL_MOTIVE,
+    substitutionUuid: "",
+    authorizeRebill: false,
+    rebillReason: `Refacturación tras cancelar: ${motiveLabel(INITIAL_MOTIVE)}`,
+  };
+}
 
 interface CancelCfdiDialogProps {
   open: boolean;
@@ -27,15 +43,31 @@ export function CancelCfdiDialog({
   const cancelCfdi = useCancelCfdi();
   const form = useForm<FormValues>({
     resolver: zodResolver(cancelCfdiSchema),
-    defaultValues: { motive: "02", substitutionUuid: "" },
+    defaultValues: initialValues(),
   });
+  const linkedExtension = useInvoiceHasLinkedExtension(invoiceId, open);
+  const hasExtension = linkedExtension.data === true;
 
   useEffect(() => {
-    if (open) form.reset({ motive: "02", substitutionUuid: "" });
+    if (open) form.reset(initialValues());
   }, [open, form]);
 
   const motive = useWatch({ control: form.control, name: "motive" });
+  const authorizeRebill = useWatch({ control: form.control, name: "authorizeRebill" });
   const needsSubstitution = motive === "01";
+  const rebillTouched = !!form.formState.dirtyFields.authorizeRebill;
+  const reasonTouched = !!form.formState.dirtyFields.rebillReason;
+
+  // La casilla y el motivo siguen al motivo SAT mientras el usuario no los cambie.
+  useEffect(() => {
+    if (!hasExtension) return;
+    if (!rebillTouched) {
+      form.setValue("authorizeRebill", defaultRebillAuthorization(motive));
+    }
+    if (!reasonTouched) {
+      form.setValue("rebillReason", `Refacturación tras cancelar: ${motiveLabel(motive)}`);
+    }
+  }, [form, hasExtension, motive, rebillTouched, reasonTouched]);
 
   const onSubmit = (values: FormValues) => {
     cancelCfdi.mutate(
@@ -43,6 +75,9 @@ export function CancelCfdiDialog({
         invoiceId,
         motive: values.motive,
         substitutionUuid: needsSubstitution ? values.substitutionUuid.trim() : null,
+        rebill: hasExtension
+          ? { authorize: values.authorizeRebill, reason: values.rebillReason }
+          : null,
       },
       {
         onSuccess: () => {
@@ -85,9 +120,29 @@ export function CancelCfdiDialog({
               description="Captura el UUID (folio fiscal) del CFDI que sustituye a este."
             />
           )}
+          {hasExtension && (
+            <div className="space-y-3 rounded-lg border p-3">
+              <CheckboxField
+                control={form.control}
+                name="authorizeRebill"
+                label="Al confirmarse la cancelación ante el SAT, liberar la extensión para volver a facturarla"
+                description="Solo desbloquea los días de la extensión; no emite ninguna factura. Si no la marcas, podrás liberarla después desde la reserva."
+              />
+              {authorizeRebill && (
+                <TextareaField
+                  control={form.control}
+                  name="rebillReason"
+                  label="Motivo de la refacturación"
+                  required
+                  rows={2}
+                  description="Queda registrado en la bitácora con tu usuario."
+                />
+              )}
+            </div>
+          )}
           <FormDialogFooter>
             <FormDialogCancelButton onCancel={() => onOpenChange(false)} disabled={cancelCfdi.isPending} label="Cerrar" />
-            <Button type="submit" variant="destructive" disabled={cancelCfdi.isPending}>
+            <Button type="submit" variant="destructive" disabled={cancelCfdi.isPending || linkedExtension.isLoading}>
               {cancelCfdi.isPending ? "Cancelando…" : "Confirmar Cancelación"}
             </Button>
           </FormDialogFooter>
