@@ -1,3 +1,4 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { exportInWorker } from "@/lib/exportInWorker";
 import type { PdfExport } from "./renderPdfBlob";
 
@@ -19,11 +20,11 @@ function saveBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function renderAndSave(
+export const renderAndSave = createClientOnlyFn(async (
   input: PdfExport,
   filename: string,
   shouldSave?: () => boolean,
-): Promise<void> {
+): Promise<void> => {
   const workerBlob = await exportInWorker<PdfExport, Blob>(
     () => new Worker(new URL("./renderPdf.worker.ts", import.meta.url), { type: "module" }),
     input,
@@ -31,4 +32,4 @@ export async function renderAndSave(
   const blob = workerBlob ?? await (await import("./renderPdfBlob")).renderPdfBlob(input);
   if (shouldSave && !shouldSave()) throw new Error("El reporte cambió. Vuelve a exportar.");
   saveBlob(blob, filename);
-}
+});

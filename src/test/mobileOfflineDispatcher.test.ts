@@ -4,7 +4,8 @@ import type { BrowserContext, Route } from "@playwright/test";
 const manifest = vi.hoisted(() => ({
   source: `
 "abc123": { functionName: "getOrganizationContext_createServerFn_handler" },
-"def456": { functionName: "getPlatformOperatorStatusFn_createServerFn_handler" }
+"def456": { functionName: "getPlatformOperatorStatusFn_createServerFn_handler" },
+"abc789": { functionName: "getIssuerBranding_createServerFn_handler" }
 `,
 }));
 vi.mock("node:fs", async (importOriginal) => {
@@ -129,6 +130,7 @@ describe("mobile offline fixture isolation", () => {
     [`${BACKEND}/auth/v1/token`, "POST"],
     [`${ORIGIN}/_serverFn/abc123`, "POST"],
     [`${ORIGIN}/_serverFn/unknown`, "GET"],
+    [`${ORIGIN}/_serverFn/abc789`, "GET"],
     [`${ORIGIN}/unknown`, "POST"],
   ])("fails closed for %s %s", async (url, method) => {
     const { state, request } = await fixture();
