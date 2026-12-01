@@ -123,7 +123,8 @@ jobs:
           PGPORT: "55432"
           PGUSER: postgres
         run: |
-          export PATH="$(pg_config --bindir):$PATH"
+          pg_bin="$(pg_config --bindir)"
+          export PATH="$pg_bin:$PATH"
           data_dir="$(mktemp -d "$RUNNER_TEMP/liftgo-contracts-XXXXXX")"
           initdb -D "$data_dir" -U "$PGUSER" --auth=trust --no-locale --encoding=UTF8
           pg_ctl -D "$data_dir" -l "$data_dir/server.log" \

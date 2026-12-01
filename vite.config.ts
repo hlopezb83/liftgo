@@ -144,7 +144,15 @@ const lovableConfig = defineConfig({
     environments: {
       client: { build: { rolldownOptions: { output: pdfOutput } } },
     },
-    build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false },
+    build: {
+      sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
+      rolldownOptions: {
+        onLog(level, log, report) {
+          // Relative plugin timings are profiling information, independent of build correctness.
+          report(level === "warn" && log.code === "PLUGIN_TIMINGS" ? "info" : level, log);
+        },
+      },
+    },
     plugins: [
       releaseIdentityPlugin,
       pdfQueueEvents(),
