@@ -318,11 +318,79 @@ async function loadQuoteCharges(
   }
 }
 
+const BANXICO_SERIES_ID = "SF60653";
+
+function normalizedCurrency(currency: string | null | undefined): string {
+  return (currency ?? "MXN").toUpperCase().trim() || "MXN";
+}
+
+function todayMonterreyIso(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Monterrey",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+async function loadEffectiveExchangeRates(
+  supabase: SupabaseClient,
+  bookings: BookingSource[],
+  contexts: Map<string, PlanningContext>,
+  billingDate: string,
+): Promise<void> {
+  const currencies = unique(
+    bookings.map((booking) => {
+      const code = normalizedCurrency(booking.currency);
+      return code === "MXN" ? null : code;
+    }),
+  );
+  if (currencies.length === 0) return;
+
+  const ratesByCurrency = new Map<string, number | null>();
+  await Promise.all(
+    currencies.map(async (currency) => {
+      if (typeof supabase.rpc !== "function") {
+        ratesByCurrency.set(currency, null);
+        return;
+      }
+      const { data, error } = await supabase.rpc("get_effective_exchange_rate", {
+        p_currency: currency,
+        p_date: billingDate,
+        p_series_id: BANXICO_SERIES_ID,
+      });
+      if (error) {
+        ratesByCurrency.set(currency, null);
+        return;
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      const numeric = row && typeof row === "object"
+        ? Number((row as { rate?: unknown }).rate)
+        : NaN;
+      const valid = Number.isFinite(numeric) && numeric > 0 && numeric !== 1;
+      ratesByCurrency.set(currency, valid ? numeric : null);
+    }),
+  );
+
+  for (const booking of bookings) {
+    const code = normalizedCurrency(booking.currency);
+    if (code === "MXN") continue;
+    const context = contexts.get(booking.id);
+    if (context) {
+      context.effectiveExchangeRate = ratesByCurrency.get(code) ?? null;
+    }
+  }
+}
+
 /** Read-only I/O boundary. Every batch is scoped to one source organization. */
 export async function loadRecurringPlanningData(
   supabase: SupabaseClient,
   organizationId?: string | null,
   metrics?: RecurringPerformance,
+  billingDate?: string,
 ): Promise<PlanningContext[]> {
   const budget: ReadBudget = { rows: 0, pages: 0 };
   const bookings = await readAll<BookingSource>(
@@ -366,6 +434,12 @@ export async function loadRecurringPlanningData(
     group.push(booking);
     byOrganization.set(booking.organization_id, group);
   }
+  await loadEffectiveExchangeRates(
+    supabase,
+    bookings,
+    contexts,
+    billingDate ?? todayMonterreyIso(),
+  );
   for (const [org, group] of byOrganization) {
     const scope = { org, group, contexts, budget, metrics };
     // These reads share the same organization and depend only on the bookings.

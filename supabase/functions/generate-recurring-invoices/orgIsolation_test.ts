@@ -61,7 +61,7 @@ Deno.test("executePlan uses real grouping and scoped customer lookup for atomic 
     bookingFixture({ id: "a-usd-18", currency: "USD", tipo_cambio: 18 }),
     bookingFixture({ id: "a-usd-19", currency: "USD", tipo_cambio: 19 }),
   ];
-  const mock = planningFixture({ bookings });
+  const mock = planningFixture({ bookings, effectiveExchangeRate: 20.5 });
   const plan = await buildPlan(mock.client, null, dateOnlyToMty("2026-07-21"));
   assertEquals(plan.lines.map((line) => [line.bookingId, line.taxRate]), [
     ["a-mxn-1", 16],
@@ -74,16 +74,18 @@ Deno.test("executePlan uses real grouping and scoped customer lookup for atomic 
   assertEquals(result.failed, []);
   assertEquals(result.created.map((row) => row.bookingIds), [
     ["a-mxn-1", "a-mxn-2"],
-    ["a-usd-18"],
-    ["a-usd-19"],
+    ["a-usd-18", "a-usd-19"],
     ["b-mxn"],
   ]);
   assertEquals(
     mock.rpcCalls.map((call) => call.fn),
-    Array.from(
-      { length: 4 },
-      () => ["get_quote_charge_availability", "create_recurring_invoice"],
-    ).flat(),
+    [
+      "get_effective_exchange_rate",
+      ...Array.from(
+        { length: 3 },
+        () => ["get_quote_charge_availability", "create_recurring_invoice"],
+      ).flat(),
+    ],
   );
   const writes = mock.rpcCalls.filter((call) =>
     call.fn === "create_recurring_invoice"
@@ -98,14 +100,13 @@ Deno.test("executePlan uses real grouping and scoped customer lookup for atomic 
     ]),
     [
       ["MXN", 1, ["a-mxn-1", "a-mxn-2"]],
-      ["USD", 18, ["a-usd-18"]],
-      ["USD", 19, ["a-usd-19"]],
+      ["USD", 20.5, ["a-usd-18", "a-usd-19"]],
       ["MXN", 1, ["b-mxn"]],
     ],
   );
   assertEquals(writes[0].args?.p_total, 7192);
-  assertEquals(writes[3].args?.p_tax_rate, 8);
-  assertEquals(writes[3].args?.p_total, 3348);
+  assertEquals(writes[2].args?.p_tax_rate, 8);
+  assertEquals(writes[2].args?.p_total, 3348);
   const customerLookups = mock.queries.filter((query) =>
     query.table === "organization_customers" &&
     query.filters.some((filter) => filter.col === "organization_id") &&

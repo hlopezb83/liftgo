@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFormContext, useFormState, useWatch, type FieldErrors } from "react-hook-form";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { FORMA_PAGO, METODO_PAGO, USO_CFDI, MONEDA } from "@/lib/domain/satCatalogs";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { formaPagoForMetodoChange } from "../../lib/cfdiPaymentForm";
 import { GlobalInvoiceFields } from "./GlobalInvoiceFields";
 import { ReceptorFiscalFields } from "./ReceptorFiscalFields";
@@ -78,8 +81,24 @@ function CfdiCatalogSelects() {
 }
 
 function CurrencyFields() {
-  const { control, setValue } = useFormContext<InvoiceFormValues>();
+  const { control, setValue, getFieldState } = useFormContext<InvoiceFormValues>();
   const moneda = useWatch({ control, name: "cfdi.moneda" });
+  const tipoCambio = useWatch({ control, name: "cfdi.tipoCambio" });
+  const banxicoFx = useEffectiveExchangeRate({
+    currency: moneda,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: moneda === "USD",
+  });
+  const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
+
+  useEffect(() => {
+    if (moneda !== "USD" || banxicoFx.rate === null) return;
+    if (getFieldState("cfdi.tipoCambio").isDirty) return;
+    const hasSavedValidRate =
+      typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
+    if (hasSavedValidRate) return;
+    setValue("cfdi.tipoCambio", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
+  }, [moneda, tipoCambio, banxicoFx.rate, getFieldState, setValue]);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <FormField control={control} name="cfdi.moneda" render={({ field }) => (
@@ -107,6 +126,11 @@ function CurrencyFields() {
             <FormControl>
               <Input type="number" step="0.0001" value={field.value} onChange={(e) => field.onChange(Number(e.target.value))} />
             </FormControl>
+            {moneda === "USD" && banxicoFx.rate !== null && dofDateLabel ? (
+              <Badge variant="secondary" className="font-normal text-xs w-fit">
+                DOF Banxico · {dofDateLabel}
+              </Badge>
+            ) : null}
             <FormMessage />
           </FormItem>
         )} />

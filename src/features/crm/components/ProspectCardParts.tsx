@@ -1,7 +1,8 @@
 import { ROUTES } from "@/app-routes/routes";
 import { CompanyIcon, UserIcon, DocumentIcon, CalendarIcon } from "@/components/icons";
-import { Badge } from "@/components/ui/badge";
+import { badgeVariants } from "@/components/ui/badge";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
+import { cn } from "@/lib/utils";
 import type { Prospect } from "../hooks/useProspects";
 import type { ReactNode } from "react";
 
@@ -60,9 +61,12 @@ export function ProspectCardExpanded({ prospect, quoteNumber, onOpen, action }: 
       </div>
       {showQuote && (
         <div className="mt-2">
-          <Badge
-            variant="secondary"
-            className="text-2xs cursor-pointer hover:bg-accent gap-1"
+          <button
+            type="button"
+            className={cn(
+              badgeVariants({ variant: "secondary" }),
+              "text-2xs cursor-pointer hover:bg-accent gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            )}
             onClick={(e) => {
               e.stopPropagation();
               if (prospect.quoteId) navigate(ROUTES.quotes.detail(prospect.quoteId));
@@ -70,7 +74,7 @@ export function ProspectCardExpanded({ prospect, quoteNumber, onOpen, action }: 
           >
             <DocumentIcon className="h-3 w-3" />
             {quoteNumber ?? "Cotización vinculada"}
-          </Badge>
+          </button>
         </div>
       )}
       {showFooter && (

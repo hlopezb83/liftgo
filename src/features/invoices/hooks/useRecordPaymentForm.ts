@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { toYMD } from "@/lib/format/dateFormats";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { roundMoney } from "@/lib/money";
 import {
   describeBusinessBlock,
@@ -50,26 +52,62 @@ function initialPaymentDraft(balance: number, exchangeRate: string, ppdStamped: 
 
 const PAYMENT_CURRENCY_CHANGED = "Cambió la moneda de la factura. Vuelve a abrir el registro de pago para capturar en la moneda actual.";
 
+function validInvoiceExchangeRate(currency: string, rate: number | null | undefined): rate is number {
+  return currency !== "MXN" && typeof rate === "number" && Number.isFinite(rate) && rate > 0 && rate !== 1;
+}
+
 export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, onOpenChange }: Args) {
   const lockedCurrency = (invoiceCurrency ?? "MXN").toUpperCase();
-  const initialRate = lockedCurrency !== "MXN" && invoiceExchangeRate && invoiceExchangeRate > 0
-    ? String(invoiceExchangeRate) : "1";
+  const hasValidInvoiceRate = validInvoiceExchangeRate(lockedCurrency, invoiceExchangeRate);
+  const initialRateBase = lockedCurrency === "MXN"
+    ? "1"
+    : hasValidInvoiceRate
+      ? String(invoiceExchangeRate)
+      : "";
   const [session, setSession] = useState(() => {
-    const initial = initialPaymentDraft(balance, initialRate, ppdStamped);
-    return { open, invoiceId, currency: lockedCurrency, initial, draft: initial };
+    const initial = initialPaymentDraft(balance, initialRateBase, ppdStamped);
+    return { open, invoiceId, currency: lockedCurrency, initial, draft: initial, exchangeRateEdited: false };
   });
   const [serverBlock, setServerBlock] = useState<BusinessBlock | null>(null);
   const createPayment = useCreatePayment();
   const stampComplement = useStampPaymentComplement();
+  const banxicoFx = useEffectiveExchangeRate({
+    currency: lockedCurrency,
+    date: session.draft.date,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: open && lockedCurrency !== "MXN",
+  });
+
+  const resolvedInitialRate = lockedCurrency === "MXN"
+    ? "1"
+    : hasValidInvoiceRate
+      ? String(invoiceExchangeRate)
+      : banxicoFx.rate !== null
+        ? String(banxicoFx.rate)
+        : "";
 
   if (open !== session.open || invoiceId !== session.invoiceId) {
     if (open) {
-      const initial = initialPaymentDraft(balance, initialRate, ppdStamped);
-      setSession({ open, invoiceId, currency: lockedCurrency, initial, draft: initial });
+      const initial = initialPaymentDraft(balance, resolvedInitialRate, ppdStamped);
+      setSession({ open, invoiceId, currency: lockedCurrency, initial, draft: initial, exchangeRateEdited: false });
       setServerBlock(null);
     } else {
       setSession({ ...session, open, invoiceId });
     }
+  } else if (
+    open
+    && lockedCurrency !== "MXN"
+    && !hasValidInvoiceRate
+    && !session.exchangeRateEdited
+    && banxicoFx.rate !== null
+    && session.draft.exchangeRate === ""
+  ) {
+    const nextRate = String(banxicoFx.rate);
+    setSession((current) => ({
+      ...current,
+      initial: { ...current.initial, exchangeRate: nextRate },
+      draft: { ...current.draft, exchangeRate: nextRate },
+    }));
   }
 
   const { amount, date, method, paymentFormSat, exchangeRate, reference, notes, stampRep } = session.draft;
@@ -127,8 +165,12 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
     let exch = 1;
     if (currency !== "MXN") {
       const parsed = Number(exchangeRate);
-      if (!Number.isFinite(parsed) || parsed <= 0) {
-        notifyValidation({ message: "Tipo de cambio inválido" });
+      if (!Number.isFinite(parsed) || parsed <= 0 || parsed === 1) {
+        notifyValidation({
+          message: parsed === 1
+            ? "El tipo de cambio no puede ser 1 para moneda extranjera."
+            : "Tipo de cambio inválido",
+        });
         return;
       }
       exch = parsed;
@@ -174,7 +216,15 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
     method, setMethod: (value: string) => patchDraft({ method: value, paymentFormSat: satCodeForMethod(value) }),
     paymentFormSat, setPaymentFormSat: (value: string) => patchDraft({ paymentFormSat: value }),
     currency, lockedCurrency, setCurrency: (_value: string) => {},
-    exchangeRate, setExchangeRate: (value: string) => patchDraft({ exchangeRate: value }),
+    exchangeRate,
+    setExchangeRate: (value: string) =>
+      setSession((current) => ({
+        ...current,
+        exchangeRateEdited: true,
+        draft: { ...current.draft, exchangeRate: value },
+      })),
+    banxicoRate: banxicoFx.rate,
+    banxicoRateDate: banxicoFx.rateDate,
     reference, setReference: (value: string) => patchDraft({ reference: value }),
     notes, setNotes: (value: string) => patchDraft({ notes: value }),
     stampRep, setStampRep: (value: boolean) => patchDraft({ stampRep: value }),

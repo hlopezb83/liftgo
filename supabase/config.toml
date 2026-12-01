@@ -44,3 +44,7 @@ verify_jwt = false
 
 [functions.configure-facturapi-webhook]
 verify_jwt = true
+
+# cron-only: auth via authenticateCronRequest
+[functions.sync-banxico-fx]
+verify_jwt = false

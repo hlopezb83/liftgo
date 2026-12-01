@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDateTimeMty } from "@/lib/format/dateFormats";
+import { BANXICO_DOF_SERIES_ID, callEffectiveExchangeRateRpc } from "@/lib/fx/exchangeRateRpc";
 import {
   checkPlatformIntegrationFn,
   getPlatformMonitoringFn,
   listPlatformIntegrationsFn,
+  syncBanxicoFxFn,
 } from "../lib/platformHealth.functions";
 import { platformKeys } from "../lib/queryKeys";
 
@@ -34,6 +36,31 @@ export function useCheckPlatformIntegration() {
         data: { organizationId, requestId: crypto.randomUUID() },
       }),
     onSettled: () => void cache.invalidateQueries({ queryKey: platformKeys.health.all }),
+  });
+}
+
+export function useLatestBanxicoRate() {
+  return useQuery({
+    queryKey: [...platformKeys.health.all, "banxico-rate", BANXICO_DOF_SERIES_ID] as const,
+    staleTime: 60_000,
+    queryFn: () =>
+      callEffectiveExchangeRateRpc({
+        p_currency: "USD",
+        p_series_id: BANXICO_DOF_SERIES_ID,
+      }),
+  });
+}
+
+export function useSyncBanxicoFx() {
+  const cache = useQueryClient();
+  return useMutation({
+    retry: false,
+    meta: { silent: true },
+    mutationFn: () => syncBanxicoFxFn(),
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: platformKeys.health.all });
+      void cache.invalidateQueries({ queryKey: ["effective-exchange-rate"] });
+    },
   });
 }
 

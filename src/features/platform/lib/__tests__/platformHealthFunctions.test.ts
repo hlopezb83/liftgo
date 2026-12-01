@@ -10,10 +10,11 @@ vi.mock("@/lib/server/adminGuards.server", async () => {
   const { HttpError } = await import("@/lib/server/guards/httpError");
   return { HttpError, requirePlatformOperator: state.guard, enforceRateLimit: state.limit, asUntypedRpc: () => ({ rpc: state.rpc }) };
 });
-import { checkPlatformIntegrationFn, getPlatformMonitoringFn, listPlatformIntegrationsFn } from "../platformHealth.functions";
+import { checkPlatformIntegrationFn, getPlatformMonitoringFn, listPlatformIntegrationsFn, syncBanxicoFxFn } from "../platformHealth.functions";
 type Handler = (input: { data?: unknown; context: { userId: string; supabase: object } }) => Promise<unknown>;
 const check = checkPlatformIntegrationFn as unknown as Handler;
 const list = listPlatformIntegrationsFn as unknown as Handler;
+const syncBanxico = syncBanxicoFxFn as unknown as Handler;
 const context = { userId: "93000000-0000-4000-8000-000000000001", supabase: {} };
 const input = { organizationId: "93930000-0000-4000-8000-000000000001", requestId: "93930000-0000-4000-8000-000000000002" };
 describe("salud de plataforma: autorización, idempotencia y proyección", () => {
@@ -70,5 +71,39 @@ describe("salud de plataforma: autorización, idempotencia y proyección", () =>
   it("monitoreo falla cerrado con una proyección incompleta", async () => {
     state.rpc.mockReset().mockResolvedValue({ data: {}, error: null });
     await expect((getPlatformMonitoringFn as unknown as Handler)({ context })).rejects.toMatchObject({ status: 503 });
+  });
+  it("syncBanxicoFxFn verifica sesión de operador y llama sync-banxico-fx con secretos de servidor", async () => {
+    const prevUrl = process.env.SUPABASE_URL;
+    const prevRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevCron = process.env.CRON_SECRET;
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-secret";
+    process.env.CRON_SECRET = "cron-secret";
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ synced: 5 }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const result = await syncBanxico({ context });
+      expect(state.session).toHaveBeenCalledWith(context.supabase);
+      expect(state.guard).toHaveBeenCalledWith(context.supabase, context.userId, "integrations.check");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://example.supabase.co/functions/v1/sync-banxico-fx",
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            "x-cron-secret": "cron-secret",
+            Authorization: "Bearer service-role-secret",
+          }),
+        }),
+      );
+      expect(result).toEqual({ ok: true, result: { synced: 5 } });
+    } finally {
+      vi.unstubAllGlobals();
+      process.env.SUPABASE_URL = prevUrl;
+      process.env.SUPABASE_SERVICE_ROLE_KEY = prevRole;
+      process.env.CRON_SECRET = prevCron;
+    }
   });
 });
