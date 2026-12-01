@@ -1,3 +1,7 @@
+## [8.58.5] - 2026-12-01
+
+- Los reportes técnicos de Cuentas por pagar identifican la consulta que falló, el estado HTTP y si LiftGo tenía una sesión local al iniciarla.
+
 ## [8.58.4] - 2026-11-30
 
 - En Registrar pago puedes aplicar un cobro previo a la emisión de la factura con la fecha real en que se recibió.

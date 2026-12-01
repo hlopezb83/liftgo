@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getErrorMessage } from "@/lib/errors";
 import { CONSTRAINT_MESSAGES } from "@/lib/errors/pgErrorCatalog";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { observeDatabaseRead } from "@/lib/observability/databaseReadContext";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { LIST_FETCH_LIMIT, LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
@@ -41,13 +42,14 @@ export const SUPPLIER_CATEGORIES: Record<string, string> = {
 const suppliersQueries = defineEntityQueries<"suppliers", Supplier[], Supplier | null>("suppliers", {
   staleTime: 5 * 60_000,
   list: () => async () => {
-    const { data, error } = await supabase
+    const request = supabase
       .from("suppliers")
       .select(SUPPLIER_COLUMNS)
       .is("deleted_at", null)
       .order("name")
       .limit(LIST_FETCH_LIMIT)
       .returns<Supplier[]>();
+    const { data, error } = await observeDatabaseRead("suppliers", request);
     if (error) throw error;
     return data ?? [];
   },

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { isTrackedDatabaseRead, observeDatabaseRead } from "@/lib/observability/databaseReadContext";
 
 type RpcName = keyof Database["public"]["Functions"];
 
@@ -19,7 +20,8 @@ export async function callRpc<TResult>(
 ): Promise<TResult> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const request = (supabase.rpc.bind(supabase) as any)(fn, args ?? {});
-  const { data, error } = await (options?.signal ? request.abortSignal(options.signal) : request);
+  const read = options?.signal ? request.abortSignal(options.signal) : request;
+  const { data, error } = await (isTrackedDatabaseRead(fn) ? observeDatabaseRead(fn, read) : read);
   if (error) throw error;
   return data as TResult;
 }

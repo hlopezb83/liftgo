@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
 import { useUserRole } from "@/features/users";
 import { supabase } from "@/integrations/supabase/client";
+import { observeDatabaseRead } from "@/lib/observability/databaseReadContext";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import type { SidebarBadgeKey } from "./navConfig";
 
@@ -20,7 +21,8 @@ export function useSidebarBadgeCounts() {
     queryKey: operationSummaryKeys.sidebarBadgeCounts.byScope(user?.id, organizationId),
     enabled: !!user && !!organizationId && !!role && BADGE_ROLES.has(role),
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_sidebar_badge_counts");
+      const operation = "get_sidebar_badge_counts";
+      const { data, error } = await observeDatabaseRead(operation, supabase.rpc(operation));
       if (error) throw error;
       return (data ?? {}) as Partial<Record<SidebarBadgeKey, number>>;
     },

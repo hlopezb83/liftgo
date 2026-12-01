@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDatabaseReadContext } from "@/lib/observability/databaseReadContext";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
 
 const supabaseMock = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -137,11 +138,16 @@ describe("accounts payable server queries", () => {
 
   it("preserves RPC failures as query errors", async () => {
     const error = { message: "Permission denied", code: "42501" };
-    supabaseMock.rpc.mockResolvedValue({ data: null, error });
+    supabaseMock.rpc.mockResolvedValue({ data: null, error, status: 401 });
     const { Wrapper } = createQueryWrapper();
     const { result } = renderHook(() => useAccountsPayableSummary(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBe(error);
+    expect(getDatabaseReadContext(result.current.error)).toMatchObject({
+      operation: "get_accounts_payable_summary",
+      status: 401,
+    });
+    expect(result.current.error).not.toHaveProperty("status");
     expect(result.current.kpis).toBeUndefined();
   });
 });
