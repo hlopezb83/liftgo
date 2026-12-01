@@ -63,5 +63,6 @@ __pycache__/
 
 # Local & CI incremental lint/typecheck caches
 .eslintcache
+.eslintcache-quality
 .tsbuildinfo/
 
