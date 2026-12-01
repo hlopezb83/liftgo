@@ -1,14 +1,17 @@
 // @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
 // or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
+//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss,
 //     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import { prepareBuildIdentity } from "./scripts/gen-version.mjs";
+import type { NitroConfig, RolldownConfig } from "nitro/types";
+import type { ConfigEnv, Plugin } from "vite";
 
 function readCurrentAppVersion(rootDir: string): string {
   const entries = JSON.parse(readFileSync(resolve(rootDir, "public/changelog.json"), "utf8")) as Array<{
@@ -35,37 +38,116 @@ const releaseIdentityPlugin = {
   },
 };
 
-export default defineConfig({
+const pdfOutput = {
+  // Keep dependency initialization ordered across the lazy PDF chunks.
+  strictExecutionOrder: true,
+  codeSplitting: {
+    groups: [
+      {
+        name: "pdf-fonts",
+        test: /[/\\]node_modules[/\\](?:fontkit|brotli|unicode-properties)[/\\]/,
+        includeDependenciesRecursively: false,
+      },
+      {
+        name: "pdfkit",
+        test: /[/\\]node_modules[/\\]pdfkit[/\\]/,
+        includeDependenciesRecursively: false,
+      },
+      {
+        name: "pdf-renderer",
+        test: /[/\\]node_modules[/\\]@react-pdf[/\\]/,
+        includeDependenciesRecursively: false,
+        maxSize: 420_000,
+      },
+    ],
+  },
+};
+
+// queue v6 expects Node's EventEmitter. Its use by the PDF bundle also runs
+// in browsers and PDF workers, where React PDF already uses the same shim.
+function pdfQueueEvents(): Plugin {
+  const require = createRequire(import.meta.url);
+  const browserEvents = require.resolve("events/events.js");
+  return {
+    name: "liftgo:pdf-queue-events",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (this.environment.config.consumer === "client" &&
+          /^(?:node:)?events$/.test(source) &&
+          /[/\\]node_modules[/\\]queue[/\\]/.test(importer ?? "")) {
+        return browserEvents;
+      }
+    },
+  };
+}
+
+// TanStack Start ships SSR, so dependency-level RSC directives are informational.
+const nitroHooks: NitroConfig["hooks"] = {
+  "rollup:before"(_nitro, config) {
+    const bundler = config as RolldownConfig;
+    const output = bundler.output;
+    if (output?.codeSplitting && output.inlineDynamicImports === false) {
+      delete output.inlineDynamicImports;
+    }
+    if (typeof output?.codeSplitting === "object") {
+      for (const group of output.codeSplitting.groups ?? []) {
+        if (typeof group.name === "function" && !group.debugName) group.debugName = "nitro-vendor";
+      }
+    }
+    const warnExisting = bundler.onwarn;
+    bundler.onwarn = (warning, warn) => {
+      if (warning.code === "MODULE_LEVEL_DIRECTIVE" &&
+          /[/\\]node_modules[/\\]/.test("/" + warning.id) &&
+          warning.message.includes('directive "use client"')) return;
+      if (warnExisting) warnExisting(warning, warn);
+      else warn(warning);
+    };
+  },
+};
+
+// Fuera del sandbox de Lovable (p. ej. GitHub Actions) nitro cae a su salida
+// por defecto `.output/`, y el CI espera `dist/`. Fijamos la MISMA salida que
+// el sandbox (cloudflare-module → dist/{client,server}) para que el build sea
+// idéntico en local, CI y hosting. Nitro genera Wrangler con estas rutas.
+const nitroConfig = {
+  hooks: nitroHooks,
+  preset: "cloudflare-module",
+  output: {
+    dir: "dist",
+    serverDir: "dist/server",
+    publicDir: "dist/client",
+  },
+  cloudflare: {
+    nodeCompat: true,
+    // deployConfig genera dist/server/wrangler.json (no_bundle:true + binding
+    // ASSETS) y .wrangler/deploy/config.json. Lo usamos como config real de
+    // preview: sin no_bundle, `wrangler dev` reempaqueta el worker.
+    deployConfig: true,
+  },
+} satisfies NitroConfig;
+
+const lovableConfig = defineConfig({
   tanstackStart: {
     client: { entry: "client" },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  // Fuera del sandbox de Lovable (p. ej. GitHub Actions) nitro cae a su salida
-  // por defecto `.output/`, y el CI espera `dist/`. Fijamos la MISMA salida que
-  // el sandbox (cloudflare-module → dist/{client,server}) para que el build sea
-  // idéntico en local, CI y hosting. Nitro genera Wrangler con estas rutas.
-  nitro: {
-    preset: "cloudflare-module",
-    output: {
-      dir: "dist",
-      serverDir: "dist/server",
-      publicDir: "dist/client",
-    },
-    cloudflare: {
-      nodeCompat: true,
-      // deployConfig genera dist/server/wrangler.json (no_bundle:true + binding
-      // ASSETS) y .wrangler/deploy/config.json. Lo usamos como config real de
-      // preview: sin no_bundle, `wrangler dev` reempaqueta el worker.
-      deployConfig: true,
-    },
-  },
+  nitro: nitroConfig,
   vite: {
-    worker: { format: "es" },
+    resolve: { tsconfigPaths: true },
+    worker: {
+      format: "es",
+      plugins: () => [pdfQueueEvents()],
+      rolldownOptions: { output: pdfOutput },
+    },
+    environments: {
+      client: { build: { rolldownOptions: { output: pdfOutput } } },
+    },
     build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false },
     plugins: [
       releaseIdentityPlugin,
+      pdfQueueEvents(),
       // ANALYZE=1 bun run build → /tmp/bundle-stats.html para auditorías de bundle.
       process.env.ANALYZE === "1" &&
         visualizer({
@@ -95,3 +177,13 @@ export default defineConfig({
     ].filter(Boolean) as import("vite").PluginOption[],
   },
 });
+
+export default async function configureVite(env: ConfigEnv) {
+  const config = await lovableConfig(env);
+  return {
+    ...config,
+    plugins: config.plugins?.filter(
+      (plugin) => !(plugin && "name" in plugin && plugin.name === "vite-tsconfig-paths"),
+    ),
+  };
+}

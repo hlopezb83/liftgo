@@ -2,6 +2,7 @@
 
 - En Registrar pago puedes aplicar un cobro previo a la emisión de la factura con la fecha real en que se recibió.
 - Si la factura está timbrada como PPD, el cobro previo se guarda y el complemento queda para revisión manual.
+- Los PDF de LiftGo usan archivos de JavaScript más pequeños y CI comprueba la descarga desde el navegador, con la ruta de respaldo si falla el worker de exportación.
 
 ## [8.58.3] - 2026-11-30
 
