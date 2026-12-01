@@ -1,0 +1,6 @@
+{
+  "description": "Diagnóstico de errores en Cuentas por pagar",
+  "changes": [
+    "Los reportes técnicos de Cuentas por pagar identifican la consulta que falló, el estado HTTP y si LiftGo tenía una sesión local al iniciarla."
+  ]
+}

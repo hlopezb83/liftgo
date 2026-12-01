@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { observeDatabaseRead } from "@/lib/observability/databaseReadContext";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { callRpc } from "@/lib/rpc";
 import type { BillingSecretsStatus } from "./queryKeys";
@@ -28,11 +29,12 @@ class AmbiguousCompanySettingsError extends Error {
 async function fetchSingleCompanySettings<T>(
   columns: string,
 ): Promise<T | null> {
-  const { data, error } = await supabase
+  const request = supabase
     .from("company_settings")
     .select(columns)
     .limit(2)
     .returns<T[]>();
+  const { data, error } = await observeDatabaseRead("company_settings", request);
   if (error) throw error;
   const rows = data ?? [];
   if (rows.length > 1) throw new AmbiguousCompanySettingsError();

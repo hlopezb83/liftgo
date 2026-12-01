@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { startRecoveryCapture } from "@/features/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { setDatabaseReadSessionState } from "@/lib/observability/databaseReadContext";
 import { syncFormDraftIdentity } from "@/lib/storage/formDraftStorage";
 import { dismissAuthError } from "@/lib/ui/appFeedback";
 import type { User, Session } from "@supabase/supabase-js";
@@ -29,10 +30,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     let receivedAuthEvent = false;
+    setDatabaseReadSessionState("checking");
     // Subscribe first so we don't miss any auth events fired during bootstrap.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
       receivedAuthEvent = true;
+      setDatabaseReadSessionState(nextSession ? "session_present" : "no_session");
       if (_event === "SIGNED_OUT" || (_event === "INITIAL_SESSION" && !nextSession)) syncFormDraftIdentity(null);
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
@@ -48,17 +51,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Bootstrap is a fallback only. An older response must not overwrite a
     // sign-in, sign-out or token refresh received while it was pending.
     supabase.auth.getSession()
-      .then(({ data: { session: initialSession } }) => {
+      .then(({ data: { session: initialSession }, error }) => {
         if (!active || receivedAuthEvent) return;
+        setDatabaseReadSessionState(error ? "check_failed" : initialSession ? "session_present" : "no_session");
         if (!initialSession) syncFormDraftIdentity(null);
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
         setIsLoading(false);
       })
 
-      .catch(() => { if (active && !receivedAuthEvent) setIsLoading(false); });
+      .catch(() => {
+        if (!active || receivedAuthEvent) return;
+        setDatabaseReadSessionState("check_failed");
+        setIsLoading(false);
+      });
 
-    return () => { active = false; subscription.unsubscribe(); };
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      setDatabaseReadSessionState("checking");
+    };
   }, []);
 
 

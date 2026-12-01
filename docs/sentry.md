@@ -34,6 +34,10 @@ Un fallo interno de un cron sin navegador puede aparecer sólo en esos logs.
   guarda de recargas se agota, el fallo persistente sí se reporta.
 - Una falla de red con el navegador sin conexión (`navigator.onLine === false`)
   no se envía; con conexión, la falla de red sí se reporta.
+- Para las consultas observadas en Cuentas por pagar, `db.operation` identifica
+  la lectura, `operation.status` conserva el estado HTTP y `auth.session_state`
+  describe la sesión local al iniciar la consulta. `session_present` indica
+  que el SDK tenía una sesión local. El estado HTTP describe la respuesta del servidor.
 
 ## Privacidad y separación empresarial
 

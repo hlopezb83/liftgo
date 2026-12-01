@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { observeDatabaseRead } from "@/lib/observability/databaseReadContext";
 import { APPROVAL_STATUSES, EXPENSE_CATEGORY_LABELS, SUPPLIER_BILL_STATUSES, type ExpenseCategory } from "./supplierBillConstants";
 
 /** SQL contract: 20260928140000_accounts_payable_server_queries.sql.
@@ -10,12 +11,13 @@ interface BillPageRpcArgs {
   p_page: number; p_page_size: number; p_sort_by: string; p_sort_desc: boolean;
 }
 type BillPageRpc = (name: "get_supplier_bills_page", args: BillPageRpcArgs) => PromiseLike<{
-  data: unknown; error: { message: string; code?: string } | null;
+  data: unknown; error: { message: string; code?: string } | null; status: number;
 }>;
 
 export function callAccountsPayableBillPageRpc(args: BillPageRpcArgs) {
   const rpc = supabase.rpc.bind(supabase) as unknown as BillPageRpc;
-  return rpc("get_supplier_bills_page", args);
+  const operation = "get_supplier_bills_page";
+  return observeDatabaseRead(operation, rpc(operation, args));
 }
 
 const finiteAmount = z.number().finite();

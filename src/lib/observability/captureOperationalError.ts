@@ -1,6 +1,7 @@
 import type { ErrorCode } from "@/lib/domain/errorCatalog";
 import { extractErrorDetails } from "@/lib/ui/errorDetailsExtract";
 import { databasePrivilegeIncident, databasePrivilegeTarget } from "./databasePrivilegeFailure";
+import { getDatabaseReadContext } from "./databaseReadContext";
 import { redactPII } from "./scrubPII";
 import { Sentry } from "./sentry";
 
@@ -35,10 +36,15 @@ export function captureOperationalError(error: unknown, context: ErrorContext): 
     if (!Sentry.getClient() || (error && typeof error === "object" && seen.has(error))) return;
     const report = operationalIncident(error);
     if (!report) return;
+    const read = getDatabaseReadContext(error);
     Sentry.withScope((scope) => {
       scope.setTag("phase", context.phase ?? "operation");
       scope.setTag("errorCode", context.errorCode ?? "UNKNOWN");
-      scope.setContext("operation", { status: report.status, code: report.code });
+      if (read) {
+        scope.setTag("db.operation", read.operation);
+        scope.setTag("auth.session_state", read.sessionState);
+      }
+      scope.setContext("operation", { status: read?.status ?? report.status, code: report.code });
       Sentry.captureException(report.incident);
     });
     if (error && typeof error === "object") seen.add(error);

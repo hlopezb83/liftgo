@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Sentry from "@sentry/react";
+import { createClient } from "@supabase/supabase-js";
 import { dependencies } from "../../../package.json";
 import { createClientSentryOptions } from "./sentry";
 import { clearSentryIdentity, syncSentryIdentity } from "./identity";
 import { captureOperationalError } from "./captureOperationalError";
+import { observeDatabaseRead, setDatabaseReadSessionState } from "./databaseReadContext";
 
 type Envelope = Parameters<ReturnType<NonNullable<Sentry.BrowserOptions["transport"]>>["send"]>[0];
 const envelopes: Envelope[] = [];
@@ -13,6 +15,7 @@ const options = (): Sentry.BrowserOptions => ({ ...createClientSentryOptions("pr
 const events = () => envelopes.flatMap((envelope) => envelope[1].filter((item) => item[0].type === "event").map((item) => item[1]));
 
 afterEach(async () => {
+  setDatabaseReadSessionState("checking");
   clearSentryIdentity();
   await Sentry.close(1000);
   for (const scope of [Sentry.getCurrentScope(), Sentry.getIsolationScope()]) {
@@ -24,6 +27,57 @@ afterEach(async () => {
 });
 
 describe("SDK real con transporte en memoria, sin red", () => {
+  it("atribuye un 401 de PostgREST a la operación y al estado de sesión al iniciarla", async () => {
+    Sentry.init(options());
+    const postgrest = createClient("https://database.example.invalid", "fixture-publishable-key", {
+      auth: { persistSession: false, autoRefreshToken: false, storageKey: "sentry-query-fixture" },
+      global: {
+        fetch: vi.fn(async () => new Response(JSON.stringify({
+          code: "42501",
+          message: "permission denied for table private_finance_table",
+          details: "fixture-private-row",
+          hint: "fixture-private-hint",
+        }), { status: 401, headers: { "Content-Type": "application/json" } })),
+      },
+    });
+    setDatabaseReadSessionState("checking");
+    const operation = "get_accounts_payable_summary";
+    const request = observeDatabaseRead(operation, postgrest.rpc(operation));
+    setDatabaseReadSessionState("session_present");
+    const { error, status } = await request;
+    expect(status).toBe(401);
+    expect(error).toMatchObject({ code: "42501" });
+    expect(error).not.toHaveProperty("status");
+    captureOperationalError(error, { phase: "query", errorCode: "DB_PERMISSION_DENIED" });
+    await Sentry.flush(1000);
+
+    expect(events()).toHaveLength(1);
+    const event = events()[0] as Sentry.Event;
+    expect(event.tags).toMatchObject({ "db.operation": operation, "auth.session_state": "checking" });
+    expect(event.contexts?.operation).toMatchObject({ status: 401, code: "42501" });
+    for (const value of ["fixture-publishable-key", "private_finance_table", "fixture-private-row", "fixture-private-hint"]) {
+      expect(JSON.stringify(event)).not.toContain(value);
+    }
+  });
+
+  it("sólo adjunta contexto técnico a operaciones identificadas de antemano", async () => {
+    Sentry.init(options());
+    setDatabaseReadSessionState("no_session");
+    const error = { code: "42501", message: "permission denied for table supplier_bills" };
+    const response = { error, status: 401 };
+    const unknownOperation = "unknown-operation-fixture-id";
+    expect(await observeDatabaseRead(unknownOperation, Promise.resolve(response))).toBe(response);
+    captureOperationalError(error, { phase: "query", errorCode: "DB_PERMISSION_DENIED" });
+    await Sentry.flush(1000);
+
+    expect(events()).toHaveLength(1);
+    const event = events()[0] as Sentry.Event;
+    expect(event.tags?.["db.operation"]).toBeUndefined();
+    expect(event.tags?.["auth.session_state"]).toBeUndefined();
+    expect(event.contexts?.operation?.status).toBeUndefined();
+    expect(JSON.stringify(event)).not.toContain(unknownOperation);
+  });
+
   it("envía un incidente saneado y conserva versión, código y empresa verificada", async () => {
     Sentry.init(options());
     syncSentryIdentity({ userId: "actor-a", organizationId: "org-a", role: "admin", workspace: "organization" });
