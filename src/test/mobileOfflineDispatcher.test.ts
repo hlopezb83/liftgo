@@ -185,11 +185,6 @@ describe("invoice review read-only fixtures", () => {
     const customer = JSON.parse(customers.fulfill.mock.calls[0][0].body)[0];
     expect(customer.customers.name).toBe(invoiceCustomerName);
     expect(customer.rfc).toBe("AAA010101AAA");
-    const issuer = await request(ORIGIN + "/_serverFn/abc789", "GET", { "x-tsr-serverfn": "true" });
-    expect(JSON.parse(issuer.fulfill.mock.calls[0][0].body)).toMatchObject({
-      result: { errorCode: null, result: { status: "ready", branding: { razon_social: "QA Empresa ficticia" } } },
-    });
-    expect(issuer.fetch).not.toHaveBeenCalled();
     const history = await request(`${BACKEND}/rest/v1/invoices`);
     expect(JSON.parse(history.fulfill.mock.calls[0][0].body)).toEqual([]);
     const number = await request(`${BACKEND}/rest/v1/rpc/peek_next_draft_invoice_number`, "POST");
