@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countLabel } from "@/lib/format/countLabel";
-import { useLocation } from "@/lib/router-compat";
+import { useSearchParams } from "@/lib/router-compat";
 import { PlatformFiscalJobCard } from "../components/PlatformFiscalJobCard";
 import { PlatformFiscalJobDetail } from "../components/PlatformFiscalJobDetail";
 import { PlatformFiscalJobFilters } from "../components/PlatformFiscalJobFilters";
@@ -13,18 +13,36 @@ import { healthDate } from "../hooks/usePlatformHealth";
 import { fiscalJobsInputSchema, type FiscalJobsInput } from "../lib/platformFiscalJobs.types";
 
 export default function PlatformFiscalJobsPage() {
-  const location = useLocation();
-  const [filters, setFilters] = useState<FiscalJobsInput>(() => {
-    const parsed = fiscalJobsInputSchema.safeParse({ status: new URLSearchParams(location.search).get("status") });
-    return parsed.success ? parsed.data : { search: "", offset: 0 };
-  });
+  const [params, setParams] = useSearchParams();
+  const parsedStatus = fiscalJobsInputSchema.safeParse({ status: params.get("status") });
+  const urlStatus = parsedStatus.success ? (parsedStatus.data.status ?? null) : null;
+  const [filters, setFilters] = useState<FiscalJobsInput>({ search: "", offset: 0 });
+  const effectiveFilters: FiscalJobsInput = { ...filters, status: urlStatus };
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  const query = usePlatformFiscalJobs(filters);
+  const query = usePlatformFiscalJobs(effectiveFilters);
   return <>
     <PageHeader title="Trabajos fiscales" subtitle="Cola de Facturapi por empresa, documento y operación."
       actions={<Button variant="outline" className="min-h-11" disabled={query.isFetching} onClick={() => void query.refetch()}>Actualizar trabajos</Button>} />
-    <PlatformFiscalJobFilters filters={filters} search={search} onSearch={setSearch} onChange={setFilters} />
+    <PlatformFiscalJobFilters
+      filters={effectiveFilters}
+      search={search}
+      onSearch={setSearch}
+      onChange={(next) => {
+        if (next.status !== urlStatus) {
+          setParams(
+            (previous) => {
+              const updated = new URLSearchParams(previous);
+              if (next.status) updated.set("status", next.status);
+              else updated.delete("status");
+              return updated;
+            },
+            { replace: true },
+          );
+        }
+        setFilters(next);
+      }}
+    />
     <p className="text-sm text-muted-foreground">Los estados describen la cola del ERP. Finalizado en cola no confirma por sí solo un CFDI timbrado o cancelado; un resultado incierto requiere conciliación.</p>
     {query.isError ? <QueryErrorState error={query.error} entity="los trabajos fiscales" onRetry={() => void query.refetch()} /> : query.isPending ? <Skeleton className="h-64" /> : <>
       <p className="text-xs text-muted-foreground">{countLabel(query.data.total, "trabajo", "trabajos")} · Consulta: {healthDate(query.data.observedAt)}</p>

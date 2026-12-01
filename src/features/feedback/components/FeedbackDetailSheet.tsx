@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useHasModuleAccess } from "@/features/users";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { useClassifyFeedback } from "../hooks/useClassifyFeedback";
 import { useFeedbackHistory, type FeedbackReport } from "../hooks/useFeedbackReports";
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export function FeedbackDetailSheet({ report, onClose }: Props) {
+  const canManage = useHasModuleAccess("Feedback", "full");
   const statusUpdate = useFeedbackStatusUpdate(report);
   const classify = useClassifyFeedback();
   const {
@@ -32,13 +34,13 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
 
   // Auto-trigger AI classification when report opens with no classification yet.
   usePrefillEffect(() => {
-    if (!report) return;
+    if (!report || !canManage) return;
     const ctx = (report.context_json ?? {}) as Record<string, unknown>;
     const needsClassification = !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
     if (needsClassification && !classify.isPending) {
       classify.mutate({ reportId: report.id });
     }
-  }, [report?.id]);
+  }, [report?.id, canManage]);
 
   if (!report) return null;
   const ctx = (report.context_json ?? {}) as Record<string, unknown>;
@@ -73,10 +75,12 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
             points={report.points_awarded}
           />
 
-          {aiClass && (
+          {canManage && aiClass && (
             <AiReasoningCard
               reasoning={aiClass.reasoning}
-              onReclassify={() => classify.mutate({ reportId: report.id, force: true })}
+              onReclassify={() => {
+                if (canManage) classify.mutate({ reportId: report.id, force: true });
+              }}
               reclassifying={classify.isPending}
             />
           )}
@@ -127,17 +131,21 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
             ctx={ctx}
           />
 
-          <Separator />
+          {canManage && (
+            <>
+              <Separator />
 
-          <FeedbackStatusChanger
-            currentStatus={report.status}
-            newStatus={statusUpdate.newStatus}
-            onNewStatusChange={statusUpdate.setNewStatus}
-            comment={statusUpdate.comment}
-            onCommentChange={statusUpdate.setComment}
-            onApply={statusUpdate.apply}
-            pending={statusUpdate.pending}
-          />
+              <FeedbackStatusChanger
+                currentStatus={report.status}
+                newStatus={statusUpdate.newStatus}
+                onNewStatusChange={statusUpdate.setNewStatus}
+                comment={statusUpdate.comment}
+                onCommentChange={statusUpdate.setComment}
+                onApply={statusUpdate.apply}
+                pending={statusUpdate.pending}
+              />
+            </>
+          )}
 
 
 

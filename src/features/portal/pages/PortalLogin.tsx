@@ -31,6 +31,14 @@ function getPortalSubmitLabel(loading: boolean, mode: Mode): string {
   return "Iniciar Sesión";
 }
 
+export function resolvePortalRedirect(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
+  const path = raw.split(/[?#]/)[0];
+  const isPortalPath = path === "/portal" || path.startsWith("/portal/");
+  const isPortalLogin = path === "/portal/login" || path.startsWith("/portal/login/");
+  return isPortalPath && !isPortalLogin ? raw : "/";
+}
+
 export default function PortalLogin() {
   const hydrated = useSyncExternalStore(subscribeHydration, hydratedSnapshot, serverSnapshot);
   const { user, signIn, resetPassword } = useAuth();
@@ -42,9 +50,13 @@ export default function PortalLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const redirectTarget = hydrated
+    ? resolvePortalRedirect(new URLSearchParams(window.location.search).get("redirect"))
+    : "/";
+
   useEffect(() => {
-    if (user) navigate("/", { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(redirectTarget, { replace: true });
+  }, [user, navigate, redirectTarget]);
 
   const changeMode = (nextMode: Mode) => {
     setMode(nextMode);

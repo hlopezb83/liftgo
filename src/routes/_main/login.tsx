@@ -8,10 +8,16 @@ import { Navigate } from "@/lib/router-compat-ui";
  * Sin sesión, AuthGuard muestra la pantalla de login inline; con sesión,
  * "/" resuelve el módulo correcto por rol vía HomeRedirect.
  */
+export function resolveLoginRedirect(redirect: string | null): string {
+  if (!redirect || !redirect.startsWith("/") || redirect.startsWith("//")) return "/";
+  const path = redirect.split(/[?#]/)[0];
+  if (path === "/login" || path.startsWith("/login/")) return "/";
+  return redirect;
+}
+
 function LoginRedirect() {
   const [params] = useSearchParams();
-  const redirect = params.get("redirect");
-  const safe = redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/";
+  const safe = resolveLoginRedirect(params.get("redirect"));
   return <Navigate to={safe} replace />;
 }
 

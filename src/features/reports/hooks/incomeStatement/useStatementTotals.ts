@@ -72,7 +72,6 @@ export function useStatementTotals(data: MonthData[], isFetching = false) {
   const selectionValid = requestedYear === "all"
     || (requestedYear === "compare" ? availableYears.length > 1 : availableYears.includes(requestedYear));
   const selectedYear = selectionValid || isFetching ? requestedYear : "all";
-  if (!isFetching && !selectionValid) setSelectedYear("all");
   const isComparison = selectedYear === "compare";
 
   const filteredData = (selectedYear === "all" || selectedYear === "compare")

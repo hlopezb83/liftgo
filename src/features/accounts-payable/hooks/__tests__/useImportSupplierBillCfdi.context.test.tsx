@@ -3,11 +3,30 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ duplicate: vi.fn(), upload: vi.fn(), remove: vi.fn(), organization: vi.fn(), notifyError: vi.fn(), notifyWarning: vi.fn() }));
+const mocks = vi.hoisted(() => ({ duplicate: vi.fn(), upload: vi.fn(), remove: vi.fn(), organization: vi.fn(), supplierLookup: vi.fn(), ilike: vi.fn(), is: vi.fn(), notifyError: vi.fn(), notifyWarning: vi.fn() }));
 vi.mock("@/features/company-settings", () => ({ useCompanySettings: () => ({ data: { rfc: "AAA010101AAA" } }) }));
-vi.mock("@/features/suppliers", () => ({ useSuppliers: () => ({ data: [{ id: "supplier-a", rfc: "AAA010101AAA" }] }) }));
 vi.mock("../useCheckSupplierBillCfdiUuid", () => ({ checkSupplierBillCfdiUuid: mocks.duplicate }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.organization, storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) } } }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    rpc: mocks.organization,
+    from: () => ({
+      select: () => ({
+        is: (...args: unknown[]) => {
+          mocks.is(...args);
+          return {
+            ilike: (...ilikeArgs: unknown[]) => {
+              mocks.ilike(...ilikeArgs);
+              return {
+                limit: () => ({ maybeSingle: mocks.supplierLookup }),
+              };
+            },
+          };
+        },
+      }),
+    }),
+    storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) },
+  },
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: mocks.notifyError, notifyWarning: mocks.notifyWarning }));
 import { useImportSupplierBillCfdi } from "../useImportSupplierBillCfdi";
 
@@ -24,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.duplicate.mockResolvedValue(null);
   mocks.organization.mockResolvedValue({ data: organization, error: null });
+  mocks.supplierLookup.mockResolvedValue({ data: { id: "supplier-a" }, error: null });
   mocks.upload.mockResolvedValue({ error: null });
   mocks.remove.mockResolvedValue({ error: null });
 });
@@ -82,4 +102,13 @@ it("keeps accepted XML and permits retry after an actual upload failure", async 
   await act(async () => { expect(await result.current.importXml(file())).not.toBeNull(); });
   expect(result.current.error).toBeNull();
   expect(mocks.remove).not.toHaveBeenCalled();
+});
+
+it("queries suppliers directly by RFC in Supabase instead of useSuppliers()", async () => {
+  mocks.supplierLookup.mockResolvedValueOnce({ data: { id: "supplier-beyond-limit" }, error: null });
+  const { result } = mount();
+  await act(async () => { await result.current.importXml(file()); });
+  expect(mocks.is).toHaveBeenCalledWith("deleted_at", null);
+  expect(mocks.ilike).toHaveBeenCalledWith("rfc", "AAA010101AAA");
+  expect(result.current.result?.initialValues.supplier_id).toBe("supplier-beyond-limit");
 });

@@ -88,4 +88,23 @@ describe("BankMatchCandidateList", () => {
     );
     expect(screen.getByText(/USD|US\$/)).toBeInTheDocument();
   });
+
+  it("expone aria-label accesible en el selector de ventana de días", () => {
+    const { Wrapper } = createQueryWrapper();
+    render(
+      <Wrapper>
+        <BankMatchCandidateList
+          canWrite
+          lineId="line-1"
+          currency="MXN"
+          search=""
+          onSearchChange={() => {}}
+          dateWindow={15}
+          onDateWindowChange={() => {}}
+          onSelect={() => {}}
+        />
+      </Wrapper>,
+    );
+    expect(screen.getByRole("combobox", { name: "Ventana de días para buscar candidatos" })).toBeInTheDocument();
+  });
 });

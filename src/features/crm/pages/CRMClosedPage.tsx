@@ -40,6 +40,7 @@ export default function CRMClosedPage() {
                 value={s.search}
                 onChange={(e) => s.setSearch(e.target.value)}
                 placeholder="Buscar empresa o contacto…"
+                aria-label="Buscar prospectos cerrados por empresa o contacto"
                 className="h-8 pl-8 text-sm"
               />
             </div>

@@ -2,8 +2,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useForm, useWatch } from "react-hook-form";
 import type { SupplierBillFormData } from "../../hooks/useSupplierBillForm";
-const mocks = vi.hoisted(() => ({ importXml: vi.fn(), reset: vi.fn(), submit: vi.fn(), busy: false, identity: "user:org-a" }));
+const mocks = vi.hoisted(() => ({ importXml: vi.fn(), reset: vi.fn(), submit: vi.fn(), discard: vi.fn(), busy: false, identity: "user:org-a" }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => mocks.identity }));
+vi.mock("../../hooks/useUploadSupplierBillXml", () => ({
+  discardImportedCfdiXml: mocks.discard,
+}));
 vi.mock("../../hooks/useImportSupplierBillCfdi", () => ({
   useImportSupplierBillCfdi: () => ({
     importXml: mocks.importXml,
@@ -107,7 +110,7 @@ import { SupplierBillFormDialog } from "../SupplierBillFormDialog";
 function values() {
   return JSON.parse(screen.getByTestId("values").textContent!);
 }
-beforeEach(() => { mocks.busy = false; mocks.identity = "user:org-a"; mocks.submit.mockClear(); });
+beforeEach(() => { mocks.busy = false; mocks.identity = "user:org-a"; mocks.submit.mockClear(); mocks.discard.mockClear(); });
 describe("Supplier XML removal preserves manual context", () => {
   it("restores pre-import values and keeps fields edited after import", async () => {
     mocks.importXml.mockResolvedValue({
@@ -235,4 +238,28 @@ it("blocks submission and dismissal while the XML import is pending", () => {
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(mocks.submit).not.toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
+});
+
+it("discards pending uploaded CFDI XML on clear and on cancel without saving", async () => {
+  mocks.importXml.mockResolvedValue({
+    initialValues: { description: "XML", subtotal: 100, cfdi_uuid: "uuid-1" },
+    uploaded: { path: "org-a/uuid-1.xml" },
+  });
+  const close = vi.fn();
+  render(<SupplierBillFormDialog open onOpenChange={close} />);
+  fireEvent.click(screen.getByRole("button", { name: "Importar QA" }));
+  await waitFor(() => expect(values().cfdi_uuid).toBe("uuid-1"));
+  fireEvent.click(screen.getByRole("button", { name: "Quitar XML" }));
+  expect(mocks.discard).toHaveBeenCalledExactlyOnceWith("org-a/uuid-1.xml");
+
+  mocks.discard.mockClear();
+  mocks.importXml.mockResolvedValue({
+    initialValues: { description: "XML 2", subtotal: 200, cfdi_uuid: "uuid-2" },
+    uploaded: { path: "org-a/uuid-2.xml" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Importar QA" }));
+  await waitFor(() => expect(values().cfdi_uuid).toBe("uuid-2"));
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(mocks.discard).toHaveBeenCalledExactlyOnceWith("org-a/uuid-2.xml");
+  expect(close).toHaveBeenCalledWith(false);
 });

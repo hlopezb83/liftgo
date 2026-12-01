@@ -106,6 +106,34 @@ describe("useCreateDelivery", () => {
     await waitFor(() => expect(notifyErrorMock).toHaveBeenCalled());
     expect(notifyErrorMock.mock.calls[0][0]).toMatchObject({ title: "Error al crear entrega" });
   });
+
+  it("invalida flota, bitácora y ubicaciones sólo cuando se crea con status completed", async () => {
+    const { Wrapper, queryClient } = createQueryWrapper();
+    const fleetKeys = [
+      ["forklifts"] as const,
+      ["status_logs"] as const,
+      operationSummaryKeys.fleetLocations.all,
+      operationSummaryKeys.forkliftLocation.all,
+    ];
+    for (const key of fleetKeys) queryClient.setQueryData(key, {});
+    const { result } = renderHook(() => useCreateDelivery(), { wrapper: Wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        booking_id: "b-1", forklift_id: "f-1", type: "delivery",
+        scheduled_date: "2026-06-13", status: "scheduled",
+      } as never);
+    });
+    for (const key of fleetKeys) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        booking_id: "b-1", forklift_id: "f-1", type: "delivery",
+        scheduled_date: "2026-06-13", status: "completed",
+      } as never);
+    });
+    for (const key of fleetKeys) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+  });
 });
 
 describe("useUpdateDelivery", () => {

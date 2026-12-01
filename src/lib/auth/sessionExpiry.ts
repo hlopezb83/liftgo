@@ -39,7 +39,7 @@ export async function handleSessionExpired(error: unknown): Promise<boolean> {
   if (typeof window === "undefined") return true;
   // No expulsar de nuevo desde los accesos públicos ni desde recuperación.
   const { pathname, search } = window.location;
-  if (["/login", "/auth", "/platform/login"].includes(pathname)) return true;
+  if (["/login", "/auth", "/platform/login", "/portal/login"].includes(pathname)) return true;
 
   handling = true;
   try {
@@ -61,7 +61,10 @@ export async function handleSessionExpired(error: unknown): Promise<boolean> {
 function expiredSessionDestination(pathname: string, search: string): string {
   if (pathname === "/platform" || pathname.startsWith("/platform/")) {
     // El login de plataforma valida next contra su lista de rutas internas.
-    return `/platform/login?next=${encodeURIComponent(pathname)}`;
+    return `/platform/login?next=${encodeURIComponent(`${pathname}${search}`)}`;
+  }
+  if (pathname === "/portal" || pathname.startsWith("/portal/")) {
+    return `/portal/login?redirect=${encodeURIComponent(`${pathname}${search}`)}`;
   }
   return `/login?redirect=${encodeURIComponent(`${pathname}${search}`)}`;
 }

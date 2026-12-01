@@ -1,7 +1,7 @@
 // R-Perf P2-8: import dinámico para no cargar 106 KB gz al montar la ruta.
 import { isFxMissing } from "@/features/cash-flow";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { toMxn } from "@/lib/money";
+import { sumMoney, toMxn } from "@/lib/money";
 import { formatMtyDate } from "@/lib/utils";
 import type { ReconciliationRow } from "../hooks/reconciliation/useReconciliationData";
 
@@ -43,7 +43,7 @@ function inclusionLabel(cancelled: boolean, stampedLive: boolean, fxMissing: boo
 export async function downloadReconciliationXlsx(rows: ReconciliationRow[]): Promise<string> {
   const XLSX = await import("@e965/xlsx");
   const data: (string | number)[][] = [[...HEADERS]];
-  let total = 0;
+  const stampedLiveAmounts: number[] = [];
   let missingFx = 0;
   for (const r of rows) {
     const fxMissing = isFxMissing(r.moneda, r.tipo_cambio);
@@ -71,15 +71,16 @@ export async function downloadReconciliationXlsx(rows: ReconciliationRow[]): Pro
       if (fxMissing) {
         missingFx++;
       } else {
-        total += totalMxn ?? 0;
+        stampedLiveAmounts.push(totalMxn ?? 0);
       }
     }
   }
+  const total = sumMoney(stampedLiveAmounts);
   // QR07: el total normalizado se alinea con MXN, nunca con los importes
   // originales que pueden mezclar divisas. Las filas no elegibles se explican.
   data.push([
     "", "", "", "", "", "", "", "", "", "", "TOTAL TIMBRADO (MXN)",
-    Number(total.toFixed(2)), "Sólo timbradas en producción no canceladas y con tipo de cambio válido",
+    total, "Sólo timbradas en producción no canceladas y con tipo de cambio válido",
   ]);
   if (missingFx > 0) {
     data.push([

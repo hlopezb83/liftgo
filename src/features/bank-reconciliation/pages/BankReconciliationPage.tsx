@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
 import { SettingsIcon } from "@/components/icons";
@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -26,6 +27,7 @@ const PAGE_SIZE = 50;
 // (cuentas, líneas y KPI); cada rama conserva su propio error/reintento.
 // eslint-disable-next-line complexity
 export default function BankReconciliationPage() {
+  const accountSelectId = useId();
   const canWrite = useBankWriteAccess();
   const { data: accounts, isLoading: isLoadingAccounts, isError: isErrorAccounts, refetch: refetchAccounts } = useBankAccounts();
   const [manualAccountId, setManualAccountId] = useState<string | null>(null);
@@ -93,9 +95,9 @@ export default function BankReconciliationPage() {
           ) : (
             <>
               <Card><CardContent className="py-3 flex items-center gap-3 flex-wrap">
-                <span className="text-sm font-medium">Cuenta:</span>
+                <Label htmlFor={accountSelectId} className="text-sm font-medium">Cuenta:</Label>
                 <Select value={accountId ?? ""} onValueChange={(id) => { setManualAccountId(id); setPage(1); }}>
-                  <SelectTrigger className="w-64" data-testid="bank-account-select"><SelectValue placeholder="Selecciona una cuenta" /></SelectTrigger>
+                  <SelectTrigger id={accountSelectId} className="w-full sm:w-64" data-testid="bank-account-select"><SelectValue placeholder="Selecciona una cuenta" /></SelectTrigger>
                   <SelectContent>
                     {(accounts ?? []).map((a) => (
                       <SelectItem key={a.id} value={a.id}>

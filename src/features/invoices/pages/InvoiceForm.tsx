@@ -8,7 +8,7 @@ import { FormErrorSummaryScope } from "@/components/forms/FormErrorSummaryScope"
 import { FormPageHeader } from "@/components/layout/FormPageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
@@ -101,6 +101,7 @@ function InvoiceNotesCard() {
       <CardContent>
         <FormField control={control} name="notes" render={({ field }) => (
           <FormItem>
+            <FormLabel className="sr-only">Notas</FormLabel>
             <FormControl>
               <Textarea placeholder="Notas adicionales…" rows={3} {...field} />
             </FormControl>

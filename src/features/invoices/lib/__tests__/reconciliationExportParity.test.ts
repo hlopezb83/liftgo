@@ -91,4 +91,16 @@ describe("QR07 variant: XLSX and the reconciliation KPI use the same filtered ro
     expect(ws.M5.v).toBe(internallyCancelled ? "No: cancelada" : "No: sin tipo de cambio válido");
     expect(ws["!ref"]).toBe("A1:M7");
   });
+
+  it("accumulates stamped live totals via sumMoney without IEEE-754 drift", async () => {
+    const rows = [
+      invoice("0001", { total: 1.005 }),
+      invoice("0002", { total: 2.005 }),
+      invoice("0003", { total: 3.005 }),
+    ];
+    await downloadReconciliationXlsx(rows);
+    const ws = captured.workbook?.Sheets["Conciliación"];
+    if (!ws) throw new Error("Expected reconciliation workbook");
+    expect(ws.L5.v).toBe(6.02);
+  });
 });

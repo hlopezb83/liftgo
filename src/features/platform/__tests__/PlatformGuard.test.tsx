@@ -10,12 +10,13 @@ const state = vi.hoisted(() => ({
   operator: { data: { isOperator: true, profile: "root", revision: "1", capabilities: ["organizations.read", "organizations.details"] } as PlatformAccess | undefined, isPending: false, isError: false, refetch: vi.fn() },
   recovery: "idle",
   pathname: "/platform/organizations",
+  search: "",
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => state }));
 vi.mock("@/features/auth", () => ({ useRecoveryStatus: () => state.recovery }));
 vi.mock("../hooks/usePlatformAccess", async (original) => ({ ...await original<typeof import("../hooks/usePlatformAccess")>(), usePlatformAccessStatus: () => state.operator }));
 vi.mock("@/lib/observability/identity", () => ({ syncSentryIdentity: vi.fn().mockReturnValue(1), clearSentryIdentity: vi.fn().mockReturnValue(true) }));
-vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ pathname: state.pathname }) }));
+vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ pathname: state.pathname, search: state.search }) }));
 vi.mock("@/lib/router-compat-ui", () => ({
   Navigate: ({ to }: { to: string }) => <p>Destino: {to}</p>,
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
@@ -30,6 +31,8 @@ describe("PlatformGuard", () => {
     state.isLoading = false;
     state.operator = { data: { isOperator: true, profile: "root", revision: "1", capabilities: ["organizations.read", "organizations.details"] }, isPending: false, isError: false, refetch: vi.fn() };
     state.recovery = "idle";
+    state.pathname = "/platform/organizations";
+    state.search = "";
     state.signOut.mockClear();
   });
   afterEach(() => vi.useRealTimers());
@@ -52,6 +55,14 @@ describe("PlatformGuard", () => {
     render(tree());
     expect(screen.getByText("Destino: /platform/login?next=%2Fplatform%2Forganizations")).toBeInTheDocument();
     expect(screen.queryByText("Datos globales protegidos")).not.toBeInTheDocument();
+  });
+
+  it("preserva el query string en next al redirigir al login sin sesión", () => {
+    state.user = null;
+    state.pathname = "/platform/support";
+    state.search = "?status=open";
+    render(tree());
+    expect(screen.getByText("Destino: /platform/login?next=%2Fplatform%2Fsupport%3Fstatus%3Dopen")).toBeInTheDocument();
   });
 
   it("un error de verificación bloquea incluso un true en caché y permite reintentar", () => {

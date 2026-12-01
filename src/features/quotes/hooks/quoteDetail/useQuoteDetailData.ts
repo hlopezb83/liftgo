@@ -9,6 +9,7 @@ import type { Json } from "@/integrations/supabase/types";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { isIssuedInvoiceStatus } from "@/lib/domain/invoiceStatus";
 import { parseLineItems, parseRentalMeta } from "@/lib/domain/lineItems";
+import { parseDateLocal } from "@/lib/utils";
 import { useQuote } from "../useQuotes";
 import { resolveLegacyForkliftIds } from "./quoteBookingBuilders";
 import type { useQuoteConversionState } from "./useQuoteConversionState";
@@ -32,9 +33,11 @@ function countQuoteUnits(
 }
 
 /** Rango inclusivo: inicio y fin cuentan (BL-R8-18 / R17-L). */
-function computeDurationDays(startDate?: string | null, endDate?: string | null): number {
-  if (!startDate || !endDate) return 0;
-  return Math.max(1, differenceInDays(new Date(endDate), new Date(startDate)) + 1);
+export function computeDurationDays(startDate?: string | null, endDate?: string | null): number {
+  const start = parseDateLocal(startDate);
+  const end = parseDateLocal(endDate);
+  if (!start || !end) return 0;
+  return Math.max(1, differenceInDays(end, start) + 1);
 }
 
 /** Lee `rental_meta` de la columna o, en cotizaciones legacy, de la partida. */

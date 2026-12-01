@@ -52,4 +52,11 @@ describe("CRMClosedPage: resultados de búsqueda", () => {
     expect(screen.getByText("No se pudo cargar el historial de prospectos cerrados")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Limpiar búsqueda" })).not.toBeInTheDocument();
   });
+
+  it("expone aria-label descriptivo en el buscador", () => {
+    render(<CRMClosedPage />, { wrapper: createQueryWrapper().Wrapper });
+    expect(
+      screen.getByRole("textbox", { name: "Buscar prospectos cerrados por empresa o contacto" }),
+    ).toBeInTheDocument();
+  });
 });

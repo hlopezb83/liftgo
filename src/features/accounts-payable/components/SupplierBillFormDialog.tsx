@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { TextareaField, type SelectOption } from "@/components/forms/fields";
 import { FormActions } from "@/components/forms/FormActions";
@@ -10,6 +10,7 @@ import { SupplierField } from "@/features/suppliers";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { useImportSupplierBillCfdi } from "../hooks/useImportSupplierBillCfdi";
 import { useSupplierBillForm, type SupplierBillFormOverrides, type SupplierBillFormData } from "../hooks/useSupplierBillForm";
+import { discardImportedCfdiXml } from "../hooks/useUploadSupplierBillXml";
 import { CURRENCIES } from "../lib/supplierBillConstants";
 import { SupplierBillCfdiDropzone } from "./SupplierBillCfdiDropzone";
 import { SupplierBillFormFields } from "./SupplierBillFormFields";
@@ -54,11 +55,33 @@ function SupplierBillFormSession({ open, onOpenChange, bill, overrides, titleOve
 
   const cfdi = useImportSupplierBillCfdi();
   const importSnapshot = useRef<{ before: SupplierBillFormData; imported: Partial<SupplierBillFormData> } | null>(null);
+  const pendingXmlPathRef = useRef<string | null>(null);
   const [importedValues, setImportedValues] = useState<SupplierBillFormOverrides | undefined>(undefined);
+
+  const discardPendingXml = () => {
+    const path = pendingXmlPathRef.current;
+    if (!path) return;
+    pendingXmlPathRef.current = null;
+    void discardImportedCfdiXml(path);
+  };
+
+  useEffect(() => () => discardPendingXml(), []);
+
+  const handleSaveSuccess = () => {
+    pendingXmlPathRef.current = null;
+    onOpenChange(false);
+  };
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      discardPendingXml();
+    }
+    onOpenChange(nextOpen);
+  };
 
   const activeOverrides = overrides ?? importedValues;
   const { form, selectedSupplier, suggestedDueDate, total, isPending, onSubmit } =
-    useSupplierBillForm(open, () => onOpenChange(false), bill, activeOverrides);
+    useSupplierBillForm(open, handleSaveSuccess, bill, activeOverrides);
   // R19-A: mismo bug de watch() en render — usar useWatch.
   const currency = useWatch({ control: form.control, name: "currency" });
   // Aviso temprano: si el total en MXN supera el umbral, la factura nace pendiente de aprobación.
@@ -72,6 +95,10 @@ function SupplierBillFormSession({ open, onOpenChange, bill, overrides, titleOve
     if (!allowImport || busy) return;
     const r = await cfdi.importXml(file);
     if (r) {
+      if (pendingXmlPathRef.current && pendingXmlPathRef.current !== r.uploaded.path) {
+        discardPendingXml();
+      }
+      pendingXmlPathRef.current = r.uploaded.path;
       const before = form.getValues();
       importSnapshot.current = { before, imported: r.initialValues };
       setImportedValues({ initialValues: r.initialValues, cfdiXmlUrl: r.uploaded.path });
@@ -80,6 +107,7 @@ function SupplierBillFormSession({ open, onOpenChange, bill, overrides, titleOve
   };
 
   const handleClear = () => {
+    discardPendingXml();
     cfdi.reset();
     setImportedValues(undefined);
     const snapshot = importSnapshot.current;
@@ -104,7 +132,7 @@ function SupplierBillFormSession({ open, onOpenChange, bill, overrides, titleOve
       isPending={busy}
       isDirty={form.formState.isDirty}
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       width="2xl"
       title={titleOverride ?? (isEdit && bill ? `Editar factura ${bill.bill_number}` : "Nueva factura de proveedor")}
     >
@@ -151,7 +179,7 @@ function SupplierBillFormSession({ open, onOpenChange, bill, overrides, titleOve
             <FormActions
               submitLabel={isEdit ? "Guardar cambios" : "Registrar"}
               isPending={busy}
-              onCancel={() => onOpenChange(false)}
+              onCancel={() => handleOpenChange(false)}
             />
             </div>
           </FormDialogFooter>

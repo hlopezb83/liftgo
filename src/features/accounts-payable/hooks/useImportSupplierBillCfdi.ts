@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useCompanySettings } from "@/features/company-settings";
-import { useSuppliers } from "@/features/suppliers";
+import { supabase } from "@/integrations/supabase/client";
 import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { parseCfdiXml, CfdiParseError, type CfdiParsed } from "../lib/parseCfdiXml";
@@ -14,8 +14,6 @@ export interface ImportedCfdi {
   uploaded: UploadedCfdiXml;
   initialValues: Partial<SupplierBillFormData>;
 }
-
-type Supplier = { id: string; rfc?: string | null };
 
 async function parseAndValidateXml(file: File): Promise<CfdiParsed> {
   if (!/\.xml$/i.test(file.name)) {
@@ -34,9 +32,18 @@ async function parseAndValidateXml(file: File): Promise<CfdiParsed> {
   return parsed;
 }
 
-function matchSupplierId(emitterRfc: string | null | undefined, suppliers: Supplier[] | undefined): string {
-  if (!emitterRfc) return "";
-  return suppliers?.find((s) => (s.rfc ?? "").toUpperCase() === emitterRfc)?.id ?? "";
+async function findSupplierIdByRfc(emitterRfc: string | null | undefined): Promise<string> {
+  const rfc = emitterRfc?.trim().toUpperCase();
+  if (!rfc) return "";
+  const { data, error } = await supabase
+    .from("suppliers")
+    .select("id")
+    .is("deleted_at", null)
+    .ilike("rfc", rfc)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? "";
 }
 
 function buildInitialValues(parsed: CfdiParsed, supplierId: string): Partial<SupplierBillFormData> {
@@ -91,7 +98,6 @@ export function useImportSupplierBillCfdi() {
     return () => { mounted.current = false; operation.current += 1; };
   }, []);
 
-  const { data: suppliers } = useSuppliers();
   const { data: company } = useCompanySettings();
   const uploadXml = useUploadSupplierBillXml();
 
@@ -113,7 +119,8 @@ export function useImportSupplierBillCfdi() {
     try {
       const parsed = await parseAndValidateXml(file);
       if (!shouldContinue()) return null;
-      const supplierId = matchSupplierId(parsed.emitterRfc, suppliers);
+      const supplierId = await findSupplierIdByRfc(parsed.emitterRfc);
+      if (!shouldContinue()) return null;
       const initialValues = buildInitialValues(parsed, supplierId);
       const uploaded = await uploadXml.mutateAsync({ file, uuid: parsed.uuid ?? "", shouldContinue });
       if (!shouldContinue()) {
