@@ -70,6 +70,36 @@ export function parseBanxicoRate(dato: unknown): number | null {
   return parsed;
 }
 
+function parseBanxicoDatum(datum: unknown): BanxicoRateRow | null {
+  if (!datum || typeof datum !== "object") return null;
+  const { fecha, dato } = datum as { fecha?: unknown; dato?: unknown };
+  if (typeof fecha !== "string") return null;
+  const rateDate = parseBanxicoDate(fecha);
+  const rate = parseBanxicoRate(dato);
+  if (!rateDate || rate === null) return null;
+  return {
+    series_id: BANXICO_DOF_SERIES_ID,
+    currency: BANXICO_CURRENCY,
+    rate_date: rateDate,
+    rate,
+    source: BANXICO_SOURCE,
+  };
+}
+
+function parseBanxicoSeriesEntry(item: unknown): BanxicoRateRow[] {
+  if (!item || typeof item !== "object") return [];
+  const entry = item as { idSerie?: unknown; datos?: unknown };
+  if (entry.idSerie !== BANXICO_DOF_SERIES_ID || !Array.isArray(entry.datos)) {
+    return [];
+  }
+  const rows: BanxicoRateRow[] = [];
+  for (const datum of entry.datos) {
+    const row = parseBanxicoDatum(datum);
+    if (row) rows.push(row);
+  }
+  return rows;
+}
+
 export function parseBanxicoSeriesPayload(payload: unknown): BanxicoRateRow[] {
   if (!payload || typeof payload !== "object") return [];
   const bmx = (payload as { bmx?: unknown }).bmx;
@@ -77,30 +107,7 @@ export function parseBanxicoSeriesPayload(payload: unknown): BanxicoRateRow[] {
   const series = (bmx as { series?: unknown }).series;
   if (!Array.isArray(series)) return [];
 
-  const rows: BanxicoRateRow[] = [];
-  for (const item of series) {
-    if (!item || typeof item !== "object") continue;
-    const entry = item as { idSerie?: unknown; datos?: unknown };
-    if (entry.idSerie !== BANXICO_DOF_SERIES_ID) continue;
-    if (!Array.isArray(entry.datos)) continue;
-
-    for (const datum of entry.datos) {
-      if (!datum || typeof datum !== "object") continue;
-      const { fecha, dato } = datum as { fecha?: unknown; dato?: unknown };
-      if (typeof fecha !== "string") continue;
-      const rateDate = parseBanxicoDate(fecha);
-      const rate = parseBanxicoRate(dato);
-      if (!rateDate || rate === null) continue;
-      rows.push({
-        series_id: BANXICO_DOF_SERIES_ID,
-        currency: BANXICO_CURRENCY,
-        rate_date: rateDate,
-        rate,
-        source: BANXICO_SOURCE,
-      });
-    }
-  }
-  return rows;
+  return series.flatMap(parseBanxicoSeriesEntry);
 }
 
 export interface FetchBanxicoOptions {

@@ -29,21 +29,21 @@ export function QuoteDetailsCard({ form, isRental }: Props) {
   // A5-02: sólo hay TC cuando la cotización no es en pesos.
   const currency = form.watch("currency");
   const tipoCambio = form.watch("tipoCambio");
+  const hasSavedValidRate =
+    typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
   const banxicoFx = useEffectiveExchangeRate({
     currency,
     seriesId: BANXICO_DOF_SERIES_ID,
-    enabled: currency === "USD",
+    enabled: currency === "USD" && !hasSavedValidRate,
   });
   const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
   useEffect(() => {
     if (currency !== "USD" || banxicoFx.rate === null) return;
     if (form.getFieldState("tipoCambio").isDirty) return;
-    const hasSavedValidRate =
-      typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
     if (hasSavedValidRate) return;
     form.setValue("tipoCambio", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
-  }, [currency, tipoCambio, banxicoFx.rate, form]);
+  }, [currency, hasSavedValidRate, banxicoFx.rate, form]);
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Detalles de Cotización</CardTitle></CardHeader>

@@ -260,6 +260,8 @@ it("discards pending uploaded CFDI XML on clear and on cancel without saving", a
   fireEvent.click(screen.getByRole("button", { name: "Importar QA" }));
   await waitFor(() => expect(values().cfdi_uuid).toBe("uuid-2"));
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  const confirmDiscard = screen.queryByRole("button", { name: "Descartar" });
+  if (confirmDiscard) fireEvent.click(confirmDiscard);
   expect(mocks.discard).toHaveBeenCalledExactlyOnceWith("org-a/uuid-2.xml");
   expect(close).toHaveBeenCalledWith(false);
 });

@@ -13,6 +13,16 @@ vi.mock("../../hooks/cfdi/usePaymentComplement", () => ({
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: vi.fn(), notifySuccess: vi.fn(), notifyValidation: mocks.validation,
 }));
+vi.mock("@/hooks/useEffectiveExchangeRate", () => ({
+  useEffectiveExchangeRate: () => ({
+    rate: null,
+    rateDate: null,
+    seriesId: "SF60653",
+    isLoading: false,
+    isError: false,
+  }),
+  formatDofRateDate: () => null,
+}));
 
 const props = {
   open: true,

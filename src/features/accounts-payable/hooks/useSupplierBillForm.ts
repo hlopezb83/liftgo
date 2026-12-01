@@ -170,21 +170,21 @@ export function useSupplierBillForm(
     applySuggestedDueDate();
   }, [supplierId, issueDate]);
 
+  const currentRate = Number(exchangeRate);
+  const hasSavedValidRate = Number.isFinite(currentRate) && currentRate > 0 && currentRate !== 1;
   const banxicoFx = useEffectiveExchangeRate({
     currency,
     date: issueDate,
     seriesId: BANXICO_DOF_SERIES_ID,
-    enabled: open && currency === "USD",
+    enabled: open && currency === "USD" && !hasSavedValidRate,
   });
 
   useEffect(() => {
     if (!open || currency !== "USD" || banxicoFx.rate === null) return;
     if (form.getFieldState("exchange_rate").isDirty) return;
-    const current = Number(exchangeRate);
-    const hasSavedValidRate = Number.isFinite(current) && current > 0 && current !== 1;
     if (hasSavedValidRate) return;
     form.setValue("exchange_rate", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
-  }, [open, currency, exchangeRate, banxicoFx.rate, form]);
+  }, [open, currency, hasSavedValidRate, banxicoFx.rate, form]);
 
 
   const subtotal = Number(subtotalRaw || 0);

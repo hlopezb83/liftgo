@@ -36,7 +36,7 @@ describe("CRM relation labels independent of a retrieved quote number", () => {
     navigateMock.mockReset();
     const onParentClick = vi.fn();
     render(
-      <div onClick={onParentClick}>
+      <div role="presentation" onClick={onParentClick}>
         <ProspectCardExpanded prospect={prospect} quoteNumber="COT-1102" />
       </div>,
     );

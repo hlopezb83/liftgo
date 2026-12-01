@@ -84,21 +84,21 @@ function CurrencyFields() {
   const { control, setValue, getFieldState } = useFormContext<InvoiceFormValues>();
   const moneda = useWatch({ control, name: "cfdi.moneda" });
   const tipoCambio = useWatch({ control, name: "cfdi.tipoCambio" });
+  const hasSavedValidRate =
+    typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
   const banxicoFx = useEffectiveExchangeRate({
     currency: moneda,
     seriesId: BANXICO_DOF_SERIES_ID,
-    enabled: moneda === "USD",
+    enabled: moneda === "USD" && !hasSavedValidRate,
   });
   const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
   useEffect(() => {
     if (moneda !== "USD" || banxicoFx.rate === null) return;
     if (getFieldState("cfdi.tipoCambio").isDirty) return;
-    const hasSavedValidRate =
-      typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
     if (hasSavedValidRate) return;
     setValue("cfdi.tipoCambio", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
-  }, [moneda, tipoCambio, banxicoFx.rate, getFieldState, setValue]);
+  }, [moneda, hasSavedValidRate, banxicoFx.rate, getFieldState, setValue]);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <FormField control={control} name="cfdi.moneda" render={({ field }) => (

@@ -172,7 +172,7 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
       isDirty={form.formState.isDirty}
       open={open} onOpenChange={onOpenChange} title="Editar pago" width="md">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
           {isRepStamped ? (
             <BlockedActionNotice block={describeBusinessBlock("payment_rep_stamped_locked")} />
           ) : null}
@@ -216,24 +216,30 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
               nullOnEmpty={false}
               disabled={isRepStamped || paymentCurrency === "MXN"}
             />
-            {paymentCurrency !== "MXN" && !isRepStamped && banxicoFx.rate !== null && dofDateLabel ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <Badge variant="secondary" className="font-normal">
-                  DOF Banxico · {dofDateLabel}: {banxicoFx.rate.toFixed(4)}
-                </Badge>
-                {Number(watchedExchangeRate) !== banxicoFx.rate && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-xs"
-                    onClick={() => form.setValue("exchangeRate", banxicoFx.rate!, { shouldDirty: true, shouldValidate: true })}
-                  >
-                    Usar sugerido
-                  </Button>
-                )}
-              </div>
-            ) : null}
+            {(() => {
+              const suggestedRate = banxicoFx.rate;
+              if (paymentCurrency === "MXN" || isRepStamped || suggestedRate === null || !dofDateLabel) {
+                return null;
+              }
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <Badge variant="secondary" className="font-normal">
+                    DOF Banxico · {dofDateLabel}: {suggestedRate.toFixed(4)}
+                  </Badge>
+                  {Number(watchedExchangeRate) !== suggestedRate && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs"
+                      onClick={() => form.setValue("exchangeRate", suggestedRate, { shouldDirty: true, shouldValidate: true })}
+                    >
+                      Usar sugerido
+                    </Button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
           <TextField
             control={form.control}

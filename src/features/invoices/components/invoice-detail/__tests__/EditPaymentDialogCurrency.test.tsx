@@ -95,14 +95,15 @@ describe("EditPaymentDialog currency wiring", () => {
     expect(fxInput).toBeEnabled();
     expect(await screen.findByText(/DOF Banxico · 01\/09\/2026/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    const submitBtn = screen.getByRole("button", { name: "Guardar cambios" });
+    fireEvent.submit(submitBtn.closest("form")!);
     await waitFor(() => expect(mocks.validation).toHaveBeenCalledWith({
       message: "El tipo de cambio no puede ser 1 para moneda extranjera.",
     }));
     expect(mocks.mutate).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Usar sugerido" }));
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    fireEvent.submit(submitBtn.closest("form")!);
     await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith(expect.objectContaining({
       exchange_rate: 19.85,
     }), expect.any(Object)));
