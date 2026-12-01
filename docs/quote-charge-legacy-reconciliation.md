@@ -51,10 +51,10 @@ jobs are intentionally skipped and do not establish database validation.
 
 | Coverage | Required runner |
 | --- | --- |
-| Full canonical Supabase chain and Drizzle journal replay | Both ephemeral workflows, with strict reviewed source-tree pins |
-| Full-schema SQL/RLS, including `quote_charge_legacy_reconciliation.sql` and organization coverage | `.github/workflows/rls-db-tests.yml` |
+| Full canonical Supabase chain and Drizzle journal replay | Jobs `rls` and `multiempresa` of `.github/workflows/validaciones-manuales.yml`, with strict reviewed source-tree pins |
+| Full-schema SQL/RLS, including `quote_charge_legacy_reconciliation.sql` and organization coverage | `.github/workflows/validaciones-manuales.yml`, job `rls` |
 | Reduced-schema RLS/ACL and nine real races | Explicit historical reconciliation step in the RLS job |
-| Actual Auth/PostgREST tenant/role/DML checks | `.github/workflows/multi-tenant-ab.yml` |
+| Actual Auth/PostgREST tenant/role/DML checks | `.github/workflows/validaciones-manuales.yml`, job `multiempresa` |
 | Six desktop/mobile review browser scenarios | Explicit A/B step; JSON guard requires six passes, zero skips/failures/flaky outcomes |
 | UI/hooks/helpers and recurring handler regressions | Existing Vitest and Deno CI discovery |
 
@@ -65,8 +65,8 @@ tracking guard. The reduced harness creates genuine pre-0107 history. The
 full-schema SQL suite prepares synthetic history in a rolled-back owner fixture,
 re-enables its tracking trigger, then exercises the RPCs under authenticated roles.
 
-Both disposable Supabase jobs require `workflow_dispatch` with
-`run_supabase=true`. They create local synthetic organizations, verify the local
+Both disposable Supabase jobs run through `workflow_dispatch` of
+`.github/workflows/validaciones-manuales.yml` (`suite=rls`, `suite=multiempresa` or `all`). They create local synthetic organizations, verify the local
 database and stop it during cleanup. They reject operational database URLs.
 The reduced PostgreSQL harness owns a separate new cluster and accepts no
 existing database, port or data directory. It loads the exact migrations plus

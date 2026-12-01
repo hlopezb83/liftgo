@@ -22,7 +22,7 @@ date, exchange-rate, VAT, quotation-charge and role checks. Requests to anticipa
 require exact booking/period selectors and matching server-produced fingerprints.
 The preview is still read-only; creation still produces unstamped drafts.
 
-The SQL candidate is described in `recurring-future-coverage.md`. It must be
+The SQL candidate is migration `0125` (its dated review note was removed; see Git history). It must be
 reviewed and applied to the explicitly authorized target before the future-mode
 Edge function or UI is released. Local passing tests are not evidence that a
 connected database has been upgraded. The new coverage field is additive; the

@@ -201,7 +201,7 @@ const invoiceRows: Record<string, unknown[]> = {
 };
 
 // Resolve generated IDs from this exact compiled artifact, never hard-code a
-// hash or inject application internals. Only these two read server functions
+// hash or inject application internals. Only the allowed read server functions
 // are mocked; an unexpected server function fails closed.
 function serverFunctionIds(profile: OfflineProfile): Map<string, unknown> {
   const files = readdirSync("dist/server/_ssr").filter((f) =>
@@ -223,6 +223,20 @@ function serverFunctionIds(profile: OfflineProfile): Map<string, unknown> {
     },
     getPlatformOperatorStatusFn: { isOperator: false },
   };
+  if (profile === "invoice") {
+    payloads.getIssuerBranding = {
+      errorCode: null,
+      result: {
+        status: "ready",
+        branding: {
+          razon_social: "QA Empresa ficticia",
+          rfc: "AAA010101AAA",
+          regimen_fiscal: "601",
+          lugar_expedicion: "64000",
+        },
+      },
+    };
+  }
   const result = new Map<string, unknown>();
   for (const [name, payload] of Object.entries(payloads)) {
     const id = source.match(

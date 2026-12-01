@@ -1,3 +1,0 @@
-OK: 1240 entradas de changelog validadas.
-
-ExitCode=0

@@ -8,13 +8,24 @@ import {
 
 let cancelResp: FunctionsInvokeResponse = { data: null, error: null };
 let lastBody: unknown = null;
+const steps: string[] = [];
+const rebillCalls: { p_invoice_id: string; p_authorize: boolean; p_reason: string | null }[] = [];
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: createSupabaseChainMock({
     functionsResolvers: {
       "cancel-cfdi": (body) => {
+        steps.push("cancel");
         lastBody = body;
         return cancelResp;
+      },
+    },
+    rpcResolvers: {
+      set_extension_rebill_authorization: (args) => {
+        const call = args as (typeof rebillCalls)[number];
+        steps.push(call.p_authorize ? "authorize" : "discard");
+        rebillCalls.push(call);
+        return { data: null, error: null };
       },
     },
   }),
@@ -38,6 +49,8 @@ describe("useCancelCfdi", () => {
   beforeEach(() => {
     cancelResp = { data: null, error: null };
     lastBody = null;
+    steps.length = 0;
+    rebillCalls.length = 0;
     notifyWarningMock.mockClear();
   });
 
@@ -90,5 +103,60 @@ describe("useCancelCfdi", () => {
       expect.anything(),
     );
     expect(notifyError).not.toHaveBeenCalled();
+  });
+
+  describe("refacturación de la extensión ligada", () => {
+    const rebill = { authorize: true, reason: "Factura con RFC equivocado" };
+
+    it("registra la autorización antes de cancelar", async () => {
+      cancelResp = { data: { accepted: false, cancellation_status: "pending" }, error: null };
+      const { Wrapper } = createQueryWrapper();
+      const { result } = renderHook(() => useCancelCfdi(), { wrapper: Wrapper });
+      result.current.mutate({ invoiceId: "inv-1", motive: "02", rebill });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(steps).toEqual(["authorize", "cancel"]);
+      expect(rebillCalls[0]).toEqual({ p_invoice_id: "inv-1", p_authorize: true, p_reason: "Factura con RFC equivocado" });
+    });
+
+    it("si la cancelación falla de forma definitiva, retira la autorización", async () => {
+      cancelResp = { data: { error: "Only stamped invoices can be cancelled" }, error: null };
+      const { Wrapper } = createQueryWrapper();
+      const { result } = renderHook(() => useCancelCfdi(), { wrapper: Wrapper });
+      result.current.mutate({ invoiceId: "inv-1", motive: "02", rebill });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(steps).toEqual(["authorize", "cancel", "discard"]);
+    });
+
+    it("con el PAC sin confirmar, la autorización se conserva", async () => {
+      cancelResp = {
+        data: null,
+        error: Object.assign(new Error("Edge Function returned a non-2xx status code"), {
+          context: new Response(JSON.stringify({ error: "El PAC no confirmó", code: "PAC_UNCERTAIN" }), { status: 502 }),
+        }),
+      } as FunctionsInvokeResponse;
+      const { Wrapper } = createQueryWrapper();
+      const { result } = renderHook(() => useCancelCfdi(), { wrapper: Wrapper });
+      result.current.mutate({ invoiceId: "inv-1", motive: "02", rebill });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(steps).toEqual(["authorize", "cancel"]);
+    });
+
+    it("sin marcar la casilla, retira autorizaciones anteriores y cancela", async () => {
+      cancelResp = { data: { accepted: true, cancellation_status: "accepted" }, error: null };
+      const { Wrapper } = createQueryWrapper();
+      const { result } = renderHook(() => useCancelCfdi(), { wrapper: Wrapper });
+      result.current.mutate({ invoiceId: "inv-1", motive: "03", rebill: { authorize: false, reason: "" } });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(steps).toEqual(["discard", "cancel"]);
+    });
+
+    it("factura sin extensión ligada no registra nada", async () => {
+      cancelResp = { data: { accepted: true, cancellation_status: "accepted" }, error: null };
+      const { Wrapper } = createQueryWrapper();
+      const { result } = renderHook(() => useCancelCfdi(), { wrapper: Wrapper });
+      result.current.mutate({ invoiceId: "inv-1", motive: "02" });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(steps).toEqual(["cancel"]);
+    });
   });
 });

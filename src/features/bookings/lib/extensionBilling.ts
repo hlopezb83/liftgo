@@ -1,7 +1,7 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { toYMD } from "@/lib/date/toYMD";
 import { resolveBookingRates } from "@/lib/domain/bookingRates";
-import { calculateRentalCost, type LineItem } from "@/lib/domain/invoiceHelpers";
+import { calculateRentalCost, satUnitForRentalItem, type LineItem } from "@/lib/domain/invoiceHelpers";
 
 
 /**
@@ -89,21 +89,6 @@ export function resolveExtensionRates(
 type ExtensionLineItem = LineItem & { clave_unidad: string };
 
 /**
- * Clave de unidad SAT (catálogo c_ClaveUnidad) según cómo se cobró la partida:
- * meses → MON, semanas → WEE, días → DAY. El prorrateo de extensión sale como
- * una sola partida de importe parcial (cantidad 1); no equivale a un mes
- * completo, así que se factura como "Unidad de servicio" (E48), la misma
- * convención que el prorrateo del flujo recurrente.
- */
-function satUnitForRentalItem(item: Pick<LineItem, "rate_type" | "description">): string {
-  if (item.rate_type === "monthly") {
-    return item.description.startsWith("Renta mensual (prorrateo") ? "E48" : "MON";
-  }
-  if (item.rate_type === "weekly") return "WEE";
-  return "DAY";
-}
-
-/**
  * Partidas de factura para el tramo extendido. Reutiliza `calculateRentalCost`
  * (mensual → semanal → diario) para respetar el mismo escalonado de tarifas
  * que una renta normal. Devuelve `[]` si no hay días cobrables o tarifas.
@@ -139,4 +124,59 @@ export function buildExtensionLineItems({
     clave_unidad: satUnitForRentalItem(item),
     description: `${prefix}Extensión: ${item.description} (${range.start} al ${range.end})${serieSuffix}`,
   }));
+}
+
+/** Datos fiscales mínimos de la factura ligada a una extensión. */
+export interface ExtensionLinkedInvoice {
+  status: string | null;
+  cfdi_status: string | null;
+  cancellation_status: string | null;
+  cfdi_uuid: string | null;
+}
+
+/**
+ * Espejo de `extension_invoice_is_definitively_cancelled` (migración 0150):
+ * la factura ligada ya no cobra la extensión solo si está cancelada y, de
+ * haberse timbrado, el SAT aceptó la cancelación. Sin datos de la factura
+ * (lectura fallida o sin permiso) se conserva el bloqueo.
+ */
+export function linkedInvoiceDefinitivelyCancelled(invoice?: ExtensionLinkedInvoice | null): boolean {
+  if (!invoice || invoice.status !== "cancelled") return false;
+  const cfdi = invoice.cfdi_status ?? "none";
+  if (!invoice.cfdi_uuid && (cfdi === "none" || cfdi === "cancelled")) return true;
+  return cfdi === "cancelled" && invoice.cancellation_status === "accepted";
+}
+
+/** Autorización registrada al cancelar la factura que cobra la extensión. */
+export interface ExtensionRebillAuthorization {
+  extension_id: string;
+  status: string;
+}
+
+/**
+ * Extensiones que se liberarán solas cuando la cancelación de su factura quede
+ * confirmada. Solo cuentan las autorizaciones pendientes: las aplicadas o
+ * descartadas ya no cambian nada.
+ */
+export function pendingRebillExtensionIds(
+  authorizations?: readonly ExtensionRebillAuthorization[] | null,
+): Set<string> {
+  return new Set(
+    (authorizations ?? []).filter((a) => a.status === "pending").map((a) => a.extension_id),
+  );
+}
+
+/** Texto del estado de cobro de una extensión en la tarjeta de la reserva. */
+export function extensionBillingBadgeLabel(view: {
+  isBilled: boolean;
+  isPendingIssue: boolean;
+  invoiceCancelled: boolean;
+  releaseAuthorized: boolean;
+  days: number;
+}): string {
+  if (view.invoiceCancelled) return "Factura cancelada";
+  if (view.isBilled && view.releaseAuthorized) return "Se liberará al confirmarse la cancelación";
+  if (view.isBilled) return "Facturada";
+  if (view.isPendingIssue) return "Pendiente de emisión";
+  return `${view.days} ${view.days === 1 ? "día" : "días"} por facturar`;
 }

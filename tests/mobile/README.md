@@ -2,9 +2,10 @@
 
 `playwright.mobile.config.ts` ejecuta 20 escenarios: diez a 360×800 y diez a
 390×800, con Chromium en emulación responsive/touch y taps simulados en
-menú, navegación rápida y filtros. El job `quality` de
-`.github/workflows/ci.yml` los ejecuta después del smoke, reutilizando su build
-ficticio validado y Chromium instalado por la acción existente.
+menú, navegación rápida y filtros. En CI corren en el carril
+`browser-a` de `.github/workflows/validaciones-manuales.yml` (`suite=browser` o
+`all`), después del smoke y con el build ficticio de ese carril; no son parte
+del job automático de Calidad.
 
 ## Cobertura
 
@@ -47,7 +48,7 @@ al terminar cada escenario, también si la aserción de UI falla.
 
 ## Ejecución
 
-Con Node 26.13.0 y Bun 1.4.4 según `.github/actions/setup-bun-project/action.yml`:
+Con Node 26.13.0 y Bun 1.4.4, las versiones fijadas por el proyecto:
 
     bun install --frozen-lockfile
     bunx playwright install --with-deps chromium

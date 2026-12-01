@@ -1,6 +1,6 @@
 # Inventario de funciones de `supabase/functions`
 
-> Inventario del código versionado, revisado el 29/09/2026. No confirma qué funciones están desplegadas en Lovable Cloud ni el estado de sus secretos. Algunos flujos ya usan server functions de TanStack Start; comprueba consumidores antes de cambiar o retirar un endpoint.
+> Inventario del código versionado, revisado el 30/11/2026 (27 funciones). No confirma qué funciones están desplegadas en Lovable Cloud ni el estado de sus secretos. Algunos flujos ya usan server functions de TanStack Start; comprueba consumidores antes de cambiar o retirar un endpoint.
 
 
 Clasificación del alcance multiempresa de cada endpoint activo. Regla general:
@@ -8,8 +8,9 @@ estas funciones corren con `service_role`, por lo que **las RLS no las
 protegen**; el alcance por empresa tiene que estar escrito en el código.
 
 La empresa **nunca** se toma del cuerpo de la petición: se deriva de
-`organization_memberships` (funciones con usuario) o del propio documento que
-se procesa (funciones de cron).
+`organization_memberships` (funciones con usuario), del propio documento que
+se procesa (funciones de cron) o, en el webhook fiscal, de un vínculo guardado
+por organización de Facturapi y ambiente cuya firma se verifica antes de procesar.
 
 ## Categorías
 
@@ -18,6 +19,7 @@ se procesa (funciones de cron).
 | Tenant-scoped por caller | `resolveCallerOrganization(admin, userId)` y filtro `organization_id` explícito en cada lectura/escritura. Fail-closed. |
 | Cron / service_role | Sin usuario: la empresa sale del documento procesado (factura, pago, póliza) y las escrituras derivadas heredan ese `organization_id`. |
 | Global explícito | Opera sobre datos que no pertenecen a una empresa, o sobre una tabla cuyo `organization_id` es nulo por decisión de producto. |
+| Webhook autenticado por firma | Vínculo guardado del proveedor y ambiente, aceptado sólo después de verificar la firma. |
 | Retirado | Devuelve 410; sustituido por una ruta de la aplicación con alcance por empresa. |
 
 ## Endpoints
@@ -30,6 +32,8 @@ se procesa (funciones de cron).
 | `cancel-cfdi`, `cancel-credit-note`, `cancel-payment-complement` | Tenant-scoped por caller | Cancelación sobre documentos de la empresa del usuario. |
 | `download-cfdi`, `refresh-cancellation-status` | Tenant-scoped por caller | Lecturas fiscales acotadas al documento de la empresa. |
 | `validate-customers-tax-info`, `validate-receptor-tax-info` | Tenant-scoped por caller | Validación SAT sobre la cartera de la empresa del usuario. |
+| `configure-facturapi-webhook` | Tenant-scoped por caller | Autentica al usuario, resuelve su organización y configura el vínculo del webhook fiscal de esa empresa. |
+| `facturapi-webhook` | Webhook autenticado por firma | Resuelve el vínculo por organización de Facturapi y ambiente y verifica la firma con su secreto antes de procesar. No acepta un `organization_id` del payload. |
 | `process-cfdi-retry-queue` | Cron / service_role | Empresa derivada del documento en la cola. |
 | `reconcile-stamping-invoices` | Cron / service_role | Empresa derivada de la factura reconciliada. |
 | `generate-recurring-invoices` | Cron / service_role | Empresa derivada de la reserva/contrato origen. |

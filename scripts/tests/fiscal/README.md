@@ -54,7 +54,7 @@ availability, or the initial `stamp-payment-complement` issuance RPC.
 
 ## Recurring invoices: complete replayed CI schema
 
-The last business-data step of `.github/workflows/rls-db-tests.yml` runs:
+The `rls` job of `.github/workflows/validaciones-manuales.yml` (manual, `suite=rls` or `all`) runs this gate against the replayed schema, followed by the invoice-source concurrency check:
 
 ```sh
 node scripts/tests/fiscal/recurring-full-schema.mjs
@@ -115,5 +115,4 @@ The same launcher now also runs `monetaryEquivalence.integration.test.ts` in a
 separate database inside its fresh cluster. Shared cases live in
 `tests/fixtures/monetaryEquivalence.ts`; browser/UI and Deno tests use those same
 inputs and cent-exact expectations. No manifest, lockfile, migration, remote DB
-or provider is changed. See `docs/audits/mej005-monetary-equivalence.md` for the
-coverage boundaries, red-to-green MEJ005-D1 evidence and separate local correction.
+or provider is changed.

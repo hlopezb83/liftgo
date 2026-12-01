@@ -1044,6 +1044,34 @@
       "when": 1794542400005,
       "tag": "0148_facturapi_webhook_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796073788458,
+      "tag": "0149_payments_updated_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796075775746,
+      "tag": "0150_extension_billing_release",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796077029723,
+      "tag": "0151_extension_rebill_authorizations",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796081285937,
+      "tag": "0152_allow_payment_before_invoice",
+      "breakpoints": true
     }
   ]
 }

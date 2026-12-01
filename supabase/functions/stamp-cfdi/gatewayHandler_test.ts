@@ -522,3 +522,33 @@ offlineTest(
     assertEquals(f.service.inserts.length, 0);
   },
 );
+
+for (
+  const scenario of [
+    { status: 400, releases: true },
+    { status: 500, releases: false },
+  ]
+) {
+  offlineTest(
+    `PAC rejection ${scenario.status} ${
+      scenario.releases ? "releases" : "keeps"
+    } the attempt environment`,
+    async () => {
+      const f = fixture({ invoice: { facturapi_env: null } });
+      const rejection = Object.assign(
+        Object.create(FacturapiError.prototype),
+        { status: scenario.status, message: "Fixture: rejected" },
+      );
+      f.deps.createInvoiceGateway = () => ({
+        ...pendingGateway,
+        create: () => Promise.reject(rejection),
+      });
+      const res = await handleStampCfdi(f.request(), f.deps);
+      assertEquals(res.status, 502);
+      const patch = f.service.updates.at(-1)?.patch ?? {};
+      assertEquals(patch.cfdi_status, "error");
+      assertEquals("facturapi_env" in patch, scenario.releases);
+      if (scenario.releases) assertEquals(patch.facturapi_env, null);
+    },
+  );
+}

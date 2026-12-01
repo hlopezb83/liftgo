@@ -217,16 +217,30 @@ describe("useRecordPaymentForm", () => {
     );
     expect(createPaymentMutate).toHaveBeenCalledTimes(1);
   });
-  // N-34: espejo del trigger trg_payment_date_window — el pago no puede ser
-  // anterior a la emisión de la factura.
-  it("submit con fecha anterior a issued_at → notifyValidation, no llama createPayment", async () => {
-    const { result } = renderForm({ balance: 500, invoiceIssuedAt: "2999-01-01" });
-    act(() => result.current.setAmount("100"));
+  it.each([false, true])("conserva la fecha de un pago anterior al emitir (PPD timbrada: %s)", async (ppdStamped) => {
+    const { result } = renderForm({ balance: 500, invoiceIssuedAt: "2026-09-01", ppdStamped });
+    act(() => result.current.setDate(new Date(2026, 7, 31)));
+    expect(result.current.isBeforeIssueDate).toBe(true);
+    expect(result.current.canAutoStampRep).toBe(false);
     await act(async () => { await result.current.handleSubmit(); });
-    expect(notifyValidationMock).toHaveBeenCalledWith({
-      message: expect.stringContaining("anterior a la fecha de emisión"),
-    });
-    expect(createPaymentMutate).not.toHaveBeenCalled();
+    expect(createPaymentMutate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ invoice_id: "inv-1", payment_date: "2026-08-31", amount: 500 }),
+      expect.any(Object),
+    );
+    expect(notifyValidationMock).not.toHaveBeenCalled();
+    await createPaymentMutate.mock.calls[0][1].onSuccess({ id: "pay-1" });
+    expect(stampMutate).not.toHaveBeenCalled();
+  });
+
+  it("mantiene el timbrado automático PPD para un pago el día de emisión", async () => {
+    const { result } = renderForm({ balance: 500, invoiceIssuedAt: "2026-09-01", ppdStamped: true });
+    act(() => result.current.setDate(new Date(2026, 8, 1)));
+    expect(result.current.isBeforeIssueDate).toBe(false);
+    expect(result.current.canAutoStampRep).toBe(true);
+    await act(async () => { await result.current.handleSubmit(); });
+    expect(createPaymentMutate).toHaveBeenCalledTimes(1);
+    await createPaymentMutate.mock.calls[0][1].onSuccess({ id: "pay-1" });
+    expect(stampMutate).toHaveBeenCalledExactlyOnceWith("pay-1");
   });
 
   it("submit con issued_at antiguo sí llama createPayment", async () => {

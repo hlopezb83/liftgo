@@ -91,15 +91,21 @@ async function handlePacCreateError(params: {
       ...stampOutcome({ kind: "recovery_required", reference: "unconfirmed" }),
     }, 503);
   }
+  const transient = isTransientFacturapiError(desc);
+  // A definitive 4xx means Facturapi created no document, so the next attempt
+  // may follow the company's current environment instead of the rejected one.
+  const releasesEnvironment = !transient && typeof desc.status === "number" &&
+    desc.status >= 400 && desc.status < 500 && desc.status !== 408 &&
+    desc.status !== 409;
   await supabase
     .from("invoices")
     .update({
       cfdi_status: "error",
       cfdi_error_message: desc.detail.slice(0, 1000),
+      ...(releasesEnvironment ? { facturapi_env: null } : {}),
     })
     .eq("id", invoiceId);
 
-  const transient = isTransientFacturapiError(desc);
   if (transient) {
     await enqueueCfdiRetry(supabase, {
       operation: "stamp",

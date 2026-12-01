@@ -8,6 +8,8 @@ import { ProspectQuoteLink } from "../prospectDetail/ProspectInfoBlocks";
 vi.mock("@/lib/router-compat-ui", () => ({
   Link: ({ to, children, ...props }: ComponentProps<"a"> & { to: string }) => <a href={to} {...props}>{children}</a>,
 }));
+vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
+
 afterEach(cleanup);
 const prospect = { quoteId: "old-quote-id", companyName: "CRM company", dealValueLabel: "$100" } as Prospect;
 
