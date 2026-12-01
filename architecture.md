@@ -1,6 +1,6 @@
 # Arquitectura — LiftGo ERP
 
-> Revisada el 29 de septiembre de 2026. Describe arquitectura versionada; para evidencia operativa multiempresa consulta `docs/multiempresa/onboarding.md`.
+> Revisada el 30 de noviembre de 2026 (sección de pruebas y CI; el resto conserva la revisión del 29 de septiembre de 2026). Describe arquitectura versionada; para evidencia operativa multiempresa consulta `docs/multiempresa/onboarding.md`.
 
 > Documento vivo. Actualízalo cuando cambien decisiones estructurales (rutas, capas, integraciones, modelo de seguridad, reglas de negocio invariantes). Los cambios funcionales se registran en el changelog (ver §12).
 
@@ -455,7 +455,7 @@ src/lib/pdf/
 
 ## 10. Integraciones externas
 
-- **Facturapi (CFDI 4.0)**: timbrado y cancelación. Las credenciales se resuelven por organización desde `billing_secrets`; el fallback legado a `FACTURAPI_TEST_KEY`/`FACTURAPI_LIVE_KEY` está condicionado a que exista una sola organización (`isSoleLegacyOrganization`). No guardes llaves en `company_settings`, el navegador ni el repositorio. Los flujos fiscales validan la organización del documento antes de leer configuración. La auditoría fechada está en `docs/facturapi-audit-2026-09-25.md`.
+- **Facturapi (CFDI 4.0)**: timbrado y cancelación. Las credenciales se resuelven por organización desde `billing_secrets`; el fallback legado a `FACTURAPI_TEST_KEY`/`FACTURAPI_LIVE_KEY` está condicionado a que exista una sola organización (`isSoleLegacyOrganization`). No guardes llaves en `company_settings`, el navegador ni el repositorio. Los flujos fiscales validan la organización del documento antes de leer configuración.
 - **Lovable AI Gateway**: usado por funciones que requieren modelos LLM (p. ej. `generate-manual`). Sin API key del usuario; consumo manejado por la plataforma.
 - **Parseo de CSF (SAT)**: `parse-csf` extrae RFC, razón social, régimen y código postal de la Constancia de Situación Fiscal para precargar formularios de cliente.
 
@@ -542,7 +542,7 @@ Documentar aquí cualquier regla que NO sea evidente del código y que, si se vi
 ### 15.4 Pruebas de RLS contra Postgres local
 
 - Suites SQL en `supabase/tests/rls/` (ver `supabase/tests/rls/README.md`) más los smokes de `supabase/tests/`.
-- Corren en el workflow `rls-db-tests.yml` contra un Postgres levantado por la CLI de Supabase.
+- Corren bajo selección manual de la suite `rls` en `.github/workflows/validaciones-manuales.yml`, contra un Postgres efímero levantado por la CLI de Supabase.
 
 ### 15.5 Mobile QA
 
@@ -552,7 +552,7 @@ Documentar aquí cualquier regla que NO sea evidente del código y que, si se vi
 
 ### 15.6 Workflows de CI
 
-Workflows vigentes en `.github/workflows/`: `ci.yml` (ESLint, `tsc`, `arch-check`, build, un **smoke de arranque** con `playwright.smoke.config.ts` —no la suite E2E completa—, Vitest en 4 shards + merge de resultados/cobertura, y jobs condicionales por archivos tocados: Deno fmt/lint/tests, lint de migraciones SQL, dependency-review y actionlint), `codeql.yml`, `gitleaks.yml`, `rls-db-tests.yml` y `prod-smoke.yml`. `ci.yml` no ejecuta knip. La suite E2E completa (`playwright.config.ts`) corre fuera de `ci.yml`. No hay workflow de Lighthouse.
+Workflows vigentes en `.github/workflows/`: `ci.yml` ejecuta Calidad (ESLint, tipos, `arch-check`, Knip, contratos y controles por área de Deno y migraciones), Vitest completo sin cobertura en ocho shards, Build con **smoke de arranque** (`playwright.smoke.config.ts`, no la suite E2E completa) y el agregador `CI requerida`. `validaciones-manuales.yml` ejecuta por selección explícita navegador, cobertura en seis shards con merge, RLS, multiempresa y CodeQL. La suite E2E completa (`playwright.config.ts`) corre fuera de `ci.yml`. No hay workflow de Lighthouse ni smoke productivo programado. Detalle en `docs/ci.md`.
 
 
 

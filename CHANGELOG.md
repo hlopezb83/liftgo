@@ -1,3 +1,43 @@
+## [8.58.4] - 2026-11-30
+
+- En Registrar pago puedes aplicar un cobro previo a la emisión de la factura con la fecha real en que se recibió.
+- Si la factura está timbrada como PPD, el cobro previo se guarda y el complemento queda para revisión manual.
+- Los PDF de LiftGo usan archivos de JavaScript más pequeños y CI comprueba la descarga desde el navegador, con la ruta de respaldo si falla el worker de exportación.
+
+## [8.58.3] - 2026-11-30
+
+- Al elegir una reserva en Nueva Factura, la partida de renta sale con la unidad SAT del cobro real: semana (WEE) si se cobra por semana, mes (MON) si se cobra por mes y día (DAY) si se cobra por día. Antes siempre salía como día.
+- Lo mismo aplica a las partidas con descuento que vienen de una cotización. Facturar extensión ya funcionaba así.
+- La unidad se puede seguir cambiando a mano en la partida. Las facturas ya guardadas o timbradas no cambian.
+
+## [8.58.2] - 2026-11-30
+
+- Se retiraron del repositorio 107 documentos fechados de auditorías y validaciones pasadas que ni el código ni la validación automática usaban, junto con sus archivos de evidencia; siguen disponibles en el historial de Git.
+- Se corrigieron 23 documentos que describían automatizaciones ya retiradas o versiones anteriores, y se rehicieron el índice de documentación y la lista de pendientes.
+- Sin cambios en pantallas, datos ni facturación.
+
+## [8.58.1] - 2026-11-30
+
+- La validación automática del código reconoce los tres cambios recientes de base de datos (actualización de pagos y refacturación de extensiones) y vuelve a correr completa.
+- Sin cambios en pantallas, datos ni facturación.
+
+## [8.58.0] - 2026-11-30
+
+- Al cancelar una factura que cobra una extensión de reserva, el diálogo ofrece liberar la extensión para volver a facturarla en cuanto el SAT confirme la cancelación. Viene marcada con los motivos 01 y 02 y desmarcada con 03 y 04; se pide un motivo y queda en la bitácora.
+- Mientras el SAT no responde, la tarjeta de extensiones indica «Se liberará al confirmarse la cancelación». Si la cancelación se rechaza, la extensión sigue bloqueada.
+- Nunca se emite una factura en automático y el botón «Liberar para refacturar» sigue disponible. Requiere el cambio de base de datos correspondiente.
+
+## [8.57.0] - 2026-11-30
+
+- La tarjeta de extensiones de la reserva muestra «Factura cancelada» cuando el SAT ya aceptó la cancelación y ofrece «Liberar para refacturar» a administración; se pide un motivo y queda en la bitácora con el usuario.
+- Tras liberar, los días de la extensión vuelven a quedar por facturar. La factura anterior se conserva intacta y sigue visible en la reserva.
+- Con cancelación pendiente o sin confirmar la extensión sigue bloqueada. Cancelar una factura no cambia las fechas de la reserva.
+
+## [8.56.13] - 2026-11-30
+
+- Los avisos de Facturapi sobre complementos de pago (REP) vuelven a sincronizar su estado: la tabla de pagos ya registra su última actualización.
+- Una factura rechazada por Facturapi sin haberse emitido ya no queda atada al ambiente del intento; el siguiente intento usa el ambiente vigente de la empresa.
+
 ## [8.56.12] - 2026-11-29
 
 - La pantalla indica cuándo se solicita la firma y dónde copiarla en Facturapi.

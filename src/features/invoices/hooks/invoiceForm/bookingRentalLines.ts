@@ -1,6 +1,6 @@
 import { customerTaxRate } from "@/features/customers";
 import { resolveBookingRates } from "@/lib/domain/bookingRates";
-import { generateLineItems } from "@/lib/domain/invoiceHelpers";
+import { generateLineItems, satUnitForRentalItem } from "@/lib/domain/invoiceHelpers";
 import { proratedMonthlyAmount } from "@/lib/domain/invoiceTotals";
 import { formatMtyDate, nowMty } from "@/lib/utils";
 import { prefillBillingPeriod } from "../../lib/bookingCompatibility";
@@ -32,6 +32,8 @@ export interface InvoiceHandlerBooking {
   pending_billing_cycle?: "anniversary";
 }
 
+/** DAY es sólo el punto de partida; las partidas calculadas lo reemplazan con
+ *  la unidad del cobro real (`satUnitForRentalItem`). */
 const SAT_LINE_DEFAULTS = {
   clave_prod_serv: "78121604",
   clave_unidad: "DAY",
@@ -91,6 +93,7 @@ function buildTruncatedRecurringLines(
   return generateLineItems(rated, period.start, period.end).map((item) => ({
     ...item,
     ...SAT_LINE_DEFAULTS,
+    clave_unidad: satUnitForRentalItem(item),
   }));
 }
 
@@ -123,6 +126,7 @@ export function buildLinesForBooking(
   return generateLineItems(rated, booking.start_date, booking.end_date).map((item) => ({
     ...item,
     ...SAT_LINE_DEFAULTS,
+    clave_unidad: satUnitForRentalItem(item),
   }));
 }
 

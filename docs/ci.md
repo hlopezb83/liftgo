@@ -5,10 +5,10 @@
 Corre en cada PR hacia main, push a main y ejecución manual. No hay cron ni filtros que omitan cambios de documentación. El objetivo operativo es menos de cinco minutos de pared; los límites de cada job sirven para cortar procesos atascados y no acreditan rendimiento.
 
 - Calidad: ESLint sin advertencias, tipos de aplicación y navegador, arquitectura, contratos de dependencias, Gitleaks, actionlint y contratos rápidos del aislamiento. Dependency Review corre en PR. Las funciones Deno y las migraciones modificadas conservan sus controles rápidos por área.
-- Unitarias: toda la suite Vitest, sin cobertura ni selección por archivos cambiados. Las particiones son independientes, sin transferencias ni merge de artifacts. La matriz fija usa cuatro particiones. Las pruebas de calibración con una y dos no completaron dentro del presupuesto de cinco minutos; cuatro completó en 226 s. No existe un selector permanente de rendimiento.
+- Unitarias: toda la suite Vitest, sin cobertura ni selección por archivos cambiados, en ocho shards con `VITEST_CI_BALANCED=1`. Las particiones son independientes, sin transferencias ni merge de artifacts. Las mediciones históricas con cuatro particiones no acreditan el rendimiento de esta matriz.
 - Build y smoke: una compilación real con backend ficticio y el smoke Chromium existente. Comprueba hidratación e interacción del Worker. Conserva proxy restringido, bloqueo de red externa y validación de bindings.
 
-Los bloques comienzan independientemente. Cualquier fallo mantiene rojo el workflow. Cada job conserva su estado real; no hay un agregador que convierta skips en éxito. Una nueva corrida de la misma rama cancela la anterior.
+Calidad, Unitarias y Build y smoke comienzan independientemente. El job `CI requerida` espera a los tres bloques y falla si alguno no termina en `success`, incluidos los omitidos o cancelados. Cada job conserva su estado real. Una nueva corrida de la misma rama cancela la anterior, salvo en `main`.
 
 Node y Bun se toman de los pins del repositorio y se verifican antes de instalar. Bun instala con frozen-lockfile y se comprueba que el lock no cambió. Las actions externas están fijadas por SHA. El token tiene contenidos de sólo lectura; Calidad añade lectura de PR. Se excluyen archivos de entorno locales antes de instalar. CI no recibe secretos productivos, publica, migra entornos compartidos ni escribe datos reales.
 

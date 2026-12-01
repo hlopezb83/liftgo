@@ -1,0 +1,7 @@
+{
+  "description": "Validación automática al día con los cambios de refacturación",
+  "changes": [
+    "La validación automática del código reconoce los tres cambios recientes de base de datos (actualización de pagos y refacturación de extensiones) y vuelve a correr completa.",
+    "Sin cambios en pantallas, datos ni facturación."
+  ]
+}

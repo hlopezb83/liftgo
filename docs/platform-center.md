@@ -646,8 +646,8 @@ de producto hasta disponer de un dominio LiftGo.
    el usuario decidió omitir por completo el ensayo propio y dejar la operación
    de restauración a Lovable Cloud. No forma parte del plan YAGNI ni de sus
    criterios de cierre. No se ejecutó una restauración por esta auditoría.
-   El workflow `restore-rehearsal-verify.yml` y su verificador siguen disponibles
-   como herramientas opcionales; no se ejecutan para este cierre.
+   El verificador sigue disponible como comando opcional (`bun run restore:verify`);
+   su workflow se retiró y no se ejecuta para este cierre.
 
 ### Respaldos disponibles — comprobación de sólo lectura
 

@@ -13,4 +13,5 @@ export {
   calculateRentalCost,
   generateLineItems,
   generateLineItemsFromModel,
+  satUnitForRentalItem,
 } from "./rentalCalculation";

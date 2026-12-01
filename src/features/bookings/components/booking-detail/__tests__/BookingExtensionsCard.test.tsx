@@ -5,6 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const access = vi.hoisted(() => ({ financial: true }));
 vi.mock("@/features/users", () => ({ useHasModuleAccess: () => true, useHasFinancialAccess: () => access.financial }));
 beforeEach(() => { access.financial = true; });
+const release = vi.hoisted(() => ({ mutate: vi.fn() }));
+vi.mock("../../../hooks/bookingActions/useBookingExtensions", () => ({
+  useReleaseExtensionBilling: () => ({ mutate: release.mutate, isPending: false }),
+}));
 
 import { BookingExtensionsCard } from "../BookingExtensionsCard";
 
@@ -51,5 +55,27 @@ describe("BookingExtensionsCard · extensión ya facturada", () => {
     expect(await screen.findByText("Pendiente de emisión")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /facturar extensión/i })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: /ver factura/i })).toBeInTheDocument();
+  });
+
+  it("factura cancelada en definitiva: ofrece liberar y ya no dice Facturada", async () => {
+    renderCard({
+      invoice_id: "inv-9", booking_id: "bk-1",
+      invoice: { status: "cancelled", cfdi_status: "cancelled", cancellation_status: "accepted", cfdi_uuid: "uuid" },
+    });
+    expect(await screen.findByText("Factura cancelada")).toBeInTheDocument();
+    expect(screen.queryByText("Facturada")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /liberar para refacturar/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /ver factura/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /facturar extensión/i })).not.toBeInTheDocument();
+  });
+
+  it("cancelación aún pendiente ante el SAT: sigue facturada y sin liberación", async () => {
+    renderCard({
+      invoice_id: "inv-9", booking_id: "bk-1",
+      invoice: { status: "cancelled", cfdi_status: "cancelled", cancellation_status: "pending", cfdi_uuid: "uuid" },
+    });
+    expect(await screen.findByText("Facturada")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /liberar para refacturar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /facturar extensión/i })).toHaveAttribute("aria-disabled", "true");
   });
 });

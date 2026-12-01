@@ -10,8 +10,10 @@ test('Sentry stamps matching debug IDs into hidden source maps without uploads',
   // Never inherit credentials, DSNs or release settings from a developer shell.
   const sentryEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => /^SENTRY_/i.test(name)));
   for (const name of Object.keys(sentryEnv)) delete process.env[name];
+  const nodeEnv = process.env.NODE_ENV;
   const root = await mkdtemp(path.join(os.tmpdir(), 'liftgo-sentry-offline-'));
   try {
+    process.env.NODE_ENV = 'development';
     await writeFile(path.join(root, 'entry.js'), 'globalThis.__syntheticSentryQa = "offline-demo";\n');
     await build({
       configFile: false,
@@ -19,7 +21,7 @@ test('Sentry stamps matching debug IDs into hidden source maps without uploads',
       logLevel: 'warn',
       plugins: [sentryVitePlugin({
         telemetry: false,
-        release: { name: 'liftgo@qa-offline', create: false, finalize: false },
+        release: { name: 'liftgo@qa-offline', create: false, finalize: false, setCommits: false },
         sourcemaps: { disable: 'disable-upload' },
       })],
       build: { sourcemap: 'hidden', minify: true, lib: { entry: path.join(root, 'entry.js'), formats: ['es'], fileName: 'qa' } },
@@ -38,6 +40,8 @@ test('Sentry stamps matching debug IDs into hidden source maps without uploads',
     try {
       await rm(root, { recursive: true, force: true });
     } finally {
+      if (nodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = nodeEnv;
       Object.assign(process.env, sentryEnv);
     }
   }

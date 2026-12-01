@@ -1,2 +1,0 @@
-Command: node node_modules/eslint/bin/eslint.js <all changed/new TypeScript source and tests>
-Exit code: 0

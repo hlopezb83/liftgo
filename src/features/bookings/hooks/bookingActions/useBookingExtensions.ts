@@ -4,12 +4,22 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { bookingKeys } from "../../lib/queryKeys";
+import type { ExtensionLinkedInvoice, ExtensionRebillAuthorization } from "../../lib/extensionBilling";
 
 const sel = (s: string): string => s;
 
 const BOOKING_EXTENSION_COLUMNS = sel(
   "id, booking_id, original_end_date, new_end_date, reason, created_at, invoice_id, billed_at, pending_invoice_id",
 );
+
+/** Estado fiscal de la factura ligada: distingue «Facturada» de «Factura cancelada». */
+const BOOKING_EXTENSION_LIST_COLUMNS = sel(
+  `${BOOKING_EXTENSION_COLUMNS}, invoice:invoices!booking_extensions_invoice_id_fkey(status, cfdi_status, cancellation_status, cfdi_uuid)`,
+);
+
+export type BookingExtensionListRow = Tables<"booking_extensions"> & {
+  invoice: ExtensionLinkedInvoice | null;
+};
 
 export function useBookingExtensions(bookingId?: string) {
   return useQuery({
@@ -21,11 +31,47 @@ export function useBookingExtensions(bookingId?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("booking_extensions")
-        .select(BOOKING_EXTENSION_COLUMNS)
+        .select(BOOKING_EXTENSION_LIST_COLUMNS)
         .eq("booking_id", bookingId ?? "")
         .order("created_at", { ascending: false })
-        .returns<Tables<"booking_extensions">[]>();
+        .returns<BookingExtensionListRow[]>();
       if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+type UntypedFrom = (table: string) => {
+  select: (columns: string) => {
+    in: (column: string, values: string[]) => {
+      eq: (column: string, value: string) => PromiseLike<{
+        data: ExtensionRebillAuthorization[] | null;
+        error: { message: string } | null;
+      }>;
+    };
+  };
+};
+
+/**
+ * Autorizaciones pendientes de liberación para las extensiones de la reserva
+ * (registradas al cancelar su factura). Es informativo: si no se puede leer,
+ * la tarjeta muestra el estado normal y el bloqueo no cambia.
+ */
+export function useExtensionRebillAuthorizations(bookingId: string | undefined, extensionIds: string[]) {
+  return useQuery({
+    queryKey: [...(bookingId ? bookingKeys.extensions(bookingId) : bookingKeys.all), "rebill-authorizations", extensionIds],
+    enabled: !!bookingId && extensionIds.length > 0,
+    staleTime: 60_000,
+    refetchOnMount: "always",
+    retry: false,
+    queryFn: async () => {
+      // Tabla posterior a los tipos generados: mismo cliente y sesión.
+      const from = supabase.from.bind(supabase) as unknown as UntypedFrom;
+      const { data, error } = await from("extension_rebill_authorizations")
+        .select("extension_id, status")
+        .in("extension_id", extensionIds)
+        .eq("status", "pending");
+      if (error) return [];
       return data ?? [];
     },
   });
@@ -106,5 +152,27 @@ export function useCreateBookingExtension() {
     ],
     successMsg: "Reserva extendida",
     errorTitle: "Error al extender reserva",
+  });
+}
+
+/**
+ * Libera una extensión cuya factura quedó cancelada de forma definitiva para
+ * poder refacturarla. La RPC revalida rol, empresa y estado fiscal, y deja el
+ * motivo en la bitácora; la factura anterior no se modifica.
+ */
+export function useReleaseExtensionBilling() {
+  return useEntityMutation({
+    retry: false,
+    mutationFn: async (vars: { extension_id: string; booking_id: string; reason: string }) => {
+      const { error } = await supabase.rpc("release_cancelled_extension_invoice", {
+        p_extension_id: vars.extension_id,
+        p_reason: vars.reason,
+      });
+      if (error) throw error;
+      return { booking_id: vars.booking_id };
+    },
+    invalidateKeysFn: (_d, vars) => [bookingKeys.extensions(vars.booking_id), bookingKeys.all],
+    successMsg: "Extensión liberada para refacturar",
+    errorTitle: "No se pudo liberar la extensión",
   });
 }
