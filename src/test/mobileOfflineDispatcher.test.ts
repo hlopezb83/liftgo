@@ -4,7 +4,8 @@ import type { BrowserContext, Route } from "@playwright/test";
 const manifest = vi.hoisted(() => ({
   source: `
 "abc123": { functionName: "getOrganizationContext_createServerFn_handler" },
-"def456": { functionName: "getPlatformOperatorStatusFn_createServerFn_handler" }
+"def456": { functionName: "getPlatformOperatorStatusFn_createServerFn_handler" },
+"abc789": { functionName: "getIssuerBranding_createServerFn_handler" }
 `,
 }));
 vi.mock("node:fs", async (importOriginal) => {
@@ -129,6 +130,7 @@ describe("mobile offline fixture isolation", () => {
     [`${BACKEND}/auth/v1/token`, "POST"],
     [`${ORIGIN}/_serverFn/abc123`, "POST"],
     [`${ORIGIN}/_serverFn/unknown`, "GET"],
+    [`${ORIGIN}/_serverFn/abc789`, "GET"],
     [`${ORIGIN}/unknown`, "POST"],
   ])("fails closed for %s %s", async (url, method) => {
     const { state, request } = await fixture();
@@ -183,6 +185,11 @@ describe("invoice review read-only fixtures", () => {
     const customer = JSON.parse(customers.fulfill.mock.calls[0][0].body)[0];
     expect(customer.customers.name).toBe(invoiceCustomerName);
     expect(customer.rfc).toBe("AAA010101AAA");
+    const issuer = await request(ORIGIN + "/_serverFn/abc789", "GET", { "x-tsr-serverfn": "true" });
+    expect(JSON.parse(issuer.fulfill.mock.calls[0][0].body)).toMatchObject({
+      result: { errorCode: null, result: { status: "ready", branding: { razon_social: "QA Empresa ficticia" } } },
+    });
+    expect(issuer.fetch).not.toHaveBeenCalled();
     const history = await request(`${BACKEND}/rest/v1/invoices`);
     expect(JSON.parse(history.fulfill.mock.calls[0][0].body)).toEqual([]);
     const number = await request(`${BACKEND}/rest/v1/rpc/peek_next_draft_invoice_number`, "POST");
