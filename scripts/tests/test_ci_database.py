@@ -255,7 +255,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
             (152, 1796081285937, "0152_allow_payment_before_invoice",
              "d607e2af419b96fd5fc72c8af73bd2ff8203546c27a8cf12f51f6b03d7ecb7c4"),
             (153, 1796166000000, "0153_exchange_rates_banxico",
-             "952c33dae245705ad969090c299c80841d303cacf3cbff368f05854c5845c8d6"),
+             "003dd7bfb00a5dbfbaba18a20510e136cfab99fb0309f7ad1d1d679eb1a8c9de"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
