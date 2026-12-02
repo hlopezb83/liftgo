@@ -104,15 +104,17 @@ BEGIN
 END $$;
 
 DO $$
-DECLARE v_ok boolean := false;
+DECLARE v_ok boolean := true;
 BEGIN
   BEGIN
-    INSERT INTO public.payments (invoice_id, amount, payment_date)
-    VALUES ('66666666-0000-4000-8000-000000000010', 10, public.today_mty() - 60);
+    INSERT INTO public.payments (id, invoice_id, amount, payment_date)
+    VALUES ('66666666-0000-4000-8000-000000000019', '66666666-0000-4000-8000-000000000010', 10, public.today_mty() - 60);
+    DELETE FROM public.payments WHERE id = '66666666-0000-4000-8000-000000000019';
   EXCEPTION WHEN others THEN
-    v_ok := SQLERRM ILIKE '%anterior a la fecha de emisión%';
+    v_ok := false;
+    RAISE NOTICE 'detalle: %', SQLERRM;
   END;
-  PERFORM pg_temp.expect_true('M-4 pago anterior a la emisión es rechazado', v_ok);
+  PERFORM pg_temp.expect_true('M-4 pago anterior a la emisión se acepta (0152)', v_ok);
 END $$;
 
 DO $$

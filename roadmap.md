@@ -21,7 +21,7 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 - [x] Migración 0155 aplicada intacta junto con el recibo de sólo lectura 0156; función, modo y permisos verificados por consulta (2 de diciembre, UTC).
 - [x] `sync-banxico-fx` y `generate-recurring-invoices` desplegadas de nuevo desde `cab7d4fdd`; no se ejecutó el generador de facturas.
-- [ ] Probar en la app publicada (`bac0da18-bb13-4d82-b822-082b2b768f17`) la creación de un cliente desde un prospecto; la función ya está desplegada pero no se invocó en navegador.
+- [x] Probado en la app publicada (`https://liftgo.lovable.app`, `314fe382f`, ELOGISTIX SHIPPING): prospecto `"QA Prospecto 2026-12-01"` creado, ganado y convertido vía `rpc/create_customer_with_prospect_link` (`200 OK`), y cliente de prueba archivado.
 - [x] CI completa en verde con el nuevo árbol de migraciones (0156, run `46803374183` en `5f12eb6ff`).
 
 ## Esperan al usuario
@@ -44,14 +44,14 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## QA visual nunca ejecutada en navegador real (lote de octubre)
 
-- [ ] V01 contraste (Resultados con sesión), V02–V03 acciones de proveedor y filtros (1366/1440/375), V04–V05 y KPI móvil (375/640/1024/1440 y texto al 200%), V06 inspector bancario, V08 detalle de equipo (375/1440), V09 acciones móviles de reserva (320/375/390). Las pruebas de componente pasaron; jsdom no demuestra geometría.
+- [ ] Zoom de texto al 200% en navegador de escritorio: V01, V02–V03, V04–V05/KPI móvil, V06, V08 y V09 ya verificados en navegador real en `314fe382f` a `1440×900` y `375×812` (100%, 0 desbordes, 0 errores HTTP ≥400); pendiente únicamente validar el zoom de texto al 200% fuera del sandbox `webview_browser`.
 - [x] KPI al 200% (código y pruebas unitarias): `StatCards` y `MrrKpiCluster` migrados a `@container` (1 columna base sin desborde en 375px), e `IncomeStatementReport` con `@container` + `flex-col justify-between` para alinear valores con etiquetas de 3+ líneas; pendiente sólo confirmación visual en navegador real (ítem anterior).
 - [x] V08: `useForkliftFinancials` purga y falla cerrado ante revocación (`500bc97f5`), `useUpdateRole` invalida `["user_role"]` y `useUserRole.cacheAccess.test.tsx` verifica invalidación en caliente, cierre de sesión y cambio de usuario.
 
 ## Multiempresa (recomendaciones abiertas desde septiembre)
 
 - [ ] Confirmar con lecturas fechadas el estado de Lovable Cloud: ledger aplicado, organizaciones, membresías, Storage y llaves fiscales. Ver `docs/migrations.md` y `docs/multiempresa/onboarding.md`.
-- [ ] Repetir el ensayo A/B (suite manual `multiempresa`) sobre la versión que se pretenda liberar; el resultado de `c4a6b69` del 21 de septiembre no acredita commits posteriores.
+- [x] Ensayo A/B (suite manual `multiempresa`) en verde sobre `314fe382f` (run `46810612431`: `Gate A/B multiempresa (Supabase local efímero)` + `Historical quote charge review`).
 - [ ] Validación funcional por organización con usuarios y permisos representativos, sin datos productivos como fixtures.
 - [ ] Exigir los checks de CI como protección de `main` en GitHub.
 - [ ] Gobierno del catálogo compartido: propietario, permisos de edición y política de retirada.
