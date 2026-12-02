@@ -23,10 +23,10 @@ export interface UserRowActions {
 }
 
 function UserMobileRole({ u, actions, protectionHintId, canManage }: { u: UserRow; actions: UserRowActions; protectionHintId?: string; canManage: boolean }) {
-  if (!canManage || !u.role || !STAFF_ROLES.includes(u.role as Exclude<AppRole, "customer">)) {
+  if (!canManage || (u.role !== null && !STAFF_ROLES.includes(u.role as Exclude<AppRole, "customer">))) {
     return <RoleBadge role={u.role} />;
   }
-  return <Select value={u.role} onValueChange={(val) => actions.onRoleChange(u, val as AppRole)}>
+  return <Select value={u.role ?? ""} onValueChange={(val) => actions.onRoleChange(u, val as AppRole)}>
     <SelectTrigger
       className="w-full"
       disabled={!!protectionHintId}

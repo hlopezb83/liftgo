@@ -3,13 +3,14 @@ import { BlockedActionNotice } from "@/components/feedback/BlockedActionNotice";
 import { DatePickerField } from "@/components/forms/DatePickerField";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
-import { BanxicoRateSuggestion, formatBanxicoDofDate } from "@/components/fx/BanxicoRateSuggestion";
+import { BanxicoRateSuggestion } from "@/components/fx/BanxicoRateSuggestion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatDofRateDate } from "@/hooks/useEffectiveExchangeRate";
 import { FORMA_PAGO, MONEDA } from "@/lib/domain/satCatalogs";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { nowMty } from "@/lib/utils";
@@ -29,6 +30,45 @@ interface Props {
   invoiceIssuedAt?: string | null;
   /** If true, invoice is PPD + stamped => offer REP stamping */
   ppdStamped?: boolean;
+}
+
+function RecordPaymentRepSection({
+  id,
+  ppdStamped,
+  isBeforeIssueDate,
+  stampRep,
+  setStampRep,
+}: {
+  id: string;
+  ppdStamped: boolean;
+  isBeforeIssueDate: boolean;
+  stampRep: boolean;
+  setStampRep: (v: boolean) => void;
+}) {
+  if (!ppdStamped) return null;
+  if (isBeforeIssueDate) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        El pago se registrará sin timbrar el complemento automáticamente. Revisa el REP con Contabilidad.
+      </p>
+    );
+  }
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
+      <Checkbox
+        id={`${id}-stamp-rep`}
+        checked={stampRep}
+        onCheckedChange={(v) => setStampRep(v === true)}
+        className="mt-0.5"
+      />
+      <Label htmlFor={`${id}-stamp-rep`} className="text-sm font-normal cursor-pointer">
+        Timbrar Complemento de Pago (REP) automáticamente.
+        <span className="block text-xs text-muted-foreground mt-0.5">
+          Obligatorio para facturas PPD según el SAT.
+        </span>
+      </Label>
+    </div>
+  );
 }
 
 export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, ppdStamped = false }: Props) {
@@ -134,7 +174,7 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
               <BanxicoRateSuggestion
                 visible={currency !== "MXN"}
                 rate={banxicoRate}
-                dofDateLabel={formatBanxicoDofDate(banxicoRateDate)}
+                dofDateLabel={formatDofRateDate(banxicoRateDate)}
                 watchedRate={exchangeRate}
                 onUseSuggested={() => applySuggestedRate()}
               />
@@ -149,26 +189,13 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
             <Label htmlFor={`${id}-notes`}>Notas</Label>
             <Textarea id={`${id}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
-          {ppdStamped && (isBeforeIssueDate ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              El pago se registrará sin timbrar el complemento automáticamente. Revisa el REP con Contabilidad.
-            </p>
-          ) : (
-            <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
-              <Checkbox
-                id={`${id}-stamp-rep`}
-                checked={stampRep}
-                onCheckedChange={(v) => setStampRep(v === true)}
-                className="mt-0.5"
-              />
-              <Label htmlFor={`${id}-stamp-rep`} className="text-sm font-normal cursor-pointer">
-                Timbrar Complemento de Pago (REP) automáticamente.
-                <span className="block text-xs text-muted-foreground mt-0.5">
-                  Obligatorio para facturas PPD según el SAT.
-                </span>
-              </Label>
-            </div>
-          ))}
+          <RecordPaymentRepSection
+            id={id}
+            ppdStamped={ppdStamped}
+            isBeforeIssueDate={isBeforeIssueDate}
+            stampRep={stampRep}
+            setStampRep={setStampRep}
+          />
         </div>
         <FormDialogFooter>
           <FormDialogCancelButton

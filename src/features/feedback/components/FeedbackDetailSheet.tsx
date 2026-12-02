@@ -61,6 +61,41 @@ function FeedbackReclassifySection({
   );
 }
 
+function FeedbackDetailEmptySheet({
+  open,
+  isError,
+  isPending,
+  error,
+  onRetry,
+  onClose,
+}: {
+  open: boolean;
+  isError?: boolean;
+  isPending?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>Detalle de reporte</SheetTitle>
+        </SheetHeader>
+        <div className="mt-4">
+          {isError ? (
+            <QueryErrorState error={error} entity="el reporte" onRetry={onRetry ?? (() => {})} />
+          ) : isPending ? (
+            <Skeleton className="h-48" />
+          ) : (
+            <p className="text-sm text-muted-foreground">No se encontró el reporte seleccionado.</p>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export function FeedbackDetailSheet({ report, selectedId, isPending, isError, error, onRetry, onClose }: Props) {
   const { data: role } = useUserRole();
   const hasFeedbackFull = useHasModuleAccess("Feedback", "full");
@@ -89,22 +124,14 @@ export function FeedbackDetailSheet({ report, selectedId, isPending, isError, er
   if (!isOpen) return null;
   if (!report) {
     return (
-      <Sheet open={isOpen} onOpenChange={(o) => { if (!o) onClose(); }}>
-        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>Detalle de reporte</SheetTitle>
-          </SheetHeader>
-          <div className="mt-4">
-            {isError ? (
-              <QueryErrorState error={error} entity="el reporte" onRetry={onRetry ?? (() => {})} />
-            ) : isPending ? (
-              <Skeleton className="h-48" />
-            ) : (
-              <p className="text-sm text-muted-foreground">No se encontró el reporte seleccionado.</p>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+      <FeedbackDetailEmptySheet
+        open={isOpen}
+        isError={isError}
+        isPending={isPending}
+        error={error}
+        onRetry={onRetry}
+        onClose={onClose}
+      />
     );
   }
   const ctx = (report.context_json ?? {}) as Record<string, unknown>;

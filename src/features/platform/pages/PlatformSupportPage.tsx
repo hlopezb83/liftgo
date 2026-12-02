@@ -20,6 +20,13 @@ function parseSupportUrlStatus(params: URLSearchParams): SupportListInput["statu
   return parsed.success ? (parsed.data.status ?? null) : null;
 }
 
+function replaceSupportStatusParam(previous: URLSearchParams, nextStatus: SupportListInput["status"]) {
+  const next = new URLSearchParams(previous);
+  if (nextStatus) next.set("status", nextStatus);
+  else next.delete("status");
+  return next;
+}
+
 export default function PlatformSupportPage() {
   const [params, setParams] = useSearchParams();
   const urlStatus = parseSupportUrlStatus(params);
@@ -44,15 +51,7 @@ export default function PlatformSupportPage() {
         <NativeSelect id="support-filter-status" value={urlStatus ?? ""}
           onChange={(e) => {
             const nextStatus = e.target.value as SupportListInput["status"] || null;
-            setParams(
-              (previous) => {
-                const next = new URLSearchParams(previous);
-                if (nextStatus) next.set("status", nextStatus);
-                else next.delete("status");
-                return next;
-              },
-              { replace: true },
-            );
+            setParams((previous) => replaceSupportStatusParam(previous, nextStatus), { replace: true });
             setFilters((prev) => ({ ...prev, offset: 0 }));
           }}>
           <option value="">Todos los estados</option><option value="open">Abiertos: nuevos, en atención o en espera</option>{Object.entries(SUPPORT_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></div>

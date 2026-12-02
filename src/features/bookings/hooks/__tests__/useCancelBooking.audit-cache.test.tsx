@@ -24,6 +24,9 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 vi.mock("@/features/fleet", () => ({
+  fleetKeys: {
+    all: ["fleet"],
+  },
   forkliftKeys: {
     all: ["forklifts"],
     lists: () => ["forklifts", "list"],

@@ -48,10 +48,12 @@ export function useForkliftFormSubmit({ id, isEdit, expectedUpdatedAt, equipment
     if (isEdit && id) {
       update.mutate({ id, expectedUpdatedAt, ...payload }, {
         onSuccess: () => { onSaved(values); notifySuccess("Montacargas actualizado"); navigate(`/fleet/${id}`); },
+        onError: () => {},
       });
     } else {
       create.mutate(payload, {
         onSuccess: () => { onSaved(values); notifySuccess("Montacargas agregado"); navigate("/fleet"); },
+        onError: () => {},
       });
     }
   };

@@ -10,8 +10,8 @@ import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
-import { customerKeys } from "../lib/queryKeys";
 import { callCreateCustomerWithProspectLinkRpc } from "../lib/createCustomerRpc";
+import { customerKeys } from "../lib/queryKeys";
 
 export function useCreateCustomerWithProspectLink() {
   return useEntityMutation({

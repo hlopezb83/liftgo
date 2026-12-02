@@ -177,6 +177,18 @@ export function EquipmentModelsTab() {
   );
 }
 
+function isEquipmentModelDirty(editId: string | null, editedModel: EquipmentModel | undefined, form: FormState): boolean {
+  if (!editId || !editedModel) {
+    return Boolean(form.catalogId || form.alias || form.daily || form.weekly || form.monthly);
+  }
+  return (
+    form.alias !== (editedModel.local_alias ?? "") ||
+    form.daily !== (editedModel.default_daily_rate != null ? String(editedModel.default_daily_rate) : "") ||
+    form.weekly !== (editedModel.default_weekly_rate != null ? String(editedModel.default_weekly_rate) : "") ||
+    form.monthly !== (editedModel.default_monthly_rate != null ? String(editedModel.default_monthly_rate) : "")
+  );
+}
+
 function EquipmentModelDialog({
   open,
   onOpenChange,
@@ -200,12 +212,7 @@ function EquipmentModelDialog({
 }) {
   const baseId = useId();
   const editedModel = editId ? models.find((model) => model.id === editId) : undefined;
-  const isDirty = editedModel
-    ? form.alias !== (editedModel.local_alias ?? "") ||
-      form.daily !== (editedModel.default_daily_rate != null ? String(editedModel.default_daily_rate) : "") ||
-      form.weekly !== (editedModel.default_weekly_rate != null ? String(editedModel.default_weekly_rate) : "") ||
-      form.monthly !== (editedModel.default_monthly_rate != null ? String(editedModel.default_monthly_rate) : "")
-    : Boolean(form.catalogId || form.alias || form.daily || form.weekly || form.monthly);
+  const isDirty = isEquipmentModelDirty(editId, editedModel, form);
   return (
     <FormDialog
       open={open}
