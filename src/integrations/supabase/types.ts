@@ -3828,7 +3828,7 @@ export type Database = {
       }
       part_stock_adjustments: {
         Row: {
-          adjusted_by: string
+          adjusted_by: string | null
           created_at: string
           id: string
           new_quantity: number
@@ -3839,7 +3839,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          adjusted_by: string
+          adjusted_by?: string | null
           created_at?: string
           id?: string
           new_quantity: number
@@ -3849,7 +3849,7 @@ export type Database = {
           reason: string
         }
         Update: {
-          adjusted_by?: string
+          adjusted_by?: string | null
           created_at?: string
           id?: string
           new_quantity?: number
