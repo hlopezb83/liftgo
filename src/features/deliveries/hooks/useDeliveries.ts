@@ -80,6 +80,7 @@ export function useCreateDelivery() {
             ["status_logs"] as const,
             operationSummaryKeys.fleetLocations.all,
             operationSummaryKeys.forkliftLocation.all,
+            operationSummaryKeys.forkliftFinancials.all,
           ]
         : [],
     errorTitle: "Error al crear entrega",

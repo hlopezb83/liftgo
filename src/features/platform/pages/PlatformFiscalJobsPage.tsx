@@ -17,6 +17,11 @@ export default function PlatformFiscalJobsPage() {
   const parsedStatus = fiscalJobsInputSchema.safeParse({ status: params.get("status") });
   const urlStatus = parsedStatus.success ? (parsedStatus.data.status ?? null) : null;
   const [filters, setFilters] = useState<FiscalJobsInput>({ search: "", offset: 0 });
+  const [prevUrlStatus, setPrevUrlStatus] = useState(urlStatus);
+  if (urlStatus !== prevUrlStatus) {
+    setPrevUrlStatus(urlStatus);
+    setFilters((prev) => ({ ...prev, offset: 0 }));
+  }
   const effectiveFilters: FiscalJobsInput = { ...filters, status: urlStatus };
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);

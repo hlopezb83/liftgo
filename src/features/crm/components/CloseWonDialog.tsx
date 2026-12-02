@@ -26,7 +26,9 @@ interface Props {
 
 const schema = z.object({
   finalAmount: positiveAmount("Debe ser mayor a 0"),
-  closedAt: z.date({ error: "Requerido" }),
+  closedAt: z
+    .date({ error: "Requerido" })
+    .refine((d) => (toYMD(d) ?? "") <= (toYMD(nowMty()) ?? ""), "La fecha de cierre no puede ser futura"),
   extraNote: z.string().default(""),
 });
 
@@ -84,7 +86,13 @@ export function CloseWonDialog({ prospect, open, onOpenChange, onConfirm, isPend
             currency="MXN"
             required
           />
-          <DateField control={form.control} name="closedAt" label="Fecha de cierre" required />
+          <DateField
+            control={form.control}
+            name="closedAt"
+            label="Fecha de cierre"
+            required
+            disabledMatcher={{ after: nowMty() }}
+          />
           <TextareaField
             control={form.control}
             name="extraNote"

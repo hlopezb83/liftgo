@@ -34,6 +34,7 @@ export function PortalQuoteActionCard({
         {rejectingMode ? (
           <>
             <Textarea
+              aria-label="Motivo del rechazo"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Motivo del rechazo"

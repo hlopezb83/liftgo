@@ -1,7 +1,8 @@
+import { useRef } from "react";
 import { ROUTES } from "@/app-routes/routes";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { canConvertQuote } from "@/lib/rules/quotes";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { quoteStatusLabel } from "../../constants";
 import { useUpdateQuote, useDeleteQuote } from "../useQuotes";
 import { useQuoteBookingCreator, type Assignment } from "./useQuoteBookingCreator";
@@ -23,38 +24,40 @@ export function useQuoteConversionActions(id: string | undefined, data: DataResu
   const deleteQuote = useDeleteQuote();
   const { createBookingsFor, convertLegacy } = useQuoteBookingCreator(data, state);
   const { quote, isModelBasedQuote } = data;
+  const statusInFlight = useRef(false);
 
-  const setStatus = async (status: string, opts?: { rejectionReason?: string }) => {
-    if (!id) return;
-    // R8 Bloque 2: al aceptar internamente (sin pasar por RPC del portal), poblar
-    // auditoría (`accepted_at` / `accepted_by_user_id`) para trazabilidad. El trigger
-    // `guard_quote_acceptance` rechaza aceptar cotizaciones vencidas incluso por PATCH directo.
-    const extra: Record<string, string | null> = {};
-    if (status === "accepted") {
-      const { data: userData } = await import("@/integrations/supabase/client").then((m) => m.supabase.auth.getUser());
-      extra.accepted_at = new Date().toISOString();
-      extra.accepted_by_user_id = userData.user?.id ?? null;
+  const setStatus = async (status: string, opts?: { rejectionReason?: string; onSuccess?: () => void }) => {
+    if (!id || statusInFlight.current || updateQuote.isPending) return;
+    statusInFlight.current = true;
+    try {
+      const extra: Record<string, string | null> = {};
+      if (status === "accepted") {
+        const { data: userData } = await import("@/integrations/supabase/client").then((m) => m.supabase.auth.getUser());
+        extra.accepted_at = new Date().toISOString();
+        extra.accepted_by_user_id = userData.user?.id ?? null;
+      }
+      if (status === "rejected") {
+        extra.rejected_at = new Date().toISOString();
+        if (opts?.rejectionReason) extra.rejection_reason = opts.rejectionReason;
+      }
+      updateQuote.mutate(
+        { id, status, ...extra },
+        {
+          onSuccess: () => {
+            notifySuccess(`Cotización marcada como ${quoteStatusLabel(status)}`);
+            opts?.onSuccess?.();
+          },
+        },
+      );
+    } finally {
+      statusInFlight.current = false;
     }
-    // BL-R8-19: persistir el motivo de rechazo (columna ya existente).
-    // R9-P2: además sellar `rejected_at` para que historial y reportes sepan CUÁNDO
-    // se rechazó (antes quedaba NULL y el rechazo no era trazable en el tiempo).
-    if (status === "rejected") {
-      // B-9: instante UTC real (nowMty().toISOString() serializaba el reloj
-      // MTY con sufijo "Z", desplazando la hora). Mismo patrón que accepted_at.
-      extra.rejected_at = new Date().toISOString();
-      if (opts?.rejectionReason) extra.rejection_reason = opts.rejectionReason;
-    }
-    updateQuote.mutate(
-      { id, status, ...extra },
-      { onSuccess: () => notifySuccess(`Cotización marcada como ${quoteStatusLabel(status)}`) },
-    );
   };
 
   const handleDelete = () => {
-    if (!id) return;
+    if (!id || deleteQuote.isPending) return;
     deleteQuote.mutate(id, {
       onSuccess: () => { notifySuccess("Cotización eliminada"); navigate("/quotes"); },
-      onError: (err: Error) => notifyError({ error: err }),
     });
   };
 
@@ -109,5 +112,7 @@ export function useQuoteConversionActions(id: string | undefined, data: DataResu
   return {
     setStatus, handleDelete, handleConvertClick, handleConvertConfirm,
     handleAssignmentConfirm, handleDeliveryNext,
+    isUpdatingStatus: updateQuote.isPending,
+    isDeleting: deleteQuote.isPending,
   };
 }

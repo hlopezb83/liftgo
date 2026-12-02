@@ -13,7 +13,7 @@ import {
 } from "@/components/forms/fields";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
-import { Badge } from "@/components/ui/badge";
+import { BanxicoRateSuggestion } from "@/components/fx/BanxicoRateSuggestion";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
@@ -55,30 +55,6 @@ interface Props {
   balance: number;
   invoiceCurrency?: string | null;
   invoiceExchangeRate?: number | string | null;
-}
-
-interface BanxicoRateSuggestionProps {
-  visible: boolean;
-  rate: number | null;
-  dofDateLabel: string | null;
-  watchedRate: unknown;
-  onUseSuggested: (rate: number) => void;
-}
-
-function BanxicoRateSuggestion({ visible, rate, dofDateLabel, watchedRate, onUseSuggested }: BanxicoRateSuggestionProps) {
-  if (!visible || rate === null || !dofDateLabel) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-      <Badge variant="secondary" className="font-normal">
-        DOF Banxico · {dofDateLabel}: {rate.toFixed(4)}
-      </Badge>
-      {Number(watchedRate) !== rate && (
-        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => onUseSuggested(rate)}>
-          Usar sugerido
-        </Button>
-      )}
-    </div>
-  );
 }
 
 function resolveValidatedExchangeRate(
@@ -138,7 +114,11 @@ function validateAndBuildPaymentPatch(
   const fx = resolveValidatedExchangeRate(values.exchangeRate, payment, isRepStamped, paymentCurrency);
   if (!fx.ok) return null;
   const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
-    invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: fx.rate,
+    invoiceCurrency,
+    invoiceExchangeRate,
+    paymentCurrency,
+    paymentExchangeRate: fx.rate,
+    originalPaymentExchangeRate: payment.exchange_rate,
   });
   if (!validation.ok) {
     notifyValidation({ message: buildPaymentValidationError(validation, paymentCurrency) });

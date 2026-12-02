@@ -1,10 +1,12 @@
 import { Activity } from "react";
+import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { WarnIcon, ResetIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useHasModuleAccess } from "@/features/users";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useHasModuleAccess, useUserRole } from "@/features/users";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { useClassifyFeedback } from "../hooks/useClassifyFeedback";
 import { useFeedbackHistory, type FeedbackReport } from "../hooks/useFeedbackReports";
@@ -17,6 +19,11 @@ import { FeedbackStatusChanger } from "./FeedbackStatusChanger";
 
 interface Props {
   report: FeedbackReport | null;
+  selectedId?: string | null;
+  isPending?: boolean;
+  isError?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   onClose: () => void;
 }
 
@@ -54,8 +61,72 @@ function FeedbackReclassifySection({
   );
 }
 
-export function FeedbackDetailSheet({ report, onClose }: Props) {
-  const canManage = useHasModuleAccess("Feedback", "full");
+function FeedbackDetailEmptySheet({
+  open,
+  isError,
+  isPending,
+  error,
+  onRetry,
+  onClose,
+}: {
+  open: boolean;
+  isError?: boolean;
+  isPending?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>Detalle de reporte</SheetTitle>
+        </SheetHeader>
+        <div className="mt-4">
+          {isError ? (
+            <QueryErrorState error={error} entity="el reporte" onRetry={onRetry ?? (() => {})} />
+          ) : isPending ? (
+            <Skeleton className="h-48" />
+          ) : (
+            <p className="text-sm text-muted-foreground">No se encontró el reporte seleccionado.</p>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function canManageFeedback(hasFull: boolean, role: string | null | undefined): boolean {
+  return hasFull && (role === "admin" || role === "administrativo");
+}
+
+function needsAiClassification(report: FeedbackReport | null): boolean {
+  if (!report) return false;
+  const ctx = (report.context_json ?? {}) as Record<string, unknown>;
+  return !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
+}
+
+function FeedbackSelectedElementBox({
+  selectedEl,
+}: {
+  selectedEl: { tagName: string; text: string; cssPath: string } | undefined;
+}) {
+  if (!selectedEl) return null;
+  return (
+    <div className="text-xs bg-muted/30 rounded-md p-2 border space-y-1">
+      <div className="font-medium">Elemento señalado</div>
+      <div className="flex gap-2 flex-wrap">
+        <Badge variant="outline" className="font-mono">{selectedEl.tagName}</Badge>
+        {selectedEl.text && <Badge variant="outline">"{selectedEl.text}"</Badge>}
+      </div>
+      <div className="font-mono text-3xs text-muted-foreground truncate">{selectedEl.cssPath}</div>
+    </div>
+  );
+}
+
+export function FeedbackDetailSheet({ report, selectedId, isPending, isError, error, onRetry, onClose }: Props) {
+  const { data: role } = useUserRole();
+  const canManage = canManageFeedback(useHasModuleAccess("Feedback", "full"), role);
   const statusUpdate = useFeedbackStatusUpdate(report);
   const classify = useClassifyFeedback();
   const {
@@ -69,14 +140,25 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
   // Auto-trigger AI classification when report opens with no classification yet.
   usePrefillEffect(() => {
     if (!report || !canManage) return;
-    const ctx = (report.context_json ?? {}) as Record<string, unknown>;
-    const needsClassification = !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
-    if (needsClassification && !classify.isPending) {
+    if (needsAiClassification(report) && !classify.isPending) {
       classify.mutate({ reportId: report.id });
     }
   }, [report?.id, canManage]);
 
-  if (!report) return null;
+  const isOpen = Boolean(report || selectedId);
+  if (!isOpen) return null;
+  if (!report) {
+    return (
+      <FeedbackDetailEmptySheet
+        open={isOpen}
+        isError={isError}
+        isPending={isPending}
+        error={error}
+        onRetry={onRetry}
+        onClose={onClose}
+      />
+    );
+  }
   const ctx = (report.context_json ?? {}) as Record<string, unknown>;
   const aiClass = ctx.ai_classification as
     | { severity: string; module: string; reasoning: string; classified_at: string; model: string }
@@ -124,16 +206,7 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
             <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-2">{report.description}</p>
           </div>
 
-          {selectedEl && (
-            <div className="text-xs bg-muted/30 rounded-md p-2 border space-y-1">
-              <div className="font-medium">Elemento señalado</div>
-              <div className="flex gap-2 flex-wrap">
-                <Badge variant="outline" className="font-mono">{selectedEl.tagName}</Badge>
-                {selectedEl.text && <Badge variant="outline">"{selectedEl.text}"</Badge>}
-              </div>
-              <div className="font-mono text-3xs text-muted-foreground truncate">{selectedEl.cssPath}</div>
-            </div>
-          )}
+          <FeedbackSelectedElementBox selectedEl={selectedEl} />
 
           {signedUrl && (
             <a href={signedUrl} target="_blank" rel="noreferrer" className="block">

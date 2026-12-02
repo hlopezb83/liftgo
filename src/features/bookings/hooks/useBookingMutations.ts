@@ -1,5 +1,5 @@
 import { deliveryKeys } from "@/features/deliveries";
-import { forkliftKeys } from "@/features/fleet";
+import { fleetKeys, forkliftKeys } from "@/features/fleet";
 import { quoteKeys } from "@/features/quotes";
 import { reportKeys } from "@/features/reports";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +34,8 @@ export function useCreateBooking() {
       if (error) throw error;
       return data;
     },
-    invalidateKeys: [...bookingCollectionKeys, forkliftKeys.lists(), ["status_logs"] as const, reportKeys.all],
+    invalidateKeys: [...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, ["status_logs"] as const, reportKeys.all],
+    invalidateKeysFn: (_d, vars) => (vars.quote_id ? [quoteKeys.all] : []),
 
     errorTitle: "Error al crear reserva",
   });
@@ -75,7 +76,7 @@ export function useUpdateBooking() {
     // cambios (status, fechas, contactos) sin necesidad de F5.
     // M-17: `byForkliftAll()` cubre la key ["bookings","forklift",id] que
     // usa useBookings(forkliftId) — lists()/range() no la alcanzan.
-    invalidateKeys: [...bookingCollectionKeys, reportKeys.all],
+    invalidateKeys: [...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, reportKeys.all],
     invalidateKeysFn: (_d, vars) => [bookingKeys.detail(vars.id)],
     errorTitle: "Error al actualizar reserva",
   });
@@ -88,7 +89,7 @@ export function useDeleteBooking() {
       if (error) throw error;
       return bookingId;
     },
-    invalidateKeys: [...bookingCollectionKeys, forkliftKeys.lists(), ["status_logs"] as const, reportKeys.all],
+    invalidateKeys: [...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, ["status_logs"] as const, reportKeys.all],
     invalidateKeysFn: (id) => [bookingKeys.detail(id)],
     errorTitle: "Error al eliminar reserva",
     // Reglas del backend (documentos ligados, estado no final) se explican
@@ -111,7 +112,7 @@ export function useCancelBooking() {
       if (error) throw error;
       return bookingId;
     },
-    invalidateKeys: [deliveryKeys.all, quoteKeys.all, ...bookingCollectionKeys, forkliftKeys.lists(), ["status_logs"] as const, reportKeys.all],
+    invalidateKeys: [deliveryKeys.all, quoteKeys.all, ...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, ["status_logs"] as const, reportKeys.all],
     invalidateKeysFn: (id) => [bookingKeys.detail(id)],
     errorTitle: "Error al cancelar reserva",
   });

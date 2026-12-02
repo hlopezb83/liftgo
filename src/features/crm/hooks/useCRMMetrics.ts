@@ -49,11 +49,11 @@ export function useCRMMetrics(): {
 
     const closedAtMty = (p: Prospect) => (p.closedAt ? toMty(p.closedAt) : null);
 
-    const wonMTD = won.filter((p) => { const d = closedAtMty(p); return d !== null && d >= startMonth; });
-    const lostMTD = lost.filter((p) => { const d = closedAtMty(p); return d !== null && d >= startMonth; });
+    const wonMTD = won.filter((p) => { const d = closedAtMty(p); return d !== null && d >= startMonth && d <= now; });
+    const lostMTD = lost.filter((p) => { const d = closedAtMty(p); return d !== null && d >= startMonth && d <= now; });
 
-    const won30 = won.filter((p) => { const d = closedAtMty(p); return d !== null && d >= start30d; }).length;
-    const lost30 = lost.filter((p) => { const d = closedAtMty(p); return d !== null && d >= start30d; }).length;
+    const won30 = won.filter((p) => { const d = closedAtMty(p); return d !== null && d >= start30d && d <= now; }).length;
+    const lost30 = lost.filter((p) => { const d = closedAtMty(p); return d !== null && d >= start30d && d <= now; }).length;
     const total30 = won30 + lost30;
     const winRate30d = total30 > 0 ? Math.round((won30 / total30) * 100) : 0;
 

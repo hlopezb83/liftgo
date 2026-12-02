@@ -119,7 +119,10 @@ describe("QuoteDetailActions (DB3-06)", () => {
     });
     fireEvent.click(within(dialog).getByRole("button", { name: /confirmar rechazo/i }));
     await waitFor(() =>
-      expect(onSetStatus).toHaveBeenCalledWith("rejected", { rejectionReason: "El cliente encontró mejor precio" }),
+      expect(onSetStatus).toHaveBeenCalledWith(
+        "rejected",
+        expect.objectContaining({ rejectionReason: "El cliente encontró mejor precio" }),
+      ),
     );
   });
 

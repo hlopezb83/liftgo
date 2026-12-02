@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFormContext, useFormState, useWatch, type FieldErrors } from "react-hook-form";
+import { BanxicoRateSuggestion } from "@/components/fx/BanxicoRateSuggestion";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -81,7 +81,7 @@ function CfdiCatalogSelects() {
 }
 
 function CurrencyFields() {
-  const { control, setValue, getFieldState } = useFormContext<InvoiceFormValues>();
+  const { control, setValue, getFieldState, resetField } = useFormContext<InvoiceFormValues>();
   const moneda = useWatch({ control, name: "cfdi.moneda" });
   const tipoCambio = useWatch({ control, name: "cfdi.tipoCambio" });
   const hasSavedValidRate =
@@ -109,7 +109,7 @@ function CurrencyFields() {
             // its options. There is no empty currency option to select.
             if (!v) return;
             field.onChange(v);
-            if (v === "MXN") setValue("cfdi.tipoCambio", 1, { shouldDirty: true });
+            if (v === "MXN") resetField("cfdi.tipoCambio", { defaultValue: 1 });
           }}>
             <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
             <SelectContent>
@@ -126,11 +126,13 @@ function CurrencyFields() {
             <FormControl>
               <Input type="number" step="0.0001" value={field.value} onChange={(e) => field.onChange(Number(e.target.value))} />
             </FormControl>
-            {moneda === "USD" && banxicoFx.rate !== null && dofDateLabel ? (
-              <Badge variant="secondary" className="font-normal text-xs w-fit">
-                DOF Banxico · {dofDateLabel}
-              </Badge>
-            ) : null}
+            <BanxicoRateSuggestion
+              visible={moneda === "USD"}
+              rate={banxicoFx.rate}
+              dofDateLabel={dofDateLabel}
+              watchedRate={tipoCambio}
+              onUseSuggested={(rate) => setValue("cfdi.tipoCambio", rate, { shouldDirty: true, shouldValidate: true })}
+            />
             <FormMessage />
           </FormItem>
         )} />

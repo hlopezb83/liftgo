@@ -345,7 +345,7 @@ async function loadEffectiveExchangeRates(
   const currencies = unique(
     bookings.map((booking) => {
       const code = normalizedCurrency(booking.currency);
-      return code === "MXN" ? null : code;
+      return code === "USD" ? code : null;
     }),
   );
   if (currencies.length === 0) return;
@@ -380,7 +380,7 @@ async function loadEffectiveExchangeRates(
 
   for (const booking of bookings) {
     const code = normalizedCurrency(booking.currency);
-    if (code === "MXN") continue;
+    if (code !== "USD") continue;
     const context = contexts.get(booking.id);
     if (context) {
       context.effectiveExchangeRate = ratesByCurrency.get(code) ?? null;

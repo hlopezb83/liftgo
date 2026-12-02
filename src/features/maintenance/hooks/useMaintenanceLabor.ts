@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { reportKeys } from "@/features/reports";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { stripOrganizationId } from "@/lib/organization/writeContext";
 import { createEntityKeys } from "@/lib/query/createEntityKeys";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { maintenanceLogKeys } from "../lib/queryKeys";
 
 export type MaintenanceLabor = Tables<"maintenance_labor"> & {
@@ -46,7 +48,12 @@ export function useAddMaintenanceLabor() {
       if (error) throw error;
       return data as MaintenanceLabor;
     },
-    invalidateKeys: [maintenanceLaborKeys.all, maintenanceLogKeys.all],
+    invalidateKeys: [
+      maintenanceLaborKeys.all,
+      maintenanceLogKeys.all,
+      operationSummaryKeys.forkliftFinancials.all,
+      reportKeys.all,
+    ],
     errorTitle: "Error al agregar mano de obra",
   });
 }
@@ -57,7 +64,12 @@ export function useDeleteMaintenanceLabor() {
       const { error } = await supabase.from("maintenance_labor").delete().eq("id", id);
       if (error) throw error;
     },
-    invalidateKeys: [maintenanceLaborKeys.all, maintenanceLogKeys.all],
+    invalidateKeys: [
+      maintenanceLaborKeys.all,
+      maintenanceLogKeys.all,
+      operationSummaryKeys.forkliftFinancials.all,
+      reportKeys.all,
+    ],
     errorTitle: "Error al eliminar mano de obra",
   });
 }

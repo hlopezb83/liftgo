@@ -4,7 +4,6 @@ import {
   buildForkliftPayload,
   resolveEquipmentModelIdForSave,
   validateForkliftUniqueness,
-  mapForkliftMutationError,
 } from "../../lib/forkliftPayload";
 import { useCreateForklift, useUpdateForklift, useForklifts } from "../forklifts/useForklifts";
 import type { ForkliftFormData } from "../../lib/forkliftFormSchema";
@@ -27,6 +26,7 @@ export function useForkliftFormSubmit({ id, isEdit, expectedUpdatedAt, equipment
   const { data: allForklifts } = useForklifts();
 
   const onSubmit = (values: ForkliftFormData) => {
+    if (create.isPending || update.isPending) return;
     if (isEdit && !expectedUpdatedAt) {
       notifyError({ error: new Error("Espera a que cargue el equipo antes de guardar.") });
       return;
@@ -44,17 +44,16 @@ export function useForkliftFormSubmit({ id, isEdit, expectedUpdatedAt, equipment
       return;
     }
     const payload = buildForkliftPayload(values, resolved.id);
-    const onError = (err: Error) => notifyError({ error: err, message: mapForkliftMutationError(err.message) });
 
     if (isEdit && id) {
       update.mutate({ id, expectedUpdatedAt, ...payload }, {
         onSuccess: () => { onSaved(values); notifySuccess("Montacargas actualizado"); navigate(`/fleet/${id}`); },
-        onError,
+        onError: () => {},
       });
     } else {
       create.mutate(payload, {
         onSuccess: () => { onSaved(values); notifySuccess("Montacargas agregado"); navigate("/fleet"); },
-        onError,
+        onError: () => {},
       });
     }
   };

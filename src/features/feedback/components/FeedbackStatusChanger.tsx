@@ -28,7 +28,7 @@ export function FeedbackStatusChanger({
       <h4 className="text-sm font-medium">Cambiar estado</h4>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <Select value={newStatus} onValueChange={(v) => onNewStatusChange(v as FeedbackStatus)}>
-          <SelectTrigger><SelectValue placeholder="Nuevo estado" /></SelectTrigger>
+          <SelectTrigger aria-label="Nuevo estado del reporte"><SelectValue placeholder="Nuevo estado" /></SelectTrigger>
           <SelectContent>
             {Object.entries(FEEDBACK_STATUS_LABELS)
               .filter(([k]) => k !== currentStatus)
@@ -40,6 +40,7 @@ export function FeedbackStatusChanger({
         </Button>
       </div>
       <Textarea
+        aria-label="Comentario de cambio de estado"
         placeholder="Comentario (opcional)"
         value={comment}
         onChange={(e) => onCommentChange(e.target.value)}

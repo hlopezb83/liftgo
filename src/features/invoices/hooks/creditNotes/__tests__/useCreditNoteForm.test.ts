@@ -196,4 +196,33 @@ describe("useCreditNoteForm — descuento fijo en NC parcial", () => {
       }),
     ]);
   });
+
+  it("FIN-A3: acota quantity y unit_price negativos a 0 y mantiene paridad entre line_items y totales", () => {
+    const invoice = mkInvoice({
+      tax_rate: 16,
+      line_items: [
+        { description: "Renta A", quantity: 2, unit_price: 100, total: 200, objeto_imp: "02" },
+        { description: "Renta B", quantity: 1, unit_price: 50, total: 50, objeto_imp: "02" },
+      ] as unknown as Tables<"invoices">["line_items"],
+    });
+    const { result } = render(99_999, invoice);
+
+    act(() => {
+      result.current.updateLine(1, { quantity: -3, unit_price: -20 });
+    });
+
+    expect(result.current.lines[1].quantity).toBe(0);
+    expect(result.current.lines[1].unit_price).toBe(0);
+    expect(result.current.subtotal).toBe(200);
+    expect(result.current.taxAmount).toBe(32);
+    expect(result.current.total).toBe(232);
+
+    act(() => result.current.setReason("Ajuste"));
+    act(() => result.current.submit(false));
+
+    const [payload] = createMutate.mock.calls[0];
+    expect(payload.line_items).toHaveLength(1);
+    expect(payload.subtotal).toBe(200);
+    expect(payload.total).toBe(232);
+  });
 });

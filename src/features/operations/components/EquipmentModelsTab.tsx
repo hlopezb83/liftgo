@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
@@ -177,6 +177,18 @@ export function EquipmentModelsTab() {
   );
 }
 
+function isEquipmentModelDirty(editId: string | null, editedModel: EquipmentModel | undefined, form: FormState): boolean {
+  if (!editId || !editedModel) {
+    return Boolean(form.catalogId || form.alias || form.daily || form.weekly || form.monthly);
+  }
+  return (
+    form.alias !== (editedModel.local_alias ?? "") ||
+    form.daily !== (editedModel.default_daily_rate != null ? String(editedModel.default_daily_rate) : "") ||
+    form.weekly !== (editedModel.default_weekly_rate != null ? String(editedModel.default_weekly_rate) : "") ||
+    form.monthly !== (editedModel.default_monthly_rate != null ? String(editedModel.default_monthly_rate) : "")
+  );
+}
+
 function EquipmentModelDialog({
   open,
   onOpenChange,
@@ -198,26 +210,50 @@ function EquipmentModelDialog({
   onChange: (key: keyof FormState, value: string) => void;
   onSubmit: () => void;
 }) {
+  const baseId = useId();
   const editedModel = editId ? models.find((model) => model.id === editId) : undefined;
+  const isDirty = isEquipmentModelDirty(editId, editedModel, form);
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} isPending={pending} title={editId ? "Configuración local del modelo" : "Habilitar modelo compartido"} description="Las tarifas y el alias sólo aplican a esta empresa.">
-      <div className="grid gap-4 py-2">
-        {!editId && <div className="space-y-1.5"><Label>Modelo LiftGo *</Label><Select value={form.catalogId} onValueChange={(value) => onChange("catalogId", value)}><SelectTrigger><SelectValue placeholder="Selecciona un modelo" /></SelectTrigger><SelectContent>{catalogItems.map((item) => <SelectItem key={item.id} value={item.id}>{item.manufacturer} {item.model}</SelectItem>)}</SelectContent></Select></div>}
-        {editId && <div className="rounded-md border bg-muted/40 p-3 text-sm"><span className="font-medium">{editedModel?.manufacturer} {editedModel?.model}</span><p className="text-muted-foreground">La ficha técnica se administra en el Catálogo LiftGo.</p></div>}
-        <div className="space-y-1.5"><Label>Alias interno</Label><Input value={form.alias} onChange={(event) => onChange("alias", event.target.value)} placeholder="Opcional" /></div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <RateField label="Tarifa diaria" value={form.daily} onChange={(value) => onChange("daily", value)} />
-          <RateField label="Tarifa semanal" value={form.weekly} onChange={(value) => onChange("weekly", value)} />
-          <RateField label="Tarifa mensual" value={form.monthly} onChange={(value) => onChange("monthly", value)} />
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      isPending={pending}
+      isDirty={isDirty}
+      title={editId ? "Configuración local del modelo" : "Habilitar modelo compartido"}
+      description="Las tarifas y el alias sólo aplican a esta empresa."
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <div className="grid gap-4 py-2">
+          {!editId && (
+            <div className="space-y-1.5">
+              <Label htmlFor={`${baseId}-catalog`}>Modelo LiftGo *</Label>
+              <Select value={form.catalogId} onValueChange={(value) => onChange("catalogId", value)}>
+                <SelectTrigger id={`${baseId}-catalog`}><SelectValue placeholder="Selecciona un modelo" /></SelectTrigger>
+                <SelectContent>{catalogItems.map((item) => <SelectItem key={item.id} value={item.id}>{item.manufacturer} {item.model}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+          {editId && <div className="rounded-md border bg-muted/40 p-3 text-sm"><span className="font-medium">{editedModel?.manufacturer} {editedModel?.model}</span><p className="text-muted-foreground">La ficha técnica se administra en el Catálogo LiftGo.</p></div>}
+          <div className="space-y-1.5"><Label htmlFor={`${baseId}-alias`}>Alias interno</Label><Input id={`${baseId}-alias`} value={form.alias} onChange={(event) => onChange("alias", event.target.value)} placeholder="Opcional" /></div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <RateField id={`${baseId}-daily`} label="Tarifa diaria" value={form.daily} onChange={(value) => onChange("daily", value)} />
+            <RateField id={`${baseId}-weekly`} label="Tarifa semanal" value={form.weekly} onChange={(value) => onChange("weekly", value)} />
+            <RateField id={`${baseId}-monthly`} label="Tarifa mensual" value={form.monthly} onChange={(value) => onChange("monthly", value)} />
+          </div>
         </div>
-      </div>
-      <FormDialogFooter><FormDialogCancelButton onCancel={() => onOpenChange(false)} disabled={pending} /><Button onClick={onSubmit} disabled={pending}>{editId ? "Guardar" : "Habilitar"}</Button></FormDialogFooter>
+        <FormDialogFooter><FormDialogCancelButton onCancel={() => onOpenChange(false)} disabled={pending} /><Button type="submit" disabled={pending}>{editId ? "Guardar" : "Habilitar"}</Button></FormDialogFooter>
+      </form>
     </FormDialog>
   );
 }
 
-function RateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <div className="space-y-1.5"><Label>{label}</Label><Input type="number" min="0" value={value} onChange={(event) => onChange(event.target.value)} /></div>;
+function RateField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+  return <div className="space-y-1.5"><Label htmlFor={id}>{label}</Label><Input id={id} type="number" min="0" value={value} onChange={(event) => onChange(event.target.value)} /></div>;
 }
 
 function EquipmentModelRowActions({ model, unitsInUse, onEdit, onDeactivate }: { model: EquipmentModel; unitsInUse: number; onEdit: () => void; onDeactivate: () => void }) {

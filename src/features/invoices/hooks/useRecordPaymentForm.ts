@@ -58,8 +58,8 @@ function validInvoiceExchangeRate(currency: string, rate: number | null | undefi
 
 function resolveInitialRate(currency: string, invoiceExchangeRate: number | null | undefined, banxicoRate: number | null): string {
   if (currency === "MXN") return "1";
-  if (validInvoiceExchangeRate(currency, invoiceExchangeRate)) return String(invoiceExchangeRate);
   if (banxicoRate !== null) return String(banxicoRate);
+  if (validInvoiceExchangeRate(currency, invoiceExchangeRate)) return String(invoiceExchangeRate);
   return "";
 }
 
@@ -136,7 +136,6 @@ function computePaymentDerivedState(params: {
 
 export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, onOpenChange }: Args) {
   const lockedCurrency = (invoiceCurrency ?? "MXN").toUpperCase();
-  const hasValidInvoiceRate = validInvoiceExchangeRate(lockedCurrency, invoiceExchangeRate);
   const initialRateBase = resolveInitialRate(lockedCurrency, invoiceExchangeRate, null);
   const [session, setSession] = useState(() => {
     const initial = initialPaymentDraft(balance, initialRateBase, ppdStamped);
@@ -165,10 +164,9 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
   } else if (
     open
     && lockedCurrency !== "MXN"
-    && !hasValidInvoiceRate
     && !session.exchangeRateEdited
     && banxicoFx.rate !== null
-    && session.draft.exchangeRate === ""
+    && session.draft.exchangeRate !== String(banxicoFx.rate)
   ) {
     const nextRate = String(banxicoFx.rate);
     setSession((current) => ({
@@ -248,6 +246,16 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
       })),
     banxicoRate: banxicoFx.rate,
     banxicoRateDate: banxicoFx.rateDate,
+    applySuggestedRate: () =>
+      setSession((current) =>
+        banxicoFx.rate !== null
+          ? {
+            ...current,
+            exchangeRateEdited: false,
+            draft: { ...current.draft, exchangeRate: String(banxicoFx.rate) },
+          }
+          : current,
+      ),
     reference, setReference: (value: string) => patchDraft({ reference: value }),
     notes, setNotes: (value: string) => patchDraft({ notes: value }),
     stampRep, setStampRep: (value: boolean) => patchDraft({ stampRep: value }),

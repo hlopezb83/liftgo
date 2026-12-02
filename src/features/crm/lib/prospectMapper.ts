@@ -1,6 +1,5 @@
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { nowMty } from "@/lib/utils";
 import { CLOSED_STAGES, type Prospect, type ProspectRow } from "./prospectTypes";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,7 +19,7 @@ function formatDateLabel(iso: string | null): string | null {
 function computeStaleDays(updatedAt: string): number {
   const updated = new Date(updatedAt).getTime();
   if (Number.isNaN(updated)) return 0;
-  return Math.floor((nowMty().getTime() - updated) / DAY_MS);
+  return Math.floor((Date.now() - updated) / DAY_MS);
 }
 
 export function mapProspectRow(row: ProspectRow, opts: MapOptions): Prospect {

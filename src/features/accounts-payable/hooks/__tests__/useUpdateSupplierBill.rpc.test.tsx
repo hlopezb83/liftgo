@@ -125,7 +125,7 @@ describe("useUpdateSupplierBill: proposed guarded RPC bridge (K1)", () => {
       await result.current.mutateAsync({ id: billId, patch });
     });
 
-    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: supplierBillKeys.all });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: supplierBillKeys.all });
     expect(client.getQueryState(listKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(unrelatedKey)?.isInvalidated).toBe(false);

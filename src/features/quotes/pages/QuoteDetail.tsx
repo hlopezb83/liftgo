@@ -90,6 +90,8 @@ export default function QuoteDetail() {
             retryBookingLinks={logic.retryBookingLinks}
             retryInvoiceLinks={logic.retryInvoiceLinks}
             isConverting={isConverting}
+            isUpdatingStatus={logic.isUpdatingStatus}
+            isDeleting={logic.isDeleting}
             canInvoice={canInvoice}
             invoiceBlockedReason={invoiceBlockedReason}
             onSetStatus={setStatus}

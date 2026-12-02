@@ -108,4 +108,26 @@ describe("EditPaymentDialog currency wiring", () => {
       exchange_rate: 19.85,
     }), expect.any(Object)));
   });
+
+  it("FIN-A2: validates cross-currency edit using original rate for original contribution and new rate for new amount", async () => {
+    // Invoice in MXN (balance 200 MXN). Original payment: 10 USD at 20 MXN/USD (= 200 MXN). Max allowed in MXN = 400.
+    // Editing FX up to 40 MXN/USD means max new USD amount is 400 / 40 = 10 USD (NOT 600 / 40 = 15 USD).
+    render(
+      <EditPaymentDialog
+        open
+        onOpenChange={vi.fn()}
+        payment={{ ...payment, currency: "USD", exchange_rate: 20, amount: 10 }}
+        balance={200}
+        invoiceCurrency="MXN"
+        invoiceExchangeRate={1}
+      />,
+    );
+    const fxInput = screen.getByRole("spinbutton", { name: /Tipo de cambio/i });
+    fireEvent.change(fxInput, { target: { value: "40" } });
+    submitAmount("11");
+    await waitFor(() => expect(mocks.validation).toHaveBeenCalledWith({
+      message: expect.stringMatching(/10\.00.*USD/),
+    }));
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
 });

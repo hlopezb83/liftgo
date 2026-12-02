@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { cashFlowProjectionQueries } from "@/features/cash-flow";
 import { satStatusLabel } from "@/features/feedback";
-import { incomeStatementKeys } from "@/features/reports";
+import { incomeStatementKeys, reportKeys } from "@/features/reports";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { isPacPending } from "../../lib/pacPending";
@@ -13,7 +15,14 @@ import { creditNoteKeys, invoiceKeys } from "../../lib/queryKeys";
  * Keys invalidadas tras cualquier mutación de nota de crédito:
  * el árbol de credit_notes + invoices y el estado de resultados.
  */
-const CREDIT_NOTE_INVALIDATIONS = [creditNoteKeys.all, invoiceKeys.all, incomeStatementKeys.all] as const;
+const CREDIT_NOTE_INVALIDATIONS = [
+  creditNoteKeys.all,
+  invoiceKeys.all,
+  incomeStatementKeys.all,
+  reportKeys.all,
+  cashFlowProjectionQueries.keys.all,
+  operationSummaryKeys.dashboardFinancialKpis.all,
+] as const;
 
 export function useCreateCreditNote() {
   const queryClient = useQueryClient();

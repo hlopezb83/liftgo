@@ -17,15 +17,20 @@ vi.mock("@/features/quotes", () => ({ useUpdateQuote: () => ({}) }));
 vi.mock("../../../hooks/useInvoices", () => ({
   useSaveInvoiceWithBookings: () => ({ isPending: false }),
 }));
+const fxMock = vi.hoisted(() => ({
+  rate: null as number | null,
+  rateDate: null as string | null,
+}));
+
 vi.mock("@/hooks/useEffectiveExchangeRate", () => ({
   useEffectiveExchangeRate: () => ({
-    rate: null,
-    rateDate: null,
+    rate: fxMock.rate,
+    rateDate: fxMock.rateDate,
     seriesId: "SF60653",
     isLoading: false,
     isError: false,
   }),
-  formatDofRateDate: () => null,
+  formatDofRateDate: (d: string | null | undefined) => (d ? "01/12/2026" : null),
 }));
 
 const existingUsd: ExistingInvoice = {
@@ -198,5 +203,25 @@ describe("CfdiFieldsCard existing USD invoice prefill", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Synthetic invoice form" }));
     await waitFor(() => expect(onPayload).toHaveBeenCalledOnce());
     expect(onPayload.mock.calls[0][0]).toMatchObject({ moneda: "EUR", tipo_cambio: 18.5, metodo_pago: "PPD", forma_pago: "99", total: 100 });
+  });
+
+  it("FIN-A5: toggling USD -> MXN -> USD clears dirty state and re-prefills Banxico rate", async () => {
+    fxMock.rate = 19.72;
+    fxMock.rateDate = "2026-12-01";
+    const trace: Trace[] = [];
+    const view = render(<Harness onSubmit={vi.fn()} trace={trace} />);
+    const findSelect = (value: string) =>
+      Array.from(view.container.querySelectorAll("select")).find((el) => el.value === value)!;
+
+    fireEvent.change(findSelect("MXN"), { target: { value: "USD" } });
+    await waitFor(() => expect(screen.getByLabelText("Tipo de Cambio")).toHaveValue(19.72));
+
+    fireEvent.change(findSelect("USD"), { target: { value: "MXN" } });
+    expect(screen.queryByLabelText("Tipo de Cambio")).not.toBeInTheDocument();
+
+    fireEvent.change(findSelect("MXN"), { target: { value: "USD" } });
+    await waitFor(() => expect(screen.getByLabelText("Tipo de Cambio")).toHaveValue(19.72));
+    fxMock.rate = null;
+    fxMock.rateDate = null;
   });
 });

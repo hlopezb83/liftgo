@@ -26,7 +26,7 @@ export function IncomeStatementToolbar({
     <div className="flex items-center justify-end gap-2 flex-wrap">
       {availableYears.length > 1 && (
         <Select value={selectedYear} onValueChange={setSelectedYear}>
-          <SelectTrigger className="w-[140px] h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Año del estado de resultados" className="w-[140px] h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
             {availableYears.map((y) => (

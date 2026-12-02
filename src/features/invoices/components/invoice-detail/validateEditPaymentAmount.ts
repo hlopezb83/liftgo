@@ -6,6 +6,7 @@ interface PaymentCurrencyContext {
   invoiceExchangeRate?: number | string | null;
   paymentCurrency?: string | null;
   paymentExchangeRate?: number | string | null;
+  originalPaymentExchangeRate?: number | string | null;
 }
 
 type ValidationResult = { ok: true }
@@ -37,7 +38,7 @@ export function validateEditPaymentAmount(
   const paymentCurrency = context.paymentCurrency ?? invoiceCurrency;
   const originalInInvoiceCurrency = convertCurrencyAmount(
     originalAmount, paymentCurrency, invoiceCurrency,
-    context.paymentExchangeRate, context.invoiceExchangeRate,
+    context.originalPaymentExchangeRate ?? context.paymentExchangeRate, context.invoiceExchangeRate,
   );
   const newInInvoiceCurrency = convertCurrencyAmount(
     persistedAmount, paymentCurrency, invoiceCurrency,

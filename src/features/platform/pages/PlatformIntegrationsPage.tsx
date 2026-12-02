@@ -27,6 +27,8 @@ function BanxicoIntegrationCard({ canCheck }: { canCheck: boolean }) {
   let statusText = "Sin tipo de cambio sincronizado en exchange_rates.";
   if (banxicoQuery.isPending) {
     statusText = "Consultando último tipo de cambio sincronizado…";
+  } else if (banxicoQuery.isError) {
+    statusText = "No se pudo consultar el último tipo de cambio sincronizado.";
   } else if (banxicoQuery.data) {
     statusText = `Último TC USD/MXN: ${banxicoQuery.data.rate.toFixed(4)} · Fecha DOF: ${banxicoDateLabel ?? banxicoQuery.data.rate_date} · Sincronizado: ${healthDate(banxicoQuery.data.fetched_at)}`;
   }
@@ -36,16 +38,33 @@ function BanxicoIntegrationCard({ canCheck }: { canCheck: boolean }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h2 className="text-base font-semibold">Banxico DOF (SF60653)</h2>
-          <p className="text-sm text-muted-foreground">{statusText}</p>
+          <p
+            role={banxicoQuery.isError ? "alert" : undefined}
+            className={banxicoQuery.isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+          >
+            {statusText}
+          </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!canCheck || syncBanxico.isPending}
-          onClick={() => syncBanxico.mutate()}
-        >
-          {syncBanxico.isPending ? "Sincronizando…" : "Sincronizar ahora"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {banxicoQuery.isError && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={banxicoQuery.isFetching}
+              onClick={() => { void banxicoQuery.refetch(); }}
+            >
+              Reintentar
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!canCheck || syncBanxico.isPending}
+            onClick={() => syncBanxico.mutate()}
+          >
+            {syncBanxico.isPending ? "Sincronizando…" : "Sincronizar ahora"}
+          </Button>
+        </div>
       </div>
       {syncBanxico.isError && (
         <p role="alert" className="text-sm text-destructive">

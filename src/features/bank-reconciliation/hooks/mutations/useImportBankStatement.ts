@@ -4,6 +4,7 @@ import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { bankImportKeys } from "../../lib/queryKeys";
 import { bankAccountHasLinesKey, bankLinesKey } from "../useBankStatementLines";
+import { reconciliationStatusQueries } from "../useReconciliationStatus";
 import type { ParsedBankLine } from "../../lib/csvParsers";
 
 export interface ImportArgs {
@@ -112,7 +113,10 @@ export function useImportBankStatement() {
   return useEntityMutation({
     mutationFn: importBankStatement,
     invalidateKeysFn: (_res, vars) => [
-      bankImportKeys.all, bankLinesKey(vars.bankAccountId), bankAccountHasLinesKey(vars.bankAccountId),
+      bankImportKeys.all,
+      bankLinesKey(vars.bankAccountId),
+      bankAccountHasLinesKey(vars.bankAccountId),
+      reconciliationStatusQueries.keys.all,
     ],
     errorTitle: "Error al importar estado de cuenta",
     onSuccess: (res, vars) => {

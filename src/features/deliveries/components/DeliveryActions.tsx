@@ -10,12 +10,13 @@ interface DeliveryActionsProps {
   type: string;
   number: string;
   canDelete: boolean;
+  isDeleting?: boolean;
   onEdit: () => void;
   onComplete: () => void;
   onDelete: () => void;
 }
 
-export function DeliveryActions({ status, type, number, canDelete, onEdit, onComplete, onDelete }: DeliveryActionsProps) {
+export function DeliveryActions({ status, type, number, canDelete, isDeleting, onEdit, onComplete, onDelete }: DeliveryActionsProps) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex gap-2">
@@ -37,7 +38,7 @@ export function DeliveryActions({ status, type, number, canDelete, onEdit, onCom
           vez de dejar que el clic truene con el error SQL del guard. */}
       {canDelete && (
         <RoleGuard module="Entregas" minAccess="full" fallback={null}>
-          <Button variant="outline" size="sm" className="text-destructive" onClick={() => setOpen(true)}>
+          <Button variant="outline" size="sm" className="text-destructive" disabled={isDeleting} onClick={() => setOpen(true)}>
             <DeleteIcon className="h-4 w-4 mr-1" /> Eliminar
           </Button>
           <ConfirmDialog
@@ -47,6 +48,7 @@ export function DeliveryActions({ status, type, number, canDelete, onEdit, onCom
             description="Esta acción no se puede deshacer."
             confirmLabel="Eliminar"
             destructive
+            loading={isDeleting}
             onConfirm={onDelete}
           />
         </RoleGuard>

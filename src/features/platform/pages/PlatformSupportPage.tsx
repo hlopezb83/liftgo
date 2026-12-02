@@ -20,11 +20,31 @@ function parseSupportUrlStatus(params: URLSearchParams): SupportListInput["statu
   return parsed.success ? (parsed.data.status ?? null) : null;
 }
 
-export default function PlatformSupportPage() {
+function replaceSupportStatusParam(previous: URLSearchParams, nextStatus: SupportListInput["status"]) {
+  const next = new URLSearchParams(previous);
+  if (nextStatus) next.set("status", nextStatus);
+  else next.delete("status");
+  return next;
+}
+
+function useSupportFilters() {
   const [params, setParams] = useSearchParams();
   const urlStatus = parseSupportUrlStatus(params);
   const [filters, setFilters] = useState<SupportListInput>({ search: "", offset: 0, status: null, severity: null });
-  const effectiveFilters: SupportListInput = { ...filters, status: urlStatus };
+  const [prevUrlStatus, setPrevUrlStatus] = useState(urlStatus);
+  if (urlStatus !== prevUrlStatus) {
+    setPrevUrlStatus(urlStatus);
+    setFilters((prev) => ({ ...prev, offset: 0 }));
+  }
+  const setStatus = (nextStatus: SupportListInput["status"]) => {
+    setParams((previous) => replaceSupportStatusParam(previous, nextStatus), { replace: true });
+    setFilters((prev) => ({ ...prev, offset: 0 }));
+  };
+  return { urlStatus, filters, setFilters, effectiveFilters: { ...filters, status: urlStatus }, setStatus };
+}
+
+export default function PlatformSupportPage() {
+  const { urlStatus, filters, setFilters, effectiveFilters, setStatus } = useSupportFilters();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const companies = usePlatformOrganizations(true);
@@ -37,19 +57,7 @@ export default function PlatformSupportPage() {
         <div className="flex gap-2"><Input id="support-search" value={search} maxLength={100} onChange={(e) => setSearch(e.target.value)} /><Button type="submit" variant="outline">Buscar</Button></div></div>
       <div className="space-y-2"><Label htmlFor="support-filter-status">Estado</Label>
         <NativeSelect id="support-filter-status" value={urlStatus ?? ""}
-          onChange={(e) => {
-            const nextStatus = e.target.value as SupportListInput["status"] || null;
-            setParams(
-              (previous) => {
-                const next = new URLSearchParams(previous);
-                if (nextStatus) next.set("status", nextStatus);
-                else next.delete("status");
-                return next;
-              },
-              { replace: true },
-            );
-            setFilters((prev) => ({ ...prev, offset: 0 }));
-          }}>
+          onChange={(e) => setStatus((e.target.value as SupportListInput["status"]) || null)}>
           <option value="">Todos los estados</option><option value="open">Abiertos: nuevos, en atención o en espera</option>{Object.entries(SUPPORT_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></div>
       <div className="space-y-2"><Label htmlFor="support-filter-severity">Severidad</Label>
         <NativeSelect id="support-filter-severity" value={filters.severity ?? ""}

@@ -40,7 +40,7 @@ export function ActivityTimeline({ filters, onFilterChange, onReset, members }: 
               value={filters.actorId ?? "all"}
               onValueChange={(v) => onFilterChange({ actorId: v === "all" ? undefined : v })}
             >
-              <SelectTrigger className="h-8 w-[180px] text-xs"><SelectValue placeholder="Usuario" /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por usuario" className="h-8 w-[180px] text-xs"><SelectValue placeholder="Usuario" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos los usuarios</SelectItem>
                 <SelectItem value="system">Sistema (automático)</SelectItem>
@@ -53,7 +53,7 @@ export function ActivityTimeline({ filters, onFilterChange, onReset, members }: 
               value={filters.entityType ?? "all"}
               onValueChange={(v) => onFilterChange({ entityType: v === "all" ? undefined : v })}
             >
-              <SelectTrigger className="h-8 w-[150px] text-xs"><SelectValue placeholder="Módulo" /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por módulo" className="h-8 w-[150px] text-xs"><SelectValue placeholder="Módulo" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos los módulos</SelectItem>
                 {Object.entries(ENTITY_LABELS).map(([k, label]) => (
@@ -65,7 +65,7 @@ export function ActivityTimeline({ filters, onFilterChange, onReset, members }: 
               value={filters.eventType ?? "all"}
               onValueChange={(v) => onFilterChange({ eventType: v === "all" ? undefined : v })}
             >
-              <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Acción" /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por acción" className="h-8 w-[140px] text-xs"><SelectValue placeholder="Acción" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas las acciones</SelectItem>
                 {EVENT_TYPES.map((e) => <SelectItem key={e} value={e}>{EVENT_LABELS[e]}</SelectItem>)}

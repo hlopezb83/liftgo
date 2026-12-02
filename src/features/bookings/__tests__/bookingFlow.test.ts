@@ -69,7 +69,8 @@ describe("useCreateBooking — hook real", () => {
     await waitFor(() => {
       // Tanda 3 P3-10.2: invalidaciones quirúrgicas apuntan a .lists() en vez de .all
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["bookings", "list"] });
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["forklifts", "list"] });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["fleet"] });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["forklifts"] });
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["status_logs"] });
     });
 

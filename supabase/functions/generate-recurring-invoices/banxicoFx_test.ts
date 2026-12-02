@@ -139,3 +139,25 @@ Deno.test("MXN recurring invoice does not query Banxico exchange_rates", async (
     [],
   );
 });
+
+Deno.test("non-USD foreign currency (EUR) keeps booking.tipo_cambio without SF60653 lookup", async () => {
+  const mock = planningFixture({
+    bookings: [
+      bookingFixture({ id: "eur-1", currency: "EUR", tipo_cambio: 21.4 }),
+    ],
+  });
+
+  const plan = await buildPlan(
+    mock.client,
+    "org-A",
+    dateOnlyToMty("2026-07-21"),
+  );
+
+  assertEquals(plan.items.length, 1);
+  assertEquals(plan.items[0].currency, "EUR");
+  assertEquals(plan.items[0].tipoCambio, 21.4);
+  assertEquals(
+    mock.rpcCalls.filter((call) => call.fn === "get_effective_exchange_rate"),
+    [],
+  );
+});
