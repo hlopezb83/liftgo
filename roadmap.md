@@ -17,8 +17,8 @@ está en `CHANGELOG.md` y en el historial de Git.
 - [x] Migración 0153 aplicada intacta junto con el recibo de sólo lectura 0154; tabla, RLS, función y permisos verificados por consulta (2 de diciembre, UTC).
 - [x] Dos horarios administrados de lunes a viernes, 12:30 y 18:00 `America/Monterrey` (`30 18 * * 1-5` y `0 0 * * 2-6` UTC), hacia `/api/public/cron/sync-banxico-fx`.
 - [x] Sincronización real ejecutada desde Preview: 10 tasas SF60653 y tasa vigente correcta. No se ejecutó el generador de facturas.
-- [ ] Confirmar la primera ejecución programada de los horarios Banxico (`jobid 23` y `24`, L–V 12:30 / 18:00 Mty). Publicación en producción completada (`https://liftgo.lovable.app`, `bac0da18-bb13-4d82-b822-082b2b768f17`).
-- [x] Tipos generados del backend (`src/integrations/supabase/types.ts`) actualizados a través de la migración 0158 (`77f13b506` + `3f87d44cd`), con incompatibilidades de compilación resueltas y CI 11/11 en verde (run `46827413894`).
+- [x] Primera ejecución programada de Banxico confirmada en producción (`jobid 23`, `runid 78890`, `2026-12-02 18:30:00Z` / 12:30 Mty, `status = succeeded`; `public.exchange_rates.fetched_at = 2026-12-02 18:30:13.391Z`, serie `SF60653`). Publicación en producción completada (`https://liftgo.lovable.app`, `bac0da18-bb13-4d82-b822-082b2b768f17`).
+- [x] Tipos generados del backend (`src/integrations/supabase/types.ts`) actualizados a través de la migración 0158 (`77f13b506` + `3f87d44cd`), con incompatibilidades de compilación resueltas y CI 11/11 en verde (run `46827413894`), y sincronizados hasta la migración 0161 (`PR #562`, `426ed5ac1`).
 - [x] CI completa en verde con el nuevo árbol de migraciones (0154–0156, run `46803374183` en `5f12eb6ff`).
 
 ## Activación del PR #549 (cliente con vínculo a prospecto)
@@ -39,13 +39,13 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Pendientes de CI
 
-- [ ] Confirmar CI en verde con el recibo 0160 en el guard de migraciones (pendiente de la corrida en GitHub Actions).
+- [x] CI en verde confirmada con recibos `0160` y `0162` en el guard de migraciones (runs `46978938419`, `46989823035` en `ec76271e0` y `46996231067` en `426ed5ac1`).
 - [x] CI en verde confirmada incluyendo migraciones 0149–0158 en el guard (run `46815061742` en `e06c681c2` y PRs posteriores).
 - [x] Prueba SQL en base efímera de la liberación automática de extensiones y cobertura RLS completa (suite manual `rls` 100% en verde, run `46816250381` en `2f27e4503`: 127/127 RLS, 47/47 Smoke SQL, 55/55 REP recovery, concurrencia y contrato de inventario).
 
 ## Sentry
 
-- [x] LIFTGO-C (recuperación de chunks) y LIFTGO-A (edición de facturas de proveedor): sin eventos en los últimos 90 días (0 recurrencias). LIFTGO-R (`deliveriesPageRpc.ts`, corregido en `00bf95885`) marcado como resuelto; 0 incidentes sin resolver en `liftgo`.
+- [x] LIFTGO-C (recuperación de chunks) y LIFTGO-A (edición de facturas de proveedor): sin eventos en los últimos 90 días (0 recurrencias). LIFTGO-R (`deliveriesPageRpc.ts`, corregido en `00bf95885`) y LIFTGO-W (`discard_internal_user` / migraciones `0161`–`0162`, PR #560) marcados como resueltos; 0 incidentes sin resolver en `liftgo`.
 - Usar los short IDs LIFTGO y las etiquetas/release de LiftGo para delimitar el alcance; no corregir otras aplicaciones.
 
 ## QA visual nunca ejecutada en navegador real (lote de octubre)
