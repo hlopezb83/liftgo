@@ -84,6 +84,7 @@ export function UserMobileCard({ u, actions, canManage }: { u: UserRow; actions:
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-semibold text-sm min-w-0 truncate">{u.full_name ?? "—"}</span>
             {isSelf && <Badge variant="outline" className="text-3xs px-1.5 shrink-0">Tú</Badge>}
+            {u.role === "customer" && <Badge variant="secondary" className="text-3xs px-1.5 shrink-0">Portal cliente</Badge>}
             {canManage && !u.is_active && <Badge variant="destructive" className="text-3xs px-1.5 shrink-0">Inactivo</Badge>}
           </div>
           {canManage && <div className="flex gap-1 shrink-0">

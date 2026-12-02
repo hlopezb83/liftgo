@@ -46,6 +46,7 @@ export function useUserManagementColumns({
             <div className="flex items-center gap-2 font-medium">
               {u.full_name ?? "—"}
               {isSelf && <Badge variant="outline" className="text-3xs px-1.5">Tú</Badge>}
+              {u.role === "customer" && <Badge variant="secondary" className="text-3xs px-1.5">Portal cliente</Badge>}
             </div>
           );
         },
