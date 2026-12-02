@@ -47,7 +47,11 @@ Deno.test("USD recurring invoice uses authoritative Banxico SF60653 rate over st
 Deno.test("USD recurring invoice blocks with no_exchange_rate without Banxico", async () => {
   const mock = planningFixture({
     bookings: [
-      bookingFixture({ id: "usd-no-banxico", currency: "USD", tipo_cambio: 18 }),
+      bookingFixture({
+        id: "usd-no-banxico",
+        currency: "USD",
+        tipo_cambio: 18,
+      }),
     ],
     effectiveExchangeRate: null,
   });
