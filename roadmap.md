@@ -5,7 +5,7 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Compatibilidad de vista previa (2 de diciembre de 2026)
 
-- [x] Corregidos los errores reportados de JSON, campos calculados, RPC sin argumentos y observabilidad Banxico; 40 pruebas puntuales, ESLint, chequeo Deno y vista previa OK. Tipos generados intactos; sin publicación. CI completa de esta corrección pendiente.
+- [x] Corregidos los errores reportados de JSON, campos calculados, RPC sin argumentos y observabilidad Banxico; 40 pruebas puntuales, ESLint, chequeo Deno y vista previa OK. CI completa en verde (11/11 checks en run `46827413894` sobre `3f87d44cd`).
 
 ## Auditoría de archivos md (30 de noviembre de 2026)
 
@@ -18,7 +18,7 @@ está en `CHANGELOG.md` y en el historial de Git.
 - [x] Dos horarios administrados de lunes a viernes, 12:30 y 18:00 `America/Monterrey` (`30 18 * * 1-5` y `0 0 * * 2-6` UTC), hacia `/api/public/cron/sync-banxico-fx`.
 - [x] Sincronización real ejecutada desde Preview: 10 tasas SF60653 y tasa vigente correcta. No se ejecutó el generador de facturas.
 - [ ] Confirmar la primera ejecución programada de los horarios Banxico (`jobid 23` y `24`, L–V 12:30 / 18:00 Mty). Publicación en producción completada (`https://liftgo.lovable.app`, `bac0da18-bb13-4d82-b822-082b2b768f17`).
-- [ ] Los tipos generados del backend no se actualizaron: el generador actual produce un formato que rompe 27 puntos de compilación; se conserva la versión anterior y el contrato local `exchangeRateRpc.ts`. Requiere un cambio aparte.
+- [x] Tipos generados del backend (`src/integrations/supabase/types.ts`) actualizados a través de la migración 0158 (`77f13b506` + `3f87d44cd`), con incompatibilidades de compilación resueltas y CI 11/11 en verde (run `46827413894`).
 - [x] CI completa en verde con el nuevo árbol de migraciones (0154–0156, run `46803374183` en `5f12eb6ff`).
 
 ## Activación del PR #549 (cliente con vínculo a prospecto)
@@ -55,10 +55,10 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Multiempresa (recomendaciones abiertas desde septiembre)
 
-- [ ] Confirmar con lecturas fechadas el estado de Lovable Cloud: ledger aplicado, organizaciones, membresías, Storage y llaves fiscales. Ver `docs/migrations.md` y `docs/multiempresa/onboarding.md`.
+- [x] Confirmado con lecturas de sólo lectura en Lovable Cloud (2 de diciembre de 2026 UTC, SHA `3f87d44cd`): ledger Drizzle en `id=162` (`0158`), 2 organizaciones activas (`Empresa Prueba` en `test` con 6 miembros internos; `HERREN ENERGY` en `live` con 5 internos + 1 portal), 7 buckets de Storage todos `public = false`, y 1 webhook fiscal (`HERREN ENERGY`, `live`, `webhook_id: 6b0cb5a5cbaf9349235b6a5f`, sin leer secretos). Ver `docs/migrations.md` y `docs/multiempresa/onboarding.md`.
 - [x] Ensayo A/B (suite manual `multiempresa`) en verde sobre `314fe382f` (run `46810612431`: `Gate A/B multiempresa (Supabase local efímero)` + `Historical quote charge review`).
 - [ ] Validación funcional por organización con usuarios y permisos representativos, sin datos productivos como fixtures.
-- [ ] Exigir los checks de CI como protección de `main` en GitHub.
+- [x] Protección estricta de `main` en GitHub: no habilitada intencionalmente por decisión explícita para no bloquear el sync directo de Lovable.
 - [ ] Gobierno del catálogo compartido: propietario, permisos de edición y política de retirada.
 - La restauración aislada quedó excluida por decisión de producto (3 de octubre); ver `docs/platform-center.md`.
 
