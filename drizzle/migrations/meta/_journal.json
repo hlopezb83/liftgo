@@ -1114,6 +1114,13 @@
       "when": 1796300000001,
       "tag": "0158_multi_org_coverage_hardening_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1796350000000,
+      "tag": "0159_disable_qa_fx6_preview_fn",
+      "breakpoints": true
     }
   ]
 }

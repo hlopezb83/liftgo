@@ -34,8 +34,8 @@ está en `CHANGELOG.md` y en el historial de Git.
 - [x] `stamp-cfdi` desplegada con el código de `076ccb277` y respaldo SAT 78121604, sin invocación fiscal (2 de diciembre de 2026).
 - [ ] Revisar las facturas históricas con el contador.
 - [x] Facturapi 6, verificación posterior a la activación: 4 CFDI en `Empresa Prueba` (`ELOGISTIX SHIPPING`, `facturapi_mode = 'test'`) probados de punta a punta en `https://liftgo.lovable.app` (2 de diciembre de 2026): `FAC-0978` (MXN PUE + cancelación `02`), `FAC-0979` (USD PUE DOF Banxico `19.7268` + cancelación `02`), `FAC-0980` (MXN PPD) y `CP-0015` (REP), todos con PDF/XML `200 OK`, persistencia `facturapi_env = 'test'` / `rep_facturapi_env = 'test'` confirmada en BD y 0 errores nuevos en Sentry (`HERREN ENERGY` `live` intacta).
-- [ ] Facturapi 6, Fase 5: retirar el alias npm `facturapi6-preview`, la pantalla QA de preflight, los kits y copias de `qa/` y desactivar la función booleana sin DROP. Ya pasaron las dos semanas desde la ventana del 10 de noviembre; espera confirmación de estabilidad.
-- [ ] Facturapi 6, ruta alternativa de sandbox (PR #438): sólo si se elige; requiere revisión independiente, aprobación y sesión admin del tenant. Ver `qa/facturapi6-phase3/adaptation/WIRING_REVIEW.md`.
+- [x] Facturapi 6, Fase 5: retirados el alias npm `facturapi6-preview` (`package.json` y `bun.lock`), la pantalla y ruta QA de preflight (`/qa/facturapi6-preflight`), los kits y copias de `qa/facturapi6-*`, y desactivada la función booleana `qa_fx6_elogistix_test_key_is_exclusive()` sin `DROP` (`0159`).
+- [x] Facturapi 6, ruta alternativa de sandbox (PR #438): descartada tras completar la verificación sandbox (4 CFDI en `Empresa Prueba`) y la Fase 5 de limpieza.
 
 ## Pendientes de CI
 

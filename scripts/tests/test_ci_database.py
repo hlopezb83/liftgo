@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "4e22245b67bac6f2fda9db943aba3d0cc845c5a2",
+            "drizzle/migrations": "cb441b4fc64b673dbbccc775e5b5fb5a8b38a76c",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -266,13 +266,15 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "f5c036c031bef2a2ce8c3b35a28fc63d7508c074636813dd4ac6cd23d2c25579"),
             (158, 1796300000001, "0158_multi_org_coverage_hardening_receipt",
              "ad376ac25c3ef754c5708edb97e48244ef9044c2ab96b094a3a949fe89cecd1c"),
+            (159, 1796350000000, "0159_disable_qa_fx6_preview_fn",
+             "3617da13201e84b518238300a2479a06683e11b73a190ec119381b9cb680aaf2"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 159)
+        self.assertEqual(len(journal["entries"]), 160)
 
     def test_receipt158_is_utf8_lf_and_links_to_previous_snapshot(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
@@ -524,6 +526,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0155_create_customer_with_prospect_link.sql",
             "drizzle/migrations/0156_create_customer_with_prospect_link_receipt.sql",
             "drizzle/migrations/0157_multi_org_coverage_hardening.sql",
+            "drizzle/migrations/0159_disable_qa_fx6_preview_fn.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:
