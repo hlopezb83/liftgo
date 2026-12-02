@@ -44,7 +44,7 @@ Deno.test("USD recurring invoice uses authoritative Banxico SF60653 rate over st
   assertEquals(write?.args?.p_tipo_cambio, 20.35);
 });
 
-Deno.test("USD recurring invoice blocks with no_exchange_rate when Banxico has no rate even if booking has stale rate", async () => {
+Deno.test("USD recurring invoice blocks with no_exchange_rate without Banxico", async () => {
   const mock = planningFixture({
     bookings: [
       bookingFixture({ id: "usd-no-banxico", currency: "USD", tipo_cambio: 18 }),
@@ -68,7 +68,13 @@ Deno.test("USD recurring invoice blocks with no_exchange_rate when Banxico RPC e
   const mock = buildSupabaseMock({
     selects: {
       bookings: {
-        data: [bookingFixture({ id: "usd-rpc-err", currency: "USD", tipo_cambio: 19 })],
+        data: [
+          bookingFixture({
+            id: "usd-rpc-err",
+            currency: "USD",
+            tipo_cambio: 19,
+          }),
+        ],
         error: null,
         count: 1,
       },
@@ -110,7 +116,9 @@ Deno.test("USD recurring invoice blocks with no_exchange_rate when Banxico RPC e
 
 Deno.test("MXN recurring invoice does not query Banxico exchange_rates", async () => {
   const mock = planningFixture({
-    bookings: [bookingFixture({ id: "mxn-only", currency: "MXN", tipo_cambio: 1 })],
+    bookings: [
+      bookingFixture({ id: "mxn-only", currency: "MXN", tipo_cambio: 1 }),
+    ],
   });
 
   const plan = await buildPlan(

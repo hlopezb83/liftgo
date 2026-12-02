@@ -357,11 +357,14 @@ async function loadEffectiveExchangeRates(
         ratesByCurrency.set(currency, null);
         return;
       }
-      const { data, error } = await supabase.rpc("get_effective_exchange_rate", {
-        p_currency: currency,
-        p_date: billingDate,
-        p_series_id: BANXICO_SERIES_ID,
-      });
+      const { data, error } = await supabase.rpc(
+        "get_effective_exchange_rate",
+        {
+          p_currency: currency,
+          p_date: billingDate,
+          p_series_id: BANXICO_SERIES_ID,
+        },
+      );
       if (error) {
         ratesByCurrency.set(currency, null);
         return;
