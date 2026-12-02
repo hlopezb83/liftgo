@@ -1,3 +1,9 @@
+## [8.59.2] - 2026-12-02
+
+- Se aplicó intacta la migración 0157 de aislamiento multiempresa y después el recibo portátil 0158, exclusivamente de aserciones, sin duplicar DDL ni escribir datos de negocio.
+- La consulta de sólo lectura confirmó FORCE RLS y la política restrictiva de configuración fiscal, la política restrictiva de aislamiento de autorizaciones y su trigger de contexto; el ledger conserva la continuidad 0156 → 0157 → 0158.
+- Se actualizan únicamente el control de identidad de migraciones de CI, sus pruebas y su nota de revisión. No hay cambios de aplicación, despliegues de funciones ni publicación. La herramienta regeneró tipos automáticamente: se restauraron inmediatamente y su SHA256 es idéntico al original. El changelog de la aplicación no se modifica por la exclusión expresa de archivos de aplicación.
+
 ## [8.59.1] - 2026-12-02
 
 - Se activó en la base de datos la creación atómica de cliente con vínculo opcional a prospecto del PR #549: la migración 0155 se aplicó intacta y enseguida el recibo de sólo lectura 0156, que comprueba que la función existe, que corre con los permisos del usuario, que los usuarios con sesión pueden ejecutarla y que los visitantes anónimos no.

@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "9acc99999089ad8329f9ab1f78f3aae6b4c89d7c",
+            "drizzle/migrations": "4e22245b67bac6f2fda9db943aba3d0cc845c5a2",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -264,13 +264,29 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "a4946f81272dd97c7c3a770f80c56e0d66b61ef48bf1b3c9e108375d4521053f"),
             (157, 1796300000000, "0157_multi_org_coverage_hardening",
              "f5c036c031bef2a2ce8c3b35a28fc63d7508c074636813dd4ac6cd23d2c25579"),
+            (158, 1796300000001, "0158_multi_org_coverage_hardening_receipt",
+             "ad376ac25c3ef754c5708edb97e48244ef9044c2ab96b094a3a949fe89cecd1c"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 158)
+        self.assertEqual(len(journal["entries"]), 159)
+
+    def test_receipt158_is_utf8_lf_and_links_to_previous_snapshot(self):
+        migrations = Path(__file__).parents[2] / "drizzle/migrations"
+        data = (migrations / "0158_multi_org_coverage_hardening_receipt.sql").read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+        sql = data.decode("utf-8")
+        self.assertIn("DO $receipt$", sql)
+        self.assertIn("$receipt$;", sql)
+        snapshot = json.loads((migrations / "meta/0158_snapshot.json").read_text())
+        self.assertEqual(snapshot["prevId"],
+                         json.loads((migrations / "meta/0156_snapshot.json").read_text())["id"])
+        for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
+            self.assertEqual(snapshot[field], {})
 
     def test_previous_reviewed_tree_fails_before_sql_inspection(self):
         old_trees = [

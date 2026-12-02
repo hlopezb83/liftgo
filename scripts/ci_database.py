@@ -147,10 +147,13 @@ START_EXCLUDES = {
 # facturapi_webhook_settings, org_scope_isolation + trg_organization_write_context
 # on extension_rebill_authorizations). No business DML, HTTP or cron operations.
 # See docs/qa/migration-0157-ci-source-review.md.
+# Official activation appends portable assertion receipt 0158 and generated
+# metadata only; no DDL, DML, ACL changes or ledger binding in the receipt.
+# See docs/qa/migration-0158-ci-source-review.md. Earlier bytes remain unchanged.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "9acc99999089ad8329f9ab1f78f3aae6b4c89d7c",
+    "drizzle/migrations": "4e22245b67bac6f2fda9db943aba3d0cc845c5a2",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",
