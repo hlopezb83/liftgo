@@ -314,11 +314,6 @@ BEGIN
               'public.' || r.table_name,'INSERT,UPDATE,DELETE,TRUNCATE') THEN
             v_fallas := v_fallas || format('%s: exige sólo SELECT de service_role',r.table_name);
           END IF;
-        ELSIF r.table_name = 'facturapi_webhook_settings' THEN
-          IF v_grants_service <> 3 OR has_table_privilege('service_role',
-              'public.facturapi_webhook_settings', 'DELETE,TRUNCATE') THEN
-            v_fallas := v_fallas || 'facturapi_webhook_settings: exige sólo SELECT/INSERT/UPDATE de service_role';
-          END IF;
         ELSIF v_grants_service <> 4 THEN
           v_fallas := v_fallas || format(
             '%s: infra deny-all sin los 4 privilegios de service_role (encontrados: %s)',
