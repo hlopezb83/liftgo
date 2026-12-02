@@ -1,7 +1,12 @@
 import type { Tables } from "@/integrations/supabase/types";
 
 // PostgREST sólo incluye el campo calculado al pedirlo explícitamente.
-export type InvoiceForStamping = Omit<Tables<"invoices">, "invoice_occupies_booking_period">;
+export type InvoiceForStamping = Omit<Tables<"invoices">,
+  | "invoice_occupies_booking_period"
+  | "extension_invoice_is_definitively_cancelled"
+  | "extension_invoice_is_issued"
+  | "quote_charge_invoice_active"
+>;
 
 /**
  * Reglas mínimas que Facturapi exige para timbrar un CFDI 4.0.

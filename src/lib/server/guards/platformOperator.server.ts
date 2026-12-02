@@ -17,7 +17,7 @@ type PlatformBigintCursorOverrides = {
 };
 
 type ZeroArgRpcName = {
-  [Fn in keyof PublicFunctions]: [PublicFunctions[Fn]["Args"]] extends [never] ? Fn : never;
+  [Fn in keyof PublicFunctions]: [PublicFunctions[Fn]["Args"]] extends [Record<PropertyKey, never>] ? Fn : never;
 }[keyof PublicFunctions];
 
 export type PlatformRpcArgs<Fn extends keyof PublicFunctions> = Fn extends keyof PlatformBigintCursorOverrides

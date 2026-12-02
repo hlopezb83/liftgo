@@ -3,6 +3,10 @@
 Revisado el 2 de diciembre de 2026. Sólo pendientes abiertos; lo terminado
 está en `CHANGELOG.md` y en el historial de Git.
 
+## Compatibilidad de vista previa (2 de diciembre de 2026)
+
+- [x] Corregidos los errores reportados de JSON, campos calculados, RPC sin argumentos y observabilidad Banxico; 40 pruebas puntuales, ESLint, chequeo Deno y vista previa OK. Tipos generados intactos; sin publicación. CI completa de esta corrección pendiente.
+
 ## Auditoría de archivos md (30 de noviembre de 2026)
 
 - [x] Borrados los informes fechados que ni el código ni la CI usan (decisión del usuario: «Borrar todos los no usados»), con sus archivos de evidencia; se conservan guías vigentes y lo referenciado.
@@ -27,7 +31,8 @@ está en `CHANGELOG.md` y en el historial de Git.
 ## Esperan al usuario
 
 - [ ] Publicar la liberación asistida de extensiones (8.58.x). No se probó en navegador ni con una cancelación real. RSV-0051 requiere pulsar una vez «Liberar para refacturar».
-- [ ] Autorizar el despliegue de `stamp-cfdi` (clave SAT 78121604 de renta) y revisar las facturas históricas con el contador. No consta que ya se haya desplegado.
+- [x] `stamp-cfdi` desplegada con el código de `076ccb277` y respaldo SAT 78121604, sin invocación fiscal (2 de diciembre de 2026).
+- [ ] Revisar las facturas históricas con el contador.
 - [ ] Facturapi 6, verificación posterior a la activación: 4 CFDI de ELOGISTIX en ambiente de prueba, PDF/XML, cancelación y persistencia. No probado de punta a punta.
 - [ ] Facturapi 6, Fase 5: retirar el alias npm `facturapi6-preview`, la pantalla QA de preflight, los kits y copias de `qa/` y desactivar la función booleana sin DROP. Ya pasaron las dos semanas desde la ventana del 10 de noviembre; espera confirmación de estabilidad.
 - [ ] Facturapi 6, ruta alternativa de sandbox (PR #438): sólo si se elige; requiere revisión independiente, aprobación y sesión admin del tenant. Ver `qa/facturapi6-phase3/adaptation/WIRING_REVIEW.md`.

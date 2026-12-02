@@ -1,3 +1,9 @@
+## [8.59.3] - 2026-12-02
+
+- Se corrigen incompatibilidades de tipos en partidas JSON, clasificación de reportes, respaldo fiscal de facturas y llamadas de plataforma sin argumentos, sin modificar ni regenerar los tipos del backend.
+- La sincronización Banxico usa las firmas vigentes del reporte de errores. No se ejecutan operaciones fiscales, migraciones, sincronizaciones reales ni nuevos despliegues o publicación durante esta corrección.
+- Verificación puntual en Lovable: 40 pruebas aprobadas, ESLint, chequeo Deno y vista previa OK. Validación completa de esta corrección pendiente en CI.
+
 ## [8.59.2] - 2026-12-02
 
 - Se aplicó intacta la migración 0157 de aislamiento multiempresa y después el recibo portátil 0158, exclusivamente de aserciones, sin duplicar DDL ni escribir datos de negocio.

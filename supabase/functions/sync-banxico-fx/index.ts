@@ -23,7 +23,6 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   setVerifiedEdgeIdentity({
-    actorId: `cron:${auth.via}`,
     role: auth.via,
   });
 
@@ -34,7 +33,7 @@ async function handleRequest(req: Request): Promise<Response> {
 
   try {
     const rows = await withVerifiedEdgeJob(
-      { jobName: "sync-banxico-fx", seriesId: BANXICO_DOF_SERIES_ID },
+      { role: auth.via },
       () => fetchBanxicoDofRates({ token }),
     );
 
@@ -49,10 +48,7 @@ async function handleRequest(req: Request): Promise<Response> {
         .from("exchange_rates")
         .upsert(rowsWithTimestamp, { onConflict: "series_id,rate_date" });
       if (error) {
-        captureEdgeError(error, {
-          statusCode: 500,
-          context: { step: "upsert_exchange_rates", count: rows.length },
-        });
+        captureEdgeError(error, 500, "upsert_exchange_rates");
         return jsonError(req, 500, "Failed to persist exchange rates");
       }
     }
@@ -64,10 +60,7 @@ async function handleRequest(req: Request): Promise<Response> {
       latest: rows.at(-1) ?? null,
     });
   } catch (err) {
-    captureEdgeError(err, {
-      statusCode: 502,
-      context: { step: "fetch_banxico_fx", seriesId: BANXICO_DOF_SERIES_ID },
-    });
+    captureEdgeError(err, 502, "fetch_banxico_fx");
     return jsonError(
       req,
       502,

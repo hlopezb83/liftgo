@@ -109,7 +109,7 @@ function buildUpdatePayload(
   ctx: Record<string, unknown>,
   classification: z.infer<typeof ClassificationSchema>,
 ) {
-  const payload: { context_json: Json; severity?: string; module?: string } = {
+  const payload: { context_json: NonNullable<Json>; severity?: string; module?: string } = {
     context_json: {
       ...ctx,
       ai_classification: {

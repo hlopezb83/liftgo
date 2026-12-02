@@ -46,6 +46,6 @@ export function parseJsonbArray<T>(json: Json | null | undefined): T[] {
 }
 
 /** Serialize any array-shaped JSON-compatible value back to a Json column. */
-export function toJsonArray<T>(items: readonly T[]): Json {
-  return items as unknown as Json;
+export function toJsonArray<T>(items: readonly T[]): NonNullable<Json> {
+  return items as unknown as NonNullable<Json>;
 }

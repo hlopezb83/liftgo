@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, expectTypeOf } from "vitest";
+import type { Json } from "@/integrations/supabase/types";
 import { parseLineItems, parseRentalMeta, parseJsonbArray, toJsonArray, type LineItem } from "@/lib/domain/lineItems";
 
 describe("parseLineItems", () => {
@@ -46,6 +47,12 @@ describe("parseJsonbArray", () => {
 });
 
 describe("toJsonArray", () => {
+  it("conserva un array vacío como JSON no nulo", () => {
+    const serialized = toJsonArray([]);
+    expectTypeOf(serialized).toEqualTypeOf<NonNullable<Json>>();
+    expect(serialized).toEqual([]);
+  });
+
   it("round-trips: serializar y parsear da el mismo contenido", () => {
     const items: LineItem[] = [
       { description: "A", quantity: 1, unit_price: 100 },
