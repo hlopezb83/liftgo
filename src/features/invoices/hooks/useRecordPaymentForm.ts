@@ -56,14 +56,59 @@ function validInvoiceExchangeRate(currency: string, rate: number | null | undefi
   return currency !== "MXN" && typeof rate === "number" && Number.isFinite(rate) && rate > 0 && rate !== 1;
 }
 
+function resolveInitialRate(currency: string, invoiceExchangeRate: number | null | undefined, banxicoRate: number | null): string {
+  if (currency === "MXN") return "1";
+  if (validInvoiceExchangeRate(currency, invoiceExchangeRate)) return String(invoiceExchangeRate);
+  if (banxicoRate !== null) return String(banxicoRate);
+  return "";
+}
+
+function validatePaymentSubmit(params: {
+  currencyChanged: boolean;
+  amount: string;
+  paymentDate: string | undefined;
+  balanceRounded: number;
+  currency: string;
+  exchangeRate: string;
+}): { amt: number; paymentDate: string; exch: number } | null {
+  if (params.currencyChanged) {
+    notifyValidation({ message: PAYMENT_CURRENCY_CHANGED });
+    return null;
+  }
+  const amt = roundMoney(Number(params.amount));
+  if (!amt || amt <= 0) {
+    notifyValidation({ message: "Monto inválido" });
+    return null;
+  }
+  if (amt > MAX_PAYMENT_AMOUNT) {
+    notifyValidation({ message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad." });
+    return null;
+  }
+  if (!params.paymentDate) {
+    notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE });
+    return null;
+  }
+  if (params.paymentDate > toYMD(nowMty())) {
+    notifyValidation({ message: "La fecha del pago no puede ser futura." });
+    return null;
+  }
+  if (amt - params.balanceRounded > 0.01) {
+    notifyValidation({ message: `El monto excede el saldo pendiente ($${params.balanceRounded.toFixed(2)}). Ajusta la cantidad.` });
+    return null;
+  }
+  if (params.currency === "MXN") return { amt, paymentDate: params.paymentDate, exch: 1 };
+  const parsed = Number(params.exchangeRate);
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed === 1) {
+    notifyValidation({ message: parsed === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido" });
+    return null;
+  }
+  return { amt, paymentDate: params.paymentDate, exch: parsed };
+}
+
 export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, onOpenChange }: Args) {
   const lockedCurrency = (invoiceCurrency ?? "MXN").toUpperCase();
   const hasValidInvoiceRate = validInvoiceExchangeRate(lockedCurrency, invoiceExchangeRate);
-  const initialRateBase = lockedCurrency === "MXN"
-    ? "1"
-    : hasValidInvoiceRate
-      ? String(invoiceExchangeRate)
-      : "";
+  const initialRateBase = resolveInitialRate(lockedCurrency, invoiceExchangeRate, null);
   const [session, setSession] = useState(() => {
     const initial = initialPaymentDraft(balance, initialRateBase, ppdStamped);
     return { open, invoiceId, currency: lockedCurrency, initial, draft: initial, exchangeRateEdited: false };
@@ -133,54 +178,23 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
   const dateError = paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE;
 
   const handleSubmit = async () => {
-    if (currencyChanged) { notifyValidation({ message: PAYMENT_CURRENCY_CHANGED }); return; }
     setServerBlock(null);
-    const amt = roundMoney(Number(amount));
-    if (!amt || amt <= 0) { notifyValidation({ message: "Monto inválido" }); return; }
-    // L-7: techo de monto — rechaza capturas absurdas antes de persistir.
-    if (amt > MAX_PAYMENT_AMOUNT) {
-      notifyValidation({
-        message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad.",
-      });
-      return;
-    }
-    // La captura vacía, parcial o rechazada por el calendario no conserva una
-    // fecha anterior. Validar también aquí cubre Enter y submits programáticos.
-    if (!paymentDate) { notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE }); return; }
-    // R10 Bloque 8.1: la fecha de pago no puede ser futura (SAT rechaza REP con
-    // fecha posterior a la del timbrado y contabilidad se rompe).
-    if (paymentDate > toYMD(nowMty())) {
-      notifyValidation({ message: "La fecha del pago no puede ser futura." });
-      return;
-    }
-    // BL-11: rechazar sobrepagos. Antes se permitía registrar un pago mayor al
-    // saldo (creando saldos negativos invisibles). Ahora bloqueamos en submit.
-    if (amt - balanceRounded > 0.01) {
-      notifyValidation({
-        message: `El monto excede el saldo pendiente ($${balanceRounded.toFixed(2)}). Ajusta la cantidad.`,
-      });
-      return;
-    }
-
-    let exch = 1;
-    if (currency !== "MXN") {
-      const parsed = Number(exchangeRate);
-      if (!Number.isFinite(parsed) || parsed <= 0 || parsed === 1) {
-        notifyValidation({
-          message: parsed === 1
-            ? "El tipo de cambio no puede ser 1 para moneda extranjera."
-            : "Tipo de cambio inválido",
-        });
-        return;
-      }
-      exch = parsed;
-    }
+    const validated = validatePaymentSubmit({
+      currencyChanged,
+      amount,
+      paymentDate,
+      balanceRounded,
+      currency,
+      exchangeRate,
+    });
+    if (!validated) return;
+    const { amt, paymentDate: validDate, exch } = validated;
 
     createPayment.mutate(
       {
         invoice_id: invoiceId,
         amount: amt,
-        payment_date: paymentDate,
+        payment_date: validDate,
         payment_method: method,
         payment_form_sat: paymentFormSat,
         currency,

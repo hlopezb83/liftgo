@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@/lib/router-compat-ui";
 import { formatDofRateDate } from "@/hooks/useEffectiveExchangeRate";
+import { Link } from "@/lib/router-compat-ui";
 import { PlatformIntegrationCard } from "../components/PlatformIntegrationCard";
 import { usePlatformCapabilities } from "../hooks/usePlatformAccess";
 import {
@@ -19,36 +19,29 @@ import {
 } from "../hooks/usePlatformHealth";
 import { INTEGRATION_STATUS_LABELS } from "../lib/platformHealth.types";
 
-export default function PlatformIntegrationsPage() {
-  const { can } = usePlatformCapabilities();
-  const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState("");
-  const [offset, setOffset] = useState(0);
-  const query = usePlatformIntegrations(search, offset);
-  const check = useCheckPlatformIntegration();
+function BanxicoIntegrationCard({ canCheck }: { canCheck: boolean }) {
   const banxicoQuery = useLatestBanxicoRate();
   const syncBanxico = useSyncBanxicoFx();
   const banxicoDateLabel = formatDofRateDate(banxicoQuery.data?.rate_date);
-  return <>
-    <PageHeader title="Integraciones por empresa" subtitle="Facturapi: configuración, conexión y cola fiscal."
-      actions={<><Button asChild variant="outline"><Link to="/platform/fiscal-jobs">Ver trabajos fiscales</Link></Button>
-        <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>Actualizar listado</Button></>} />
+
+  let statusText = "Sin tipo de cambio sincronizado en exchange_rates.";
+  if (banxicoQuery.isPending) {
+    statusText = "Consultando último tipo de cambio sincronizado…";
+  } else if (banxicoQuery.data) {
+    statusText = `Último TC USD/MXN: ${banxicoQuery.data.rate.toFixed(4)} · Fecha DOF: ${banxicoDateLabel ?? banxicoQuery.data.rate_date} · Sincronizado: ${healthDate(banxicoQuery.data.fetched_at)}`;
+  }
+
+  return (
     <section aria-label="Banxico DOF (SF60653)" className="rounded-xl border bg-card p-4 sm:p-6 space-y-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h2 className="text-base font-semibold">Banxico DOF (SF60653)</h2>
-          <p className="text-sm text-muted-foreground">
-            {banxicoQuery.isPending
-              ? "Consultando último tipo de cambio sincronizado…"
-              : banxicoQuery.data
-                ? `Último TC USD/MXN: ${banxicoQuery.data.rate.toFixed(4)} · Fecha DOF: ${banxicoDateLabel ?? banxicoQuery.data.rate_date} · Sincronizado: ${healthDate(banxicoQuery.data.fetched_at)}`
-                : "Sin tipo de cambio sincronizado en exchange_rates."}
-          </p>
+          <p className="text-sm text-muted-foreground">{statusText}</p>
         </div>
         <Button
           type="button"
           variant="outline"
-          disabled={!can("integrations.check") || syncBanxico.isPending}
+          disabled={!canCheck || syncBanxico.isPending}
           onClick={() => syncBanxico.mutate()}
         >
           {syncBanxico.isPending ? "Sincronizando…" : "Sincronizar ahora"}
@@ -65,6 +58,21 @@ export default function PlatformIntegrationsPage() {
         </p>
       )}
     </section>
+  );
+}
+
+export default function PlatformIntegrationsPage() {
+  const { can } = usePlatformCapabilities();
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState("");
+  const [offset, setOffset] = useState(0);
+  const query = usePlatformIntegrations(search, offset);
+  const check = useCheckPlatformIntegration();
+  return <>
+    <PageHeader title="Integraciones por empresa" subtitle="Facturapi: configuración, conexión y cola fiscal."
+      actions={<><Button asChild variant="outline"><Link to="/platform/fiscal-jobs">Ver trabajos fiscales</Link></Button>
+        <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>Actualizar listado</Button></>} />
+    <BanxicoIntegrationCard canCheck={can("integrations.check")} />
     <div className="rounded-xl border bg-card p-4 sm:p-6 space-y-4">
       <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={(event) => {
         event.preventDefault(); setSearch(draft.trim()); setOffset(0); check.reset();

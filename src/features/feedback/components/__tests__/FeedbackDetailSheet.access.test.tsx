@@ -89,7 +89,7 @@ describe("FeedbackDetailSheet — gateo de escritura por Feedback full", () => {
     });
     render(<FeedbackDetailSheet report={report} onClose={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /Reclasificar/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Actualizar estado/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Aplicar/i })).not.toBeInTheDocument();
   });
 
   it("no dispara autoclasificación automática cuando falta acceso full", () => {
@@ -125,6 +125,6 @@ describe("FeedbackDetailSheet — gateo de escritura por Feedback full", () => {
     const reclassifyBtn = screen.getByRole("button", { name: /Reclasificar/i });
     fireEvent.click(reclassifyBtn);
     expect(state.classifyMutate).toHaveBeenCalledWith({ reportId: "fb-2", force: true });
-    expect(screen.getByRole("button", { name: /Actualizar estado/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Aplicar/i })).toBeInTheDocument();
   });
 });

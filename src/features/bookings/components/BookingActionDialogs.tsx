@@ -1,3 +1,4 @@
+import { useId, type ComponentProps } from "react";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { DatePickerField } from "@/components/forms/DatePickerField";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
@@ -17,7 +18,6 @@ import { extensionBillableRange } from "../lib/extensionBilling";
 import { BookingExtensionEstimate } from "./BookingExtensionEstimate";
 import type { BookingExtensionPreview } from "../hooks/bookingActions/useExtendBookingPreview";
 import type { BookingWithForklift } from "../hooks/useBookings";
-import { useId, type ComponentProps } from "react";
 
 interface StatusChangeDialogProps {
   open: boolean;

@@ -47,6 +47,26 @@ export function formatDofRateDate(rateDate: string | null | undefined): string |
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+function buildForeignRateResult(
+  seriesId: BanxicoSeriesId,
+  data: { rate: number; rate_date: string } | null | undefined,
+  isLoading: boolean,
+  isError: boolean,
+): UseEffectiveExchangeRateResult {
+  const rawRate = data?.rate;
+  const validRate =
+    typeof rawRate === "number" && Number.isFinite(rawRate) && rawRate > 0 && rawRate !== 1
+      ? rawRate
+      : null;
+  return {
+    rate: validRate,
+    rateDate: validRate !== null ? (data?.rate_date ?? null) : null,
+    seriesId,
+    isLoading,
+    isError,
+  };
+}
+
 export function useEffectiveExchangeRate({
   currency,
   date,
@@ -54,7 +74,7 @@ export function useEffectiveExchangeRate({
   enabled = true,
 }: UseEffectiveExchangeRateParams): UseEffectiveExchangeRateResult {
   const normalizedCurrency = (currency ?? "").trim().toUpperCase();
-  const isForeign = normalizedCurrency.length > 0 && normalizedCurrency !== "MXN";
+  const isForeign = Boolean(normalizedCurrency) && normalizedCurrency !== "MXN";
   const effectiveDate = normalizeDateYmd(date);
 
   const contextClient = useContext(QueryClientContext);
@@ -84,17 +104,5 @@ export function useEffectiveExchangeRate({
     };
   }
 
-  const rawRate = query.data?.rate;
-  const validRate =
-    typeof rawRate === "number" && Number.isFinite(rawRate) && rawRate > 0 && rawRate !== 1
-      ? rawRate
-      : null;
-
-  return {
-    rate: validRate,
-    rateDate: validRate !== null ? (query.data?.rate_date ?? null) : null,
-    seriesId,
-    isLoading: query.isLoading,
-    isError: query.isError,
-  };
+  return buildForeignRateResult(seriesId, query.data, query.isLoading, query.isError);
 }

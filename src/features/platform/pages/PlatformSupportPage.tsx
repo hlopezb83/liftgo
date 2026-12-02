@@ -15,10 +15,14 @@ import { healthDate } from "../hooks/usePlatformHealth";
 import { usePlatformOrganizations } from "../hooks/usePlatformOperator";
 import { usePlatformSupportList } from "../hooks/usePlatformSupport";
 
+function parseSupportUrlStatus(params: URLSearchParams): SupportListInput["status"] {
+  const parsed = supportListInputSchema.safeParse({ status: params.get("status") });
+  return parsed.success ? (parsed.data.status ?? null) : null;
+}
+
 export default function PlatformSupportPage() {
   const [params, setParams] = useSearchParams();
-  const parsedStatus = supportListInputSchema.safeParse({ status: params.get("status") });
-  const urlStatus = parsedStatus.success ? (parsedStatus.data.status ?? null) : null;
+  const urlStatus = parseSupportUrlStatus(params);
   const [filters, setFilters] = useState<SupportListInput>({ search: "", offset: 0, status: null, severity: null });
   const effectiveFilters: SupportListInput = { ...filters, status: urlStatus };
   const [search, setSearch] = useState("");

@@ -118,6 +118,7 @@ describe("useMaintenanceKanban · vista de archivados", () => {
     updateResp = { data: null, error: { message: "db down" } };
     const { Wrapper, queryClient } = createQueryWrapper();
     const initialRows = [makeLog("log-1", "pending")];
+    queryClient.setQueryDefaults(ARCHIVED_KEY, { gcTime: Infinity });
     queryClient.setQueryData(ARCHIVED_KEY, initialRows);
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
@@ -138,40 +139,48 @@ describe("useMaintenanceKanban · vista de archivados", () => {
     expect(queryClient.getQueryData(ARCHIVED_KEY)).toEqual(initialRows);
     // useEntityMutation ya muestra el toast de error; onError del kanban no debe duplicar notifyError.
     expect(vi.mocked(notifyError)).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
   });
 });
 
 describe("useMaintenanceKanban · permisos y estado vigente", () => {
-  it("falla cerrado sin permiso: no parchea, no muta ni abre cierre", () => {
+  it("falla cerrado sin permiso: no parchea, no muta ni abre cierre", async () => {
     const { Wrapper, queryClient } = createQueryWrapper();
     const rows = [makeLog("log-1", "pending")];
+    queryClient.setQueryDefaults(ACTIVE_KEY, { gcTime: Infinity });
     queryClient.setQueryData(ACTIVE_KEY, rows);
     const { result } = renderHook(() => useMaintenanceKanban(false), { wrapper: Wrapper });
-    act(() => {
-      result.current.onDragEnd(dragEvent("log-1", "pending", "in_progress"));
-      result.current.onDragEnd(dragEvent("log-1", "pending", "completed"));
+    await act(async () => {
+      await result.current.onDragEnd(dragEvent("log-1", "pending", "in_progress"));
+      await result.current.onDragEnd(dragEvent("log-1", "pending", "completed"));
     });
     expect(queryClient.getQueryData(ACTIVE_KEY)).toEqual(rows);
     expect(result.current.pendingCloseId).toBeNull();
     expect(updateCount).toBe(0);
   });
 
-  it.each(["completed", "cancelled"])("usa la fila vigente %s aunque el evento de arrastre traiga un estado viejo", (work_status) => {
+  it.each(["completed", "cancelled"])("usa la fila vigente %s aunque el evento de arrastre traiga un estado viejo", async (work_status) => {
     const { Wrapper, queryClient } = createQueryWrapper();
     const rows = [makeLog("log-1", work_status)];
+    queryClient.setQueryDefaults(ACTIVE_KEY, { gcTime: Infinity });
     queryClient.setQueryData(ACTIVE_KEY, rows);
     const { result } = renderHook(() => useMaintenanceKanban(false, true), { wrapper: Wrapper });
-    act(() => result.current.onDragEnd(dragEvent("log-1", "pending", "in_progress")));
+    await act(async () => {
+      await result.current.onDragEnd(dragEvent("log-1", "pending", "in_progress"));
+    });
     expect(queryClient.getQueryData(ACTIVE_KEY)).toEqual(rows);
     expect(updateCount).toBe(0);
   });
 
-  it("no modifica una orden archivada", () => {
+  it("no modifica una orden archivada", async () => {
     const { Wrapper, queryClient } = createQueryWrapper();
     const rows = [{ id: "log-1", work_status: "pending", deleted_at: "2026-09-26T20:00:00Z" } as MaintenanceLog];
+    queryClient.setQueryDefaults(ARCHIVED_KEY, { gcTime: Infinity });
     queryClient.setQueryData(ARCHIVED_KEY, rows);
     const { result } = renderHook(() => useMaintenanceKanban(true, true), { wrapper: Wrapper });
-    act(() => result.current.onDragEnd(dragEvent("log-1", "pending", "in_progress")));
+    await act(async () => {
+      await result.current.onDragEnd(dragEvent("log-1", "pending", "in_progress"));
+    });
     expect(queryClient.getQueryData(ARCHIVED_KEY)).toEqual(rows);
     expect(updateCount).toBe(0);
   });

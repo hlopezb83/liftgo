@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { getAuthErrorMessage } from "@/lib/auth/authErrorMessages";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { resolvePortalRedirect } from "../lib/portalRedirect";
 
 // Keep SSR controls inert until this component has hydrated.
 const subscribeHydration = () => () => {};
@@ -29,14 +30,6 @@ function getPortalSubmitLabel(loading: boolean, mode: Mode): string {
   if (loading) return "Cargando…";
   if (mode === "forgot") return "Enviar Enlace";
   return "Iniciar Sesión";
-}
-
-export function resolvePortalRedirect(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
-  const path = raw.split(/[?#]/)[0];
-  const isPortalPath = path === "/portal" || path.startsWith("/portal/");
-  const isPortalLogin = path === "/portal/login" || path.startsWith("/portal/login/");
-  return isPortalPath && !isPortalLogin ? raw : "/";
 }
 
 export default function PortalLogin() {

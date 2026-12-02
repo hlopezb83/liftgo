@@ -57,6 +57,77 @@ interface Props {
   invoiceExchangeRate?: number | string | null;
 }
 
+interface BanxicoRateSuggestionProps {
+  visible: boolean;
+  rate: number | null;
+  dofDateLabel: string | null;
+  watchedRate: unknown;
+  onUseSuggested: (rate: number) => void;
+}
+
+function BanxicoRateSuggestion({ visible, rate, dofDateLabel, watchedRate, onUseSuggested }: BanxicoRateSuggestionProps) {
+  if (!visible || rate === null || !dofDateLabel) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <Badge variant="secondary" className="font-normal">
+        DOF Banxico · {dofDateLabel}: {rate.toFixed(4)}
+      </Badge>
+      {Number(watchedRate) !== rate && (
+        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => onUseSuggested(rate)}>
+          Usar sugerido
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function validateAndBuildPaymentPatch(
+  values: FormValues,
+  payment: Payment,
+  balance: number,
+  isRepStamped: boolean,
+  paymentCurrency: string,
+  invoiceCurrency?: string | null,
+  invoiceExchangeRate?: number | string | null,
+): Record<string, unknown> | null {
+  const amount = isRepStamped ? payment.amount : roundCurrencyAmount(values.amount);
+  if (amount === null) {
+    notifyValidation({ message: "Ingresa un monto válido." });
+    return null;
+  }
+  const nextExchangeRate = isRepStamped ? payment.exchange_rate : paymentCurrency === "MXN" ? 1 : Number(values.exchangeRate);
+  if (!isRepStamped && paymentCurrency !== "MXN" && (!Number.isFinite(nextExchangeRate) || nextExchangeRate <= 0 || nextExchangeRate === 1)) {
+    notifyValidation({
+      message: nextExchangeRate === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido",
+    });
+    return null;
+  }
+  const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
+    invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: nextExchangeRate,
+  });
+  if (!validation.ok) {
+    notifyValidation({
+      message: "reason" in validation
+        ? "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio."
+        : `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`,
+    });
+    return null;
+  }
+  const satPatch = !isRepStamped && values.paymentFormSat && values.paymentFormSat !== payment.payment_form_sat
+    ? { payment_form_sat: values.paymentFormSat } : {};
+  return {
+    id: payment.id,
+    invoice_id: payment.invoice_id,
+    amount,
+    payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
+    payment_method: isRepStamped ? payment.payment_method : values.method,
+    ...(!isRepStamped ? { exchange_rate: nextExchangeRate ?? 1 } : {}),
+    ...satPatch,
+    reference_number: values.reference.trim() || null,
+    notes: values.notes.trim() || null,
+  };
+}
+
 export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoiceCurrency, invoiceExchangeRate }: Props) {
   const updatePayment = useUpdatePayment();
   const isRepStamped = (payment.rep_cfdi_status as string | null) === "stamped";
@@ -102,68 +173,17 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
   const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
   const onSubmit = (values: FormValues) => {
-    const amount = isRepStamped ? payment.amount : roundCurrencyAmount(values.amount);
-    if (amount === null) {
-      notifyValidation({ message: "Ingresa un monto válido." });
-      return;
-    }
-    const nextExchangeRate = isRepStamped
-      ? payment.exchange_rate
-      : paymentCurrency === "MXN"
-        ? 1
-        : Number(values.exchangeRate);
-
-    if (!isRepStamped && paymentCurrency !== "MXN") {
-      if (!Number.isFinite(nextExchangeRate) || nextExchangeRate <= 0 || nextExchangeRate === 1) {
-        notifyValidation({
-          message: nextExchangeRate === 1
-            ? "El tipo de cambio no puede ser 1 para moneda extranjera."
-            : "Tipo de cambio inválido",
-        });
-        return;
-      }
-    }
-
-    // BL-11: rechazar sobrepagos al editar. El techo es el saldo actual (que ya
-    // incluye este pago) más el monto original del pago editado.
-    const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
-      invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: nextExchangeRate,
-    });
-    if (!validation.ok) {
-      notifyValidation({
-        message: "reason" in validation
-          ? "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio."
-          : `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`,
-      });
-      return;
-    }
-
-    updatePayment.mutate(
-      {
-        id: payment.id,
-        invoice_id: payment.invoice_id,
-        // Con REP timbrado el servidor rechaza cambios de monto/fecha; se envían
-        // los valores originales para no dar pie a un intento inválido.
-        amount,
-        payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
-        payment_method: isRepStamped ? payment.payment_method : values.method,
-        ...(!isRepStamped ? { exchange_rate: nextExchangeRate ?? 1 } : {}),
-        // Patch reviewed changes only; notes must neither infer a missing SAT
-        // code nor rewrite stamped fiscal data.
-        ...(!isRepStamped && values.paymentFormSat && values.paymentFormSat !== payment.payment_form_sat
-          ? { payment_form_sat: values.paymentFormSat }
-          : {}),
-        reference_number: values.reference.trim() || null,
-        notes: values.notes.trim() || null,
-      },
-      {
-        onSuccess: () => {
-          notifySuccess("Pago actualizado");
-          onOpenChange(false);
-        },
-        onError: (err) => notifyError({ error: err }),
-      },
+    const patch = validateAndBuildPaymentPatch(
+      values, payment, balance, isRepStamped, paymentCurrency, invoiceCurrency, invoiceExchangeRate,
     );
+    if (!patch) return;
+    updatePayment.mutate(patch as never, {
+      onSuccess: () => {
+        notifySuccess("Pago actualizado");
+        onOpenChange(false);
+      },
+      onError: (err) => notifyError({ error: err }),
+    });
   };
 
   return (
@@ -216,30 +236,13 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
               nullOnEmpty={false}
               disabled={isRepStamped || paymentCurrency === "MXN"}
             />
-            {(() => {
-              const suggestedRate = banxicoFx.rate;
-              if (paymentCurrency === "MXN" || isRepStamped || suggestedRate === null || !dofDateLabel) {
-                return null;
-              }
-              return (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <Badge variant="secondary" className="font-normal">
-                    DOF Banxico · {dofDateLabel}: {suggestedRate.toFixed(4)}
-                  </Badge>
-                  {Number(watchedExchangeRate) !== suggestedRate && (
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0 text-xs"
-                      onClick={() => form.setValue("exchangeRate", suggestedRate, { shouldDirty: true, shouldValidate: true })}
-                    >
-                      Usar sugerido
-                    </Button>
-                  )}
-                </div>
-              );
-            })()}
+            <BanxicoRateSuggestion
+              visible={paymentCurrency !== "MXN" && !isRepStamped}
+              rate={banxicoFx.rate}
+              dofDateLabel={dofDateLabel}
+              watchedRate={watchedExchangeRate}
+              onUseSuggested={(rate) => form.setValue("exchangeRate", rate, { shouldDirty: true, shouldValidate: true })}
+            />
           </div>
           <TextField
             control={form.control}

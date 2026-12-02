@@ -20,6 +20,19 @@ interface Props {
   onClose: () => void;
 }
 
+function FeedbackScreenshotError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex items-center gap-3 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+      <WarnIcon className="h-4 w-4 text-destructive shrink-0" />
+      <span className="flex-1">No se pudo cargar la captura</span>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        <ResetIcon className="mr-2 h-4 w-4" />
+        Reintentar
+      </Button>
+    </div>
+  );
+}
+
 export function FeedbackDetailSheet({ report, onClose }: Props) {
   const canManage = useHasModuleAccess("Feedback", "full");
   const statusUpdate = useFeedbackStatusUpdate(report);
@@ -112,14 +125,7 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
               (bucket/red), mostramos un estado de error distinguible del caso
               "sin captura" (que simplemente no renderiza nada). */}
           {report.screenshot_url && screenshotError && (
-            <div className="flex items-center gap-3 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-              <WarnIcon className="h-4 w-4 text-destructive shrink-0" />
-              <span className="flex-1">No se pudo cargar la captura</span>
-              <Button variant="outline" size="sm" onClick={() => void refetchScreenshot()}>
-                <ResetIcon className="mr-2 h-4 w-4" />
-                Reintentar
-              </Button>
-            </div>
+            <FeedbackScreenshotError onRetry={() => void refetchScreenshot()} />
           )}
 
           <Separator />

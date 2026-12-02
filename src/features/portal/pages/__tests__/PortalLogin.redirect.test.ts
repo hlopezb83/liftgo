@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolvePortalRedirect } from "../PortalLogin";
+import { resolvePortalRedirect } from "../../lib/portalRedirect";
 
 describe("resolvePortalRedirect", () => {
   it.each([
