@@ -155,6 +155,16 @@ export const deleteUserFn = createServerFn({ method: "POST" })
     });
     if (deleteErr) {
       console.error("discard_internal_user failed:", deleteErr);
+      const msg = deleteErr.message ?? "";
+      if (msg.includes("No se puede eliminar a un operador de plataforma")) {
+        throw new g.HttpError(400, "No se puede eliminar a un operador de plataforma desde esta empresa.");
+      }
+      if (msg.includes("El usuario pertenece también a otra empresa")) {
+        throw new g.HttpError(400, "Este usuario pertenece también a otra empresa. Desactívalo en lugar de eliminarlo.");
+      }
+      if (msg.includes("Usuario fuera de la empresa")) {
+        throw new g.HttpError(400, "Solo se pueden eliminar usuarios internos de esta empresa. Actualiza la lista.");
+      }
       throw new g.HttpError(400, "No se pudo eliminar el usuario. Actualiza la lista para comprobar su estado.");
     }
 

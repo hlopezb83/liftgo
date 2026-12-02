@@ -1128,6 +1128,13 @@
       "when": 1796350000001,
       "tag": "0160_disable_qa_fx6_preview_fn_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1796360000000,
+      "tag": "0161_user_delete_set_null_fks",
+      "breakpoints": true
     }
   ]
 }
