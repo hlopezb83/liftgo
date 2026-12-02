@@ -141,24 +141,26 @@ export function IncomeStatementReport({ startDate, endDate, accountingBasis = "a
       <IncomeStatementBasisNote accountingBasis={accountingBasis} />
 
 
-      {/* KPI: una columna en móvil, 2 en sm, 3 en lg y 5 desde xl.
+      {/* KPI: una columna en móvil / zoom 200%, 2 desde 28rem, 3 desde 52rem y 5 desde 76rem.
           La etiqueta reserva al menos 2 líneas, sin limitar el texto;
-          etiquetas y valores completos con ruptura de emergencia. */}
+          justify-between mantiene alineados los valores aunque una etiqueta crezca a 3+ líneas. */}
       {!isComparison && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-          {kpis.map((kpi) => (
-            <Card key={kpi.label} className="h-full">
-              <CardContent className="p-4 flex items-start gap-3">
-                <div className={`p-2 rounded-lg bg-muted shrink-0 ${kpi.color}`}>
-                  <kpi.icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-muted-foreground [overflow-wrap:anywhere] leading-tight min-h-[2.5em]" title={kpi.label}>{kpi.label}</p>
-                  <p className="text-lg font-bold tabular-nums [overflow-wrap:anywhere]" title={kpi.value}>{kpi.value}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="@container">
+          <div className="grid grid-cols-1 @min-[28rem]:grid-cols-2 @min-[52rem]:grid-cols-3 @min-[76rem]:grid-cols-5 gap-4">
+            {kpis.map((kpi) => (
+              <Card key={kpi.label} className="h-full">
+                <CardContent className="p-4 h-full flex items-start gap-3">
+                  <div className={`p-2 rounded-lg bg-muted shrink-0 ${kpi.color}`}>
+                    <kpi.icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1 h-full flex flex-col justify-between gap-1">
+                    <p className="text-sm text-muted-foreground [overflow-wrap:anywhere] leading-tight min-h-[2.5em]" title={kpi.label}>{kpi.label}</p>
+                    <p className="text-lg font-bold tabular-nums [overflow-wrap:anywhere]" title={kpi.value}>{kpi.value}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
 

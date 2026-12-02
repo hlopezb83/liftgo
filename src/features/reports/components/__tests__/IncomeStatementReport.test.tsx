@@ -207,4 +207,19 @@ describe("IncomeStatementReport · KPI completos", () => {
     expect(screen.getByText("Equipo vendido sin costo")).toBeInTheDocument();
     expect(screen.getByText("(Depreciación excluida en base efectivo)")).toBeInTheDocument();
   });
+
+  it("usa @container y flex-col justify-between para alinear valores cuando una etiqueta crece a 3+ líneas", () => {
+    renderReport();
+    const label = screen.getByText("Egresos antes de depreciación");
+    const textCol = label.parentElement as HTMLElement;
+    const cardContent = textCol.parentElement as HTMLElement;
+    const grid = cardContent.parentElement?.parentElement as HTMLElement;
+    const containerWrapper = grid.parentElement as HTMLElement;
+
+    expect(containerWrapper.className).toContain("@container");
+    expect(grid.className).toContain("grid-cols-1");
+    expect(cardContent.className).toContain("h-full");
+    expect(textCol.className).toContain("flex-col");
+    expect(textCol.className).toContain("justify-between");
+  });
 });

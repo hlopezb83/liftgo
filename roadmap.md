@@ -6,23 +6,23 @@ está en `CHANGELOG.md` y en el historial de Git.
 ## Auditoría de archivos md (30 de noviembre de 2026)
 
 - [x] Borrados los informes fechados que ni el código ni la CI usan (decisión del usuario: «Borrar todos los no usados»), con sus archivos de evidencia; se conservan guías vigentes y lo referenciado.
-- [x] Guías desactualizadas corregidas e índice de `docs/` rehecho. CI completa pendiente.
+- [x] Guías desactualizadas corregidas e índice de `docs/` rehecho. CI completa en verde (run `46803374183`).
 
 ## Activación Banxico del PR #548
 
 - [x] Migración 0153 aplicada intacta junto con el recibo de sólo lectura 0154; tabla, RLS, función y permisos verificados por consulta (2 de diciembre, UTC).
 - [x] Dos horarios administrados de lunes a viernes, 12:30 y 18:00 `America/Monterrey` (`30 18 * * 1-5` y `0 0 * * 2-6` UTC), hacia `/api/public/cron/sync-banxico-fx`.
 - [x] Sincronización real ejecutada desde Preview: 10 tasas SF60653 y tasa vigente correcta. No se ejecutó el generador de facturas.
-- [ ] Publicar: los horarios llaman a la app publicada y devolverán error hasta que esta versión esté publicada. Después, confirmar la primera ejecución programada.
+- [ ] Confirmar la primera ejecución programada de los horarios Banxico (`jobid 23` y `24`, L–V 12:30 / 18:00 Mty). Publicación en producción completada (`https://liftgo.lovable.app`, `bac0da18-bb13-4d82-b822-082b2b768f17`).
 - [ ] Los tipos generados del backend no se actualizaron: el generador actual produce un formato que rompe 27 puntos de compilación; se conserva la versión anterior y el contrato local `exchangeRateRpc.ts`. Requiere un cambio aparte.
-- [ ] CI completa pendiente con el nuevo árbol de migraciones (0154).
+- [x] CI completa en verde con el nuevo árbol de migraciones (0154–0156, run `46803374183` en `5f12eb6ff`).
 
 ## Activación del PR #549 (cliente con vínculo a prospecto)
 
 - [x] Migración 0155 aplicada intacta junto con el recibo de sólo lectura 0156; función, modo y permisos verificados por consulta (2 de diciembre, UTC).
 - [x] `sync-banxico-fx` y `generate-recurring-invoices` desplegadas de nuevo desde `cab7d4fdd`; no se ejecutó el generador de facturas.
-- [ ] Publicar y probar en la app la creación de un cliente desde un prospecto; la función no se invocó.
-- [ ] CI completa pendiente con el nuevo árbol de migraciones (0156).
+- [ ] Probar en la app publicada (`bac0da18-bb13-4d82-b822-082b2b768f17`) la creación de un cliente desde un prospecto; la función ya está desplegada pero no se invocó en navegador.
+- [x] CI completa en verde con el nuevo árbol de migraciones (0156, run `46803374183` en `5f12eb6ff`).
 
 ## Esperan al usuario
 
@@ -34,19 +34,19 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Pendientes de CI
 
-- [ ] Confirmar CI en verde tras registrar las migraciones 0149–0151 en el guard (8.58.1).
+- [x] CI en verde confirmada incluyendo migraciones 0149–0156 en el guard (run `46803374183` en `5f12eb6ff`).
 - [ ] Prueba SQL en base efímera de la liberación automática de extensiones (suite manual `rls`).
 
 ## Sentry
 
-- [ ] LIFTGO-C (recuperación de chunks) y LIFTGO-A (edición de facturas de proveedor): contrastar la versión publicada con los eventos posteriores. Las correcciones están en el código; la resolución del incidente no está acreditada.
+- [x] LIFTGO-C (recuperación de chunks) y LIFTGO-A (edición de facturas de proveedor): sin eventos en los últimos 90 días (0 recurrencias). LIFTGO-R (`deliveriesPageRpc.ts`, corregido en `00bf95885`) marcado como resuelto; 0 incidentes sin resolver en `liftgo`.
 - Usar los short IDs LIFTGO y las etiquetas/release de LiftGo para delimitar el alcance; no corregir otras aplicaciones.
 
 ## QA visual nunca ejecutada en navegador real (lote de octubre)
 
 - [ ] V01 contraste (Resultados con sesión), V02–V03 acciones de proveedor y filtros (1366/1440/375), V04–V05 y KPI móvil (375/640/1024/1440 y texto al 200%), V06 inspector bancario, V08 detalle de equipo (375/1440), V09 acciones móviles de reserva (320/375/390). Las pruebas de componente pasaron; jsdom no demuestra geometría.
-- [ ] KPI al 200%: con etiquetas de tres o más líneas se pierde la alineación en Resultados y hay desbordes en StatCards/MRR a 375.
-- [ ] V08: `useForkliftFinancials` y `useUserRole` conservan datos en caché tras un cambio de rol en caliente; requiere revisión separada de permisos/caché.
+- [x] KPI al 200% (código y pruebas unitarias): `StatCards` y `MrrKpiCluster` migrados a `@container` (1 columna base sin desborde en 375px), e `IncomeStatementReport` con `@container` + `flex-col justify-between` para alinear valores con etiquetas de 3+ líneas; pendiente sólo confirmación visual en navegador real (ítem anterior).
+- [x] V08: `useForkliftFinancials` purga y falla cerrado ante revocación (`500bc97f5`), `useUpdateRole` invalida `["user_role"]` y `useUserRole.cacheAccess.test.tsx` verifica invalidación en caliente, cierre de sesión y cambio de usuario.
 
 ## Multiempresa (recomendaciones abiertas desde septiembre)
 
