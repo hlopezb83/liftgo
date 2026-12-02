@@ -3,7 +3,7 @@ import {
   TextField, DateField, NumberField, CurrencyField, type SelectOption,
 } from "@/components/forms/fields";
 import { FormSection } from "@/components/forms/FormSection";
-import { Badge } from "@/components/ui/badge";
+import { BanxicoRateSuggestion } from "@/components/fx/BanxicoRateSuggestion";
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import {
   Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
@@ -30,6 +30,7 @@ interface Props {
 
 export function SupplierBillFormFields({ form, currency, currencyOptions, selectedSupplier, suggestedDueDate }: Props) {
   const issueDate = useWatch({ control: form.control, name: "issue_date" }) as Date | undefined;
+  const watchedExchangeRate = useWatch({ control: form.control, name: "exchange_rate" });
   const banxicoFx = useEffectiveExchangeRate({
     currency,
     date: issueDate,
@@ -123,7 +124,16 @@ export function SupplierBillFormFields({ form, currency, currencyOptions, select
           render={({ field }) => (
             <FormItem>
               <FormLabel>Moneda</FormLabel>
-              <Select value={field.value as string} onValueChange={field.onChange}>
+              <Select
+                value={field.value as string}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  field.onChange(value);
+                  if (value === "MXN") {
+                    form.resetField("exchange_rate", { defaultValue: 1 });
+                  }
+                }}
+              >
                 <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                 <SelectContent>
                   {currencyOptions.map((c) => (
@@ -135,12 +145,21 @@ export function SupplierBillFormFields({ form, currency, currencyOptions, select
           )}
         />
         <div className="space-y-1.5">
-          <NumberField control={form.control} name="exchange_rate" label="Tipo de cambio" step={0.0001} nullOnEmpty={false} />
-          {currency === "USD" && banxicoFx.rate !== null && dofDateLabel ? (
-            <Badge variant="secondary" className="font-normal text-xs w-fit">
-              DOF Banxico · {dofDateLabel}
-            </Badge>
-          ) : null}
+          <NumberField
+            control={form.control}
+            name="exchange_rate"
+            label="Tipo de cambio"
+            step={0.0001}
+            nullOnEmpty={false}
+            disabled={currency === "MXN"}
+          />
+          <BanxicoRateSuggestion
+            visible={currency === "USD"}
+            rate={banxicoFx.rate}
+            dofDateLabel={dofDateLabel}
+            watchedRate={watchedExchangeRate}
+            onUseSuggested={(rate) => form.setValue("exchange_rate", rate, { shouldDirty: true, shouldValidate: true })}
+          />
         </div>
         <TextField control={form.control} name="cfdi_uuid" label="UUID fiscal" placeholder="Opcional" />
       </div>

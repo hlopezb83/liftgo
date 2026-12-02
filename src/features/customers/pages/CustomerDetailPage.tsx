@@ -7,7 +7,7 @@ import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useHasFinancialAccess, useHasModuleAccess } from "@/features/users";
+import { type AppRole, useHasFinancialAccess, useHasModuleAccess, useUserRole } from "@/features/users";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { getCustomerListBackTo } from "@/lib/navigation/customerInvoiceOrigins";
@@ -60,12 +60,16 @@ function CustomerFinancialCards({ s, visible }: { s: FinancialState; visible: bo
   </>;
 }
 
+const CUSTOMER_ADMIN_ROLES: AppRole[] = ["admin", "administrativo"];
+
 function CustomerHeaderActions({ s, canSeeFinancials, onExportStatement }: {
   s: ReturnType<typeof useCustomerDetailPage>;
   canSeeFinancials: boolean;
   onExportStatement: () => Promise<void>;
 }) {
-  const canArchive = useHasModuleAccess("Clientes", "full");
+  const { data: role } = useUserRole();
+  const hasFullCustomerAccess = useHasModuleAccess("Clientes", "full");
+  const canArchive = hasFullCustomerAccess && (role === "admin" || role === "administrativo");
   const summaryNoteId = useId();
   const waitingForSummary = (canSeeFinancials || canArchive) && !s.summaryActionsReady;
   const summaryDescriptionId = waitingForSummary ? summaryNoteId : undefined;
@@ -74,19 +78,19 @@ function CustomerHeaderActions({ s, canSeeFinancials, onExportStatement }: {
       {canSeeFinancials && <Button variant="outline" size="sm" disabled={!s.summaryActionsReady} aria-describedby={summaryDescriptionId} onClick={onExportStatement}>
         <FileDown className="h-4 w-4 mr-2" /> Estado de Cuenta
       </Button>}
-      {/* R7 Bloque 8: matriz (read/full). Editar/Eliminar/Invitar exigen full. */}
+      {/* R7 Bloque 8: matriz (read/full). Editar exige full; Archivar/Invitar exigen admin/administrativo. */}
       <RoleGuard module="Clientes" minAccess="full" fallback={null}>
         <Button variant="outline" size="sm" onClick={() => s.setEditOpen(true)}>
           <EditIcon className="h-4 w-4 mr-2" /> Editar
         </Button>
       </RoleGuard>
-      <RoleGuard module="Clientes" minAccess="full" fallback={null}>
+      <RoleGuard module="Clientes" minAccess="full" allowedRoles={CUSTOMER_ADMIN_ROLES} fallback={null}>
         <Button variant="destructive" size="sm" disabled={!s.summaryActionsReady} aria-describedby={summaryDescriptionId} onClick={() => s.setDeleteOpen(true)}>
           <DeleteIcon className="h-4 w-4 mr-2" /> Archivar
         </Button>
       </RoleGuard>
       {!s.hasPortalAccess && (
-        <RoleGuard module="Clientes" minAccess="full" fallback={null}>
+        <RoleGuard module="Clientes" minAccess="full" allowedRoles={CUSTOMER_ADMIN_ROLES} fallback={null}>
           <Button variant="outline" onClick={() => s.setInviteOpen(true)}>
             <UserPlus className="h-4 w-4 mr-2" /> Invitar al Portal
           </Button>

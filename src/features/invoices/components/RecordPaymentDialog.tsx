@@ -3,6 +3,7 @@ import { BlockedActionNotice } from "@/components/feedback/BlockedActionNotice";
 import { DatePickerField } from "@/components/forms/DatePickerField";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
+import { BanxicoRateSuggestion, formatBanxicoDofDate } from "@/components/fx/BanxicoRateSuggestion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,8 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
     amount, setAmount, date, setDate, method, setMethod,
     paymentFormSat, setPaymentFormSat, currency, setCurrency,
     lockedCurrency,
-    exchangeRate, setExchangeRate, reference, setReference,
+    exchangeRate, setExchangeRate, banxicoRate, banxicoRateDate, applySuggestedRate,
+    reference, setReference,
     notes, setNotes, stampRep, setStampRep,
     createPayment, stampComplement, handleSubmit, isDirty,
     amountBlock, exceedsBalance, dateError, currencyError, isBeforeIssueDate,
@@ -119,7 +121,7 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
                 Bloqueada a la moneda de la factura ({lockedCurrency}).
               </p>
             </div>
-            <div>
+            <div className="space-y-1.5">
               <Label htmlFor={`${id}-exchange-rate`}>Tipo de cambio</Label>
               <Input
                 id={`${id}-exchange-rate`}
@@ -128,6 +130,13 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(e.target.value)}
                 disabled={currency === "MXN"}
+              />
+              <BanxicoRateSuggestion
+                visible={currency !== "MXN"}
+                rate={banxicoRate}
+                dofDateLabel={formatBanxicoDofDate(banxicoRateDate)}
+                watchedRate={exchangeRate}
+                onUseSuggested={() => applySuggestedRate()}
               />
             </div>
           </div>

@@ -40,9 +40,14 @@ async function handleRequest(req: Request): Promise<Response> {
 
     if (rows.length > 0) {
       const admin = getAdminClient();
+      const fetchedAt = new Date().toISOString();
+      const rowsWithTimestamp = rows.map((row) => ({
+        ...row,
+        fetched_at: fetchedAt,
+      }));
       const { error } = await admin
         .from("exchange_rates")
-        .upsert(rows, { onConflict: "series_id,rate_date" });
+        .upsert(rowsWithTimestamp, { onConflict: "series_id,rate_date" });
       if (error) {
         captureEdgeError(error, {
           statusCode: 500,

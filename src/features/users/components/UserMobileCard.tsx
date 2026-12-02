@@ -23,9 +23,18 @@ export interface UserRowActions {
 }
 
 function UserMobileRole({ u, actions, protectionHintId, canManage }: { u: UserRow; actions: UserRowActions; protectionHintId?: string; canManage: boolean }) {
-  if (!canManage) return <RoleBadge role={u.role} />;
-  return <Select value={u.role ?? ""} onValueChange={(val) => actions.onRoleChange(u, val as AppRole)}>
-    <SelectTrigger className="w-full" disabled={!!protectionHintId} aria-describedby={protectionHintId}><SelectValue /></SelectTrigger>
+  if (!canManage || !u.role || !STAFF_ROLES.includes(u.role as Exclude<AppRole, "customer">)) {
+    return <RoleBadge role={u.role} />;
+  }
+  return <Select value={u.role} onValueChange={(val) => actions.onRoleChange(u, val as AppRole)}>
+    <SelectTrigger
+      className="w-full"
+      disabled={!!protectionHintId}
+      aria-describedby={protectionHintId}
+      aria-label={`Rol de ${u.full_name || u.email}`}
+    >
+      <SelectValue />
+    </SelectTrigger>
     <SelectContent>
       {STAFF_ROLES.map((r) => <SelectItem key={r} value={r}><RoleBadge role={r} /></SelectItem>)}
     </SelectContent>

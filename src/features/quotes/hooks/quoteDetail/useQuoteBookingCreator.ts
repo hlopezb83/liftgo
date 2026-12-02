@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { bookingKeys } from "@/features/bookings";
-import { forkliftKeys } from "@/features/fleet";
+import { fleetKeys, forkliftKeys } from "@/features/fleet";
 import { countLabel } from "@/lib/format/countLabel";
 import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { quoteKeys } from "../useQuotes";
@@ -40,6 +40,7 @@ export function useQuoteBookingCreator(data: DataResult, state: StateResult) {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: bookingKeys.all }),
+        queryClient.invalidateQueries({ queryKey: fleetKeys.all }),
         queryClient.invalidateQueries({ queryKey: forkliftKeys.all }),
         queryClient.invalidateQueries({ queryKey: quoteKeys.all }),
       ]);

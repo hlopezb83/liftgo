@@ -82,7 +82,13 @@ export function renderSupplierBillMobileCard(
   onClick: (id: string) => void,
 ) {
   return (
-    <Card onClick={() => onClick(b.id)} className="cursor-pointer">
+    <Card className="relative hover:border-primary/50 transition-colors focus-within:ring-2 focus-within:ring-ring">
+      <button
+        type="button"
+        onClick={() => onClick(b.id)}
+        aria-label={`Ver factura de proveedor ${b.bill_number}`}
+        className="absolute inset-0 rounded-lg focus-visible:outline-none"
+      />
       <CardContent className="p-4 space-y-2">
         <div className="flex items-center justify-between">
           <Untranslated className="font-mono font-medium whitespace-nowrap">{b.bill_number}</Untranslated>

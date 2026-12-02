@@ -51,9 +51,14 @@ function FeedbackKanbanColumn({
             {reports.map((r) => (
               <Card
                 key={r.id}
-                onClick={() => onSelect(r.id)}
-                className="p-3 cursor-pointer hover:border-primary transition-colors"
+                className="relative p-3 hover:border-primary transition-colors focus-within:ring-2 focus-within:ring-ring"
               >
+                <button
+                  type="button"
+                  onClick={() => onSelect(r.id)}
+                  aria-label={`Ver reporte ${r.folio}: ${r.title}`}
+                  className="absolute inset-0 rounded-lg focus-visible:outline-none"
+                />
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <span className="font-mono text-3xs text-muted-foreground">{r.folio}</span>
                   <Badge variant="outline" className="h-4 px-1 text-3xs">

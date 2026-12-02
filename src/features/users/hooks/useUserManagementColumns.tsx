@@ -84,8 +84,14 @@ export function useUserManagementColumns({
             );
           }
           return (
-            <Select defaultValue={row.original.role ?? undefined} onValueChange={(val) => onRoleChange(row.original, val as AppRole)}>
-              <SelectTrigger className="w-[160px]" onClick={(e) => e.stopPropagation()}><SelectValue /></SelectTrigger>
+            <Select value={row.original.role ?? ""} onValueChange={(val) => onRoleChange(row.original, val as AppRole)}>
+              <SelectTrigger
+                className="w-[160px]"
+                aria-label={`Rol de ${row.original.full_name || row.original.email}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {STAFF_ROLES.map((r) => (
                   <SelectItem key={r} value={r}><RoleBadge role={r} /></SelectItem>

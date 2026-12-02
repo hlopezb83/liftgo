@@ -28,4 +28,4 @@ export {
   useUpdateEquipmentModel,
 } from "./hooks/useEquipmentModels";
 export { type InsuranceAlertsData, useInsuranceAlerts } from "./hooks/useInsuranceAlerts";
-export { forkliftKeys, quoteAssignedForkliftKeys, statusLogKeys } from "./lib/queryKeys";
+export { fleetKeys, forkliftKeys, quoteAssignedForkliftKeys, statusLogKeys } from "./lib/queryKeys";

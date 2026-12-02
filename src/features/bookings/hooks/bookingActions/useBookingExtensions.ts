@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { forkliftKeys } from "@/features/fleet";
+import { fleetKeys, forkliftKeys } from "@/features/fleet";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
@@ -148,6 +148,7 @@ export function useCreateBookingExtension() {
     invalidateKeysFn: (_d, vars) => [
       bookingKeys.extensions(vars.booking_id),
       bookingKeys.all,
+      fleetKeys.all,
       forkliftKeys.all,
     ],
     successMsg: "Reserva extendida",

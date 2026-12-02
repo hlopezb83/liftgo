@@ -212,7 +212,7 @@ export function useSupplierBillForm(
       coverage_start: toYMD(data.coverage_start) ?? null,
       coverage_end: toYMD(data.coverage_end) ?? null,
       currency: data.currency,
-      exchange_rate: data.exchange_rate,
+      exchange_rate: data.currency === "MXN" ? 1 : data.exchange_rate,
       subtotal: data.subtotal,
       discount: data.discount,
       tax_amount: data.tax_amount,

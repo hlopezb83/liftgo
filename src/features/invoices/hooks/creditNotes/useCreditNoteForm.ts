@@ -62,7 +62,7 @@ export function useCreditNoteForm(
   // y cada línea puede traer su propia `tax_rate`. Antes se aplicaba la tasa
   // global sobre todo el subtotal, inflando el IVA de NCs con líneas exentas.
   const selectedItems: LineItem[] = lines
-    .filter((l) => l._selected)
+    .filter((l) => l._selected && Number(l.quantity) > 0 && Number(l.unit_price) > 0)
     .map(normalizeSelectedLine);
   const totals = computeTotals(selectedItems, taxRate);
   const subtotal = totals.subtotal;
@@ -103,10 +103,10 @@ export function useCreditNoteForm(
         const src = original[l.source_line_index];
         if (!src) return merged;
         if (patch.quantity !== undefined) {
-          merged.quantity = Math.min(Number(patch.quantity) || 0, Number(src.quantity) || 0);
+          merged.quantity = Math.max(0, Math.min(Number(patch.quantity) || 0, Number(src.quantity) || 0));
         }
         if (patch.unit_price !== undefined) {
-          merged.unit_price = Math.min(Number(patch.unit_price) || 0, Number(src.unit_price) || 0);
+          merged.unit_price = Math.max(0, Math.min(Number(patch.unit_price) || 0, Number(src.unit_price) || 0));
         }
         return merged;
       }),

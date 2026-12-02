@@ -279,4 +279,28 @@ describe("useRecordPaymentForm", () => {
     await act(async () => { await result.current.handleSubmit(); });
     expect(createPaymentMutate).toHaveBeenCalledTimes(1);
   });
+
+  it("FIN-A4: prioriza Banxico DOF sobre invoiceExchangeRate y actualiza al cambiar fecha si no fue editado", async () => {
+    rpcMock
+      .mockResolvedValueOnce({
+        data: [{ series_id: "SF60653", currency: "USD", rate_date: "2026-12-01", rate: 20.15, source: "banxico", fetched_at: "2026-12-01T12:00:00Z" }],
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: [{ series_id: "SF60653", currency: "USD", rate_date: "2026-11-28", rate: 19.95, source: "banxico", fetched_at: "2026-11-28T12:00:00Z" }],
+        error: null,
+      });
+
+    const { result } = renderForm({ invoiceCurrency: "USD", invoiceExchangeRate: 17.25 });
+    await vi.waitFor(() => expect(result.current.exchangeRate).toBe("20.15"));
+    expect(result.current.banxicoRate).toBe(20.15);
+
+    act(() => result.current.setDate(new Date(2026, 10, 28)));
+    await vi.waitFor(() => expect(result.current.exchangeRate).toBe("19.95"));
+
+    act(() => result.current.setExchangeRate("20.5"));
+    expect(result.current.exchangeRate).toBe("20.5");
+    act(() => result.current.applySuggestedRate());
+    expect(result.current.exchangeRate).toBe("19.95");
+  });
 });
