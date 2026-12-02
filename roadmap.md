@@ -10,11 +10,12 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Activación Banxico del PR #548
 
-- [x] Código `main` confirmado en `a26ed2487`; desplegadas `sync-banxico-fx` y `generate-recurring-invoices`, sin cambiar `verify_jwt = false`. Diez pruebas offline pasaron; petición no autorizada a sincronización rechazada con 401. No se generaron facturas ni se sincronizaron tasas.
-- [ ] Aplicar 0153 inmediatamente después de 0152: bloqueado porque la herramienta agrega un duplicado del SQL ya pendiente y revierte al intentar crear la tabla dos veces. Ledger 0152 verificado por hash y timestamp; tabla y RPC 0153 ausentes tras el rollback. No comentar ni saltar SQL pendiente.
-- [ ] Programar dos ejecuciones por día hábil a las 12:30 y 18:00 `America/Monterrey`: equivalen a `30 18 * * 1-5` y `0 0 * * 2-6` en UTC. Bloqueado porque las herramientas HTTP administradas sólo aceptan `/api/public/...` en este proyecto; no admiten el destino Edge existente. No se agregó SQL HTTP manual ni se modificaron crons existentes.
-- [x] `BANXICO_API_TOKEN` confirmado en Secrets el 2 de diciembre (UTC), comprobando sólo su presencia, sin leer ni guardar el valor. Esto no acredita todavía una consulta exitosa a Banxico.
-- [ ] Verificar sincronización autenticada y lectura de tasas cuando se resuelvan esos bloqueos. No ejecutar el generador de facturas como prueba en producción. CI completa pendiente.
+- [x] Migración 0153 aplicada intacta junto con el recibo de sólo lectura 0154; tabla, RLS, función y permisos verificados por consulta (2 de diciembre, UTC).
+- [x] Dos horarios administrados de lunes a viernes, 12:30 y 18:00 `America/Monterrey` (`30 18 * * 1-5` y `0 0 * * 2-6` UTC), hacia `/api/public/cron/sync-banxico-fx`.
+- [x] Sincronización real ejecutada desde Preview: 10 tasas SF60653 y tasa vigente correcta. No se ejecutó el generador de facturas.
+- [ ] Publicar: los horarios llaman a la app publicada y devolverán error hasta que esta versión esté publicada. Después, confirmar la primera ejecución programada.
+- [ ] Los tipos generados del backend no se actualizaron: el generador actual produce un formato que rompe 27 puntos de compilación; se conserva la versión anterior y el contrato local `exchangeRateRpc.ts`. Requiere un cambio aparte.
+- [ ] CI completa pendiente con el nuevo árbol de migraciones (0154).
 
 ## Esperan al usuario
 

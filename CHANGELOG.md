@@ -1,3 +1,10 @@
+## [8.59.0] - 2026-12-02
+
+- Los tipos de cambio oficiales de Banxico (serie SF60653, DOF, USD/MXN) ya se guardan en LiftGo: se aplicó la migración 0153 intacta y el recibo de sólo lectura 0154 que comprueba tabla, RLS, función y permisos.
+- La sincronización queda programada de lunes a viernes a las 12:30 y 18:00 de Monterrey mediante dos horarios administrados que llaman a /api/public/cron/sync-banxico-fx; el destino sólo acepta la credencial del programador y reenvía la orden a sync-banxico-fx.
+- Se ejecutó una sincronización real desde Preview: 10 tasas guardadas y la consulta de la tasa vigente devolvió el valor oficial del día. No se ejecutó el generador de facturas recurrentes.
+- Los horarios llaman a la app publicada: empezarán a sincronizar cuando se publique esta versión. El guard de CI registra el nuevo árbol de migraciones; CI completa pendiente.
+
 ## [8.58.6] - 2026-12-02
 
 - Se desplegaron `sync-banxico-fx` y `generate-recurring-invoices` desde el PR #548 integrado en `main` (`a26ed2487`), conservando `verify_jwt = false`. Una solicitud sin credencial válida a la sincronización devolvió 401; no se ejecutó sincronización ni generación de facturas.

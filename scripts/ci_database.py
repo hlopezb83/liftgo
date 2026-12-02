@@ -131,10 +131,14 @@ START_EXCLUDES = {
 # 0153 adds global read-only `exchange_rates` (authenticated SELECT RLS) and
 # SECURITY INVOKER `get_effective_exchange_rate` RPC; no business DML, HTTP or
 # cron operations. The journal appends entry 153; prior sources are unchanged.
+# Official 0153 activation added only assertion receipt 0154 and its generated
+# journal entry/snapshot. 0154 only asserts the table, enabled RLS, the RPC and
+# its EXECUTE grants; it is portable (no ledger binding) and runs in CI replay.
+# See docs/qa/migration-0152-0154-ci-source-review.md. Earlier bytes remain unchanged.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "caf8f8a83c43b859279870727b8ced8a2b49b73b",
+    "drizzle/migrations": "d3a3142232e532a1f276d2a485b118c06a69569d",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

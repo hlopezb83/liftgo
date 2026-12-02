@@ -109,6 +109,7 @@ import { Route as MainQuotesIdEditRouteImport } from './routes/_main/quotes.$id.
 import { Route as PortalPortalInvoicesIndexRouteImport } from './routes/_portal/portal.invoices.index'
 import { Route as PortalPortalQuotesIndexRouteImport } from './routes/_portal/portal.quotes.index'
 import { Route as PortalPortalQuotesIdRouteImport } from './routes/_portal/portal.quotes.$id'
+import { Route as ApiPublicCronSyncBanxicoFxRouteImport } from './routes/api/public/cron/sync-banxico-fx'
 import { Route as PortalPortalInvoicesIdIndexRouteImport } from './routes/_portal/portal.invoices.$id.index'
 import { Route as PortalPortalInvoicesIdPagoRouteImport } from './routes/_portal/portal.invoices.$id.pago'
 
@@ -620,6 +621,12 @@ const PortalPortalQuotesIdRoute = PortalPortalQuotesIdRouteImport.update({
   path: '/portal/quotes/$id',
   getParentRoute: () => PortalRoute,
 } as any)
+const ApiPublicCronSyncBanxicoFxRoute =
+  ApiPublicCronSyncBanxicoFxRouteImport.update({
+    id: '/api/public/cron/sync-banxico-fx',
+    path: '/api/public/cron/sync-banxico-fx',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PortalPortalInvoicesIdIndexRoute =
   PortalPortalInvoicesIdIndexRouteImport.update({
     id: '/portal/invoices/$id/',
@@ -726,6 +733,7 @@ export interface FileRoutesByFullPath {
   '/invoices/$id/edit': typeof MainInvoicesIdEditRoute
   '/quotes/$id/edit': typeof MainQuotesIdEditRoute
   '/portal/quotes/$id': typeof PortalPortalQuotesIdRoute
+  '/api/public/cron/sync-banxico-fx': typeof ApiPublicCronSyncBanxicoFxRoute
   '/contracts/$id/': typeof MainContractsIdIndexRoute
   '/fleet/$id/': typeof MainFleetIdIndexRoute
   '/invoices/$id/': typeof MainInvoicesIdIndexRoute
@@ -827,6 +835,7 @@ export interface FileRoutesByTo {
   '/invoices/$id/edit': typeof MainInvoicesIdEditRoute
   '/quotes/$id/edit': typeof MainQuotesIdEditRoute
   '/portal/quotes/$id': typeof PortalPortalQuotesIdRoute
+  '/api/public/cron/sync-banxico-fx': typeof ApiPublicCronSyncBanxicoFxRoute
   '/contracts/$id': typeof MainContractsIdIndexRoute
   '/fleet/$id': typeof MainFleetIdIndexRoute
   '/invoices/$id': typeof MainInvoicesIdIndexRoute
@@ -932,6 +941,7 @@ export interface FileRoutesById {
   '/_main/invoices/$id/edit': typeof MainInvoicesIdEditRoute
   '/_main/quotes/$id/edit': typeof MainQuotesIdEditRoute
   '/_portal/portal/quotes/$id': typeof PortalPortalQuotesIdRoute
+  '/api/public/cron/sync-banxico-fx': typeof ApiPublicCronSyncBanxicoFxRoute
   '/_main/contracts/$id/': typeof MainContractsIdIndexRoute
   '/_main/fleet/$id/': typeof MainFleetIdIndexRoute
   '/_main/invoices/$id/': typeof MainInvoicesIdIndexRoute
@@ -1036,6 +1046,7 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/quotes/$id/edit'
     | '/portal/quotes/$id'
+    | '/api/public/cron/sync-banxico-fx'
     | '/contracts/$id/'
     | '/fleet/$id/'
     | '/invoices/$id/'
@@ -1137,6 +1148,7 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/quotes/$id/edit'
     | '/portal/quotes/$id'
+    | '/api/public/cron/sync-banxico-fx'
     | '/contracts/$id'
     | '/fleet/$id'
     | '/invoices/$id'
@@ -1241,6 +1253,7 @@ export interface FileRouteTypes {
     | '/_main/invoices/$id/edit'
     | '/_main/quotes/$id/edit'
     | '/_portal/portal/quotes/$id'
+    | '/api/public/cron/sync-banxico-fx'
     | '/_main/contracts/$id/'
     | '/_main/fleet/$id/'
     | '/_main/invoices/$id/'
@@ -1259,6 +1272,7 @@ export interface RootRouteChildren {
   PlatformLoginRoute: typeof PlatformLoginRoute
   PortalLoginRoute: typeof PortalLoginRoute
   QaFacturapi6PreflightRoute: typeof QaFacturapi6PreflightRoute
+  ApiPublicCronSyncBanxicoFxRoute: typeof ApiPublicCronSyncBanxicoFxRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1963,6 +1977,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalPortalQuotesIdRouteImport
       parentRoute: typeof PortalRoute
     }
+    '/api/public/cron/sync-banxico-fx': {
+      id: '/api/public/cron/sync-banxico-fx'
+      path: '/api/public/cron/sync-banxico-fx'
+      fullPath: '/api/public/cron/sync-banxico-fx'
+      preLoaderRoute: typeof ApiPublicCronSyncBanxicoFxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_portal/portal/invoices/$id/': {
       id: '/_portal/portal/invoices/$id/'
       path: '/portal/invoices/$id'
@@ -2207,6 +2228,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformLoginRoute: PlatformLoginRoute,
   PortalLoginRoute: PortalLoginRoute,
   QaFacturapi6PreflightRoute: QaFacturapi6PreflightRoute,
+  ApiPublicCronSyncBanxicoFxRoute: ApiPublicCronSyncBanxicoFxRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
