@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "3683d4f8df7087eb53020f6d89b2620ce2eeb36c",
+            "drizzle/migrations": "9acc99999089ad8329f9ab1f78f3aae6b4c89d7c",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -262,13 +262,15 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "dc402ecc68ed87720df95b40444090f74f6e0996969e8eb9a6f4b945585dd611"),
             (156, 1796250000001, "0156_create_customer_with_prospect_link_receipt",
              "a4946f81272dd97c7c3a770f80c56e0d66b61ef48bf1b3c9e108375d4521053f"),
+            (157, 1796300000000, "0157_multi_org_coverage_hardening",
+             "f5c036c031bef2a2ce8c3b35a28fc63d7508c074636813dd4ac6cd23d2c25579"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 157)
+        self.assertEqual(len(journal["entries"]), 158)
 
     def test_previous_reviewed_tree_fails_before_sql_inspection(self):
         old_trees = [
@@ -505,6 +507,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0154_exchange_rates_banxico_receipt.sql",
             "drizzle/migrations/0155_create_customer_with_prospect_link.sql",
             "drizzle/migrations/0156_create_customer_with_prospect_link_receipt.sql",
+            "drizzle/migrations/0157_multi_org_coverage_hardening.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:
