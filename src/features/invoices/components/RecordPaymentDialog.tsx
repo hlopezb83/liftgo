@@ -108,10 +108,12 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
                 id={`${id}-amount`}
                 aria-label="Monto del pago"
                 type="number"
+                inputMode="decimal"
+                min="0.01"
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="pl-7"
+                className="pl-7 tabular-nums"
               />
             </div>
             <p className="text-xs text-muted-foreground mt-1">Saldo pendiente: {formatCurrencyWithCode(balance, lockedCurrency)} {lockedCurrency}</p>
@@ -166,10 +168,12 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
               <Input
                 id={`${id}-exchange-rate`}
                 type="number"
+                inputMode="decimal"
                 step="0.0001"
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(e.target.value)}
                 disabled={currency === "MXN"}
+                className="tabular-nums"
               />
               <BanxicoRateSuggestion
                 visible={currency !== "MXN"}

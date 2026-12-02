@@ -57,6 +57,9 @@ export default function BookingDetail() {
     !transportsLoading && !transportsError ? readableDeliveries : undefined,
   );
 
+  const canViewForklift = useHasModuleAccess("Flota", "read");
+  const canViewCustomer = useHasModuleAccess("Clientes", "read");
+
   if (isLoading) {
     return (
       <PageContainer maxWidth="wide">
@@ -106,6 +109,8 @@ export default function BookingDetail() {
         />}
       />
       <BookingSummaryCard
+        forkliftId={booking.forklift_id}
+        canViewForklift={canViewForklift}
         name={forkliftName}
         model={forkliftModel}
         startDate={booking.start_date}
@@ -128,6 +133,8 @@ export default function BookingDetail() {
       <BookingHourometerCard {...hourometer} />
       <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
         <BookingCustomerCard
+          customerId={booking.customer_id}
+          canViewCustomer={canViewCustomer}
           customerName={booking.customer_name}
           customerContact={booking.customer_contact}
           siteContactName={booking.site_contact_name}

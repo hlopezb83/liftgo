@@ -131,6 +131,7 @@ export function InvoiceDetailBody({
       />
 
       <InvoiceSummaryCards
+        customerId={invoice.customer_id}
         customerName={invoice.customer_name}
         rfc={invoice.receptor_rfc}
         issuedAt={invoice.issued_at}

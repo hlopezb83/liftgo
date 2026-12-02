@@ -38,7 +38,7 @@ export function ConfirmDialog({
   title,
   description,
   descriptionNode,
-  confirmLabel = "Confirmar",
+  confirmLabel,
   cancelLabel = "Cancelar",
   destructive = false,
   loading = false,
@@ -46,6 +46,8 @@ export function ConfirmDialog({
   onConfirm,
   onCloseAutoFocus,
 }: ConfirmDialogProps) {
+  const resolvedConfirmLabel = confirmLabel ?? (destructive ? "Eliminar" : "Confirmar");
+
   const handleConfirm = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (loading || !onConfirm) {
       event.preventDefault();
@@ -55,8 +57,12 @@ export function ConfirmDialog({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
+    <AlertDialog open={open} onOpenChange={(next) => { if (!loading || next) onOpenChange(next); }}>
+      <AlertDialogContent
+        aria-busy={loading || undefined}
+        onEscapeKeyDown={(e) => { if (loading) e.preventDefault(); }}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {descriptionNode ? (
@@ -77,8 +83,8 @@ export function ConfirmDialog({
                 destructive && "bg-destructive text-destructive-foreground hover:bg-destructive/90",
               )}
             >
-              {loading && <SpinnerIcon className="mr-2 h-4 w-4 animate-spin" />}
-              {confirmLabel}
+              {loading && <SpinnerIcon aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
+              {resolvedConfirmLabel}
             </AlertDialogAction>
           )}
         </AlertDialogFooter>

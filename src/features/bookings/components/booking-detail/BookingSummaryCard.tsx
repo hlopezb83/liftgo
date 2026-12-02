@@ -3,8 +3,11 @@ import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { CalendarDays, FleetIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { Link } from "@/lib/router-compat-ui";
 
 interface Props {
+  forkliftId?: string | null;
+  canViewForklift?: boolean;
   name: string;
   model: string;
   startDate: string;
@@ -13,7 +16,7 @@ interface Props {
 }
 
 /** Keep the operational essentials together before contacts and billing. */
-export function BookingSummaryCard({ name, model, startDate, endDate, status }: Props) {
+export function BookingSummaryCard({ forkliftId, canViewForklift = false, name, model, startDate, endDate, status }: Props) {
   // Both dates count as rental days, including a one-day reservation.
   const duration = Math.max(1, differenceInDays(parseISO(endDate), parseISO(startDate)) + 1);
 
@@ -29,7 +32,16 @@ export function BookingSummaryCard({ name, model, startDate, endDate, status }: 
             <p className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <FleetIcon className="h-3.5 w-3.5 shrink-0" aria-hidden /> Equipo
             </p>
-            <p className="break-words text-sm font-semibold">{name || "-"}</p>
+            {forkliftId && canViewForklift && name ? (
+              <Link
+                to={`/fleet/${forkliftId}`}
+                className="break-words text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                {name}
+              </Link>
+            ) : (
+              <p className="break-words text-sm font-semibold">{name || "-"}</p>
+            )}
             <p className="mt-1 break-words text-sm text-muted-foreground">{model || "-"}</p>
           </div>
           <div className="min-w-0 border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-6">
