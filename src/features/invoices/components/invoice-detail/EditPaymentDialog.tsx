@@ -112,7 +112,7 @@ function buildPaymentResetValues(payment: Payment, paymentCurrency: string): For
 }
 
 function buildPaymentValidationError(
-  validation: ReturnType<typeof validateEditPaymentAmount>,
+  validation: Extract<ReturnType<typeof validateEditPaymentAmount>, { ok: false }>,
   paymentCurrency: string,
 ): string {
   if ("reason" in validation) {
