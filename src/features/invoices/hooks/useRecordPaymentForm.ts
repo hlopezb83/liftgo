@@ -125,6 +125,7 @@ function computePaymentDerivedState(params: {
   const isBeforeIssueDate = Boolean(paymentDate && params.invoiceIssuedAt && paymentDate < params.invoiceIssuedAt.slice(0, 10));
   return {
     balanceRounded,
+    exceedsBalance,
     amountBlock,
     paymentDate,
     isBeforeIssueDate,
@@ -182,7 +183,7 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
   const currencyChanged = currency !== lockedCurrency;
   const patchDraft = (patch: Partial<PaymentFormSnapshot>) =>
     setSession((current) => ({ ...current, draft: { ...current.draft, ...patch } }));
-  const { balanceRounded, amountBlock, paymentDate, isBeforeIssueDate, canAutoStampRep, dateError } =
+  const { balanceRounded, exceedsBalance, amountBlock, paymentDate, isBeforeIssueDate, canAutoStampRep, dateError } =
     computePaymentDerivedState({ amount, balance, date, invoiceIssuedAt, ppdStamped, serverBlock });
 
   const handleSubmit = async () => {

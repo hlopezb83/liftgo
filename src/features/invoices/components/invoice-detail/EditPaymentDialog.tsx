@@ -111,6 +111,16 @@ function buildPaymentResetValues(payment: Payment, paymentCurrency: string): For
   };
 }
 
+function buildPaymentValidationError(
+  validation: ReturnType<typeof validateEditPaymentAmount>,
+  paymentCurrency: string,
+): string {
+  if ("reason" in validation) {
+    return "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio.";
+  }
+  return `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`;
+}
+
 function validateAndBuildPaymentPatch(
   values: FormValues,
   payment: Payment,
@@ -131,15 +141,10 @@ function validateAndBuildPaymentPatch(
     invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: fx.rate,
   });
   if (!validation.ok) {
-    notifyValidation({
-      message: "reason" in validation
-        ? "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio."
-        : `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`,
-    });
+    notifyValidation({ message: buildPaymentValidationError(validation, paymentCurrency) });
     return null;
   }
-  const satPatch = !isRepStamped && values.paymentFormSat && values.paymentFormSat !== payment.payment_form_sat
-    ? { payment_form_sat: values.paymentFormSat } : {};
+  const satChanged = !isRepStamped && Boolean(values.paymentFormSat) && values.paymentFormSat !== payment.payment_form_sat;
   return {
     id: payment.id,
     invoice_id: payment.invoice_id,
@@ -147,7 +152,7 @@ function validateAndBuildPaymentPatch(
     payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
     payment_method: isRepStamped ? payment.payment_method : values.method,
     ...(!isRepStamped ? { exchange_rate: fx.rate ?? 1 } : {}),
-    ...satPatch,
+    ...(satChanged ? { payment_form_sat: values.paymentFormSat } : {}),
     reference_number: values.reference.trim() || null,
     notes: values.notes.trim() || null,
   };
