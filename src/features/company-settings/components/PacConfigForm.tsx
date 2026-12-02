@@ -45,9 +45,10 @@ function ApiKeyField({
   isConfigured,
 }: KeyFieldProps) {
   const [show, setShow] = useState(false);
+  const inputId = useId();
   return (
     <div className="space-y-1.5">
-      <Label className="flex items-center gap-1.5">
+      <Label htmlFor={inputId} className="flex items-center gap-1.5">
         {label}
         {isConfigured || value ? (
           <SuccessIcon className="h-3.5 w-3.5 text-success" />
@@ -62,6 +63,7 @@ function ApiKeyField({
       </Label>
       <div className="relative">
         <Input
+          id={inputId}
           type={show ? "text" : "password"}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -75,6 +77,8 @@ function ApiKeyField({
           type="button"
           variant="ghost"
           size="sm"
+          aria-label={show ? `Ocultar ${label}` : `Mostrar ${label}`}
+          aria-pressed={show}
           className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
           onClick={() => setShow(!show)}
         >

@@ -25,6 +25,8 @@ interface Props {
   linkedBookingId?: string | null;
   alreadyInvoiced: boolean;
   isConverting: boolean;
+  isUpdatingStatus?: boolean;
+  isDeleting?: boolean;
   canInvoice: boolean;
   invoiceBlockedReason?: string;
   draftInvoiceId?: string | null;
@@ -32,7 +34,7 @@ interface Props {
   invoiceLinksStatus: QuoteLinkStatus;
   retryBookingLinks: () => void;
   retryInvoiceLinks: () => void;
-  onSetStatus: (status: string, opts?: { rejectionReason?: string }) => void;
+  onSetStatus: (status: string, opts?: { rejectionReason?: string; onSuccess?: () => void }) => void;
   onConvertClick: () => void;
   onDelete: () => void;
 }
@@ -121,12 +123,13 @@ function InvoiceButton({ quote, isSale, alreadyInvoiced, canInvoice, invoiceBloc
   );
 }
 
-function DeleteDialog({ quoteNumber, onDelete, deemphasized }: {
+function DeleteDialog({ quoteNumber, onDelete, deemphasized, isDeleting }: {
   quoteNumber: string;
   onDelete: () => void;
   /** V26-08: en cotizaciones convertidas Eliminar baja de énfasis (mismo
    *  permiso y misma confirmación); en el resto no cambia nada. */
   deemphasized?: boolean;
+  isDeleting?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -135,6 +138,7 @@ function DeleteDialog({ quoteNumber, onDelete, deemphasized }: {
         size="sm"
         variant={deemphasized ? "outline" : "destructive"}
         className={deemphasized ? "text-destructive hover:text-destructive" : undefined}
+        disabled={isDeleting}
         onClick={() => setOpen(true)}
       >
         <DeleteIcon className="h-4 w-4 mr-1" />Eliminar
@@ -146,6 +150,7 @@ function DeleteDialog({ quoteNumber, onDelete, deemphasized }: {
         description={`Esta acción no se puede deshacer. Se eliminará permanentemente la cotización ${quoteNumber}.`}
         confirmLabel="Eliminar"
         destructive
+        loading={isDeleting}
         onConfirm={onDelete}
       />
     </RoleGuard>
@@ -158,11 +163,11 @@ function DeleteDialog({ quoteNumber, onDelete, deemphasized }: {
  * quotes aceptadas. Si tiene reservas confirmadas la DB rechaza el update y
  * el toast muestra el motivo exacto (useEntityMutation + translateDbError).
  */
-function CancelQuoteButton({ quoteNumber, onCancel }: { quoteNumber: string; onCancel: () => void }) {
+function CancelQuoteButton({ quoteNumber, onCancel, isPending }: { quoteNumber: string; onCancel: () => void; isPending?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="outline" className="text-destructive" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="outline" className="text-destructive" disabled={isPending} onClick={() => setOpen(true)}>
         <ErrorIcon className="h-4 w-4 mr-1" />Cancelar cotización
       </Button>
       <ConfirmDialog
@@ -172,6 +177,7 @@ function CancelQuoteButton({ quoteNumber, onCancel }: { quoteNumber: string; onC
         description={`La cotización ${quoteNumber} pasará a estado Cancelada de forma irreversible (no podrá reactivarse ni convertirse). Solo es posible si no tiene reservas activas; si las tiene, la base de datos rechazará la operación y verás el motivo.`}
         confirmLabel="Cancelar cotización"
         destructive
+        loading={isPending}
         onConfirm={onCancel}
       />
     </>
@@ -180,6 +186,7 @@ function CancelQuoteButton({ quoteNumber, onCancel }: { quoteNumber: string; onC
 
 export function QuoteDetailActions({
   quote, isSale, alreadyConverted, linkedBookingId, alreadyInvoiced, draftInvoiceId, isConverting,
+  isUpdatingStatus, isDeleting,
   bookingLinksStatus, invoiceLinksStatus, retryBookingLinks, retryInvoiceLinks,
   canInvoice, invoiceBlockedReason,
   onSetStatus, onConvertClick, onDelete,
@@ -200,7 +207,7 @@ export function QuoteDetailActions({
         </Button>
       )}
       {canWrite && quote.status === "draft" && (
-        <Button size="sm" onClick={() => onSetStatus("sent")}>
+        <Button size="sm" disabled={isUpdatingStatus} onClick={() => onSetStatus("sent")}>
           <DeliveryIcon className="h-4 w-4 mr-1" />Marcar Enviada
         </Button>
       )}
@@ -230,31 +237,35 @@ export function QuoteDetailActions({
             <BlockedActionButton
               size="sm"
               variant="default"
+              disabled={isUpdatingStatus}
               block={isExpired ? describeBusinessBlock("quote_expired") : null}
               onClick={() => onSetStatus("accepted")}
             >
               <SuccessIcon className="h-4 w-4 mr-1" />Aceptar
             </BlockedActionButton>
             {/* DB3-06: el dominio de la BD usa 'rejected' (no 'declined'). */}
-            <Button size="sm" variant="destructive" onClick={() => setRejectOpen(true)}>
+            <Button size="sm" variant="destructive" disabled={isUpdatingStatus} onClick={() => setRejectOpen(true)}>
               <ErrorIcon className="h-4 w-4 mr-1" />Rechazar
             </Button>
             <RejectQuoteDialog
               quoteNumber={quote.quote_number}
               open={rejectOpen}
               onOpenChange={setRejectOpen}
+              isPending={isUpdatingStatus}
               onConfirm={(reason) => {
-                onSetStatus("rejected", { rejectionReason: reason });
-                setRejectOpen(false);
+                onSetStatus("rejected", {
+                  rejectionReason: reason,
+                  onSuccess: () => setRejectOpen(false),
+                });
               }}
             />
           </>
         );
       })()}
       {canWrite && canCancelAcceptedQuote(quote, role) && (
-        <CancelQuoteButton quoteNumber={quote.quote_number} onCancel={() => onSetStatus("cancelled")} />
+        <CancelQuoteButton quoteNumber={quote.quote_number} isPending={isUpdatingStatus} onCancel={() => onSetStatus("cancelled")} />
       )}
-      <DeleteDialog quoteNumber={quote.quote_number} onDelete={onDelete} deemphasized={alreadyConverted} />
+      <DeleteDialog quoteNumber={quote.quote_number} isDeleting={isDeleting} onDelete={onDelete} deemphasized={alreadyConverted} />
     </>
   );
 }

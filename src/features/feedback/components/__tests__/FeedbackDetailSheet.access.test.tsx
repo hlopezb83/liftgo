@@ -4,6 +4,7 @@ import type { FeedbackReport } from "../../hooks/useFeedbackReports";
 
 const state = vi.hoisted(() => ({
   canManage: false,
+  role: "admin" as string,
   classifyMutate: vi.fn(),
   classifyPending: false,
   statusApply: vi.fn(),
@@ -12,6 +13,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/features/users", () => ({
   useHasModuleAccess: (module: string, access: string) =>
     module === "Feedback" && access === "full" && state.canManage,
+  useUserRole: () => ({ data: state.role }),
 }));
 
 vi.mock("@/components/ui/sheet", () => ({
@@ -70,9 +72,18 @@ function makeReport(overrides: Partial<FeedbackReport> = {}): FeedbackReport {
 describe("FeedbackDetailSheet — gateo de escritura por Feedback full", () => {
   beforeEach(() => {
     state.canManage = false;
+    state.role = "admin";
     state.classifyMutate.mockReset();
     state.classifyPending = false;
     state.statusApply.mockReset();
+  });
+
+  it("FEED-02: oculta controles de escritura para roles no admin aunque tengan Feedback full", () => {
+    state.canManage = true;
+    state.role = "operador";
+    render(<FeedbackDetailSheet report={makeReport()} onClose={vi.fn()} />);
+    expect(state.classifyMutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Aplicar/i })).not.toBeInTheDocument();
   });
 
   it("oculta cambio de estado, reclasificación y autoclasificación sin acceso full", () => {

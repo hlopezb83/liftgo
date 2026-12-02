@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -81,6 +81,7 @@ function BankLineSummary({ line, isCharge, currency }: { line: BankStatementLine
 
 
 export function BankLineMatchPanel({ line, currency, onDone, canWrite }: Props) {
+  const ignoreReasonId = useId();
   const [search, setSearch] = useState("");
   const [dateWindow, setDateWindow] = useState<DateWindow>(15);
   const [ignoreDraft, setIgnoreDraft] = useState({ lineId: line.id, reason: "" });
@@ -190,10 +191,11 @@ export function BankLineMatchPanel({ line, currency, onDone, canWrite }: Props) 
           {canWrite && <>
           <Separator />
           <div className="space-y-2">
-            <Label className="text-xs">
+            <Label htmlFor={ignoreReasonId} className="text-xs">
               Marcar como ignorado (comisión bancaria, gasto no registrado, etc.)
             </Label>
             <Textarea
+              id={ignoreReasonId}
               value={ignoreReason}
               onChange={(e) => setIgnoreReason(e.target.value)}
               data-testid="bank-panel-ignore-reason"

@@ -72,6 +72,7 @@ export default function DeliveryDetail() {
   }
 
   const handleDelete = () => {
+    if (deleteDelivery.isPending) return;
     deleteDelivery.mutate(delivery.id, {
       onSuccess: () => { notifySuccess("Entrega eliminada"); navigate("/deliveries"); },
     });
@@ -98,6 +99,7 @@ export default function DeliveryDetail() {
                 type={delivery.type}
                 number={delivery.delivery_number}
                 canDelete={canDeleteDeliveryFor(delivery.status, role)}
+                isDeleting={deleteDelivery.isPending}
                 onEdit={() => setEditOpen(true)}
                 onComplete={() => completion.setSignatureOpen(true)}
                 onDelete={handleDelete}

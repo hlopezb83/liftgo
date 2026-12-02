@@ -1,6 +1,9 @@
+import { cashFlowProjectionQueries } from "@/features/cash-flow";
+import { incomeStatementKeys } from "@/features/reports";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { callRpc } from "@/lib/rpc";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { notifySuccess } from "@/lib/ui/appFeedback";
@@ -19,6 +22,15 @@ async function nextBillNumber(): Promise<string> {
   return callRpc<string>("next_supplier_bill_number");
 }
 
+const SUPPLIER_BILL_FINANCIAL_KEYS = [
+  supplierBillKeys.all,
+  exportablePayableQueries.keys.all,
+  incomeStatementKeys.all,
+  cashFlowProjectionQueries.keys.all,
+  operationSummaryKeys.dashboardFinancialKpis.all,
+  operationSummaryKeys.cashFlow.all,
+] as const;
+
 export function useCreateSupplierBill() {
   return useEntityMutation<SupplierBillInput, { id: string; bill_number: string }>({
     mutationFn: async (input) => {
@@ -35,7 +47,7 @@ export function useCreateSupplierBill() {
       if (error) throw error;
       return data;
     },
-    invalidateKeys: [supplierBillKeys.all],
+    invalidateKeys: [...SUPPLIER_BILL_FINANCIAL_KEYS],
     errorTitle: "No se pudo registrar la factura",
     onSuccess: (row) => {
       notifySuccess("Factura registrada", { description: row.bill_number });
@@ -55,7 +67,7 @@ export function useUpdateSupplierBill() {
         p_patch: patch,
       });
     },
-    invalidateKeys: [supplierBillKeys.all],
+    invalidateKeys: [...SUPPLIER_BILL_FINANCIAL_KEYS],
     successMsg: "Factura actualizada",
     errorTitle: "No se pudo actualizar la factura",
   });
@@ -81,7 +93,7 @@ export function useDeleteSupplierBill() {
       assertRowsAffected(data, "Eliminar factura de proveedor");
       return id;
     },
-    invalidateKeys: [supplierBillKeys.all],
+    invalidateKeys: [...SUPPLIER_BILL_FINANCIAL_KEYS],
     successMsg: "Factura eliminada",
     errorTitle: "No se pudo eliminar la factura",
   });
@@ -100,7 +112,7 @@ export function useCancelSupplierBill() {
       assertRowsAffected(data, "Cancelar factura de proveedor");
       return id;
     },
-    invalidateKeys: [supplierBillKeys.all, exportablePayableQueries.keys.all],
+    invalidateKeys: [...SUPPLIER_BILL_FINANCIAL_KEYS],
     successMsg: "Registro de factura de proveedor cancelado",
     errorTitle: "No se pudo cancelar el registro de factura",
   });

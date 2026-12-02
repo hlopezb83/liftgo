@@ -1,10 +1,12 @@
 import { Activity } from "react";
+import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { WarnIcon, ResetIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useHasModuleAccess } from "@/features/users";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useHasModuleAccess, useUserRole } from "@/features/users";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { useClassifyFeedback } from "../hooks/useClassifyFeedback";
 import { useFeedbackHistory, type FeedbackReport } from "../hooks/useFeedbackReports";
@@ -17,6 +19,11 @@ import { FeedbackStatusChanger } from "./FeedbackStatusChanger";
 
 interface Props {
   report: FeedbackReport | null;
+  selectedId?: string | null;
+  isPending?: boolean;
+  isError?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   onClose: () => void;
 }
 
@@ -54,8 +61,10 @@ function FeedbackReclassifySection({
   );
 }
 
-export function FeedbackDetailSheet({ report, onClose }: Props) {
-  const canManage = useHasModuleAccess("Feedback", "full");
+export function FeedbackDetailSheet({ report, selectedId, isPending, isError, error, onRetry, onClose }: Props) {
+  const { data: role } = useUserRole();
+  const hasFeedbackFull = useHasModuleAccess("Feedback", "full");
+  const canManage = hasFeedbackFull && (role === "admin" || role === "administrativo");
   const statusUpdate = useFeedbackStatusUpdate(report);
   const classify = useClassifyFeedback();
   const {
@@ -76,7 +85,28 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
     }
   }, [report?.id, canManage]);
 
-  if (!report) return null;
+  const isOpen = !!report || !!selectedId;
+  if (!isOpen) return null;
+  if (!report) {
+    return (
+      <Sheet open={isOpen} onOpenChange={(o) => { if (!o) onClose(); }}>
+        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Detalle de reporte</SheetTitle>
+          </SheetHeader>
+          <div className="mt-4">
+            {isError ? (
+              <QueryErrorState error={error} entity="el reporte" onRetry={onRetry ?? (() => {})} />
+            ) : isPending ? (
+              <Skeleton className="h-48" />
+            ) : (
+              <p className="text-sm text-muted-foreground">No se encontró el reporte seleccionado.</p>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
   const ctx = (report.context_json ?? {}) as Record<string, unknown>;
   const aiClass = ctx.ai_classification as
     | { severity: string; module: string; reasoning: string; classified_at: string; model: string }

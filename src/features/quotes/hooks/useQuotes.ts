@@ -192,7 +192,7 @@ export function useDeleteQuote() {
     },
     invalidateKeys: [
       quoteKeys.lists(),
-      forkliftKeys.lists(),
+      forkliftKeys.all,
       quoteAssignedForkliftKeys.lists(),
       statusLogKeys.lists(),
     ],

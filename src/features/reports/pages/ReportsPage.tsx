@@ -1,10 +1,11 @@
 import { parseISO, isValid, subMonths } from "date-fns";
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense, useId, type ComponentType } from "react";
 import { DateRangePickerField } from "@/components/forms/DateRangePickerField";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHasFinancialAccess } from "@/features/users";
@@ -54,6 +55,7 @@ function readReportRange(params: URLSearchParams): DateRange {
 }
 
 export default function ReportsPage() {
+  const reportTypeId = useId();
   // FIX-FE-12b: el tipo de reporte vive en la URL (sincronización bidireccional).
   // Antes se leía solo en mount: links a /reports?type=aging no hacían nada
   // estando ya en la página y el Select no actualizaba la URL.
@@ -100,8 +102,9 @@ export default function ReportsPage() {
         <CardContent className="pt-6">
           <div className="flex gap-4 flex-wrap items-end">
             <div className="space-y-1.5">
+              <Label htmlFor={reportTypeId}>Tipo de reporte</Label>
               <Select value={isRestrictedReport ? "" : reportType} onValueChange={setReportType}>
-                <SelectTrigger className="w-[260px] max-w-full"><SelectValue placeholder="Selecciona un reporte operativo" /></SelectTrigger>
+                <SelectTrigger id={reportTypeId} className="w-[260px] max-w-full"><SelectValue placeholder="Selecciona un reporte operativo" /></SelectTrigger>
                 <SelectContent>
                   {visibleReportTypes.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                 </SelectContent>

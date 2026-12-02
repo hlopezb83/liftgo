@@ -11,6 +11,7 @@ import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { customerKeys } from "../lib/queryKeys";
+import { callCreateCustomerWithProspectLinkRpc } from "../lib/createCustomerRpc";
 
 export function useCreateCustomerWithProspectLink() {
   return useEntityMutation({
@@ -22,24 +23,11 @@ export function useCreateCustomerWithProspectLink() {
       customer: TablesInsert<"customers">;
       prospectId?: string | null;
     }) => {
+      if (prospectId) {
+        return callCreateCustomerWithProspectLinkRpc(customer, prospectId);
+      }
       const { data, error } = await supabase.from("customers").insert(customer).select().single();
       if (error) throw error;
-      if (prospectId) {
-        const { error: linkError } = await supabase
-          .from("prospects")
-          .update({ customer_id: data.id })
-          .eq("id", prospectId)
-          .select("id")
-          .single();
-        if (linkError) {
-          try {
-            await supabase.rpc("soft_delete_customer", { p_customer_id: data.id });
-          } catch {
-            // Best-effort compensation when prospect link fails.
-          }
-          throw linkError;
-        }
-      }
       return data;
     },
     invalidateKeysFn: (_data, vars) =>

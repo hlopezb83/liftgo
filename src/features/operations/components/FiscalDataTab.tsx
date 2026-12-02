@@ -11,7 +11,7 @@ import { CompanyFiscalForm, PacConfigForm, useBillingSecrets, useCompanySettings
 import { useUserRole } from "@/features/users";
 import type { ParsedCsfData } from "@/lib/fiscal/useParseCsf";
 import { zodResolver } from "@/lib/forms/zodResolver";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { fiscalSchema, type FiscalDataValues } from "../lib/operationsSchemas";
 import { SettingsSectionLinks } from "./SettingsSectionLinks";
 
@@ -94,8 +94,8 @@ export function FiscalDataTab() {
         form.setValue("facturapi_live_key", "");
       }
       notifySuccess("Datos fiscales guardados");
-    } catch (err) {
-      notifyError({ error: err, message: "No se pudieron guardar los datos fiscales" });
+    } catch {
+      // useEntityMutation ya notifica el error técnico/negocio.
     }
   };
 

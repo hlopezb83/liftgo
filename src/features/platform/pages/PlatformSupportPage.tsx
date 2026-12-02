@@ -24,6 +24,11 @@ export default function PlatformSupportPage() {
   const [params, setParams] = useSearchParams();
   const urlStatus = parseSupportUrlStatus(params);
   const [filters, setFilters] = useState<SupportListInput>({ search: "", offset: 0, status: null, severity: null });
+  const [prevUrlStatus, setPrevUrlStatus] = useState(urlStatus);
+  if (urlStatus !== prevUrlStatus) {
+    setPrevUrlStatus(urlStatus);
+    setFilters((prev) => ({ ...prev, offset: 0 }));
+  }
   const effectiveFilters: SupportListInput = { ...filters, status: urlStatus };
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);

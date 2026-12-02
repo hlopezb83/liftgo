@@ -9,6 +9,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { getOrganizationContext } from "@/lib/organization/organizationContext.functions";
 import type { OrganizationContextResult } from "@/lib/organization/resolveOrganizationContext";
@@ -26,6 +27,7 @@ export type OrganizationContextState =
   };
 
 const OrgContext = createContext<OrganizationContextState>({ status: "loading" });
+const OrgRefetchContext = createContext<(() => void) | null>(null);
 
 const organizationContextKey = (userId?: string) =>
   ["organization-context", userId] as const;
@@ -67,7 +69,13 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     return toState(query.data);
   }, [authLoading, user, query.isError, query.isPending, query.data]);
 
-  return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;
+  const refetch = useMemo(() => () => { void query.refetch(); }, [query]);
+
+  return (
+    <OrgRefetchContext.Provider value={refetch}>
+      <OrgContext.Provider value={value}>{children}</OrgContext.Provider>
+    </OrgRefetchContext.Provider>
+  );
 }
 
 export function useOrganizationContext(): OrganizationContextState {
@@ -106,6 +114,8 @@ export function OrganizationGate(
   { children, fallback }: { children: ReactNode; fallback?: ReactNode },
 ) {
   const state = useOrganizationContext();
+  const refetch = useContext(OrgRefetchContext);
+  const { signOut } = useAuth();
 
   if (state.status === "loading" || state.status === "signed-out") {
     return <>{fallback ?? null}</>;
@@ -123,6 +133,16 @@ export function OrganizationGate(
           <p className="text-xs text-muted-foreground/80">
             Solicita apoyo al administrador de tu empresa.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            {state.status === "error" && refetch && (
+              <Button type="button" variant="outline" size="sm" onClick={refetch}>
+                Reintentar
+              </Button>
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={() => { void signOut(); }}>
+              Cerrar sesión
+            </Button>
+          </div>
         </div>
       </div>
     );

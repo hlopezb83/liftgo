@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "d3a3142232e532a1f276d2a485b118c06a69569d",
+            "drizzle/migrations": "8fe30b613fd01dae664aff0925dc863671cf0561",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -242,7 +242,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         self.assertEqual(commands.call_count, 1)
         inspect_sql.assert_not_called()
 
-    def test_migrations_149_to_154_have_exact_source_identity_and_journal_entries(self):
+    def test_migrations_149_to_155_have_exact_source_identity_and_journal_entries(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
         for idx, when, tag, digest in [
@@ -258,13 +258,15 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "003dd7bfb00a5dbfbaba18a20510e136cfab99fb0309f7ad1d1d679eb1a8c9de"),
             (154, 1796172364573, "0154_exchange_rates_banxico_receipt",
              "c3942257a5b74ef64e42aca2e94031c4e3c2e0f72f9287d01d7e437eee59b2ee"),
+            (155, 1796250000000, "0155_create_customer_with_prospect_link",
+             "dc402ecc68ed87720df95b40444090f74f6e0996969e8eb9a6f4b945585dd611"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 155)
+        self.assertEqual(len(journal["entries"]), 156)
 
     def test_previous_reviewed_tree_fails_before_sql_inspection(self):
         old_trees = [
@@ -499,6 +501,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0152_allow_payment_before_invoice.sql",
             "drizzle/migrations/0153_exchange_rates_banxico.sql",
             "drizzle/migrations/0154_exchange_rates_banxico_receipt.sql",
+            "drizzle/migrations/0155_create_customer_with_prospect_link.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:

@@ -7,9 +7,11 @@ import {
   stripOrganizationId,
   type WithoutOrganization,
 } from "@/lib/organization/writeContext";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { notifyError } from "@/lib/ui/appFeedback";
 import type { Forklift } from "@/types/rental";
+import { mapForkliftMutationError } from "../../lib/forkliftPayload";
 // FIX-R3-05: alta/estado de unidades alimenta utilización y utilidad por unidad.
 import { forkliftKeys, insuranceAlertsKeys, statusLogKeys } from "../../lib/queryKeys";
 
@@ -38,8 +40,9 @@ export function useCreateForklift() {
       }
       return data;
     },
-    invalidateKeys: [forkliftKeys.all, reportKeys.all],
+    invalidateKeys: [forkliftKeys.all, insuranceAlertsKeys.all, reportKeys.all],
     errorTitle: "Error al crear montacargas",
+    errorMessage: (error) => mapForkliftMutationError(error.message),
   });
 }
 
@@ -78,8 +81,14 @@ export function useUpdateForklift() {
       }
       return data;
     },
-    invalidateKeys: [forkliftKeys.all, insuranceAlertsKeys.all],
+    invalidateKeys: [
+      forkliftKeys.all,
+      insuranceAlertsKeys.all,
+      operationSummaryKeys.forkliftFinancials.all,
+      reportKeys.all,
+    ],
     errorTitle: "Error al actualizar montacargas",
+    errorMessage: (error) => mapForkliftMutationError(error.message),
     onSuccess: (data) => {
       queryClient.setQueryData<Forklift[]>(forkliftKeys.lists(), (old) =>
         old ? old.map((f) => (f.id === data.id ? { ...f, ...data } : f)) : old
@@ -109,7 +118,11 @@ export function useDeleteForklift() {
       if (context?.previous) queryClient.setQueryData(forkliftKeys.lists(), context.previous);
       notifyError({ title: "Error al eliminar montacargas", error: err });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: forkliftKeys.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: forkliftKeys.all });
+      void queryClient.invalidateQueries({ queryKey: insuranceAlertsKeys.all });
+      void queryClient.invalidateQueries({ queryKey: reportKeys.all });
+    },
   });
 }
 
@@ -130,7 +143,7 @@ export function useUpdateStatus(opts?: { onBusinessBlock?: (block: BusinessBlock
       });
       if (error) throw error;
     },
-    invalidateKeys: [forkliftKeys.all, statusLogKeys.all, reportKeys.all],
+    invalidateKeys: [forkliftKeys.all, insuranceAlertsKeys.all, statusLogKeys.all, reportKeys.all],
     errorTitle: "Error al actualizar estado de montacargas",
     // Sprint 4 (Fix 4.4): mostrar el mensaje del servidor (p.ej. renta activa).
     errorMessage: (error) => error.message,

@@ -97,7 +97,13 @@ function FeedbackKanbanColumn({
 
 export default function FeedbackManagementPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { data: selected = null } = useFeedbackReportById(selectedId);
+  const {
+    data: selected = null,
+    isPending: detailPending,
+    isError: detailError,
+    error: detailErrorObj,
+    refetch: refetchDetail,
+  } = useFeedbackReportById(selectedId);
 
   return (
     <PageContainer>
@@ -112,7 +118,15 @@ export default function FeedbackManagementPage() {
         ))}
       </div>
 
-      <FeedbackDetailSheet report={selected} onClose={() => setSelectedId(null)} />
+      <FeedbackDetailSheet
+        report={selected}
+        selectedId={selectedId}
+        isPending={detailPending}
+        isError={detailError}
+        error={detailErrorObj}
+        onRetry={() => { void refetchDetail(); }}
+        onClose={() => setSelectedId(null)}
+      />
     </PageContainer>
   );
 }
