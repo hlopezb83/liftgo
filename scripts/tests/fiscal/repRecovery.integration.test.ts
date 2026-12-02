@@ -15,6 +15,8 @@ vi.mock("../../../supabase/functions/_shared/facturapi/invoiceRecovery.ts", () =
 vi.mock("../../../supabase/functions/_shared/repFolio.ts", () => ({ assignRepFolio: boundary.folio, repFolioPendingMessage: String }));
 vi.mock("../../../supabase/functions/_shared/facturapi/client.ts", () => ({
   getFacturapiConfigForOrganization: async () => ({ apiKey: "synthetic-no-network", mode: "test" }),
+  loadFacturapiConfigOutcome: async () => ({ ok: true, apiKey: "synthetic-no-network", mode: "test" }),
+  retrieveInvoiceWithSignal: async () => undefined,
   createFacturapiClient: () => ({ invoices: { create: boundary.create, downloadXml: boundary.xml, downloadPdf: boundary.pdf } }),
   binaryToText: async (value: unknown) => value,
   binaryToBytes: async (value: unknown) => value,
@@ -53,14 +55,16 @@ beforeAll(async () => {
     CREATE TABLE payments (
       id uuid PRIMARY KEY, organization_id uuid NOT NULL, invoice_id uuid NOT NULL,
       rep_cfdi_status text NOT NULL, rep_cfdi_uuid uuid, rep_facturapi_id text,
+      rep_facturapi_env text, rep_cancellation_status text, updated_at timestamptz,
       rep_stamping_started_at timestamptz, rep_lookup_attempts integer NOT NULL DEFAULT 0,
       rep_stamping_attempts integer NOT NULL DEFAULT 0, rep_number text, rep_folio integer,
       rep_error_message text, rep_xml_url text, rep_pdf_url text, rep_xml_pending boolean DEFAULT false
     );
     CREATE TABLE invoices (id uuid, organization_id uuid, cfdi_status text, cfdi_uuid uuid,
-      facturapi_invoice_id text, serie text, folio text, updated_at timestamptz, stamping_attempts integer);
+      facturapi_invoice_id text, facturapi_env text, cancellation_status text,
+      serie text, folio text, updated_at timestamptz, stamping_attempts integer);
     CREATE TABLE credit_notes (id uuid, organization_id uuid, cfdi_status text, cfdi_uuid uuid,
-      facturapi_invoice_id text, updated_at timestamptz, lookup_attempts integer, stamping_attempts integer,
+      facturapi_invoice_id text, facturapi_env text, updated_at timestamptz, lookup_attempts integer, stamping_attempts integer,
       status text, cancellation_status text, cfdi_xml_pending boolean, cfdi_xml_url text, cfdi_pdf_url text);
     CREATE TABLE fixture_fault (mode text NOT NULL);
     INSERT INTO fixture_fault VALUES ('none');
@@ -86,8 +90,8 @@ beforeEach(async () => {
   vi.clearAllMocks();
   await sql`UPDATE fixture_fault SET mode='none'`;
   await sql`TRUNCATE payments`;
-  await sql`INSERT INTO payments (id,organization_id,invoice_id,rep_cfdi_status,rep_stamping_started_at,rep_number,rep_folio)
-    VALUES (${PAYMENT},${ORGANIZATION},${INVOICE},'stamping',${STALE},'CP-FIXTURE-0001',1)`;
+  await sql`INSERT INTO payments (id,organization_id,invoice_id,rep_cfdi_status,rep_facturapi_env,rep_stamping_started_at,rep_number,rep_folio)
+    VALUES (${PAYMENT},${ORGANIZATION},${INVOICE},'stamping','test',${STALE},'CP-FIXTURE-0001',1)`;
   adapter = createPostgresAdapter(sql);
   boundary.admin = adapter.admin;
   boundary.lookup.mockResolvedValue(hit());
