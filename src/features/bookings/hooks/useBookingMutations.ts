@@ -90,7 +90,6 @@ export function useDeleteBooking() {
       return bookingId;
     },
     invalidateKeys: [...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, ["status_logs"] as const, reportKeys.all],
-    invalidateKeysFn: (_d, vars) => (vars.quote_id ? [quoteKeys.all] : []),
     invalidateKeysFn: (id) => [bookingKeys.detail(id)],
     errorTitle: "Error al eliminar reserva",
     // Reglas del backend (documentos ligados, estado no final) se explican

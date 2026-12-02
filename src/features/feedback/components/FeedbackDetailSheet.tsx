@@ -96,7 +96,7 @@ function FeedbackDetailEmptySheet({
   );
 }
 
-function canManageFeedback(hasFull: boolean, role: string | undefined): boolean {
+function canManageFeedback(hasFull: boolean, role: string | null | undefined): boolean {
   return hasFull && (role === "admin" || role === "administrativo");
 }
 
