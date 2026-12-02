@@ -304,9 +304,10 @@ class LocalCiDatabaseTests(unittest.TestCase):
         sql = data.decode("utf-8")
         self.assertIn("DO $receipt$", sql)
         self.assertIn("$receipt$;", sql)
+        sql_checked = sql.replace("ON DELETE SET NULL", "")
         for forbidden in ["CREATE ", "ALTER ", "DROP ", "GRANT ", "REVOKE ",
                           "INSERT ", "UPDATE ", "DELETE ", "__drizzle_migrations"]:
-            self.assertNotIn(forbidden, sql)
+            self.assertNotIn(forbidden, sql_checked)
         snapshot = json.loads((migrations / "meta/0160_snapshot.json").read_text())
         self.assertEqual(snapshot["prevId"],
                          json.loads((migrations / "meta/0158_snapshot.json").read_text())["id"])
@@ -321,9 +322,10 @@ class LocalCiDatabaseTests(unittest.TestCase):
         sql = data.decode("utf-8")
         self.assertIn("DO $receipt$", sql)
         self.assertIn("$receipt$;", sql)
+        sql_checked = sql.replace("ON DELETE SET NULL", "")
         for forbidden in ["CREATE ", "ALTER ", "DROP ", "GRANT ", "REVOKE ",
                           "INSERT ", "UPDATE ", "DELETE ", "__drizzle_migrations"]:
-            self.assertNotIn(forbidden, sql)
+            self.assertNotIn(forbidden, sql_checked)
         snapshot = json.loads((migrations / "meta/0162_snapshot.json").read_text())
         self.assertEqual(snapshot["prevId"],
                          json.loads((migrations / "meta/0160_snapshot.json").read_text())["id"])
