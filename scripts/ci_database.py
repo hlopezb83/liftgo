@@ -162,10 +162,14 @@ START_EXCLUDES = {
 # and scopes discard_internal_user transactional context so immutability
 # triggers allow only that user-deletion SET NULL cascade. No business DML,
 # HTTP or cron operations. See docs/qa/migration-0161-ci-source-review.md.
+# Official activation appends portable assertion receipt 0162 and generated
+# metadata only; it asserts the 10 FKs have confdeltype = 'n', adjusted_by
+# is nullable, and discard_internal_user has service_role-only EXECUTE. No DDL,
+# DML, ACL changes or ledger binding. See docs/qa/migration-0162-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "0cbec83894a69bf6e5479613069655b1365b0d31",
+    "drizzle/migrations": "97b78d9c35afa9f984423059c17fd421a028926d",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

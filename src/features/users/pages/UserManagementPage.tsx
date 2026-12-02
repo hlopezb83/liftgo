@@ -5,6 +5,7 @@ import { SecurityIcon, UsersIcon } from "@/components/icons";
 import { ListPageLayout } from "@/components/layout/ListPageLayout";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToggleDialog } from "@/hooks/useDialogState";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
@@ -21,7 +22,7 @@ import { useHasModuleAccess } from "../hooks/useHasModuleAccess";
 import { useUsersWithRoles, useToggleStatus, type UserRow } from "../hooks/useUserManagement";
 import { useUserManagementColumns } from "../hooks/useUserManagementColumns";
 import { useUserManagementDialogs } from "../hooks/useUserManagementDialogs";
-import { useUserManagementFilters } from "../hooks/useUserManagementFilters";
+import { useUserManagementFilters, type UserAccountTab } from "../hooks/useUserManagementFilters";
 import type { AppRole } from "../hooks/useUserRole";
 
 
@@ -41,7 +42,17 @@ export default function UserManagementPage() {
   const inviteDialog = useToggleDialog();
 
   const dialogs = useUserManagementDialogs();
-  const { search, setSearch, filterRole, setFilterRole, filtered } = useUserManagementFilters(users);
+  const {
+    search,
+    setSearch,
+    filterRole,
+    setFilterRole,
+    accountTab,
+    setAccountTab,
+    internalCount,
+    customerCount,
+    filtered,
+  } = useUserManagementFilters(users);
   // Al limpiar, desmontar la búsqueda cancela también su debounce pendiente.
   const [searchReset, setSearchReset] = useState(0);
   const { setEditTarget, setPasswordTarget, setDeleteTarget, setRoleChangeTarget } = dialogs;
@@ -91,8 +102,27 @@ export default function UserManagementPage() {
     <>
       <ListPageLayout<UserItem>
         title="Gestión de Usuarios"
-        subtitle="Ver y administrar roles de usuarios"
+        subtitle="Administra usuarios internos de tu empresa y cuentas del portal de clientes"
         totalCount={filtered.length}
+        notice={
+          <div>
+            <Tabs value={accountTab} onValueChange={(v) => setAccountTab(v as UserAccountTab)}>
+              <TabsList>
+                <TabsTrigger value="internal">
+                  {`Usuarios internos (${internalCount})`}
+                </TabsTrigger>
+                <TabsTrigger value="customers">
+                  {`Clientes (Portal) (${customerCount})`}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {accountTab === "customers" && (
+              <p className="text-xs text-muted-foreground mt-2">
+                Cuentas con acceso al portal de clientes. Su rol y baja se administran desde la ficha del cliente.
+              </p>
+            )}
+          </div>
+        }
         actions={
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate("/users/permissions")}>
@@ -104,15 +134,17 @@ export default function UserManagementPage() {
         filters={
           <div className="flex flex-col sm:flex-row gap-3">
             <SearchBar key={searchReset} value={search} onChange={setSearch} placeholder="Buscar por nombre o correo…" className="flex-1 max-w-md" />
-            <Select value={filterRole} onValueChange={setFilterRole}>
-              <SelectTrigger className="w-full sm:w-[180px]" aria-label="Filtrar por rol"><SelectValue placeholder="Filtrar por rol" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los roles</SelectItem>
-                {STAFF_ROLES.map((r) => (
-                  <SelectItem key={r} value={r}><RoleBadge role={r} /></SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {accountTab === "internal" && (
+              <Select value={filterRole} onValueChange={setFilterRole}>
+                <SelectTrigger className="w-full sm:w-[180px]" aria-label="Filtrar por rol"><SelectValue placeholder="Filtrar por rol" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los roles</SelectItem>
+                  {STAFF_ROLES.map((r) => (
+                    <SelectItem key={r} value={r}><RoleBadge role={r} /></SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         }
         isLoading={isLoading}
@@ -120,12 +152,12 @@ export default function UserManagementPage() {
         error={error}
         onRetry={() => { void refetch(); }}
         table={table}
-        hasActiveFilters={Boolean(search) || filterRole !== "all"}
+        hasActiveFilters={Boolean(search) || (accountTab === "internal" && filterRole !== "all")}
         onClearFilters={() => { setSearch(""); setFilterRole("all"); setSearchReset((value) => value + 1); }}
-        emptyMessage="No hay usuarios"
+        emptyMessage={accountTab === "customers" ? "No hay clientes con acceso al portal" : "No hay usuarios"}
         emptyIcon={UsersIcon}
-        emptyActionLabel={canManage ? "Crear usuario" : undefined}
-        onEmptyAction={canManage ? inviteDialog.openDialog : undefined}
+        emptyActionLabel={canManage && accountTab === "internal" ? "Crear usuario" : undefined}
+        onEmptyAction={canManage && accountTab === "internal" ? inviteDialog.openDialog : undefined}
         skeletonColumns={6}
         mobileCardRender={(u) => (
           <UserMobileCard
