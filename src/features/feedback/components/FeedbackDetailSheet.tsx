@@ -106,6 +106,24 @@ function needsAiClassification(report: FeedbackReport | null): boolean {
   return !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
 }
 
+function FeedbackSelectedElementBox({
+  selectedEl,
+}: {
+  selectedEl: { tagName: string; text: string; cssPath: string } | undefined;
+}) {
+  if (!selectedEl) return null;
+  return (
+    <div className="text-xs bg-muted/30 rounded-md p-2 border space-y-1">
+      <div className="font-medium">Elemento señalado</div>
+      <div className="flex gap-2 flex-wrap">
+        <Badge variant="outline" className="font-mono">{selectedEl.tagName}</Badge>
+        {selectedEl.text && <Badge variant="outline">"{selectedEl.text}"</Badge>}
+      </div>
+      <div className="font-mono text-3xs text-muted-foreground truncate">{selectedEl.cssPath}</div>
+    </div>
+  );
+}
+
 export function FeedbackDetailSheet({ report, selectedId, isPending, isError, error, onRetry, onClose }: Props) {
   const { data: role } = useUserRole();
   const canManage = canManageFeedback(useHasModuleAccess("Feedback", "full"), role);
@@ -188,16 +206,7 @@ export function FeedbackDetailSheet({ report, selectedId, isPending, isError, er
             <p className="text-sm text-muted-foreground whitespace-pre-wrap mt-2">{report.description}</p>
           </div>
 
-          {selectedEl && (
-            <div className="text-xs bg-muted/30 rounded-md p-2 border space-y-1">
-              <div className="font-medium">Elemento señalado</div>
-              <div className="flex gap-2 flex-wrap">
-                <Badge variant="outline" className="font-mono">{selectedEl.tagName}</Badge>
-                {selectedEl.text && <Badge variant="outline">"{selectedEl.text}"</Badge>}
-              </div>
-              <div className="font-mono text-3xs text-muted-foreground truncate">{selectedEl.cssPath}</div>
-            </div>
-          )}
+          <FeedbackSelectedElementBox selectedEl={selectedEl} />
 
           {signedUrl && (
             <a href={signedUrl} target="_blank" rel="noreferrer" className="block">
