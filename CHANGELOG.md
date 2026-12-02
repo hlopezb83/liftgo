@@ -2,7 +2,7 @@
 
 - Se desplegaron `sync-banxico-fx` y `generate-recurring-invoices` desde el PR #548 integrado en `main` (`a26ed2487`), conservando `verify_jwt = false`. Una solicitud sin credencial válida a la sincronización devolvió 401; no se ejecutó sincronización ni generación de facturas.
 - La activación de Banxico sigue incompleta: la herramienta duplicó el SQL pendiente 0153 y revirtió la transacción; el ledger continúa en 0152 y la tabla no existe. No se alteró el historial para saltar el error.
-- La programación de lunes a viernes a las 12:30 y 18:00 de Monterrey no se creó: la herramienta administrada rechaza funciones Edge existentes en este proyecto moderno. Falta agregar `BANXICO_API_TOKEN` en Configuración del proyecto → Secrets; no se guardó ningún token en código.
+- La programación de lunes a viernes a las 12:30 y 18:00 de Monterrey no se creó: la herramienta administrada rechaza funciones Edge existentes en este proyecto moderno. El usuario agregó `BANXICO_API_TOKEN` y se confirmó su presencia en Secrets, sin leer su valor ni guardarlo en código; la conexión con Banxico aún no se ha probado.
 - Pasaron 10 pruebas puntuales offline de Banxico y facturación recurrente, sin acceso de red durante las pruebas. CI completa y sincronización autenticada pendientes.
 
 ## [8.58.5] - 2026-12-01
