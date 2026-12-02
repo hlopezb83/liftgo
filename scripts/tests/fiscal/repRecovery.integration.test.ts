@@ -156,7 +156,14 @@ describe("actual REP reconciler with PostgreSQL persistence and synthetic PAC", 
     expect(await run()).toEqual([expect.objectContaining({ status: "rep_reconciled" })]);
     expect(await read()).toMatchObject({ rep_cfdi_status: "stamped", rep_facturapi_id: "synthetic-pac-rep-1", rep_cfdi_uuid: UUID });
     expect(await sql`SELECT id FROM payments`).toHaveLength(1);
-    expect(boundary.lookup).toHaveBeenCalledTimes(mode === "finalization" ? 1 : 2);
+    expect(boundary.lookup).toHaveBeenCalledTimes(2);
+    expect(boundary.lookup).toHaveBeenNthCalledWith(
+      2,
+      expect.anything(),
+      PAYMENT,
+      mode === "finalization" ? "synthetic-pac-rep-1" : null,
+      mode === "finalization" ? UUID : null,
+    );
     expect(boundary.create).not.toHaveBeenCalled();
   });
 
