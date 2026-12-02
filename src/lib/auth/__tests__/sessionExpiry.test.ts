@@ -19,7 +19,9 @@ describe("sesión vencida por ámbito", () => {
   });
   it.each([
     ["/platform", "", "/platform/login?next=%2Fplatform"],
-    ["/platform/organizations", "?page=2", "/platform/login?next=%2Fplatform%2Forganizations"],
+    ["/platform/organizations", "?page=2", "/platform/login?next=%2Fplatform%2Forganizations%3Fpage%3D2"],
+    ["/portal", "", "/portal/login?redirect=%2Fportal"],
+    ["/portal/invoices", "?page=2", "/portal/login?redirect=%2Fportal%2Finvoices%3Fpage%3D2"],
     ["/bookings", "?status=confirmed", "/login?redirect=%2Fbookings%3Fstatus%3Dconfirmed"],
     ["/platformish", "", "/login?redirect=%2Fplatformish"],
   ])("%s conserva su pantalla de acceso", async (pathname, search, target) => {
@@ -30,7 +32,7 @@ describe("sesión vencida por ámbito", () => {
     expect(sdk.signOut).toHaveBeenCalledOnce();
     expect(assign).toHaveBeenCalledExactlyOnceWith(target);
   });
-  it.each(["/login", "/auth", "/platform/login"])("%s no entra en un bucle de expulsión", async (pathname) => {
+  it.each(["/login", "/auth", "/platform/login", "/portal/login"])("%s no entra en un bucle de expulsión", async (pathname) => {
     const assign = vi.fn();
     vi.stubGlobal("window", { location: { pathname, search: "", assign } });
     const { handleSessionExpired } = await import("../sessionExpiry");

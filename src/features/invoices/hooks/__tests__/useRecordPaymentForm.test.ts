@@ -7,6 +7,13 @@ const createPaymentMutate = vi.fn();
 const stampMutate = vi.fn();
 const notifyErrorMock = vi.fn();
 const notifyValidationMock = vi.fn();
+const rpcMock = vi.fn();
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    rpc: (...args: unknown[]) => rpcMock(...args),
+  },
+}));
 
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: (...args: unknown[]) => notifyErrorMock(...args),
@@ -66,6 +73,7 @@ function renderForm(overrides: Partial<Parameters<typeof useRecordPaymentForm>[0
 describe("useRecordPaymentForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rpcMock.mockResolvedValue({ data: [], error: null });
   });
 
   it("amount inicial = balance.toFixed(2)", () => {
@@ -175,9 +183,31 @@ describe("useRecordPaymentForm", () => {
     expect(result.current.exchangeRate).toBe("1");
   });
 
-  it("USD sin invoiceExchangeRate cae a '1'", () => {
+  it("USD sin invoiceExchangeRate y sin Banxico cae a '' (nunca '1')", () => {
     const { result } = renderForm({ invoiceCurrency: "USD", invoiceExchangeRate: null });
-    expect(result.current.exchangeRate).toBe("1");
+    expect(result.current.exchangeRate).toBe("");
+  });
+
+  it("USD con invoiceExchangeRate=1 ignora 1 y prellena desde Banxico DOF SF60653", async () => {
+    rpcMock.mockResolvedValue({
+      data: [{ series_id: "SF60653", currency: "USD", rate_date: "2026-12-01", rate: 20.145, source: "banxico", fetched_at: "2026-12-01T12:00:00Z" }],
+      error: null,
+    });
+    const { result } = renderForm({ invoiceCurrency: "USD", invoiceExchangeRate: 1 });
+    await vi.waitFor(() => expect(result.current.exchangeRate).toBe("20.145"));
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("submit con USD y exchangeRate '1' → notifyValidation, no llama createPayment", async () => {
+    const { result } = renderForm({ invoiceCurrency: "USD" });
+    act(() => {
+      result.current.setExchangeRate("1");
+    });
+    await act(async () => { await result.current.handleSubmit(); });
+    expect(notifyValidationMock).toHaveBeenCalledWith({
+      message: "El tipo de cambio no puede ser 1 para moneda extranjera.",
+    });
+    expect(createPaymentMutate).not.toHaveBeenCalled();
   });
 
 

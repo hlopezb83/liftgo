@@ -17,6 +17,16 @@ vi.mock("@/features/quotes", () => ({ useUpdateQuote: () => ({}) }));
 vi.mock("../../../hooks/useInvoices", () => ({
   useSaveInvoiceWithBookings: () => ({ isPending: false }),
 }));
+vi.mock("@/hooks/useEffectiveExchangeRate", () => ({
+  useEffectiveExchangeRate: () => ({
+    rate: null,
+    rateDate: null,
+    seriesId: "SF60653",
+    isLoading: false,
+    isError: false,
+  }),
+  formatDofRateDate: () => null,
+}));
 
 const existingUsd: ExistingInvoice = {
   customer_id: "synthetic-customer",

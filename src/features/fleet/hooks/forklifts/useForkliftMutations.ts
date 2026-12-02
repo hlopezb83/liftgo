@@ -78,7 +78,7 @@ export function useUpdateForklift() {
       }
       return data;
     },
-    invalidateKeys: [insuranceAlertsKeys.all],
+    invalidateKeys: [forkliftKeys.all, insuranceAlertsKeys.all],
     errorTitle: "Error al actualizar montacargas",
     onSuccess: (data) => {
       queryClient.setQueryData<Forklift[]>(forkliftKeys.lists(), (old) =>

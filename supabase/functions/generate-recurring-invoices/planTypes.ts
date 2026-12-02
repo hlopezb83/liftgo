@@ -107,6 +107,12 @@ export type PlanningContext = {
   fiscal: Record<string, unknown> | null;
   quoteIssue: PreviewLine["reason"] | null;
   chargeSnapshot: unknown;
+  /**
+   * Authoritative Banxico SF60653 rate for non-MXN bookings on the billing date.
+   * `null` means lookup ran and no valid rate exists (blocks with no_exchange_rate).
+   * `undefined` preserves booking.tipo_cambio for direct pure-planner unit tests.
+   */
+  effectiveExchangeRate?: number | null;
 };
 
 export type RecurringPlan = {

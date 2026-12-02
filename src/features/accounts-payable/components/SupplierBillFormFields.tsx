@@ -1,19 +1,22 @@
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import {
   TextField, DateField, NumberField, CurrencyField, type SelectOption,
 } from "@/components/forms/fields";
 import { FormSection } from "@/components/forms/FormSection";
+import { Badge } from "@/components/ui/badge";
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import {
   Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import {
   EXPENSE_CATEGORY_LABELS,
   EXPENSE_CATEGORY_GROUPS,
   PAYMENT_METHOD_SAT_OPTIONS,
 } from "../lib/supplierBillConstants";
-import type { UseFormReturn } from "react-hook-form";
 
 const UNSPECIFIED_PAYMENT_METHOD = "none";
 
@@ -26,6 +29,15 @@ interface Props {
 }
 
 export function SupplierBillFormFields({ form, currency, currencyOptions, selectedSupplier, suggestedDueDate }: Props) {
+  const issueDate = useWatch({ control: form.control, name: "issue_date" }) as Date | undefined;
+  const banxicoFx = useEffectiveExchangeRate({
+    currency,
+    date: issueDate,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: currency === "USD",
+  });
+  const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
+
   return (
     <>
       <FormSection title="Clasificación">
@@ -122,7 +134,14 @@ export function SupplierBillFormFields({ form, currency, currencyOptions, select
             </FormItem>
           )}
         />
-        <NumberField control={form.control} name="exchange_rate" label="Tipo de cambio" step={0.0001} nullOnEmpty={false} />
+        <div className="space-y-1.5">
+          <NumberField control={form.control} name="exchange_rate" label="Tipo de cambio" step={0.0001} nullOnEmpty={false} />
+          {currency === "USD" && banxicoFx.rate !== null && dofDateLabel ? (
+            <Badge variant="secondary" className="font-normal text-xs w-fit">
+              DOF Banxico · {dofDateLabel}
+            </Badge>
+          ) : null}
+        </div>
         <TextField control={form.control} name="cfdi_uuid" label="UUID fiscal" placeholder="Opcional" />
       </div>
 

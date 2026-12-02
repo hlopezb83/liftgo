@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { businessBlockSummary, describeBusinessBlock } from "@/lib/rules/businessBlocks";
-import { notifyError, notifyValidation } from "@/lib/ui/appFeedback";
+import { notifyValidation } from "@/lib/ui/appFeedback";
 import { canModifyMaintenance } from "../lib/maintenanceAccess";
 import { maintenanceLogKeys } from "../lib/queryKeys";
 import {
@@ -38,7 +38,7 @@ export function useMaintenanceKanban(archived = false, canWrite = false) {
   const kanbanListKey = maintenanceLogQueries.list({ forkliftId: null, archived })
     .queryKey as readonly unknown[];
 
-  const onDragEnd = (event: DragEndEvent) => {
+  const onDragEnd = async (event: DragEndEvent) => {
     if (!canWrite || updateLog.isPending) return;
     const { active, over } = event;
     if (!over) return;
@@ -67,6 +67,9 @@ export function useMaintenanceKanban(archived = false, canWrite = false) {
     }
 
 
+    await queryClient.cancelQueries({ queryKey: kanbanListKey });
+    const previous = queryClient.getQueryData<MaintenanceLog[]>(kanbanListKey);
+
     queryClient.setQueryData<MaintenanceLog[]>(
       kanbanListKey,
       (old) => old?.map((l) => (l.id === logId ? { ...l, work_status: newStatus } : l)),
@@ -86,9 +89,11 @@ export function useMaintenanceKanban(archived = false, canWrite = false) {
             (old) => old?.map((l) => (l.id === logId ? { ...l, work_status: nextStatus } : l)),
           );
         },
-        onError: (err) => {
+        onError: () => {
+          if (previous !== undefined) {
+            queryClient.setQueryData(kanbanListKey, previous);
+          }
           void queryClient.invalidateQueries({ queryKey: maintenanceLogKeys.all });
-          notifyError({ error: err, message: "Error al actualizar estado" });
         },
       },
     );

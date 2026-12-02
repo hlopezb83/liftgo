@@ -106,6 +106,39 @@ describe("useCreateDelivery", () => {
     await waitFor(() => expect(notifyErrorMock).toHaveBeenCalled());
     expect(notifyErrorMock.mock.calls[0][0]).toMatchObject({ title: "Error al crear entrega" });
   });
+
+  it("invalida flota, bitácora y ubicaciones sólo cuando se crea con status completed", async () => {
+    const { Wrapper, queryClient } = createQueryWrapper();
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    const fleetKeys = [
+      ["forklifts"] as const,
+      ["status_logs"] as const,
+      operationSummaryKeys.fleetLocations.all,
+      operationSummaryKeys.forkliftLocation.all,
+    ];
+    const { result } = renderHook(() => useCreateDelivery(), { wrapper: Wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        booking_id: "b-1", forklift_id: "f-1", type: "delivery",
+        scheduled_date: "2026-06-13", status: "scheduled",
+      } as never);
+    });
+    for (const key of fleetKeys) {
+      expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: key });
+    }
+
+    invalidateSpy.mockClear();
+    await act(async () => {
+      await result.current.mutateAsync({
+        booking_id: "b-1", forklift_id: "f-1", type: "delivery",
+        scheduled_date: "2026-06-13", status: "completed",
+      } as never);
+    });
+    for (const key of fleetKeys) {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: key });
+    }
+  });
 });
 
 describe("useUpdateDelivery", () => {
@@ -113,7 +146,10 @@ describe("useUpdateDelivery", () => {
     const { Wrapper, queryClient } = createQueryWrapper();
     const queueKey = deliveryKeys.byFilter({ purpose: "overdue-page", p_page: 20 });
     const summaryKey = [...operationSummaryKeys.dashboardStats.all, { organizationId: "org-a" }];
-    for (const key of [queueKey, summaryKey]) queryClient.setQueryData(key, {});
+    for (const key of [queueKey, summaryKey]) {
+      queryClient.setQueryDefaults(key, { gcTime: Infinity });
+      queryClient.setQueryData(key, {});
+    }
     const { result } = renderHook(() => useUpdateDelivery(), { wrapper: Wrapper });
     await act(async () => { await result.current.mutateAsync({ id: "d-1", scheduled_date: "2026-11-20" }); });
     for (const key of [queueKey, summaryKey]) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);

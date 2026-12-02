@@ -147,7 +147,7 @@ export function PlatformLayout() {
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="w-72 bg-sidebar p-0 text-sidebar-foreground"
+                className="flex w-72 flex-col bg-sidebar p-0 text-sidebar-foreground"
               >
                 <SheetHeader className="border-b border-sidebar-border p-6">
                   <SheetTitle className="text-sidebar-foreground">
@@ -157,7 +157,7 @@ export function PlatformLayout() {
                     Administración global de LiftGo
                   </SheetDescription>
                 </SheetHeader>
-                {navigation()}
+                <div className="min-h-0 flex-1 overflow-y-auto">{navigation()}</div>
                 <Button
                   type="button"
                   variant="ghost"

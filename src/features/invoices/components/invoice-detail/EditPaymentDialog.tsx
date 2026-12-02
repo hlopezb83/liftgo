@@ -6,21 +6,25 @@ import { BlockedActionNotice } from "@/components/feedback/BlockedActionNotice";
 import {
   CurrencyField,
   DateField,
+  NumberField,
   SelectField,
   TextField,
   TextareaField,
 } from "@/components/forms/fields";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { toYMD } from "@/lib/date/toYMD";
 import { FORMA_PAGO } from "@/lib/domain/satCatalogs";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { zodResolver } from "@/lib/forms/zodResolver";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { roundCurrencyAmount } from "@/lib/money/paymentCurrency";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
-import { positiveAmount } from "@/lib/schemas";
+import { positiveAmount, positiveAmountCoerced } from "@/lib/schemas";
 import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { useUpdatePayment, type Payment } from "../../hooks/usePayments";
@@ -30,11 +34,12 @@ import { validateEditPaymentAmount } from "./validateEditPaymentAmount";
 const schema = z.object({
   amount: positiveAmount("Monto inválido"),
   // R10 Bloque 8.1: fecha de pago no puede ser futura.
-  date: z.date().refine((d) => d.getTime() <= Date.now() + 24 * 60 * 60 * 1000, {
+  date: z.date().refine((d) => (toYMD(d) ?? "") <= toYMD(nowMty()), {
     message: "La fecha del pago no puede ser futura.",
   }),
   method: z.string().min(1),
   paymentFormSat: z.string(),
+  exchangeRate: positiveAmountCoerced("Tipo de cambio inválido").default(1),
   reference: z.string().default(""),
   notes: z.string().default(""),
 });
@@ -52,83 +57,145 @@ interface Props {
   invoiceExchangeRate?: number | string | null;
 }
 
+interface BanxicoRateSuggestionProps {
+  visible: boolean;
+  rate: number | null;
+  dofDateLabel: string | null;
+  watchedRate: unknown;
+  onUseSuggested: (rate: number) => void;
+}
+
+function BanxicoRateSuggestion({ visible, rate, dofDateLabel, watchedRate, onUseSuggested }: BanxicoRateSuggestionProps) {
+  if (!visible || rate === null || !dofDateLabel) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <Badge variant="secondary" className="font-normal">
+        DOF Banxico · {dofDateLabel}: {rate.toFixed(4)}
+      </Badge>
+      {Number(watchedRate) !== rate && (
+        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => onUseSuggested(rate)}>
+          Usar sugerido
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function resolveValidatedExchangeRate(
+  rawRate: number,
+  payment: Payment,
+  isRepStamped: boolean,
+  paymentCurrency: string,
+): { ok: true; rate: number | null } | { ok: false } {
+  if (isRepStamped) return { ok: true, rate: payment.exchange_rate };
+  if (paymentCurrency === "MXN") return { ok: true, rate: 1 };
+  const nextRate = Number(rawRate);
+  if (!Number.isFinite(nextRate) || nextRate <= 0 || nextRate === 1) {
+    notifyValidation({
+      message: nextRate === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido",
+    });
+    return { ok: false };
+  }
+  return { ok: true, rate: nextRate };
+}
+
+function buildPaymentResetValues(payment: Payment, paymentCurrency: string): FormValues {
+  return {
+    amount: payment.amount,
+    date: parseISO(payment.payment_date),
+    method: payment.payment_method || "transfer",
+    paymentFormSat: payment.payment_form_sat ?? "",
+    exchangeRate: paymentCurrency === "MXN" ? 1 : Number(payment.exchange_rate ?? 1),
+    reference: payment.reference_number || "",
+    notes: payment.notes || "",
+  };
+}
+
+function buildPaymentValidationError(
+  validation: Extract<ReturnType<typeof validateEditPaymentAmount>, { ok: false }>,
+  paymentCurrency: string,
+): string {
+  if ("reason" in validation) {
+    return "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio.";
+  }
+  return `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`;
+}
+
+function validateAndBuildPaymentPatch(
+  values: FormValues,
+  payment: Payment,
+  balance: number,
+  isRepStamped: boolean,
+  paymentCurrency: string,
+  invoiceCurrency?: string | null,
+  invoiceExchangeRate?: number | string | null,
+): Record<string, unknown> | null {
+  const amount = isRepStamped ? payment.amount : roundCurrencyAmount(values.amount);
+  if (amount === null) {
+    notifyValidation({ message: "Ingresa un monto válido." });
+    return null;
+  }
+  const fx = resolveValidatedExchangeRate(values.exchangeRate, payment, isRepStamped, paymentCurrency);
+  if (!fx.ok) return null;
+  const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
+    invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: fx.rate,
+  });
+  if (!validation.ok) {
+    notifyValidation({ message: buildPaymentValidationError(validation, paymentCurrency) });
+    return null;
+  }
+  const satChanged = !isRepStamped && Boolean(values.paymentFormSat) && values.paymentFormSat !== payment.payment_form_sat;
+  return {
+    id: payment.id,
+    invoice_id: payment.invoice_id,
+    amount,
+    payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
+    payment_method: isRepStamped ? payment.payment_method : values.method,
+    ...(!isRepStamped ? { exchange_rate: fx.rate ?? 1 } : {}),
+    ...(satChanged ? { payment_form_sat: values.paymentFormSat } : {}),
+    reference_number: values.reference.trim() || null,
+    notes: values.notes.trim() || null,
+  };
+}
+
 export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoiceCurrency, invoiceExchangeRate }: Props) {
   const updatePayment = useUpdatePayment();
   const isRepStamped = (payment.rep_cfdi_status as string | null) === "stamped";
-  const initialPaymentFormSat = payment.payment_form_sat ?? "";
   const paymentCurrency = (payment.currency ?? invoiceCurrency ?? "MXN").toUpperCase();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      amount: payment.amount,
-      date: parseISO(payment.payment_date),
-      method: payment.payment_method || "transfer",
-      paymentFormSat: initialPaymentFormSat,
-      reference: payment.reference_number || "",
-      notes: payment.notes || "",
-    },
+    defaultValues: buildPaymentResetValues(payment, paymentCurrency),
   });
 
   useEffect(() => {
     if (open && payment) {
-      form.reset({
-        amount: payment.amount,
-        date: parseISO(payment.payment_date),
-        method: payment.payment_method || "transfer",
-        paymentFormSat: initialPaymentFormSat,
-        reference: payment.reference_number || "",
-        notes: payment.notes || "",
-      });
+      form.reset(buildPaymentResetValues(payment, paymentCurrency));
     }
-  }, [open, payment, form, initialPaymentFormSat]);
+  }, [open, payment, form, paymentCurrency]);
 
   const selectedMethod = useWatch({ control: form.control, name: "method" });
+  const watchedDate = useWatch({ control: form.control, name: "date" });
+  const watchedExchangeRate = useWatch({ control: form.control, name: "exchangeRate" });
+  const banxicoFx = useEffectiveExchangeRate({
+    currency: paymentCurrency,
+    date: watchedDate ?? payment.payment_date,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: open && paymentCurrency !== "MXN" && !isRepStamped,
+  });
+  const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
   const onSubmit = (values: FormValues) => {
-    const amount = isRepStamped ? payment.amount : roundCurrencyAmount(values.amount);
-    if (amount === null) {
-      notifyValidation({ message: "Ingresa un monto válido." });
-      return;
-    }
-    // BL-11: rechazar sobrepagos al editar. El techo es el saldo actual (que ya
-    // incluye este pago) más el monto original del pago editado.
-    const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
-      invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: payment.exchange_rate,
-    });
-    if (!validation.ok) {
-      notifyValidation({
-        message: "reason" in validation
-          ? "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio."
-          : `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`,
-      });
-      return;
-    }
-
-    updatePayment.mutate(
-      {
-        id: payment.id,
-        invoice_id: payment.invoice_id,
-        // Con REP timbrado el servidor rechaza cambios de monto/fecha; se envían
-        // los valores originales para no dar pie a un intento inválido.
-        amount,
-        payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
-        payment_method: isRepStamped ? payment.payment_method : values.method,
-        // Patch reviewed changes only; notes must neither infer a missing SAT
-        // code nor rewrite stamped fiscal data.
-        ...(!isRepStamped && values.paymentFormSat && values.paymentFormSat !== payment.payment_form_sat
-          ? { payment_form_sat: values.paymentFormSat }
-          : {}),
-        reference_number: values.reference.trim() || null,
-        notes: values.notes.trim() || null,
-      },
-      {
-        onSuccess: () => {
-          notifySuccess("Pago actualizado");
-          onOpenChange(false);
-        },
-        onError: (err) => notifyError({ error: err }),
-      },
+    const patch = validateAndBuildPaymentPatch(
+      values, payment, balance, isRepStamped, paymentCurrency, invoiceCurrency, invoiceExchangeRate,
     );
+    if (!patch) return;
+    updatePayment.mutate(patch as never, {
+      onSuccess: () => {
+        notifySuccess("Pago actualizado");
+        onOpenChange(false);
+      },
+      onError: (err) => notifyError({ error: err }),
+    });
   };
 
   return (
@@ -137,7 +204,7 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
       isDirty={form.formState.isDirty}
       open={open} onOpenChange={onOpenChange} title="Editar pago" width="md">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
           {isRepStamped ? (
             <BlockedActionNotice block={describeBusinessBlock("payment_rep_stamped_locked")} />
           ) : null}
@@ -172,6 +239,23 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
             disabled={isRepStamped}
             description={isRepStamped ? undefined : "Revisa la clave del comprobante; tarjeta admite crédito, débito o servicios."}
           />
+          <div className="space-y-1.5">
+            <NumberField
+              control={form.control}
+              name="exchangeRate"
+              label="Tipo de cambio"
+              step={0.0001}
+              nullOnEmpty={false}
+              disabled={isRepStamped || paymentCurrency === "MXN"}
+            />
+            <BanxicoRateSuggestion
+              visible={paymentCurrency !== "MXN" && !isRepStamped}
+              rate={banxicoFx.rate}
+              dofDateLabel={dofDateLabel}
+              watchedRate={watchedExchangeRate}
+              onUseSuggested={(rate) => form.setValue("exchangeRate", rate, { shouldDirty: true, shouldValidate: true })}
+            />
+          </div>
           <TextField
             control={form.control}
             name="reference"

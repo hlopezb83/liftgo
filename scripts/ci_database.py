@@ -128,10 +128,13 @@ START_EXCLUDES = {
 # than invoice issuance. The existing future-date limit, function privileges
 # and payment permissions remain in place. Installation changes only the
 # function and trigger. The journal appends entry 152; prior sources are unchanged.
+# 0153 adds global read-only `exchange_rates` (authenticated SELECT RLS) and
+# SECURITY INVOKER `get_effective_exchange_rate` RPC; no business DML, HTTP or
+# cron operations. The journal appends entry 153; prior sources are unchanged.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "a820fe1f976c4e863656ea0be508db3ee101f7e4",
+    "drizzle/migrations": "caf8f8a83c43b859279870727b8ced8a2b49b73b",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

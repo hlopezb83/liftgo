@@ -73,6 +73,15 @@ export function useCreateDelivery() {
       return data;
     },
     invalidateKeys: [deliveryKeys.all, ["bookings"] as const, operationSummaryKeys.dashboardStats.all],
+    invalidateKeysFn: (_data, vars) =>
+      vars.status === "completed"
+        ? [
+            ["forklifts"] as const,
+            ["status_logs"] as const,
+            operationSummaryKeys.fleetLocations.all,
+            operationSummaryKeys.forkliftLocation.all,
+          ]
+        : [],
     errorTitle: "Error al crear entrega",
   });
 }

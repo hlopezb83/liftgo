@@ -1,4 +1,4 @@
-import { fmtMx } from "./periods.ts";
+import { fmtMx, toIsoDate } from "./periods.ts";
 import { loadRecurringPlanningData } from "./planningData.ts";
 import {
   createRecurringPerformance,
@@ -72,15 +72,17 @@ export async function buildPlan(
   futureOptions: FuturePeriodOptions = {},
   metrics?: RecurringPerformance,
 ): Promise<RecurringPlan> {
+  const effectiveNow = planningDate ?? nowInMonterrey();
   const contexts = await loadRecurringPlanningData(
     supabase,
     organizationId,
     metrics,
+    toIsoDate(effectiveNow),
   );
   const plan = () =>
     planRecurringInvoices(
       contexts,
-      planningDate ?? nowInMonterrey(),
+      effectiveNow,
       futureOptions,
     );
   return metrics ? metrics.measure("plan", plan) : plan();

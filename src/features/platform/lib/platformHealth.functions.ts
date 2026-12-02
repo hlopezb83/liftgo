@@ -72,3 +72,38 @@ export const checkPlatformIntegrationFn = createServerFn({ method: "POST" })
     if (complete.error || !status.success) throw new g.HttpError(503, "La comprobación terminó pero no se pudo guardar. Actualiza antes de repetir.");
     return { status: status.data };
   });
+
+export const syncBanxicoFxFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("@/lib/server/adminGuards.server");
+    const { requirePlatformSession } = await import("../server/platformSession.server");
+    await requirePlatformSession(context.supabase);
+    const { admin } = await g.requirePlatformOperator(context.supabase, context.userId, "integrations.check");
+    await g.enforceRateLimit(admin, "platform-banxico-sync", context.userId, 5, 60);
+
+    const supabaseUrl = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+    const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+    const cronSecret = process.env["CRON_SECRET"];
+    if (!supabaseUrl || (!serviceRoleKey && !cronSecret)) {
+      throw new g.HttpError(503, "Configuración de sincronización Banxico incompleta.");
+    }
+
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (cronSecret) headers["x-cron-secret"] = cronSecret;
+    if (serviceRoleKey) {
+      headers["Authorization"] = `Bearer ${serviceRoleKey}`;
+      headers["apikey"] = serviceRoleKey;
+    }
+
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/functions/v1/sync-banxico-fx`, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      throw new g.HttpError(502, "No se pudo sincronizar el tipo de cambio Banxico. Reintenta.");
+    }
+    const payload = await response.json().catch(() => ({}));
+    return { ok: true, result: payload };
+  });

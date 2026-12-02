@@ -1,11 +1,15 @@
+import { useEffect } from "react";
 import { DatePickerField } from "@/components/forms/DatePickerField";
 import { DateRangePickerField } from "@/components/forms/DateRangePickerField";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { APP_CONFIG } from "@/lib/config";
 import { useFormErrorTarget } from "@/lib/forms/formErrorTargets";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { resolveValidUntil } from "../../hooks/quoteForm/quoteFormPayload";
 import type { QuoteFormValues } from "../../lib/quoteFormSchema";
 import type { DateRange } from "react-day-picker";
@@ -24,6 +28,22 @@ export function QuoteDetailsCard({ form, isRental }: Props) {
   const dateErrors = form.formState.errors.dateRange;
   // A5-02: sólo hay TC cuando la cotización no es en pesos.
   const currency = form.watch("currency");
+  const tipoCambio = form.watch("tipoCambio");
+  const hasSavedValidRate =
+    typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
+  const banxicoFx = useEffectiveExchangeRate({
+    currency,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: currency === "USD" && !hasSavedValidRate,
+  });
+  const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
+
+  useEffect(() => {
+    if (currency !== "USD" || banxicoFx.rate === null) return;
+    if (form.getFieldState("tipoCambio").isDirty) return;
+    if (hasSavedValidRate) return;
+    form.setValue("tipoCambio", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
+  }, [currency, hasSavedValidRate, banxicoFx.rate, form]);
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Detalles de Cotización</CardTitle></CardHeader>
@@ -131,6 +151,11 @@ export function QuoteDetailsCard({ form, isRental }: Props) {
                     onChange={(e) => field.onChange(Number(e.target.value) || 0)}
                   />
                 </FormControl>
+                {currency === "USD" && banxicoFx.rate !== null && dofDateLabel ? (
+                  <Badge variant="secondary" className="font-normal text-xs w-fit">
+                    DOF Banxico · {dofDateLabel}
+                  </Badge>
+                ) : null}
                 <FormMessage />
               </FormItem>
             )}

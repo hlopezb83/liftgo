@@ -1,3 +1,5 @@
+import { cashFlowProjectionQueries } from "@/features/cash-flow";
+import { reportKeys } from "@/features/reports";
 import { supabase } from "@/integrations/supabase/client";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { adminPaymentIntentsKeys } from "../../lib/paymentIntentsQueryKeys";
@@ -47,6 +49,9 @@ export function useReviewPaymentIntent() {
       adminPaymentIntentsKeys.all,
       paymentKeys.all,
       invoiceKeys.all,
+      cashFlowProjectionQueries.keys.all,
+      reportKeys.all,
+      ["dashboard-financial-kpis"],
     ],
     successMsg: "Intento de pago actualizado",
     errorTitle: "Error al actualizar intento de pago",

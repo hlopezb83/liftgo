@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { getAuthErrorMessage } from "@/lib/auth/authErrorMessages";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { resolvePortalRedirect } from "../lib/portalRedirect";
 
 // Keep SSR controls inert until this component has hydrated.
 const subscribeHydration = () => () => {};
@@ -42,9 +43,13 @@ export default function PortalLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const redirectTarget = hydrated
+    ? resolvePortalRedirect(new URLSearchParams(window.location.search).get("redirect"))
+    : "/";
+
   useEffect(() => {
-    if (user) navigate("/", { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(redirectTarget, { replace: true });
+  }, [user, navigate, redirectTarget]);
 
   const changeMode = (nextMode: Mode) => {
     setMode(nextMode);
@@ -84,11 +89,7 @@ export default function PortalLogin() {
               <BrandLockup size="lg" />
               <span className="sr-only">{GLOBAL_BRAND_NAME}</span>
             </div>
-            <CardTitle as="h1">
-              {mode === "forgot"
-                ? "Restablecer contraseña"
-                : "Portal de clientes"}
-            </CardTitle>
+            <CardTitle as="h1">{mode === "forgot" ? "Restablecer contraseña" : "Portal de clientes"}</CardTitle>
             <CardDescription>
               {mode === "forgot"
                 ? "Ingresa tu correo para recibir un enlace de restablecimiento."

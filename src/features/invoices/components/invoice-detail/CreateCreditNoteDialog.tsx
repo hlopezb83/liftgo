@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,8 @@ interface Props {
 }
 
 export function CreateCreditNoteDialog({ open, onOpenChange, invoice, maxCreditable, repBacked = 0 }: Props) {
+  const motiveId = useId();
+  const reasonId = useId();
   const currency = invoice.moneda || "MXN";
   const formatAmount = (amount: number) => formatCurrencyWithCode(amount, currency);
   const f = useCreditNoteForm(invoice, maxCreditable, () => onOpenChange(false));
@@ -46,9 +49,9 @@ export function CreateCreditNoteDialog({ open, onOpenChange, invoice, maxCredita
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label>Motivo *</Label>
+              <Label htmlFor={motiveId}>Motivo *</Label>
               <Select value={f.motive} onValueChange={f.setMotive}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id={motiveId}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {MOTIVES.map((m) => (
                     <SelectItem key={m.value} value={m.value}>
@@ -62,8 +65,9 @@ export function CreateCreditNoteDialog({ open, onOpenChange, invoice, maxCredita
               </Select>
             </div>
             <div>
-              <Label>Referencia interna *</Label>
+              <Label htmlFor={reasonId}>Referencia interna *</Label>
               <Input
+                id={reasonId}
                 value={f.reason}
                 onChange={(e) => f.setReason(e.target.value)}
                 placeholder="Ej: Devolución equipo X el 15-mar"

@@ -15,7 +15,7 @@ export function PlatformGuard({ children }: { children: ReactNode }) {
   const { user, isLoading, signOut } = useAuth();
   const operator = usePlatformAccessStatus();
   const recovery = useRecoveryStatus();
-  const { pathname } = useLocation();
+  const { pathname, search = "" } = useLocation();
   const loading = isLoading || (!!user && operator.isPending);
   const [timedOut, setTimedOut] = useState(false);
   const [wasLoading, setWasLoading] = useState(loading);
@@ -47,7 +47,7 @@ export function PlatformGuard({ children }: { children: ReactNode }) {
   if (loading) {
     return <AccessState title="Verificando acceso…" description="Comprobando tu cuenta de plataforma." />;
   }
-  if (!user) return <Navigate to={`${PLATFORM_LOGIN}?next=${encodeURIComponent(pathname)}`} replace />;
+  if (!user) return <Navigate to={`${PLATFORM_LOGIN}?next=${encodeURIComponent(`${pathname}${search}`)}`} replace />;
   if (operator.isError) {
     return (
       <AccessState title="No se pudo verificar el acceso" description="Revisa tu conexión e inténtalo de nuevo.">

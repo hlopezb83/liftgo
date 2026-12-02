@@ -65,9 +65,11 @@ vi.mock("@/integrations/supabase/client", () => ({
   }),
 }));
 
+import { forkliftKeys, insuranceAlertsKeys } from "../../../lib/queryKeys";
 import {
   useCreateForklift,
   useDeleteForklift,
+  useUpdateForklift,
   useUpdateStatus,
 } from "../useForkliftMutations";
 
@@ -173,5 +175,22 @@ describe("useUpdateStatus", () => {
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe("useUpdateForklift", () => {
+  it("invalida forkliftKeys.all e insuranceAlertsKeys.all al actualizar", async () => {
+    updateResp = { data: { id: "f-1", name: "MC-001" }, error: null };
+    const { Wrapper, queryClient } = createQueryWrapper();
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    const { result } = renderHook(() => useUpdateForklift(), { wrapper: Wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: "f-1", name: "MC-001" } as never);
+    });
+
+    const calledKeys = invalidateSpy.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey);
+    expect(calledKeys).toContainEqual(forkliftKeys.all);
+    expect(calledKeys).toContainEqual(insuranceAlertsKeys.all);
   });
 });

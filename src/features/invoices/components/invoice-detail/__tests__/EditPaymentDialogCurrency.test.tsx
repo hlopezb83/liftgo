@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Payment } from "../../../hooks/usePayments";
 import { EditPaymentDialog } from "../EditPaymentDialog";
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), validation: vi.fn() }));
+const mocks = vi.hoisted(() => ({ mutate: vi.fn(), validation: vi.fn(), rpc: vi.fn() }));
 vi.mock("../../../hooks/usePayments", () => ({
   useUpdatePayment: () => ({ mutate: mocks.mutate, isPending: false }),
+}));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { rpc: (...args: unknown[]) => mocks.rpc(...args) },
 }));
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: vi.fn(), notifySuccess: vi.fn(), notifyValidation: mocks.validation,
@@ -30,7 +33,10 @@ function submitAmount(amount: string) {
   fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.rpc.mockResolvedValue({ data: [], error: null });
+});
 afterEach(cleanup);
 
 describe("EditPaymentDialog currency wiring", () => {
@@ -69,5 +75,37 @@ describe("EditPaymentDialog currency wiring", () => {
       amount: 175, payment_date: "2026-09-01",
     }), expect.any(Object)));
     expect(mocks.validation).not.toHaveBeenCalled();
+  });
+
+  it("FIN-01: disables exchange_rate for MXN or stamped REP, enables and validates != 1 for non-MXN", async () => {
+    setup({ currency: "MXN", exchange_rate: 1 });
+    expect(screen.getByRole("spinbutton", { name: /Tipo de cambio/i })).toBeDisabled();
+    cleanup();
+
+    setup({ currency: "USD", exchange_rate: 18.5, rep_cfdi_status: "stamped" });
+    expect(screen.getByRole("spinbutton", { name: /Tipo de cambio/i })).toBeDisabled();
+    cleanup();
+
+    mocks.rpc.mockResolvedValue({
+      data: [{ series_id: "SF60653", currency: "USD", rate_date: "2026-09-01", rate: 19.85, source: "banxico", fetched_at: "2026-09-01T12:00:00Z" }],
+      error: null,
+    });
+    setup({ currency: "USD", exchange_rate: 1, amount: 50 }, 19.85);
+    const fxInput = screen.getByRole("spinbutton", { name: /Tipo de cambio/i });
+    expect(fxInput).toBeEnabled();
+    expect(await screen.findByText(/DOF Banxico · 01\/09\/2026/)).toBeInTheDocument();
+
+    const submitBtn = screen.getByRole("button", { name: "Guardar cambios" });
+    fireEvent.submit(submitBtn.closest("form")!);
+    await waitFor(() => expect(mocks.validation).toHaveBeenCalledWith({
+      message: "El tipo de cambio no puede ser 1 para moneda extranjera.",
+    }));
+    expect(mocks.mutate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Usar sugerido" }));
+    fireEvent.submit(submitBtn.closest("form")!);
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith(expect.objectContaining({
+      exchange_rate: 19.85,
+    }), expect.any(Object)));
   });
 });

@@ -1072,6 +1072,13 @@
       "when": 1796081285937,
       "tag": "0152_allow_payment_before_invoice",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796166000000,
+      "tag": "0153_exchange_rates_banxico",
+      "breakpoints": true
     }
   ]
 }

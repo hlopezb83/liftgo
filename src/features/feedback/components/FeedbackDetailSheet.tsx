@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useHasModuleAccess } from "@/features/users";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { useClassifyFeedback } from "../hooks/useClassifyFeedback";
 import { useFeedbackHistory, type FeedbackReport } from "../hooks/useFeedbackReports";
@@ -19,7 +20,42 @@ interface Props {
   onClose: () => void;
 }
 
+function FeedbackScreenshotError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex items-center gap-3 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+      <WarnIcon className="h-4 w-4 text-destructive shrink-0" />
+      <span className="flex-1">No se pudo cargar la captura</span>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        <ResetIcon className="mr-2 h-4 w-4" />
+        Reintentar
+      </Button>
+    </div>
+  );
+}
+
+function FeedbackReclassifySection({
+  canManage,
+  aiClass,
+  reclassifying,
+  onReclassify,
+}: {
+  canManage: boolean;
+  aiClass: { reasoning: string } | undefined;
+  reclassifying: boolean;
+  onReclassify: () => void;
+}) {
+  if (!canManage || !aiClass) return null;
+  return (
+    <AiReasoningCard
+      reasoning={aiClass.reasoning}
+      onReclassify={onReclassify}
+      reclassifying={reclassifying}
+    />
+  );
+}
+
 export function FeedbackDetailSheet({ report, onClose }: Props) {
+  const canManage = useHasModuleAccess("Feedback", "full");
   const statusUpdate = useFeedbackStatusUpdate(report);
   const classify = useClassifyFeedback();
   const {
@@ -32,13 +68,13 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
 
   // Auto-trigger AI classification when report opens with no classification yet.
   usePrefillEffect(() => {
-    if (!report) return;
+    if (!report || !canManage) return;
     const ctx = (report.context_json ?? {}) as Record<string, unknown>;
     const needsClassification = !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
     if (needsClassification && !classify.isPending) {
       classify.mutate({ reportId: report.id });
     }
-  }, [report?.id]);
+  }, [report?.id, canManage]);
 
   if (!report) return null;
   const ctx = (report.context_json ?? {}) as Record<string, unknown>;
@@ -73,13 +109,14 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
             points={report.points_awarded}
           />
 
-          {aiClass && (
-            <AiReasoningCard
-              reasoning={aiClass.reasoning}
-              onReclassify={() => classify.mutate({ reportId: report.id, force: true })}
-              reclassifying={classify.isPending}
-            />
-          )}
+          <FeedbackReclassifySection
+            canManage={canManage}
+            aiClass={aiClass}
+            reclassifying={classify.isPending}
+            onReclassify={() => {
+              if (canManage) classify.mutate({ reportId: report.id, force: true });
+            }}
+          />
 
 
           <div>
@@ -108,14 +145,7 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
               (bucket/red), mostramos un estado de error distinguible del caso
               "sin captura" (que simplemente no renderiza nada). */}
           {report.screenshot_url && screenshotError && (
-            <div className="flex items-center gap-3 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-              <WarnIcon className="h-4 w-4 text-destructive shrink-0" />
-              <span className="flex-1">No se pudo cargar la captura</span>
-              <Button variant="outline" size="sm" onClick={() => void refetchScreenshot()}>
-                <ResetIcon className="mr-2 h-4 w-4" />
-                Reintentar
-              </Button>
-            </div>
+            <FeedbackScreenshotError onRetry={() => void refetchScreenshot()} />
           )}
 
           <Separator />
@@ -127,17 +157,21 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
             ctx={ctx}
           />
 
-          <Separator />
+          {canManage && (
+            <>
+              <Separator />
 
-          <FeedbackStatusChanger
-            currentStatus={report.status}
-            newStatus={statusUpdate.newStatus}
-            onNewStatusChange={statusUpdate.setNewStatus}
-            comment={statusUpdate.comment}
-            onCommentChange={statusUpdate.setComment}
-            onApply={statusUpdate.apply}
-            pending={statusUpdate.pending}
-          />
+              <FeedbackStatusChanger
+                currentStatus={report.status}
+                newStatus={statusUpdate.newStatus}
+                onNewStatusChange={statusUpdate.setNewStatus}
+                comment={statusUpdate.comment}
+                onCommentChange={statusUpdate.setComment}
+                onApply={statusUpdate.apply}
+                pending={statusUpdate.pending}
+              />
+            </>
+          )}
 
 
 

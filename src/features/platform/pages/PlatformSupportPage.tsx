@@ -8,23 +8,27 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countLabel } from "@/lib/format/countLabel";
-import { useLocation } from "@/lib/router-compat";
+import { useSearchParams } from "@/lib/router-compat";
 import { SUPPORT_SEVERITIES, SUPPORT_STATUSES, supportListInputSchema, type SupportListInput } from "@/lib/support/platformSupport.types";
 import { PlatformSupportDetail } from "../components/PlatformSupportDetail";
 import { healthDate } from "../hooks/usePlatformHealth";
 import { usePlatformOrganizations } from "../hooks/usePlatformOperator";
 import { usePlatformSupportList } from "../hooks/usePlatformSupport";
 
+function parseSupportUrlStatus(params: URLSearchParams): SupportListInput["status"] {
+  const parsed = supportListInputSchema.safeParse({ status: params.get("status") });
+  return parsed.success ? (parsed.data.status ?? null) : null;
+}
+
 export default function PlatformSupportPage() {
-  const location = useLocation();
-  const [filters, setFilters] = useState<SupportListInput>(() => {
-    const parsed = supportListInputSchema.safeParse({ status: new URLSearchParams(location.search).get("status") });
-    return parsed.success ? parsed.data : { search: "", offset: 0, status: null, severity: null };
-  });
+  const [params, setParams] = useSearchParams();
+  const urlStatus = parseSupportUrlStatus(params);
+  const [filters, setFilters] = useState<SupportListInput>({ search: "", offset: 0, status: null, severity: null });
+  const effectiveFilters: SupportListInput = { ...filters, status: urlStatus };
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const companies = usePlatformOrganizations(true);
-  const query = usePlatformSupportList(filters);
+  const query = usePlatformSupportList(effectiveFilters);
   return <>
     <PageHeader title="Soporte de plataforma" subtitle="Diagnósticos compartidos por usuarios internos de cada empresa."
       actions={<Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>Actualizar bandeja</Button>} />
@@ -32,8 +36,20 @@ export default function PlatformSupportPage() {
       <div className="space-y-2 sm:col-span-2 lg:col-span-1"><Label htmlFor="support-search">Buscar empresa, folio, módulo o título</Label>
         <div className="flex gap-2"><Input id="support-search" value={search} maxLength={100} onChange={(e) => setSearch(e.target.value)} /><Button type="submit" variant="outline">Buscar</Button></div></div>
       <div className="space-y-2"><Label htmlFor="support-filter-status">Estado</Label>
-        <NativeSelect id="support-filter-status" value={filters.status ?? ""}
-          onChange={(e) => setFilters({ ...filters, status: e.target.value as SupportListInput["status"] || null, offset: 0 })}>
+        <NativeSelect id="support-filter-status" value={urlStatus ?? ""}
+          onChange={(e) => {
+            const nextStatus = e.target.value as SupportListInput["status"] || null;
+            setParams(
+              (previous) => {
+                const next = new URLSearchParams(previous);
+                if (nextStatus) next.set("status", nextStatus);
+                else next.delete("status");
+                return next;
+              },
+              { replace: true },
+            );
+            setFilters((prev) => ({ ...prev, offset: 0 }));
+          }}>
           <option value="">Todos los estados</option><option value="open">Abiertos: nuevos, en atención o en espera</option>{Object.entries(SUPPORT_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></div>
       <div className="space-y-2"><Label htmlFor="support-filter-severity">Severidad</Label>
         <NativeSelect id="support-filter-severity" value={filters.severity ?? ""}

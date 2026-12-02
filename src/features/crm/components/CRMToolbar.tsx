@@ -131,6 +131,7 @@ export function CRMToolbar({
             value={filters.search}
             onChange={(e) => update("search", e.target.value)}
             placeholder="Buscar…"
+            aria-label="Buscar prospectos por empresa, contacto o teléfono"
             className="h-8 pl-8 text-sm"
           />
         </div>

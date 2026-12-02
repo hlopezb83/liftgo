@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { toYMD } from "@/lib/format/dateFormats";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { roundMoney } from "@/lib/money";
 import {
   describeBusinessBlock,
@@ -50,26 +52,130 @@ function initialPaymentDraft(balance: number, exchangeRate: string, ppdStamped: 
 
 const PAYMENT_CURRENCY_CHANGED = "Cambió la moneda de la factura. Vuelve a abrir el registro de pago para capturar en la moneda actual.";
 
+function validInvoiceExchangeRate(currency: string, rate: number | null | undefined): rate is number {
+  return currency !== "MXN" && typeof rate === "number" && Number.isFinite(rate) && rate > 0 && rate !== 1;
+}
+
+function resolveInitialRate(currency: string, invoiceExchangeRate: number | null | undefined, banxicoRate: number | null): string {
+  if (currency === "MXN") return "1";
+  if (validInvoiceExchangeRate(currency, invoiceExchangeRate)) return String(invoiceExchangeRate);
+  if (banxicoRate !== null) return String(banxicoRate);
+  return "";
+}
+
+function validatePaymentSubmit(params: {
+  currencyChanged: boolean;
+  amount: string;
+  paymentDate: string | undefined;
+  balanceRounded: number;
+  currency: string;
+  exchangeRate: string;
+}): { amt: number; paymentDate: string; exch: number } | null {
+  if (params.currencyChanged) {
+    notifyValidation({ message: PAYMENT_CURRENCY_CHANGED });
+    return null;
+  }
+  const amt = roundMoney(Number(params.amount));
+  if (!amt || amt <= 0) {
+    notifyValidation({ message: "Monto inválido" });
+    return null;
+  }
+  if (amt > MAX_PAYMENT_AMOUNT) {
+    notifyValidation({ message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad." });
+    return null;
+  }
+  if (!params.paymentDate) {
+    notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE });
+    return null;
+  }
+  if (params.paymentDate > toYMD(nowMty())) {
+    notifyValidation({ message: "La fecha del pago no puede ser futura." });
+    return null;
+  }
+  if (amt - params.balanceRounded > 0.01) {
+    notifyValidation({ message: `El monto excede el saldo pendiente ($${params.balanceRounded.toFixed(2)}). Ajusta la cantidad.` });
+    return null;
+  }
+  if (params.currency === "MXN") return { amt, paymentDate: params.paymentDate, exch: 1 };
+  const parsed = Number(params.exchangeRate);
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed === 1) {
+    notifyValidation({ message: parsed === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido" });
+    return null;
+  }
+  return { amt, paymentDate: params.paymentDate, exch: parsed };
+}
+
+function computePaymentDerivedState(params: {
+  amount: string;
+  balance: number;
+  date: Date | undefined;
+  invoiceIssuedAt?: string | null;
+  ppdStamped: boolean;
+  serverBlock: BusinessBlock | null;
+}) {
+  const balanceRounded = roundMoney(params.balance);
+  const parsedAmount = roundMoney(Number(params.amount));
+  const exceedsBalance = Number.isFinite(parsedAmount) && parsedAmount - balanceRounded > 0.01;
+  const amountBlock: BusinessBlock | null = exceedsBalance
+    ? describeBusinessBlock("payment_exceeds_balance", {
+        reason: `El monto es mayor que el saldo pendiente ($${balanceRounded.toFixed(2)}).`,
+      })
+    : params.serverBlock;
+  const paymentDate = validPaymentDateKey(params.date);
+  const isBeforeIssueDate = Boolean(paymentDate && params.invoiceIssuedAt && paymentDate < params.invoiceIssuedAt.slice(0, 10));
+  return {
+    balanceRounded,
+    exceedsBalance,
+    amountBlock,
+    paymentDate,
+    isBeforeIssueDate,
+    canAutoStampRep: params.ppdStamped && !isBeforeIssueDate,
+    dateError: paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE,
+  };
+}
+
 export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, onOpenChange }: Args) {
   const lockedCurrency = (invoiceCurrency ?? "MXN").toUpperCase();
-  const initialRate = lockedCurrency !== "MXN" && invoiceExchangeRate && invoiceExchangeRate > 0
-    ? String(invoiceExchangeRate) : "1";
+  const hasValidInvoiceRate = validInvoiceExchangeRate(lockedCurrency, invoiceExchangeRate);
+  const initialRateBase = resolveInitialRate(lockedCurrency, invoiceExchangeRate, null);
   const [session, setSession] = useState(() => {
-    const initial = initialPaymentDraft(balance, initialRate, ppdStamped);
-    return { open, invoiceId, currency: lockedCurrency, initial, draft: initial };
+    const initial = initialPaymentDraft(balance, initialRateBase, ppdStamped);
+    return { open, invoiceId, currency: lockedCurrency, initial, draft: initial, exchangeRateEdited: false };
   });
   const [serverBlock, setServerBlock] = useState<BusinessBlock | null>(null);
   const createPayment = useCreatePayment();
   const stampComplement = useStampPaymentComplement();
+  const banxicoFx = useEffectiveExchangeRate({
+    currency: lockedCurrency,
+    date: session.draft.date,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: open && lockedCurrency !== "MXN",
+  });
+
+  const resolvedInitialRate = resolveInitialRate(lockedCurrency, invoiceExchangeRate, banxicoFx.rate);
 
   if (open !== session.open || invoiceId !== session.invoiceId) {
     if (open) {
-      const initial = initialPaymentDraft(balance, initialRate, ppdStamped);
-      setSession({ open, invoiceId, currency: lockedCurrency, initial, draft: initial });
+      const initial = initialPaymentDraft(balance, resolvedInitialRate, ppdStamped);
+      setSession({ open, invoiceId, currency: lockedCurrency, initial, draft: initial, exchangeRateEdited: false });
       setServerBlock(null);
     } else {
       setSession({ ...session, open, invoiceId });
     }
+  } else if (
+    open
+    && lockedCurrency !== "MXN"
+    && !hasValidInvoiceRate
+    && !session.exchangeRateEdited
+    && banxicoFx.rate !== null
+    && session.draft.exchangeRate === ""
+  ) {
+    const nextRate = String(banxicoFx.rate);
+    setSession((current) => ({
+      ...current,
+      initial: { ...current.initial, exchangeRate: nextRate },
+      draft: { ...current.draft, exchangeRate: nextRate },
+    }));
   }
 
   const { amount, date, method, paymentFormSat, exchangeRate, reference, notes, stampRep } = session.draft;
@@ -77,68 +183,27 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
   const currencyChanged = currency !== lockedCurrency;
   const patchDraft = (patch: Partial<PaymentFormSnapshot>) =>
     setSession((current) => ({ ...current, draft: { ...current.draft, ...patch } }));
-
-  // BL-11 (misma regla que valida el submit): si el monto capturado ya excede
-  // el saldo, se explica de antemano en vez de esperar al toast de validación.
-  const balanceRounded = roundMoney(balance);
-  const parsedAmount = roundMoney(Number(amount));
-  const exceedsBalance =
-    Number.isFinite(parsedAmount) && parsedAmount - balanceRounded > 0.01;
-  const amountBlock: BusinessBlock | null = exceedsBalance
-    ? describeBusinessBlock("payment_exceeds_balance", {
-        reason: `El monto es mayor que el saldo pendiente ($${balanceRounded.toFixed(2)}).`,
-      })
-    : serverBlock;
-  const paymentDate = validPaymentDateKey(date);
-  const isBeforeIssueDate = !!(paymentDate && invoiceIssuedAt && paymentDate < invoiceIssuedAt.slice(0, 10));
-  const canAutoStampRep = ppdStamped && !isBeforeIssueDate;
-  const dateError = paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE;
+  const { balanceRounded, exceedsBalance, amountBlock, paymentDate, isBeforeIssueDate, canAutoStampRep, dateError } =
+    computePaymentDerivedState({ amount, balance, date, invoiceIssuedAt, ppdStamped, serverBlock });
 
   const handleSubmit = async () => {
-    if (currencyChanged) { notifyValidation({ message: PAYMENT_CURRENCY_CHANGED }); return; }
     setServerBlock(null);
-    const amt = roundMoney(Number(amount));
-    if (!amt || amt <= 0) { notifyValidation({ message: "Monto inválido" }); return; }
-    // L-7: techo de monto — rechaza capturas absurdas antes de persistir.
-    if (amt > MAX_PAYMENT_AMOUNT) {
-      notifyValidation({
-        message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad.",
-      });
-      return;
-    }
-    // La captura vacía, parcial o rechazada por el calendario no conserva una
-    // fecha anterior. Validar también aquí cubre Enter y submits programáticos.
-    if (!paymentDate) { notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE }); return; }
-    // R10 Bloque 8.1: la fecha de pago no puede ser futura (SAT rechaza REP con
-    // fecha posterior a la del timbrado y contabilidad se rompe).
-    if (paymentDate > toYMD(nowMty())) {
-      notifyValidation({ message: "La fecha del pago no puede ser futura." });
-      return;
-    }
-    // BL-11: rechazar sobrepagos. Antes se permitía registrar un pago mayor al
-    // saldo (creando saldos negativos invisibles). Ahora bloqueamos en submit.
-    if (amt - balanceRounded > 0.01) {
-      notifyValidation({
-        message: `El monto excede el saldo pendiente ($${balanceRounded.toFixed(2)}). Ajusta la cantidad.`,
-      });
-      return;
-    }
-
-    let exch = 1;
-    if (currency !== "MXN") {
-      const parsed = Number(exchangeRate);
-      if (!Number.isFinite(parsed) || parsed <= 0) {
-        notifyValidation({ message: "Tipo de cambio inválido" });
-        return;
-      }
-      exch = parsed;
-    }
+    const validated = validatePaymentSubmit({
+      currencyChanged,
+      amount,
+      paymentDate,
+      balanceRounded,
+      currency,
+      exchangeRate,
+    });
+    if (!validated) return;
+    const { amt, paymentDate: validDate, exch } = validated;
 
     createPayment.mutate(
       {
         invoice_id: invoiceId,
         amount: amt,
-        payment_date: paymentDate,
+        payment_date: validDate,
         payment_method: method,
         payment_form_sat: paymentFormSat,
         currency,
@@ -174,7 +239,15 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
     method, setMethod: (value: string) => patchDraft({ method: value, paymentFormSat: satCodeForMethod(value) }),
     paymentFormSat, setPaymentFormSat: (value: string) => patchDraft({ paymentFormSat: value }),
     currency, lockedCurrency, setCurrency: (_value: string) => {},
-    exchangeRate, setExchangeRate: (value: string) => patchDraft({ exchangeRate: value }),
+    exchangeRate,
+    setExchangeRate: (value: string) =>
+      setSession((current) => ({
+        ...current,
+        exchangeRateEdited: true,
+        draft: { ...current.draft, exchangeRate: value },
+      })),
+    banxicoRate: banxicoFx.rate,
+    banxicoRateDate: banxicoFx.rateDate,
     reference, setReference: (value: string) => patchDraft({ reference: value }),
     notes, setNotes: (value: string) => patchDraft({ notes: value }),
     stampRep, setStampRep: (value: boolean) => patchDraft({ stampRep: value }),

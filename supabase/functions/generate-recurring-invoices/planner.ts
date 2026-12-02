@@ -41,12 +41,24 @@ export async function planRecurringInvoices(
   let truncated = false;
   let pendingCount = 0;
   for (
-    const { booking, invoices, fiscal, quoteIssue, chargeSnapshot } of contexts
+    const {
+      booking,
+      invoices,
+      fiscal,
+      quoteIssue,
+      chargeSnapshot,
+      effectiveExchangeRate,
+    } of contexts
   ) {
     const forklift = booking.forklifts;
     // A1-1: moneda y tipo de cambio de la reserva (default MXN/1 si no hay dato).
+    // Para moneda foránea, el tipo de cambio efectivo de Banxico (SF60653)
+    // prevalece sobre cualquier tipo de cambio obsoleto guardado en la reserva.
     const bookingCurrency = String(booking.currency ?? "MXN").toUpperCase();
-    const bookingTipoCambio = Number(booking.tipo_cambio ?? 1);
+    const rawTipoCambio = effectiveExchangeRate !== undefined
+      ? effectiveExchangeRate
+      : booking.tipo_cambio;
+    const bookingTipoCambio = Number(rawTipoCambio ?? 1);
     // FIX-8 (ronda 3): regla canónica `fx_is_missing` — en divisa, un TC nulo,
     // ≤ 0 o exactamente 1 es "faltante". Antes el preview decía "elegible" con
     // TC=1 y la generación fallaba tarde con el error crudo del RPC.

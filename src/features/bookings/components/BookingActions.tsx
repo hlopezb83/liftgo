@@ -206,6 +206,7 @@ export function BookingActions({ booking, deliveries, transportsLoading, transpo
       currentStatus={booking.status}
       newStatus={logic.newStatus}
       setNewStatus={setNewStatus}
+      isPending={logic.cancelBookingPending}
       onConfirm={logic.handleStatusChange}
       onCloseAutoFocus={focusMore}
     />

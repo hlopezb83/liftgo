@@ -2,9 +2,11 @@ import { useEffect, useEffectEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useSuppliers } from "@/features/suppliers";
+import { useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { toYMD } from "@/lib/date/toYMD";
 import { zodResolver } from "@/lib/forms/zodResolver";
+import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { nonNegativeAmountCoerced, positiveAmountCoerced } from "@/lib/schemas";
 import { nowMty } from "@/lib/utils";
 import { supplierBillFormTotal } from "../lib/supplierBillFormTotal";
@@ -167,6 +169,22 @@ export function useSupplierBillForm(
   useEffect(() => {
     applySuggestedDueDate();
   }, [supplierId, issueDate]);
+
+  const currentRate = Number(exchangeRate);
+  const hasSavedValidRate = Number.isFinite(currentRate) && currentRate > 0 && currentRate !== 1;
+  const banxicoFx = useEffectiveExchangeRate({
+    currency,
+    date: issueDate,
+    seriesId: BANXICO_DOF_SERIES_ID,
+    enabled: open && currency === "USD" && !hasSavedValidRate,
+  });
+
+  useEffect(() => {
+    if (!open || currency !== "USD" || banxicoFx.rate === null) return;
+    if (form.getFieldState("exchange_rate").isDirty) return;
+    if (hasSavedValidRate) return;
+    form.setValue("exchange_rate", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
+  }, [open, currency, hasSavedValidRate, banxicoFx.rate, form]);
 
 
   const subtotal = Number(subtotalRaw || 0);

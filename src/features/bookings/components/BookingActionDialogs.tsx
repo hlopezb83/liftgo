@@ -1,3 +1,4 @@
+import { useId, type ComponentProps } from "react";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { DatePickerField } from "@/components/forms/DatePickerField";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
@@ -17,7 +18,6 @@ import { extensionBillableRange } from "../lib/extensionBilling";
 import { BookingExtensionEstimate } from "./BookingExtensionEstimate";
 import type { BookingExtensionPreview } from "../hooks/bookingActions/useExtendBookingPreview";
 import type { BookingWithForklift } from "../hooks/useBookings";
-import type { ComponentProps } from "react";
 
 interface StatusChangeDialogProps {
   open: boolean;
@@ -25,24 +25,26 @@ interface StatusChangeDialogProps {
   currentStatus: string;
   newStatus: string;
   setNewStatus: (s: string) => void;
+  isPending?: boolean;
   onConfirm: () => void;
   onCloseAutoFocus?: ComponentProps<typeof FormDialog>["onCloseAutoFocus"];
 }
 
 export function BookingStatusChangeDialog({
-  open, onOpenChange, currentStatus, newStatus, setNewStatus, onConfirm, onCloseAutoFocus,
+  open, onOpenChange, currentStatus, newStatus, setNewStatus, isPending = false, onConfirm, onCloseAutoFocus,
 }: StatusChangeDialogProps) {
+  const statusSelectId = useId();
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title="Cambiar Estatus de Reserva" onCloseAutoFocus={onCloseAutoFocus}>
+    <FormDialog open={open} onOpenChange={onOpenChange} isPending={isPending} title="Cambiar Estatus de Reserva" onCloseAutoFocus={onCloseAutoFocus}>
       <div className="space-y-4">
         <div>
           <p className="text-sm text-muted-foreground mb-1">Estatus actual</p>
           <StatusBadge status={currentStatus} />
         </div>
         <div>
-          <p className="text-sm text-muted-foreground mb-1">Nuevo estatus</p>
+          <Label htmlFor={statusSelectId} className="block text-sm text-muted-foreground mb-1">Nuevo estatus</Label>
           <Select value={newStatus} onValueChange={setNewStatus}>
-            <SelectTrigger><SelectValue placeholder="Seleccionar estatus" /></SelectTrigger>
+            <SelectTrigger id={statusSelectId}><SelectValue placeholder="Seleccionar estatus" /></SelectTrigger>
             <SelectContent>
               {getValidTransitions(currentStatus).map((s) => (
                 <SelectItem key={s} value={s}>{BOOKING_STATUS_LABELS[s] || s}</SelectItem>
@@ -64,8 +66,8 @@ export function BookingStatusChangeDialog({
         )}
 
         <FormDialogFooter>
-          <FormDialogCancelButton onCancel={() => onOpenChange(false)} />
-          <Button onClick={onConfirm} disabled={!newStatus || newStatus === currentStatus}>
+          <FormDialogCancelButton disabled={isPending} onCancel={() => onOpenChange(false)} />
+          <Button onClick={onConfirm} disabled={isPending || !newStatus || newStatus === currentStatus}>
             Confirmar Cambio
           </Button>
         </FormDialogFooter>

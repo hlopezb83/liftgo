@@ -1,10 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { reportKeys } from "@/features/reports";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyError, notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
 import type { GenerateMaintenanceResponse } from "../../lib/maintenanceGenerationFeedback";
-import { maintenanceLogKeys } from "../../lib/queryKeys";
+import { maintenanceLogKeys, maintenancePolicyKeys } from "../../lib/queryKeys";
 import { useGenerateRecurringMaintenance } from "../useGenerateRecurringMaintenance";
 
 vi.mock("@/lib/supabase/invokeEdgeFunction", () => ({ invokeEdgeFunction: vi.fn() }));
@@ -72,7 +74,11 @@ describe("generación de mantenimiento — resultado confirmado por el servidor"
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(notifySuccess).toHaveBeenCalledWith(expect.stringContaining("programados"), expect.any(Object));
     expect(notifyWarning).not.toHaveBeenCalled();
-    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: maintenanceLogKeys.all });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: maintenancePolicyKeys.all });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: operationSummaryKeys.calendarMaintenanceWindows.all });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: reportKeys.all });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["sidebar-badge-counts"] });
   });
 
   it("informa que no hay nuevos registros sólo con un resumen completo", async () => {

@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, differenceInDays, parseISO, subDays } from "date-fns";
+import { differenceInCalendarDays, parseISO, subDays } from "date-fns";
 import { useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -70,7 +70,7 @@ export function AgingReport({ startDate: _startDate, endDate: _endDate }: AgingR
       // `due < now`, que cuenta las que vencen hoy a medianoche).
       .filter((i) => i.due_date && differenceInCalendarDays(now, parseISO(i.due_date)) >= 1)
       .map((i) => {
-        const days = differenceInDays(now, parseISO(i.due_date as string));
+        const days = differenceInCalendarDays(now, parseISO(i.due_date as string));
         // R6-B2: normalizar a MXN. Preferir balance_mxn del servidor; fallback toMxn.
         // H-2: si la factura está en divisa sin tipo de cambio, balance_mxn queda
         // en null y la fila se excluye de los totales (antes sumaba USD como MXN).

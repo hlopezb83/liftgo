@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { reportKeys } from "@/features/reports";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { maintenanceGenerationFeedback, type GenerateMaintenanceResponse } from "../lib/maintenanceGenerationFeedback";
-import { maintenanceLogKeys } from "../lib/queryKeys";
+import { maintenanceLogKeys, maintenancePolicyKeys } from "../lib/queryKeys";
 
 /**
  * Disparador del Edge Function `generate-recurring-maintenance`.
@@ -36,7 +38,15 @@ export function useGenerateRecurringMaintenance(onResult?: (result: GenerateMain
         notifyInfo(feedback.title, { description: feedback.description, action });
       }
       if (result.generated > 0) {
-        void queryClient.invalidateQueries({ queryKey: maintenanceLogKeys.all });
+        for (const queryKey of [
+          maintenanceLogKeys.all,
+          maintenancePolicyKeys.all,
+          operationSummaryKeys.calendarMaintenanceWindows.all,
+          reportKeys.all,
+          ["sidebar-badge-counts"] as const,
+        ]) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
       }
     },
     errorTitle: "No se pudo generar el mantenimiento mensual",

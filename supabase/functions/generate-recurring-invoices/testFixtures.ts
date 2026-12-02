@@ -55,6 +55,7 @@ export function planningFixture(options: {
     HistoricalInvoice & { booking_id?: string; organization_id?: string }
   >;
   failTable?: string;
+  effectiveExchangeRate?: number | null;
 } = {}) {
   const queries: Array<{ table: string; filters: Filters }> = [];
   const bookings = options.bookings ?? [bookingFixture()];
@@ -147,6 +148,21 @@ export function planningFixture(options: {
         response("organizations", filters, [{ id: "org-A", is_active: true }]),
     },
     rpcs: {
+      get_effective_exchange_rate: {
+        data:
+          options.effectiveExchangeRate && options.effectiveExchangeRate > 0 &&
+            options.effectiveExchangeRate !== 1
+            ? [{
+              series_id: "SF60653",
+              currency: "USD",
+              rate_date: "2026-07-21",
+              rate: options.effectiveExchangeRate,
+              source: "banxico",
+              fetched_at: "2026-07-21T12:00:00Z",
+            }]
+            : [],
+        error: null,
+      },
       get_quote_charge_availability: {
         data: { complete: true, quotes: [] },
         error: null,

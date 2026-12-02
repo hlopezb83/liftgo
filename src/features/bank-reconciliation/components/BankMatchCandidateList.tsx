@@ -75,7 +75,7 @@ export function BankMatchCandidateList({
           value={String(dateWindow)}
           onValueChange={(v) => onDateWindowChange(Number(v) as DateWindow)}
         >
-          <SelectTrigger className="h-8 w-28 text-xs">
+          <SelectTrigger className="h-8 w-28 text-xs" aria-label="Ventana de días para buscar candidatos">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

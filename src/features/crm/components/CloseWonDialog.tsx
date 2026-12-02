@@ -1,3 +1,4 @@
+import { fromZonedTime } from "date-fns-tz";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -7,6 +8,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { TrophyIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { APP_CONFIG } from "@/lib/config";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { zodResolver } from "@/lib/forms/zodResolver";
@@ -55,7 +57,7 @@ export function CloseWonDialog({ prospect, open, onOpenChange, onConfirm, isPend
     const closingNote = trimmedNote ? `[Cierre Ganado ${formatDateMty(ymd)}] ${trimmedNote}` : null;
     onConfirm({
       final_amount: values.finalAmount,
-      closed_at: values.closedAt.toISOString(),
+      closed_at: fromZonedTime(values.closedAt, APP_CONFIG.TIMEZONE).toISOString(),
       notes: closingNote ? `${baseNotes}${closingNote}` : prospect.notes,
     });
   });
