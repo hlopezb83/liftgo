@@ -8,7 +8,7 @@ import {
 } from "@/lib/fx/exchangeRateRpc";
 import { nowMty } from "@/lib/utils";
 
-export const EFFECTIVE_FX_STALE_TIME = 30 * 60 * 1000;
+const EFFECTIVE_FX_STALE_TIME = 30 * 60 * 1000;
 
 const fallbackQueryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },

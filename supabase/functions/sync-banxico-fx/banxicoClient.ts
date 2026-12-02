@@ -14,7 +14,7 @@ export interface BanxicoRateRow {
   source: string;
 }
 
-export function formatMonterreyYmd(date: Date): string {
+function formatMonterreyYmd(date: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: MONTERREY_TZ,
     year: "numeric",
