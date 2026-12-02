@@ -105,6 +105,34 @@ function validatePaymentSubmit(params: {
   return { amt, paymentDate: params.paymentDate, exch: parsed };
 }
 
+function computePaymentDerivedState(params: {
+  amount: string;
+  balance: number;
+  date: Date | undefined;
+  invoiceIssuedAt?: string | null;
+  ppdStamped: boolean;
+  serverBlock: BusinessBlock | null;
+}) {
+  const balanceRounded = roundMoney(params.balance);
+  const parsedAmount = roundMoney(Number(params.amount));
+  const exceedsBalance = Number.isFinite(parsedAmount) && parsedAmount - balanceRounded > 0.01;
+  const amountBlock: BusinessBlock | null = exceedsBalance
+    ? describeBusinessBlock("payment_exceeds_balance", {
+        reason: `El monto es mayor que el saldo pendiente ($${balanceRounded.toFixed(2)}).`,
+      })
+    : params.serverBlock;
+  const paymentDate = validPaymentDateKey(params.date);
+  const isBeforeIssueDate = Boolean(paymentDate && params.invoiceIssuedAt && paymentDate < params.invoiceIssuedAt.slice(0, 10));
+  return {
+    balanceRounded,
+    amountBlock,
+    paymentDate,
+    isBeforeIssueDate,
+    canAutoStampRep: params.ppdStamped && !isBeforeIssueDate,
+    dateError: paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE,
+  };
+}
+
 export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, invoiceCurrency, invoiceExchangeRate, invoiceIssuedAt, onOpenChange }: Args) {
   const lockedCurrency = (invoiceCurrency ?? "MXN").toUpperCase();
   const hasValidInvoiceRate = validInvoiceExchangeRate(lockedCurrency, invoiceExchangeRate);
@@ -123,13 +151,7 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
     enabled: open && lockedCurrency !== "MXN",
   });
 
-  const resolvedInitialRate = lockedCurrency === "MXN"
-    ? "1"
-    : hasValidInvoiceRate
-      ? String(invoiceExchangeRate)
-      : banxicoFx.rate !== null
-        ? String(banxicoFx.rate)
-        : "";
+  const resolvedInitialRate = resolveInitialRate(lockedCurrency, invoiceExchangeRate, banxicoFx.rate);
 
   if (open !== session.open || invoiceId !== session.invoiceId) {
     if (open) {
@@ -160,22 +182,8 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
   const currencyChanged = currency !== lockedCurrency;
   const patchDraft = (patch: Partial<PaymentFormSnapshot>) =>
     setSession((current) => ({ ...current, draft: { ...current.draft, ...patch } }));
-
-  // BL-11 (misma regla que valida el submit): si el monto capturado ya excede
-  // el saldo, se explica de antemano en vez de esperar al toast de validación.
-  const balanceRounded = roundMoney(balance);
-  const parsedAmount = roundMoney(Number(amount));
-  const exceedsBalance =
-    Number.isFinite(parsedAmount) && parsedAmount - balanceRounded > 0.01;
-  const amountBlock: BusinessBlock | null = exceedsBalance
-    ? describeBusinessBlock("payment_exceeds_balance", {
-        reason: `El monto es mayor que el saldo pendiente ($${balanceRounded.toFixed(2)}).`,
-      })
-    : serverBlock;
-  const paymentDate = validPaymentDateKey(date);
-  const isBeforeIssueDate = !!(paymentDate && invoiceIssuedAt && paymentDate < invoiceIssuedAt.slice(0, 10));
-  const canAutoStampRep = ppdStamped && !isBeforeIssueDate;
-  const dateError = paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE;
+  const { balanceRounded, amountBlock, paymentDate, isBeforeIssueDate, canAutoStampRep, dateError } =
+    computePaymentDerivedState({ amount, balance, date, invoiceIssuedAt, ppdStamped, serverBlock });
 
   const handleSubmit = async () => {
     setServerBlock(null);

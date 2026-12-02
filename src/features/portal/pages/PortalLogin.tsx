@@ -89,11 +89,7 @@ export default function PortalLogin() {
               <BrandLockup size="lg" />
               <span className="sr-only">{GLOBAL_BRAND_NAME}</span>
             </div>
-            <CardTitle as="h1">
-              {mode === "forgot"
-                ? "Restablecer contraseña"
-                : "Portal de clientes"}
-            </CardTitle>
+            <CardTitle as="h1">{mode === "forgot" ? "Restablecer contraseña" : "Portal de clientes"}</CardTitle>
             <CardDescription>
               {mode === "forgot"
                 ? "Ingresa tu correo para recibir un enlace de restablecimiento."

@@ -81,6 +81,36 @@ function BanxicoRateSuggestion({ visible, rate, dofDateLabel, watchedRate, onUse
   );
 }
 
+function resolveValidatedExchangeRate(
+  rawRate: number,
+  payment: Payment,
+  isRepStamped: boolean,
+  paymentCurrency: string,
+): { ok: true; rate: number | null } | { ok: false } {
+  if (isRepStamped) return { ok: true, rate: payment.exchange_rate };
+  if (paymentCurrency === "MXN") return { ok: true, rate: 1 };
+  const nextRate = Number(rawRate);
+  if (!Number.isFinite(nextRate) || nextRate <= 0 || nextRate === 1) {
+    notifyValidation({
+      message: nextRate === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido",
+    });
+    return { ok: false };
+  }
+  return { ok: true, rate: nextRate };
+}
+
+function buildPaymentResetValues(payment: Payment, paymentCurrency: string): FormValues {
+  return {
+    amount: payment.amount,
+    date: parseISO(payment.payment_date),
+    method: payment.payment_method || "transfer",
+    paymentFormSat: payment.payment_form_sat ?? "",
+    exchangeRate: paymentCurrency === "MXN" ? 1 : Number(payment.exchange_rate ?? 1),
+    reference: payment.reference_number || "",
+    notes: payment.notes || "",
+  };
+}
+
 function validateAndBuildPaymentPatch(
   values: FormValues,
   payment: Payment,
@@ -95,15 +125,10 @@ function validateAndBuildPaymentPatch(
     notifyValidation({ message: "Ingresa un monto válido." });
     return null;
   }
-  const nextExchangeRate = isRepStamped ? payment.exchange_rate : paymentCurrency === "MXN" ? 1 : Number(values.exchangeRate);
-  if (!isRepStamped && paymentCurrency !== "MXN" && (!Number.isFinite(nextExchangeRate) || nextExchangeRate <= 0 || nextExchangeRate === 1)) {
-    notifyValidation({
-      message: nextExchangeRate === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido",
-    });
-    return null;
-  }
+  const fx = resolveValidatedExchangeRate(values.exchangeRate, payment, isRepStamped, paymentCurrency);
+  if (!fx.ok) return null;
   const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
-    invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: nextExchangeRate,
+    invoiceCurrency, invoiceExchangeRate, paymentCurrency, paymentExchangeRate: fx.rate,
   });
   if (!validation.ok) {
     notifyValidation({
@@ -121,7 +146,7 @@ function validateAndBuildPaymentPatch(
     amount,
     payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
     payment_method: isRepStamped ? payment.payment_method : values.method,
-    ...(!isRepStamped ? { exchange_rate: nextExchangeRate ?? 1 } : {}),
+    ...(!isRepStamped ? { exchange_rate: fx.rate ?? 1 } : {}),
     ...satPatch,
     reference_number: values.reference.trim() || null,
     notes: values.notes.trim() || null,
@@ -131,35 +156,17 @@ function validateAndBuildPaymentPatch(
 export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoiceCurrency, invoiceExchangeRate }: Props) {
   const updatePayment = useUpdatePayment();
   const isRepStamped = (payment.rep_cfdi_status as string | null) === "stamped";
-  const initialPaymentFormSat = payment.payment_form_sat ?? "";
   const paymentCurrency = (payment.currency ?? invoiceCurrency ?? "MXN").toUpperCase();
-  const initialExchangeRate = paymentCurrency === "MXN" ? 1 : Number(payment.exchange_rate ?? 1);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      amount: payment.amount,
-      date: parseISO(payment.payment_date),
-      method: payment.payment_method || "transfer",
-      paymentFormSat: initialPaymentFormSat,
-      exchangeRate: initialExchangeRate,
-      reference: payment.reference_number || "",
-      notes: payment.notes || "",
-    },
+    defaultValues: buildPaymentResetValues(payment, paymentCurrency),
   });
 
   useEffect(() => {
     if (open && payment) {
-      form.reset({
-        amount: payment.amount,
-        date: parseISO(payment.payment_date),
-        method: payment.payment_method || "transfer",
-        paymentFormSat: initialPaymentFormSat,
-        exchangeRate: paymentCurrency === "MXN" ? 1 : Number(payment.exchange_rate ?? 1),
-        reference: payment.reference_number || "",
-        notes: payment.notes || "",
-      });
+      form.reset(buildPaymentResetValues(payment, paymentCurrency));
     }
-  }, [open, payment, form, initialPaymentFormSat, paymentCurrency]);
+  }, [open, payment, form, paymentCurrency]);
 
   const selectedMethod = useWatch({ control: form.control, name: "method" });
   const watchedDate = useWatch({ control: form.control, name: "date" });

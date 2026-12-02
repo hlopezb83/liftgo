@@ -33,6 +33,27 @@ function FeedbackScreenshotError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function FeedbackReclassifySection({
+  canManage,
+  aiClass,
+  reclassifying,
+  onReclassify,
+}: {
+  canManage: boolean;
+  aiClass: { reasoning: string } | undefined;
+  reclassifying: boolean;
+  onReclassify: () => void;
+}) {
+  if (!canManage || !aiClass) return null;
+  return (
+    <AiReasoningCard
+      reasoning={aiClass.reasoning}
+      onReclassify={onReclassify}
+      reclassifying={reclassifying}
+    />
+  );
+}
+
 export function FeedbackDetailSheet({ report, onClose }: Props) {
   const canManage = useHasModuleAccess("Feedback", "full");
   const statusUpdate = useFeedbackStatusUpdate(report);
@@ -88,15 +109,14 @@ export function FeedbackDetailSheet({ report, onClose }: Props) {
             points={report.points_awarded}
           />
 
-          {canManage && aiClass && (
-            <AiReasoningCard
-              reasoning={aiClass.reasoning}
-              onReclassify={() => {
-                if (canManage) classify.mutate({ reportId: report.id, force: true });
-              }}
-              reclassifying={classify.isPending}
-            />
-          )}
+          <FeedbackReclassifySection
+            canManage={canManage}
+            aiClass={aiClass}
+            reclassifying={classify.isPending}
+            onReclassify={() => {
+              if (canManage) classify.mutate({ reportId: report.id, force: true });
+            }}
+          />
 
 
           <div>
