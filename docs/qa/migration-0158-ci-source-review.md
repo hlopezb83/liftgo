@@ -27,9 +27,12 @@ además de la política RESTRICTIVE `org_scope_isolation` y el trigger no intern
 La consulta de sólo lectura posterior a la activación confirmó las cuatro
 condiciones y la continuidad del ledger 0156 → 0157 → 0158, con hashes coincidentes.
 No se invocaron funciones de negocio, desplegaron Edge Functions ni publicó.
-La regeneración automática de tipos de la herramienta se restauró inmediatamente:
-`src/integrations/supabase/types.ts` conserva el SHA256 original
-`7ba6e184d79182ed21b3bc4223e667753ecc1bffb23f475abcf9c1986145ad40`.
+Se descartaron las regeneraciones automáticas de tipos, incluida la del commit
+automático `42c6e2bce` previo a esta solicitud, que ya causaba errores de tipos.
+`src/integrations/supabase/types.ts` queda byte-exacto al `main` solicitado
+(`9689c5fa0`), sin ediciones manuales ni nuevos tipos generados, con SHA256
+`9bebf95c65d6546251e9f1ed05393059cd01d40c88f34eec8da63d89cc74b095`.
+El chequeo estático y la vista previa posterior a la restauración pasan.
 
 El guard y sus pruebas fijan esta identidad; la validación completa del replay
 y de RLS corresponde a GitHub Actions, no a pruebas con escritura en producción.

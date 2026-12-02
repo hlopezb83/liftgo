@@ -2,7 +2,7 @@
 
 - Se aplicó intacta la migración 0157 de aislamiento multiempresa y después el recibo portátil 0158, exclusivamente de aserciones, sin duplicar DDL ni escribir datos de negocio.
 - La consulta de sólo lectura confirmó FORCE RLS y la política restrictiva de configuración fiscal, la política restrictiva de aislamiento de autorizaciones y su trigger de contexto; el ledger conserva la continuidad 0156 → 0157 → 0158.
-- Se actualizan únicamente el control de identidad de migraciones de CI, sus pruebas y su nota de revisión. No hay cambios de aplicación, despliegues de funciones ni publicación. La herramienta regeneró tipos automáticamente: se restauraron inmediatamente y su SHA256 es idéntico al original. El changelog de la aplicación no se modifica por la exclusión expresa de archivos de aplicación.
+- Se actualizan el control de identidad de migraciones de CI, sus pruebas y su nota de revisión. No hay cambios de lógica de aplicación, despliegues de funciones ni publicación. Se descartaron las regeneraciones automáticas de tipos (incluida una anterior a esta solicitud) y se restauró exactamente el archivo de `main` (`9689c5fa0`); chequeo estático y vista previa OK. El changelog de la aplicación no se modifica por la exclusión expresa de archivos de aplicación.
 
 ## [8.59.1] - 2026-12-02
 
