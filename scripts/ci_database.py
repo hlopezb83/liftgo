@@ -139,10 +139,14 @@ START_EXCLUDES = {
 # for atomic customer creation + prospect linking with authenticated-only EXECUTE.
 # No business DML, HTTP or cron operations at installation. See
 # docs/qa/migration-0155-ci-source-review.md. Earlier bytes remain unchanged.
+# Official 0155 activation added only assertion receipt 0156 and its generated
+# journal entry/snapshot. 0156 only asserts the RPC exists, is SECURITY INVOKER,
+# is executable by authenticated and not by anon; it is portable (no ledger
+# binding) and runs in CI replay. See docs/qa/migration-0156-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "8fe30b613fd01dae664aff0925dc863671cf0561",
+    "drizzle/migrations": "3683d4f8df7087eb53020f6d89b2620ce2eeb36c",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

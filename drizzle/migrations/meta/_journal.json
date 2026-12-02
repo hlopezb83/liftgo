@@ -1093,6 +1093,13 @@
       "when": 1796250000000,
       "tag": "0155_create_customer_with_prospect_link",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1796250000001,
+      "tag": "0156_create_customer_with_prospect_link_receipt",
+      "breakpoints": true
     }
   ]
 }

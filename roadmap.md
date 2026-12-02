@@ -17,6 +17,13 @@ está en `CHANGELOG.md` y en el historial de Git.
 - [ ] Los tipos generados del backend no se actualizaron: el generador actual produce un formato que rompe 27 puntos de compilación; se conserva la versión anterior y el contrato local `exchangeRateRpc.ts`. Requiere un cambio aparte.
 - [ ] CI completa pendiente con el nuevo árbol de migraciones (0154).
 
+## Activación del PR #549 (cliente con vínculo a prospecto)
+
+- [x] Migración 0155 aplicada intacta junto con el recibo de sólo lectura 0156; función, modo y permisos verificados por consulta (2 de diciembre, UTC).
+- [x] `sync-banxico-fx` y `generate-recurring-invoices` desplegadas de nuevo desde `cab7d4fdd`; no se ejecutó el generador de facturas.
+- [ ] Publicar y probar en la app la creación de un cliente desde un prospecto; la función no se invocó.
+- [ ] CI completa pendiente con el nuevo árbol de migraciones (0156).
+
 ## Esperan al usuario
 
 - [ ] Publicar la liberación asistida de extensiones (8.58.x). No se probó en navegador ni con una cancelación real. RSV-0051 requiere pulsar una vez «Liberar para refacturar».

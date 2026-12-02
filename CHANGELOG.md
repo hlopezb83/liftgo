@@ -1,3 +1,9 @@
+## [8.59.1] - 2026-12-02
+
+- Se activó en la base de datos la creación atómica de cliente con vínculo opcional a prospecto del PR #549: la migración 0155 se aplicó intacta y enseguida el recibo de sólo lectura 0156, que comprueba que la función existe, que corre con los permisos del usuario, que los usuarios con sesión pueden ejecutarla y que los visitantes anónimos no.
+- Se volvieron a desplegar `sync-banxico-fx` y `generate-recurring-invoices` desde `main` (`cab7d4fdd`), conservando `verify_jwt = false`. No se ejecutó el generador de facturas recurrentes ni se creó ningún cliente de prueba.
+- El guard de CI registra el nuevo árbol de migraciones con el recibo 0156. Los tipos generados del backend se conservan en la versión anterior porque la regenerada rompe la compilación; la app usa su contrato local. CI completa pendiente.
+
 ## [8.59.0] - 2026-12-02
 
 - Los tipos de cambio oficiales de Banxico (serie SF60653, DOF, USD/MXN) ya se guardan en LiftGo: se aplicó la migración 0153 intacta y el recibo de sólo lectura 0154 que comprueba tabla, RLS, función y permisos.
