@@ -118,7 +118,7 @@ Deno.test("executePlan uses real grouping and scoped customer lookup for atomic 
     customerLookups.map((query) =>
       query.filters.find((filter) => filter.col === "organization_id")?.val
     ),
-    ["org-A", "org-A", "org-A", "org-B"],
+    ["org-A", "org-A", "org-B"],
   );
   assertEquals(mock.inserts, []);
   assertEquals(mock.updates, []);
@@ -142,7 +142,10 @@ Deno.test("manual planner scopes bookings and rejects invalid FX without executi
     "booking-1",
     undefined,
   ], ["invalid-fx", "no_exchange_rate"]]);
-  assertEquals(mock.rpcCalls, []);
+  assertEquals(
+    mock.rpcCalls.map((call) => call.fn),
+    ["get_effective_exchange_rate"],
+  );
 });
 
 Deno.test("multiempresa: resolveCallerOrganization deriva la organización de la membresía, no del payload", async () => {

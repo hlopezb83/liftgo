@@ -58,9 +58,7 @@ export async function planRecurringInvoices(
     const rawTipoCambio = effectiveExchangeRate !== undefined
       ? effectiveExchangeRate
       : booking.tipo_cambio;
-    const bookingTipoCambio = rawTipoCambio === null
-      ? NaN
-      : Number(rawTipoCambio ?? 1);
+    const bookingTipoCambio = Number(rawTipoCambio ?? 1);
     // FIX-8 (ronda 3): regla canónica `fx_is_missing` — en divisa, un TC nulo,
     // ≤ 0 o exactamente 1 es "faltante". Antes el preview decía "elegible" con
     // TC=1 y la generación fallaba tarde con el error crudo del RPC.
