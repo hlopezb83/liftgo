@@ -96,10 +96,19 @@ function FeedbackDetailEmptySheet({
   );
 }
 
+function canManageFeedback(hasFull: boolean, role: string | undefined): boolean {
+  return hasFull && (role === "admin" || role === "administrativo");
+}
+
+function needsAiClassification(report: FeedbackReport | null): boolean {
+  if (!report) return false;
+  const ctx = (report.context_json ?? {}) as Record<string, unknown>;
+  return !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
+}
+
 export function FeedbackDetailSheet({ report, selectedId, isPending, isError, error, onRetry, onClose }: Props) {
   const { data: role } = useUserRole();
-  const hasFeedbackFull = useHasModuleAccess("Feedback", "full");
-  const canManage = hasFeedbackFull && (role === "admin" || role === "administrativo");
+  const canManage = canManageFeedback(useHasModuleAccess("Feedback", "full"), role);
   const statusUpdate = useFeedbackStatusUpdate(report);
   const classify = useClassifyFeedback();
   const {
@@ -113,14 +122,12 @@ export function FeedbackDetailSheet({ report, selectedId, isPending, isError, er
   // Auto-trigger AI classification when report opens with no classification yet.
   usePrefillEffect(() => {
     if (!report || !canManage) return;
-    const ctx = (report.context_json ?? {}) as Record<string, unknown>;
-    const needsClassification = !ctx.ai_classification && (report.module === "Sin clasificar" || !report.severity);
-    if (needsClassification && !classify.isPending) {
+    if (needsAiClassification(report) && !classify.isPending) {
       classify.mutate({ reportId: report.id });
     }
   }, [report?.id, canManage]);
 
-  const isOpen = !!report || !!selectedId;
+  const isOpen = Boolean(report || selectedId);
   if (!isOpen) return null;
   if (!report) {
     return (
