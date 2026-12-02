@@ -93,7 +93,7 @@ export function UserMobileCard({ u, actions, canManage }: { u: UserRow; actions:
             <Button type="button" variant="ghost" size="icon" onClick={() => actions.onSetPassword(u)} aria-label="Asignar contraseña">
               <KeyIcon className="h-4 w-4" />
             </Button>
-            {!isSelf && !isLastAdmin && (
+            {!isSelf && !isLastAdmin && u.role !== "customer" && (
               <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => actions.onDelete(u)} aria-label="Eliminar usuario">
                 <DeleteIcon className="h-4 w-4" />
               </Button>

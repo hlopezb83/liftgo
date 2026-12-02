@@ -270,13 +270,15 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "3617da13201e84b518238300a2479a06683e11b73a190ec119381b9cb680aaf2"),
             (160, 1796350000001, "0160_disable_qa_fx6_preview_fn_receipt",
              "e5f3fac5d43b3da36473f4bbe345569df2efdcd44fd8f666c9d9f354ea17baf4"),
+            (161, 1796360000000, "0161_user_delete_set_null_fks",
+             "4a72591df62887e4dd8dfb0acf9a52f5bb37fa719df8fd122cb6a7eb08a7dbbc"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 161)
+        self.assertEqual(len(journal["entries"]), 162)
 
     def test_receipt158_is_utf8_lf_and_links_to_previous_snapshot(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
@@ -547,6 +549,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0157_multi_org_coverage_hardening.sql",
             "drizzle/migrations/0159_disable_qa_fx6_preview_fn.sql",
             "drizzle/migrations/0160_disable_qa_fx6_preview_fn_receipt.sql",
+            "drizzle/migrations/0161_user_delete_set_null_fks.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:

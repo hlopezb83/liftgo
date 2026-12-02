@@ -144,7 +144,7 @@ export function useUserManagementColumns({
               <Button variant="ghost" size="icon" title="Asignar contraseña" aria-label="Asignar contraseña" onClick={() => onSetPassword(u)}>
                 <KeyIcon className="h-4 w-4" />
               </Button>
-              {!isSelf && u.user_id !== lastAdminId && (
+              {!isSelf && u.user_id !== lastAdminId && u.role !== "customer" && (
                 <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" title="Eliminar usuario" aria-label="Eliminar usuario" onClick={() => onDelete(u)}>
                   <DeleteIcon className="h-4 w-4" />
                 </Button>
