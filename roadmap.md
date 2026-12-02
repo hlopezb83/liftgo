@@ -34,8 +34,8 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Pendientes de CI
 
-- [x] CI en verde confirmada incluyendo migraciones 0149–0156 en el guard (run `46803374183` en `5f12eb6ff`).
-- [ ] Prueba SQL en base efímera de la liberación automática de extensiones (suite manual `rls`).
+- [x] CI en verde confirmada incluyendo migraciones 0149–0158 en el guard (run `46815061742` en `e06c681c2` y PRs posteriores).
+- [x] Prueba SQL en base efímera de la liberación automática de extensiones y cobertura RLS completa (suite manual `rls` 100% en verde, run `46816250381` en `2f27e4503`: 127/127 RLS, 47/47 Smoke SQL, 55/55 REP recovery, concurrencia y contrato de inventario).
 
 ## Sentry
 
