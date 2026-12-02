@@ -110,7 +110,8 @@ DECLARE
     'parts_catalog',                -- maestro compartido de SKUs, sin stock ni costos (0046)
     'parts_catalog_equipment_models', -- compatibilidad global SKU-modelo (0046)
     'legal_template_definitions',   -- definiciones legales globales LiftGo (0046)
-    'legal_template_versions'       -- versiones legales globales append-only (0046)
+    'legal_template_versions',      -- versiones legales globales append-only (0046)
+    'exchange_rates'                -- tipos de cambio DOF Banxico globales (0153), sólo lectura authenticated
   ];
   -- Tablas CON organization_id que usan policies propias (relación/infra)
   -- en lugar del trigger de negocio. Sus contratos se verifican aquí y en
@@ -155,7 +156,8 @@ DECLARE
     'platform_fiscal_job_events', -- 0098: historial sin payload ni secretos
     'platform_organization_governance', -- 0100: ficha privada de plataforma; sólo SELECT servicio
     'platform_fiscal_actions', -- 0099: acciones privadas, RLS/FORCE deny-all, RPC de servidor
-    'platform_catalog_imports' -- 0090: recibos globales inmutables sólo vía RPC
+    'platform_catalog_imports', -- 0090: recibos globales inmutables sólo vía RPC
+    'facturapi_webhook_settings' -- 0148: secretos de webhook Facturapi por empresa/ambiente; sólo service_role
   ];
   r record;
   v_grants_abiertos integer;
@@ -311,6 +313,11 @@ BEGIN
           IF v_grants_service <> 1 OR has_table_privilege('service_role',
               'public.' || r.table_name,'INSERT,UPDATE,DELETE,TRUNCATE') THEN
             v_fallas := v_fallas || format('%s: exige sólo SELECT de service_role',r.table_name);
+          END IF;
+        ELSIF r.table_name = 'facturapi_webhook_settings' THEN
+          IF v_grants_service <> 3 OR has_table_privilege('service_role',
+              'public.facturapi_webhook_settings', 'DELETE,TRUNCATE') THEN
+            v_fallas := v_fallas || 'facturapi_webhook_settings: exige sólo SELECT/INSERT/UPDATE de service_role';
           END IF;
         ELSIF v_grants_service <> 4 THEN
           v_fallas := v_fallas || format(

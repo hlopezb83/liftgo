@@ -143,10 +143,14 @@ START_EXCLUDES = {
 # journal entry/snapshot. 0156 only asserts the RPC exists, is SECURITY INVOKER,
 # is executable by authenticated and not by anon; it is portable (no ledger
 # binding) and runs in CI replay. See docs/qa/migration-0156-ci-source-review.md.
+# 0157 adds multi-org RLS hardening (FORCE RLS + restrictive deny-all on
+# facturapi_webhook_settings, org_scope_isolation + trg_organization_write_context
+# on extension_rebill_authorizations). No business DML, HTTP or cron operations.
+# See docs/qa/migration-0157-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "3683d4f8df7087eb53020f6d89b2620ce2eeb36c",
+    "drizzle/migrations": "9acc99999089ad8329f9ab1f78f3aae6b4c89d7c",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",
