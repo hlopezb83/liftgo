@@ -153,10 +153,14 @@ START_EXCLUDES = {
 # 0159 disables qa_fx6_elogistix_test_key_is_exclusive() (Facturapi 6 Phase 5)
 # without DROP and revokes EXECUTE from all roles. No business DML, HTTP or cron.
 # See docs/qa/migration-0159-ci-source-review.md.
+# Official activation appends portable assertion receipt 0160 and generated
+# metadata only; it asserts the function exists, returns false and has no
+# EXECUTE for anon, authenticated or service_role. No DDL, DML, ACL changes or
+# ledger binding. See docs/qa/migration-0160-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "cb441b4fc64b673dbbccc775e5b5fb5a8b38a76c",
+    "drizzle/migrations": "b2eadad12ed71fa339be97f51e12b6121e092de4",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

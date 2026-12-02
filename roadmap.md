@@ -39,6 +39,7 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Pendientes de CI
 
+- [ ] Confirmar CI en verde con el recibo 0160 en el guard de migraciones (pendiente de la corrida en GitHub Actions).
 - [x] CI en verde confirmada incluyendo migraciones 0149–0158 en el guard (run `46815061742` en `e06c681c2` y PRs posteriores).
 - [x] Prueba SQL en base efímera de la liberación automática de extensiones y cobertura RLS completa (suite manual `rls` 100% en verde, run `46816250381` en `2f27e4503`: 127/127 RLS, 47/47 Smoke SQL, 55/55 REP recovery, concurrencia y contrato de inventario).
 

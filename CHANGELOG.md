@@ -1,3 +1,9 @@
+## [8.59.4] - 2026-12-02
+
+- Se aplicó intacta la migración 0159 (Facturapi 6, Fase 5) y después el recibo portátil 0160, exclusivamente de aserciones, sin duplicar DDL ni escribir datos ni permisos.
+- La consulta de sólo lectura confirmó que `qa_fx6_elogistix_test_key_is_exclusive()` existe con cuerpo `SELECT false`, que `anon`, `authenticated` y `service_role` no tienen `EXECUTE`, y la continuidad del ledger 0158 → 0159 → 0160.
+- Se actualizan el control de identidad de migraciones de CI, sus pruebas y la nota de revisión 0160. Los tipos generados del backend no cambiaron. No hay cambios de lógica de aplicación, despliegues de funciones ni publicación. Validación completa pendiente en CI.
+
 ## [8.59.3] - 2026-12-02
 
 - Se corrigen incompatibilidades de tipos en partidas JSON, clasificación de reportes, respaldo fiscal de facturas y llamadas de plataforma sin argumentos, sin modificar ni regenerar los tipos del backend.

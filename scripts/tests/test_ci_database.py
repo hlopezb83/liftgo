@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "cb441b4fc64b673dbbccc775e5b5fb5a8b38a76c",
+            "drizzle/migrations": "b2eadad12ed71fa339be97f51e12b6121e092de4",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -268,13 +268,15 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "ad376ac25c3ef754c5708edb97e48244ef9044c2ab96b094a3a949fe89cecd1c"),
             (159, 1796350000000, "0159_disable_qa_fx6_preview_fn",
              "3617da13201e84b518238300a2479a06683e11b73a190ec119381b9cb680aaf2"),
+            (160, 1796350000001, "0160_disable_qa_fx6_preview_fn_receipt",
+             "e5f3fac5d43b3da36473f4bbe345569df2efdcd44fd8f666c9d9f354ea17baf4"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 160)
+        self.assertEqual(len(journal["entries"]), 161)
 
     def test_receipt158_is_utf8_lf_and_links_to_previous_snapshot(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
@@ -287,6 +289,23 @@ class LocalCiDatabaseTests(unittest.TestCase):
         snapshot = json.loads((migrations / "meta/0158_snapshot.json").read_text())
         self.assertEqual(snapshot["prevId"],
                          json.loads((migrations / "meta/0156_snapshot.json").read_text())["id"])
+        for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
+            self.assertEqual(snapshot[field], {})
+
+    def test_receipt160_is_utf8_lf_assertion_only_and_links_to_previous_snapshot(self):
+        migrations = Path(__file__).parents[2] / "drizzle/migrations"
+        data = (migrations / "0160_disable_qa_fx6_preview_fn_receipt.sql").read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+        sql = data.decode("utf-8")
+        self.assertIn("DO $receipt$", sql)
+        self.assertIn("$receipt$;", sql)
+        for forbidden in ["CREATE ", "ALTER ", "DROP ", "GRANT ", "REVOKE ",
+                          "INSERT ", "UPDATE ", "DELETE ", "__drizzle_migrations"]:
+            self.assertNotIn(forbidden, sql)
+        snapshot = json.loads((migrations / "meta/0160_snapshot.json").read_text())
+        self.assertEqual(snapshot["prevId"],
+                         json.loads((migrations / "meta/0158_snapshot.json").read_text())["id"])
         for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
             self.assertEqual(snapshot[field], {})
 
@@ -527,6 +546,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0156_create_customer_with_prospect_link_receipt.sql",
             "drizzle/migrations/0157_multi_org_coverage_hardening.sql",
             "drizzle/migrations/0159_disable_qa_fx6_preview_fn.sql",
+            "drizzle/migrations/0160_disable_qa_fx6_preview_fn_receipt.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:
