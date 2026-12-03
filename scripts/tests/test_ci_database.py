@@ -948,11 +948,12 @@ class SourceAndWorkflowTests(unittest.TestCase):
 
     def assert_sensitive_gate_trigger_contract(self, text):
         suite = "rls" if "\n  rls:" in text else "multiempresa"
-        condition = "    if: github.event_name == 'workflow_dispatch' && (inputs.suite == '" + suite + "' || inputs.suite == 'all')"
+        condition = "    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == '" + suite + "' || inputs.suite == 'all'))"
         self.assertIn(condition, text.split("\njobs:\n", 1)[1].split("\n    env:\n", 1)[0].splitlines())
         events = text.split("\non:\n", 1)[1].split("\npermissions:\n", 1)[0]
         self.assertIn("  workflow_dispatch:", events)
-        for event in ("  pull_request:", "  push:", "  schedule:"):
+        self.assertIn("  schedule:", events)
+        for event in ("  pull_request:", "  push:"):
             self.assertNotIn(event, events)
         self.assertIn("        default: browser", events)
         self.assertIn("cancel-in-progress: false", text)
