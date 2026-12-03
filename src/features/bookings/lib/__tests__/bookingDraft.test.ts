@@ -17,8 +17,8 @@ describe("minimal booking draft", () => {
   });
   it("guards both date boundaries and recurrence independently", () => {
     expect(bookingFormHasChanges(emptyBookingForm())).toBe(false);
-    expect(bookingFormHasChanges({ ...emptyBookingForm(), date_range: { from: new Date() } })).toBe(true);
-    expect(bookingFormHasChanges({ ...emptyBookingForm(), date_range: { to: new Date() } })).toBe(true);
+    expect(bookingFormHasChanges({ ...emptyBookingForm(), date_range: { from: new Date(2026, 9, 20) } })).toBe(true);
+    expect(bookingFormHasChanges({ ...emptyBookingForm(), date_range: { to: new Date(2026, 9, 20) } })).toBe(true);
     expect(bookingFormHasChanges({ ...emptyBookingForm(), recurring_billing: true })).toBe(true);
   });
 });
