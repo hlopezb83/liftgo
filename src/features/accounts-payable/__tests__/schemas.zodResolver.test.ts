@@ -9,7 +9,7 @@
  * - Preservación de defaults y coerción de números
  * - Compatibilidad de tipos `z.infer` con la firma `useForm<z.infer<typeof schema>>`
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { supplierBillFormSchema } from "../hooks/useSupplierBillForm";
@@ -231,6 +231,15 @@ const validPayment = () => ({
 });
 
 describe("supplierPaymentSchema — validación", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-21T12:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("acepta payload válido", () => {
     const r = supplierPaymentSchema.safeParse(validPayment());
     expect(r.success).toBe(true);

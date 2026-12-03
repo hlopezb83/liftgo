@@ -106,8 +106,8 @@ describe("pending cycle selection safety", () => {
   const derived = { ...booking, status: "completed", pending_billing_period: { start: "2026-08-01", end: "2026-08-31" } };
   it("prefills and groups by pending cycle, not original operational dates", () => {
     expect(prefillBillingPeriod(derived, new Date(2026, 9, 21))).toEqual(derived.pending_billing_period);
-    expect(bookingIncompatibilityReason(derived, { ...derived, id: "b2", pending_billing_period: { start: "2026-09-01", end: "2026-09-30" } }, new Date())).toMatch(/periodo/);
-    expect(bookingIncompatibilityReason(derived, { ...derived, id: "b2", start_date: "2026-06-01" }, new Date())).toBeNull();
+    expect(bookingIncompatibilityReason(derived, { ...derived, id: "b2", pending_billing_period: { start: "2026-09-01", end: "2026-09-30" } }, new Date(2026, 9, 21))).toMatch(/periodo/);
+    expect(bookingIncompatibilityReason(derived, { ...derived, id: "b2", start_date: "2026-06-01" }, new Date(2026, 9, 21))).toBeNull();
   });
   it("keeps later unclaimed cycle available but checks overlaps again at submit", () => {
     const claims = [claim("2026-07-15", "2026-07-31")];
@@ -135,7 +135,7 @@ describe("late recovery range and attribution", () => {
     expect(lateRecoverySelectionError([late], [{ line_kind: "charge" }])).toMatch(/adicionales/);
     expect(lateRecoverySelectionError([late], [{}])).toBeTruthy();
     expect(lateRecoverySelectionError([late, { ...late, id: "other" }], [{ line_kind: "rental" }])).toMatch(/separado/);
-    expect(bookingIncompatibilityReason(late, { ...late, id: "other" }, new Date())).toMatch(/separado/);
+    expect(bookingIncompatibilityReason(late, { ...late, id: "other" }, new Date(2026, 9, 21))).toMatch(/separado/);
     const contractual = { ...late, pending_billing_period: { start: "2026-08-01", end: "2026-08-31" } };
     expect(lateRecoverySelectionError([contractual], [{ line_kind: "charge" }])).toBeNull();
   });

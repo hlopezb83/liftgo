@@ -1,7 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forkliftFormSchema } from "../forkliftFormSchema";
 
 describe("forkliftFormSchema", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15T12:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("acepta payload mínimo válido", () => {
     const r = forkliftFormSchema.safeParse({ name: "MX-001", model: "H30FT" });
     expect(r.success).toBe(true);
@@ -39,7 +47,7 @@ describe("forkliftFormSchema", () => {
   });
 
   // R7 Bloque 10a: rangos numéricos vía superRefine.
-  const CURRENT_YEAR = new Date().getFullYear();
+  const CURRENT_YEAR = 2026;
   it.each([
     ["1979", "year"],
     [String(CURRENT_YEAR + 2), "year"],
