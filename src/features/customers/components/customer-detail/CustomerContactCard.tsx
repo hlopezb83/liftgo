@@ -13,6 +13,7 @@ interface CustomerContactCardProps {
 export function CustomerContactCard({ customer }: CustomerContactCardProps) {
   const [copiedField, setCopiedField] = useState<"email" | "rfc" | null>(null);
   const websiteUrl = customer.website ? customerWebsiteUrl(customer.website) : null;
+  const email = customer.email;
   const rfc = customer.rfc ?? customer.tax_id;
   const hasFiscalData = Boolean(rfc || customer.representante_legal);
 
@@ -32,15 +33,15 @@ export function CustomerContactCard({ customer }: CustomerContactCardProps) {
             {customer.contact_person && (
               <div className="min-w-0"><p className="text-xs text-muted-foreground">Persona de Contacto</p><p className="break-words font-medium [overflow-wrap:anywhere]">{customer.contact_person}</p></div>
             )}
-            {customer.email && (
+            {email && (
               <div className="flex min-w-0 items-center gap-1.5">
                 <EmailIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <a className="break-all hover:underline focus-visible:underline" href={`mailto:${customer.email}`}>{customer.email}</a>
+                <a className="break-all hover:underline focus-visible:underline" href={`mailto:${email}`}>{email}</a>
                 <Button
                   type="button"
                   variant="ghost"
                   size="iconSm"
-                  onClick={() => handleCopy("email", customer.email!, "Correo")}
+                  onClick={() => handleCopy("email", email, "Correo")}
                   aria-label="Copiar correo"
                   title="Copiar correo"
                 >
