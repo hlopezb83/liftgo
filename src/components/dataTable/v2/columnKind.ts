@@ -12,7 +12,7 @@ const KIND_DEFAULTS: Record<
   text: { align: "left", className: "" },
   number: { align: "right", className: "font-mono tabular-nums" },
   money: { align: "right", className: "font-mono tabular-nums" },
-  date: { align: "left", className: "text-muted-foreground whitespace-nowrap" },
+  date: { align: "left", className: "text-muted-foreground whitespace-nowrap tabular-nums" },
   badge: { align: "center", className: "" },
 };
 

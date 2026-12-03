@@ -18,10 +18,10 @@ export function ForkliftRatesCard({ forklift }: ForkliftRatesCardProps) {
         <CardTitle className="text-base flex items-center gap-2"><MoneyIcon className="h-4 w-4" /> Tarifas de Renta</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex justify-between"><span className="text-sm text-muted-foreground">Diaria</span><span className="font-semibold">{formatCurrency(forklift.daily_rate || 0)}</span></div>
-        <div className="flex justify-between"><span className="text-sm text-muted-foreground">Semanal</span><span className="font-semibold">{formatCurrency(forklift.weekly_rate || 0)}</span></div>
-        <div className="flex justify-between"><span className="text-sm text-muted-foreground">Mensual</span><span className="font-semibold">{formatCurrency(forklift.monthly_rate || 0)}</span></div>
-        <div className="border-t pt-3 flex justify-between"><span className="text-sm text-muted-foreground">Costo de Adquisición</span><span className="font-semibold">{forklift.acquisition_cost == null ? "—" : formatCurrency(Number(forklift.acquisition_cost))}</span></div>
+        <div className="flex justify-between"><span className="text-sm text-muted-foreground">Diaria</span><span className="font-semibold tabular-nums">{formatCurrency(forklift.daily_rate || 0)}</span></div>
+        <div className="flex justify-between"><span className="text-sm text-muted-foreground">Semanal</span><span className="font-semibold tabular-nums">{formatCurrency(forklift.weekly_rate || 0)}</span></div>
+        <div className="flex justify-between"><span className="text-sm text-muted-foreground">Mensual</span><span className="font-semibold tabular-nums">{formatCurrency(forklift.monthly_rate || 0)}</span></div>
+        <div className="border-t pt-3 flex justify-between"><span className="text-sm text-muted-foreground">Costo de Adquisición</span><span className="font-semibold tabular-nums">{forklift.acquisition_cost == null ? "—" : formatCurrency(Number(forklift.acquisition_cost))}</span></div>
       </CardContent>
     </Card>
   );

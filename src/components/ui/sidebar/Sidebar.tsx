@@ -89,7 +89,7 @@ export const Sidebar = ({ side = "left", variant = "sidebar", collapsible = "off
 Sidebar.displayName = "Sidebar";
 
 export const SidebarTrigger = ({ className, onClick, ref, ...props }: ComponentProps<typeof Button> & { ref?: Ref<ElementRef<typeof Button>> }) => {
-  const { toggleSidebar, triggerId } = useSidebar();
+  const { toggleSidebar, triggerId, isMobile, openMobile, state } = useSidebar();
   return (
     <Button
       ref={ref}
@@ -97,6 +97,8 @@ export const SidebarTrigger = ({ className, onClick, ref, ...props }: ComponentP
       data-sidebar-trigger={triggerId}
       variant="ghost"
       size="icon"
+      aria-expanded={isMobile ? openMobile : state === "expanded"}
+      title="Alternar barra lateral (Ctrl+B)"
       className={cn("h-7 w-7", className)}
       onClick={(event) => {
         onClick?.(event);

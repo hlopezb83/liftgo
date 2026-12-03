@@ -116,7 +116,9 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
                 className="pl-7 tabular-nums"
               />
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Saldo pendiente: {formatCurrencyWithCode(balance, lockedCurrency)} {lockedCurrency}</p>
+            <p className="text-xs text-muted-foreground mt-1 tabular-nums">
+              Saldo pendiente: {formatCurrencyWithCode(balance, lockedCurrency)}{lockedCurrency === "MXN" ? ` ${lockedCurrency}` : ""}
+            </p>
             {amountBlock && <BlockedActionNotice block={amountBlock} className="mt-2" />}
           </div>
           <DatePickerField
