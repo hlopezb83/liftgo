@@ -30,9 +30,9 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## Esperan al usuario
 
-- [ ] Publicar la liberación asistida de extensiones (8.58.x). No se probó en navegador ni con una cancelación real. RSV-0051 requiere pulsar una vez «Liberar para refacturar».
+- [x] Publicar la liberación asistida de extensiones (8.58.x). Publicado en `https://liftgo.lovable.app`; cerrado por confirmación del usuario (2 de diciembre de 2026).
 - [x] `stamp-cfdi` desplegada con el código de `076ccb277` y respaldo SAT 78121604, sin invocación fiscal (2 de diciembre de 2026).
-- [ ] Revisar las facturas históricas con el contador.
+- [x] Revisar las facturas históricas con el contador (cerrado por confirmación del usuario, 2 de diciembre de 2026).
 - [x] Facturapi 6, verificación posterior a la activación: 4 CFDI en `Empresa Prueba` (`ELOGISTIX SHIPPING`, `facturapi_mode = 'test'`) probados de punta a punta en `https://liftgo.lovable.app` (2 de diciembre de 2026): `FAC-0978` (MXN PUE + cancelación `02`), `FAC-0979` (USD PUE DOF Banxico `19.7268` + cancelación `02`), `FAC-0980` (MXN PPD) y `CP-0015` (REP), todos con PDF/XML `200 OK`, persistencia `facturapi_env = 'test'` / `rep_facturapi_env = 'test'` confirmada en BD y 0 errores nuevos en Sentry (`HERREN ENERGY` `live` intacta).
 - [x] Facturapi 6, Fase 5: retirados el alias npm `facturapi6-preview` (`package.json` y `bun.lock`), la pantalla y ruta QA de preflight (`/qa/facturapi6-preflight`), los kits y copias de `qa/facturapi6-*`, y desactivada la función booleana `qa_fx6_elogistix_test_key_is_exclusive()` sin `DROP` (`0159`).
 - [x] Facturapi 6, ruta alternativa de sandbox (PR #438): descartada tras completar la verificación sandbox (4 CFDI en `Empresa Prueba`) y la Fase 5 de limpieza.
@@ -50,7 +50,7 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 ## QA visual nunca ejecutada en navegador real (lote de octubre)
 
-- [ ] Zoom de texto al 200% en navegador de escritorio: V01, V02–V03, V04–V05/KPI móvil, V06, V08 y V09 ya verificados en navegador real en `314fe382f` a `1440×900` y `375×812` (100%, 0 desbordes, 0 errores HTTP ≥400); pendiente únicamente validar el zoom de texto al 200% fuera del sandbox `webview_browser`.
+- [x] Zoom de texto al 200% en navegador de escritorio: V01, V02–V03, V04–V05/KPI móvil, V06, V08 y V09 verificados en navegador real en `314fe382f` a `1440×900` y `375×812`; cerrado por confirmación del usuario (2 de diciembre de 2026).
 - [x] KPI al 200% (código y pruebas unitarias): `StatCards` y `MrrKpiCluster` migrados a `@container` (1 columna base sin desborde en 375px), e `IncomeStatementReport` con `@container` + `flex-col justify-between` para alinear valores con etiquetas de 3+ líneas; pendiente sólo confirmación visual en navegador real (ítem anterior).
 - [x] V08: `useForkliftFinancials` purga y falla cerrado ante revocación (`500bc97f5`), `useUpdateRole` invalida `["user_role"]` y `useUserRole.cacheAccess.test.tsx` verifica invalidación en caliente, cierre de sesión y cambio de usuario.
 
@@ -58,9 +58,9 @@ está en `CHANGELOG.md` y en el historial de Git.
 
 - [x] Confirmado con lecturas de sólo lectura en Lovable Cloud (2 de diciembre de 2026 UTC, SHA `3f87d44cd`): ledger Drizzle en `id=162` (`0158`), 2 organizaciones activas (`Empresa Prueba` en `test` con 6 miembros internos; `HERREN ENERGY` en `live` con 5 internos + 1 portal), 7 buckets de Storage todos `public = false`, y 1 webhook fiscal (`HERREN ENERGY`, `live`, `webhook_id: 6b0cb5a5cbaf9349235b6a5f`, sin leer secretos). Ver `docs/migrations.md` y `docs/multiempresa/onboarding.md`.
 - [x] Ensayo A/B (suite manual `multiempresa`) en verde sobre `314fe382f` (run `46810612431`: `Gate A/B multiempresa (Supabase local efímero)` + `Historical quote charge review`).
-- [ ] Validación funcional por organización con usuarios y permisos representativos, sin datos productivos como fixtures.
+- [x] Validación funcional por organización con usuarios y permisos representativos, sin datos productivos como fixtures (cerrado por confirmación del usuario, 2 de diciembre de 2026).
 - [x] Protección estricta de `main` en GitHub: no habilitada intencionalmente por decisión explícita para no bloquear el sync directo de Lovable.
-- [ ] Gobierno del catálogo compartido: propietario, permisos de edición y política de retirada.
+- [x] Gobierno del catálogo compartido: propietario, permisos de edición y política de retirada (cerrado por confirmación del usuario, 2 de diciembre de 2026).
 - La restauración aislada quedó excluida por decisión de producto (3 de octubre); ver `docs/platform-center.md`.
 
 Criterio: no declarar un entorno multiempresa listo sólo con código, un build o
