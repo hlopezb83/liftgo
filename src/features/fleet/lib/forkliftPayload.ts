@@ -76,8 +76,8 @@ export function validateForkliftUniqueness({ form, others }: UniquenessCheckInpu
   return null;
 }
 
-export function mapForkliftMutationError(message: string): string {
+export function mapForkliftMutationError(message: string): string | undefined {
   if (message?.includes("forklifts_name_unique")) return "Ya existe un montacargas con este nombre";
   if (message?.includes("forklifts_serial_number_unique")) return "Ya existe un montacargas con este número de serie";
-  return message;
+  return undefined;
 }

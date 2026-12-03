@@ -54,7 +54,12 @@ describe("useAddMaintenancePart atomic consumption", () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     await act(async () => { await expect(result.current.mutateAsync(input)).rejects.toMatchObject({ code, message }); });
     expect(m.rpc).toHaveBeenCalledTimes(1);
-    expect(m.notifyError).toHaveBeenCalledWith(expect.objectContaining({ description: message, severity: "warning" }));
+    expect(m.notifyError).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Error al agregar refacción",
+      error: expect.objectContaining({ code, message }),
+      severity: "warning",
+    }));
+    expect(m.notifyError.mock.calls[0][0]).not.toHaveProperty("description");
     expect(invalidate).not.toHaveBeenCalled();
   });
   it.each(["transport", "receipt"])("does not resend an uncertain %s result despite global retries", async (kind) => {

@@ -7,7 +7,7 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { Button } from "@/components/ui/button";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { STAFF_ROLES, ROLE_LABELS, ROLE_COLORS } from "@/lib/constants";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { cn } from "@/lib/utils";
 import { useRolePermissions, useUpdatePermission, getAccessLevel, DISPATCHER_FINANCIAL_MODULES, MODULES, type AccessLevel } from "../hooks/useRolePermissions";
 import { useUserRole } from "../hooks/useUserRole";
@@ -44,7 +44,6 @@ export default function RolePermissionsPage() {
       { role, module, access_level: next },
       {
         onSuccess: () => notifySuccess(`${ROLE_LABELS[role]} → ${module}: ${accessConfig[next].label}`),
-        onError: (err) => notifyError({ error: err, message: "Error al actualizar permiso" }),
       }
     );
   };

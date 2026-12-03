@@ -44,6 +44,8 @@ export function useUploadDocument() {
       entityId: string;
       /** The owning upload batch can become stale after navigation or sign-out. */
       shouldContinue?: () => boolean;
+      /** Suppresses per-file error toast when the caller summarizes batch failures. */
+      silent?: boolean;
     }) => {
       const assertCurrent = () => {
         if (shouldContinue && !shouldContinue()) throw new Error("La carga pertenece a una ficha o sesión que ya no está activa.");
@@ -103,7 +105,7 @@ export function useUploadDocument() {
     },
     invalidateKeysFn: (_document, vars) => documentInvalidationKeys(vars.entityType),
     errorTitle: "Error al subir el documento",
-    onError: (_error, vars) => vars.shouldContinue ? !vars.shouldContinue() : false,
+    onError: (_error, vars) => Boolean(vars.silent || (vars.shouldContinue && !vars.shouldContinue())),
   });
 }
 

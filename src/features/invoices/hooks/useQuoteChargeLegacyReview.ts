@@ -44,6 +44,7 @@ export function useQuoteChargeLegacyReview(quoteId: string, enabled: boolean) {
   };
   const reconcile = useMutation({
     retry: false,
+    meta: { silent: true },
     mutationFn: async (input: LegacyReviewInput) => {
       const { data, error } = await callLegacyReviewRpc("reconcile_quote_charge_history", {
         p_quote_id: quoteId, p_invoice_id: input.invoiceId,
@@ -59,6 +60,7 @@ export function useQuoteChargeLegacyReview(quoteId: string, enabled: boolean) {
   });
   const reverse = useMutation({
     retry: false,
+    meta: { silent: true },
     mutationFn: async (input: LegacyReverseInput) => {
       const { data, error } = await callLegacyReviewRpc("reverse_quote_charge_history", {
         p_review_id: input.reviewId, p_reason: input.reason,

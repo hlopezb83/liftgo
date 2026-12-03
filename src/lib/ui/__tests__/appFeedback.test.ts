@@ -148,4 +148,30 @@ describe("appFeedback", () => {
     notifyError({ error: new Error("No se pudo exportar"), message: "No se pudo exportar" });
     expect(sonner.error).toHaveBeenCalledWith("No se pudo exportar", expect.objectContaining({ description: undefined }));
   });
+
+  it("errores técnicos en inglés con la palabra 'no' caen al mensaje seguro en español", () => {
+    notifyError({
+      error: new Error("JSON object requested, multiple (or no) rows returned"),
+      title: "Error al cargar",
+    });
+    expect(sonner.error).toHaveBeenCalledWith(
+      "Error al cargar",
+      expect.objectContaining({
+        description: "No se confirmó la operación. Actualiza los datos para comprobar el estado del cambio.",
+      }),
+    );
+  });
+
+  it("errores de negocio en español sin acentos pero con palabras españolas pasan tal cual", () => {
+    notifyError({
+      error: new Error("El registro para este cliente no puede editarse"),
+      title: "No se pudo guardar",
+    });
+    expect(sonner.error).toHaveBeenCalledWith(
+      "No se pudo guardar",
+      expect.objectContaining({
+        description: "El registro para este cliente no puede editarse",
+      }),
+    );
+  });
 });

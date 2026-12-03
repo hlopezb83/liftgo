@@ -18,7 +18,7 @@ import { useHasModuleAccess } from "@/features/users";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { useParams } from "@/lib/router-compat";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess } from "@/lib/ui/appFeedback";
 import { cn } from "@/lib/utils";
 import { EquipmentAvailabilityLookup } from "../components/EquipmentAvailabilityLookup";
 import { DocumentAttachments } from "../components/forklift-detail/DocumentAttachments";
@@ -95,7 +95,6 @@ export default function ForkliftDetail() {
   const handleDelete = () => {
     deleteForklift.mutate(forklift.id, {
       onSuccess: () => { notifySuccess("Montacargas archivado"); navigate("/fleet"); },
-      onError: (err) => notifyError({ error: err, message: err.message || "Error al archivar" }),
     });
   };
 

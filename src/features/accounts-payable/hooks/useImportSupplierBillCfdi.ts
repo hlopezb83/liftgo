@@ -85,6 +85,10 @@ function extractImportErrorMessage(e: unknown): string {
   return "No se pudo procesar el XML";
 }
 
+function shouldNotifyImportError(error: unknown, uploadNotified: boolean): boolean {
+  return !(error instanceof CfdiParseError) && !uploadNotified;
+}
+
 
 export function useImportSupplierBillCfdi() {
   const [busy, setBusy] = useState(false);
@@ -116,13 +120,20 @@ export function useImportSupplierBillCfdi() {
     pending.current = true;
     setError(null);
     setBusy(true);
+    let uploadNotified = false;
     try {
       const parsed = await parseAndValidateXml(file);
       if (!shouldContinue()) return null;
       const supplierId = await findSupplierIdByRfc(parsed.emitterRfc);
       if (!shouldContinue()) return null;
       const initialValues = buildInitialValues(parsed, supplierId);
-      const uploaded = await uploadXml.mutateAsync({ file, uuid: parsed.uuid ?? "", shouldContinue });
+      let uploaded: UploadedCfdiXml;
+      try {
+        uploaded = await uploadXml.mutateAsync({ file, uuid: parsed.uuid ?? "", shouldContinue });
+      } catch (uploadErr) {
+        uploadNotified = shouldContinue();
+        throw uploadErr;
+      }
       if (!shouldContinue()) {
         await discardImportedCfdiXml(uploaded.path);
         return null;
@@ -137,7 +148,7 @@ export function useImportSupplierBillCfdi() {
     } catch (e: unknown) {
       if (!shouldContinue()) return null;
       setError(extractImportErrorMessage(e));
-      if (!(e instanceof CfdiParseError)) {
+      if (shouldNotifyImportError(e, uploadNotified)) {
         notifyError({ error: e, message: "Error al importar XML" });
       }
       return null;
