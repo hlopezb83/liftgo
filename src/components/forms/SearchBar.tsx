@@ -73,6 +73,7 @@ export function SearchBar({
 
   const handleClear = () => {
     setLocal("");
+    if (value !== "") onChange("");
     inputRef.current?.focus();
   };
 
@@ -97,6 +98,9 @@ export function SearchBar({
     ownerWindow?.addEventListener("keydown", handleEscape, { capture: true });
     return () => ownerWindow?.removeEventListener("keydown", handleEscape, { capture: true });
   }, []);
+
+  const isApple = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  const shortcutLabel = isApple ? "⌘K" : "Ctrl+K";
 
   const prClass = captureCtrlK
     ? local ? "pr-24 touch:pr-28" : "pr-16"
@@ -136,7 +140,7 @@ export function SearchBar({
           variant="secondary"
           className="absolute right-2 top-1/2 -translate-y-1/2 text-3xs px-1.5 py-0 font-mono pointer-events-none opacity-60"
         >
-          Ctrl+K
+          {shortcutLabel}
         </Badge>
       )}
     </div>

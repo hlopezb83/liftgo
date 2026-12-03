@@ -57,7 +57,14 @@ export function ProspectCard({ prospect, quoteNumber, density, onClick, canWrite
         {prospect.isStale && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="absolute top-2 right-2 inline-flex items-center justify-center h-2 w-2 rounded-full bg-warning" />
+              <button
+                type="button"
+                onClick={(e) => e.stopPropagation()}
+                aria-label={`Sin movimiento hace ${prospect.staleDays} días`}
+                className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full bg-warning/15 text-warning border border-warning/40 px-1.5 py-0.5 text-3xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {prospect.staleDays}d
+              </button>
             </TooltipTrigger>
             <TooltipContent side="left">
               <span className="flex items-center gap-1.5 text-xs">

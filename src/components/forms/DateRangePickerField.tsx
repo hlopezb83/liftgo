@@ -6,6 +6,7 @@ import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -257,20 +258,23 @@ function RangeDialogBody({
     <DialogContent className="w-[calc(100vw-2rem)] max-w-[22rem] lg:max-w-[36rem] p-0 gap-0">
       <DialogHeader className="px-4 pt-5 pb-3 border-b sm:px-5">
         <DialogTitle className="text-base">{label.replace(/\s*\*\s*$/, "")}</DialogTitle>
-        <p className="text-sm text-muted-foreground font-mono mt-1 h-5 whitespace-nowrap overflow-hidden text-ellipsis">
+        <DialogDescription aria-live="polite" className="text-sm text-muted-foreground font-mono mt-1 h-5 whitespace-nowrap overflow-hidden text-ellipsis">
           {liveLabel}
-        </p>
+        </DialogDescription>
 
       </DialogHeader>
       <div className="p-2 sm:p-3 overflow-x-auto">
         <Calendar
           mode="range"
           selected={localRange}
+          defaultMonth={localRange?.from ?? nowMty()}
           onSelect={onCalendarSelect}
           // R12-FE-03 (P2 r11): con un rango ya completo, el siguiente clic
           // reinicia la selección (rdp v10 fusionaba con el `from` viejo).
           resetOnSelect
           numberOfMonths={months}
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige el teclado al control principal al abrir.
+          autoFocus
           className="pointer-events-auto"
         />
       </div>
