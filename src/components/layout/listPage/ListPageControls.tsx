@@ -8,7 +8,7 @@ interface Props {
   search?: ReactNode;
   filters?: ReactNode;
   hasActiveFilters: boolean;
-  activeFilterCount?: number;
+  activeFilterLabels?: string[];
   onClearFilters?: () => void;
   filtersOpen: boolean;
   onFiltersOpenChange: (open: boolean) => void;
@@ -17,7 +17,7 @@ interface Props {
 
 export function ListPageControls({
   isMobile, actions, mobileActions, search, filters,
-  hasActiveFilters, activeFilterCount, onClearFilters, filtersOpen, onFiltersOpenChange,
+  hasActiveFilters, activeFilterLabels, onClearFilters, filtersOpen, onFiltersOpenChange,
   stacked = false,
 }: Props) {
   const filterControl = (
@@ -25,7 +25,7 @@ export function ListPageControls({
       filters={filters}
       inSheet={isMobile}
       hasActive={hasActiveFilters}
-      activeCount={activeFilterCount}
+      activeCount={activeFilterLabels?.length}
       onClear={onClearFilters}
       open={filtersOpen}
       onOpenChange={onFiltersOpenChange}

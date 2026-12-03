@@ -152,7 +152,7 @@ export function ListPageLayout<T extends { id?: string }>({
           stacked={stackedControls}
           filters={filters}
           hasActiveFilters={hasActiveFilters}
-          activeFilterCount={activeFilterLabels?.length}
+          activeFilterLabels={activeFilterLabels}
           onClearFilters={onClearFilters}
           filtersOpen={filtersOpen}
           onFiltersOpenChange={setFiltersOpen}

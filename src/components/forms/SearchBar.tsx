@@ -31,6 +31,11 @@ interface SearchBarProps {
   "data-testid"?: string;
 }
 
+const getShortcutLabel = () =>
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+    ? "⌘K"
+    : "Ctrl+K";
+
 export function SearchBar({
   value,
   onChange,
@@ -73,7 +78,6 @@ export function SearchBar({
 
   const handleClear = () => {
     setLocal("");
-    if (value !== "") onChange("");
     inputRef.current?.focus();
   };
 
@@ -99,8 +103,7 @@ export function SearchBar({
     return () => ownerWindow?.removeEventListener("keydown", handleEscape, { capture: true });
   }, []);
 
-  const isApple = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
-  const shortcutLabel = isApple ? "⌘K" : "Ctrl+K";
+  const shortcutLabel = getShortcutLabel();
 
   const prClass = captureCtrlK
     ? local ? "pr-24 touch:pr-28" : "pr-16"
