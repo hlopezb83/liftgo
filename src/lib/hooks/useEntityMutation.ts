@@ -46,7 +46,7 @@ export interface UseEntityMutationOptions<TVar, TData> {
   /** Título del toast de error. Requerido para trazabilidad en logs y UX consistente. */
   errorTitle: string;
   /** Mensaje del toast de error, o función que recibe el error y devuelve el mensaje. */
-  errorMessage?: string | ((error: Error) => string);
+  errorMessage?: string | ((error: Error) => string | undefined);
   /** Mensaje del toast de éxito. Omite para no mostrar toast. */
   successMsg?: string;
   /** Callback tras iniciar la invalidación y mostrar el toast de éxito. */

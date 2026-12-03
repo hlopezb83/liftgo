@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { useDrivers, useCreateDriver, useUpdateDriver, useDeleteDriver, Driver } from "@/features/fleet";
 import { useHasModuleAccess } from "@/features/users";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { restoreModalFocus } from "@/lib/ui/restoreModalFocus";
 import { validateDriverForm } from "../lib/driverFormValidation";
 
@@ -75,14 +75,10 @@ export function DriversTab() {
     const err = validateDriverForm({ name: form.name, email: form.email });
     if (err) { notifyValidation({ message: err.message }); return; }
     const payload = { name: form.name.trim(), phone: form.phone || null, email: form.email || null, license_number: form.license_number || null, is_active: form.is_active, notes: form.notes || null };
-    const onError = (err: Error) => {
-      if (err.message?.includes("drivers_name_unique")) notifyError({ error: err, message: "Ya existe un conductor con este nombre", severity: "warning" });
-      else notifyError({ error: err, message: "Error al guardar conductor" });
-    };
     if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Conductor actualizado"); setOpen(false); }, onError });
+      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Conductor actualizado"); setOpen(false); } });
     } else {
-      create.mutate(payload, { onSuccess: () => { notifySuccess("Conductor agregado"); setOpen(false); }, onError });
+      create.mutate(payload, { onSuccess: () => { notifySuccess("Conductor agregado"); setOpen(false); } });
     }
   };
 

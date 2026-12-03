@@ -101,9 +101,13 @@ export function useAddMaintenancePart() {
     errorTitle: "Error al agregar refacción",
     errorMessage: "Si no recibiste confirmación, recarga las refacciones utilizadas antes de volver a agregar unidades.",
     onError: (error) => {
-      const code = (error as Error & { code?: string }).code;
-      if (error instanceof MaintenancePartUnconfirmedError || code === "23514" || code === "42501") {
+      if (error instanceof MaintenancePartUnconfirmedError) {
         notifyError({ title: "Error al agregar refacción", error, description: error.message, severity: "warning" });
+        return true;
+      }
+      const code = (error as Error & { code?: string }).code;
+      if (code === "23514" || code === "42501") {
+        notifyError({ title: "Error al agregar refacción", error, severity: "warning" });
         return true;
       }
     },

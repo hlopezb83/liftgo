@@ -77,8 +77,9 @@ describe("mapForkliftMutationError", () => {
   it("mapea constraint de serial", () => {
     expect(mapForkliftMutationError("violates forklifts_serial_number_unique")).toContain("serie");
   });
-  it("retorna mensaje original si no matchea", () => {
-    expect(mapForkliftMutationError("otro error")).toBe("otro error");
+  it("retorna undefined si no matchea ningún constraint conocido", () => {
+    expect(mapForkliftMutationError("otro error")).toBeUndefined();
+    expect(mapForkliftMutationError("new row violates row-level security policy")).toBeUndefined();
   });
 });
 

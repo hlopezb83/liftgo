@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { useMechanics, useCreateMechanic, useUpdateMechanic, useDeleteMechanic, Mechanic } from "@/features/maintenance";
 import { useHasModuleAccess } from "@/features/users";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { restoreModalFocus } from "@/lib/ui/restoreModalFocus";
 
 const EMPTY_MECHANICS: Mechanic[] = [];
@@ -71,14 +71,10 @@ export function MechanicsTab() {
     if (!canWrite || create.isPending || update.isPending) return;
     if (!form.name) { notifyValidation({ message: "El nombre es requerido" }); return; }
     const payload = { name: form.name, phone: form.phone || null, email: form.email || null, specialization: form.specialization || null, is_active: form.is_active, notes: form.notes || null };
-    const onError = (err: Error) => {
-      if (err.message?.includes("mechanics_name_unique")) notifyError({ error: err, message: "Ya existe un mecánico con este nombre", severity: "warning" });
-      else notifyError({ error: err, message: "Error al guardar mecánico" });
-    };
     if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Mecánico actualizado"); setOpen(false); }, onError });
+      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Mecánico actualizado"); setOpen(false); } });
     } else {
-      create.mutate(payload, { onSuccess: () => { notifySuccess("Mecánico agregado"); setOpen(false); }, onError });
+      create.mutate(payload, { onSuccess: () => { notifySuccess("Mecánico agregado"); setOpen(false); } });
     }
   };
 

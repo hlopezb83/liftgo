@@ -145,8 +145,6 @@ export function useUpdateStatus(opts?: { onBusinessBlock?: (block: BusinessBlock
     },
     invalidateKeys: [forkliftKeys.all, insuranceAlertsKeys.all, statusLogKeys.all, reportKeys.all],
     errorTitle: "Error al actualizar estado de montacargas",
-    // Sprint 4 (Fix 4.4): mostrar el mensaje del servidor (p.ej. renta activa).
-    errorMessage: (error) => error.message,
     // Si el RPC rechaza por una regla catalogada (renta activa), la vista
     // muestra el bloque explicativo y se suprime el toast genérico.
     onBusinessBlock: opts?.onBusinessBlock ? (block) => opts.onBusinessBlock?.(block) : undefined,

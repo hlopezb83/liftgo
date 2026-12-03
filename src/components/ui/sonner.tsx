@@ -35,9 +35,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
           description: "group-[.toast]:text-muted-foreground",
           actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-          success: "group-[.toaster]:border-l-4 group-[.toaster]:border-l-success",
-          warning: "group-[.toaster]:border-l-4 group-[.toaster]:border-l-warning",
-          error: "group-[.toaster]:border-l-4 group-[.toaster]:border-l-destructive",
           // GUI-FE-10: botón de cierre del toast con área táctil ≥44px.
           closeButton:
             "group-[.toast]:min-h-11 group-[.toast]:min-w-11 group-[.toast]:flex group-[.toast]:items-center group-[.toast]:justify-center",

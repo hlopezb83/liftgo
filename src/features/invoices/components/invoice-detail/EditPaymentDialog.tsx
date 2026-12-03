@@ -25,7 +25,7 @@ import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { roundCurrencyAmount } from "@/lib/money/paymentCurrency";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { positiveAmount, positiveAmountCoerced } from "@/lib/schemas";
-import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { useUpdatePayment, type Payment } from "../../hooks/usePayments";
 import { PAYMENT_METHODS, satCodeForMethod } from "../../lib/paymentMethods";
@@ -174,7 +174,6 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
         notifySuccess("Pago actualizado");
         onOpenChange(false);
       },
-      onError: (err) => notifyError({ error: err }),
     });
   };
 

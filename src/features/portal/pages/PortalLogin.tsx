@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { getAuthErrorMessage } from "@/lib/auth/authErrorMessages";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { dismissAuthError, notifyAuthError, notifySuccess } from "@/lib/ui/appFeedback";
 import { resolvePortalRedirect } from "../lib/portalRedirect";
 
 // Keep SSR controls inert until this component has hydrated.
@@ -61,18 +61,20 @@ export default function PortalLogin() {
     e.preventDefault();
     if (!hydrated || loading) return;
     setLoading(true);
+    dismissAuthError();
 
     try {
       if (mode === "forgot") {
         const { error } = await resetPassword(email);
-        if (error) notifyError({ error, title: getAuthErrorMessage(error) });
+        if (error) notifyAuthError({ error, title: getAuthErrorMessage(error) });
         else notifySuccess("Revisa tu correo para el enlace de restablecimiento");
       } else {
         const { error } = await signIn(email, password);
-        if (error) notifyError({ error, title: getAuthErrorMessage(error) });
+        if (error) notifyAuthError({ error, title: getAuthErrorMessage(error) });
+        else dismissAuthError();
       }
     } catch (error) {
-      notifyError({ error, title: getAuthErrorMessage(error) });
+      notifyAuthError({ error, title: getAuthErrorMessage(error) });
     } finally {
       setLoading(false);
     }

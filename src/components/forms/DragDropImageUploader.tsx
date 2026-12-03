@@ -81,7 +81,7 @@ export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, cla
       // Ahora solo se remueven (y se revoca su objectURL) las subidas con
       // éxito; las fallidas se conservan para reintento.
       const results = await Promise.allSettled(
-        targets.map(({ file }) => uploadDoc.mutateAsync({ file, entityType, entityId })),
+        targets.map(({ file }) => uploadDoc.mutateAsync({ file, entityType, entityId, silent: true })),
       );
       const succeededIds = new Set(
         targets.filter((_, i) => results[i].status === "fulfilled").map((p) => p.id),
