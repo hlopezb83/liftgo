@@ -3,8 +3,8 @@ import { sanitizeRoute } from "./routeContext";
 const REDACTED = "[REDACTED]";
 const PATTERNS = [
   /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
-  /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/g,
-  /\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/g,
+  /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi,
+  /\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
   /Bearer\s+[^\s"',;]+/gi,
   /\bsk_(?:test|live|user)_[A-Za-z0-9_-]+/g,
@@ -13,7 +13,7 @@ const PATTERNS = [
 // (el plan de numeración MX nunca inicia en 0–1; así preservamos timestamps Unix 10xx–19xx).
 const PHONE_PATTERN = /(?<![A-Za-z0-9])(?:\+?52[\s-]?(?:\(\d{2,3}\)[\s-]?)?(?:\d[\s-]?){9}\d|\(\d{2,3}\)[\s-]?(?:\d[\s-]?){6,7}\d|[2-9](?:[\s-]?\d){9})(?![A-Za-z0-9])/g;
 const TECHNICAL_NUM_PREFIX = /(?:^|[\s,({[])(?:ts|timestamp|epoch|code|status|err|error|id|seq|port)\s*[:=]\s*$/i;
-const SENSITIVE_KEY = /^(?:authorization|proxyauthorization|cookies?|setcookie|xapikey|apikey|key|secret|clientsecret|password|passwd|pwd|token|accesstoken|refreshtoken|idtoken|email|phone|telephone|rfc|curp|querystring|body|requestbody|responsebody|variables|formdata)$/i;
+const SENSITIVE_KEY = /^(?:authorization|proxyauthorization|cookies?|setcookie|querystring|body|requestbody|responsebody|variables|formdata)$|(?:apikey|key|secret|password|passwd|pwd|token|email|phone|telephone|rfc|curp)$/i;
 const URL_KEY = /(?:urls?|uri|href|filename|abs_path|path|pathname)$|^(?:to|from|url\..*|http\.target)$/i;
 
 export function redactPII(input: string | undefined | null): string {

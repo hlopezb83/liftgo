@@ -1,5 +1,5 @@
 import type { ErrorCode } from "@/lib/domain/errorCatalog";
-import { extractErrorDetails } from "@/lib/ui/errorDetailsExtract";
+import { deriveErrorCode, extractErrorDetails } from "@/lib/ui/errorDetailsExtract";
 import { databasePrivilegeIncident, databasePrivilegeTarget } from "./databasePrivilegeFailure";
 import { getDatabaseReadContext } from "./databaseReadContext";
 import { redactPII } from "./scrubPII";
@@ -30,8 +30,10 @@ function deviceOffline(): boolean {
 
 /** Sólo incidentes técnicos; el reporte completo/PII copiable sigue siendo local. */
 export function captureOperationalError(error: unknown, context: ErrorContext): void {
-  if (typeof window === "undefined" || context.severity === "warning" || !ACTIONABLE.has(context.errorCode ?? "UNKNOWN")) return;
-  if (context.errorCode === "NETWORK_ERROR" && deviceOffline()) return;
+  if (typeof window === "undefined" || context.severity === "warning") return;
+  const errorCode = context.errorCode ?? deriveErrorCode(error);
+  if (!ACTIONABLE.has(errorCode)) return;
+  if (errorCode === "NETWORK_ERROR" && deviceOffline()) return;
   try {
     if (!Sentry.getClient() || (error && typeof error === "object" && seen.has(error))) return;
     const report = operationalIncident(error);
@@ -39,7 +41,7 @@ export function captureOperationalError(error: unknown, context: ErrorContext): 
     const read = getDatabaseReadContext(error);
     Sentry.withScope((scope) => {
       scope.setTag("phase", context.phase ?? "operation");
-      scope.setTag("errorCode", context.errorCode ?? "UNKNOWN");
+      scope.setTag("errorCode", errorCode);
       if (read) {
         scope.setTag("db.operation", read.operation);
         scope.setTag("auth.session_state", read.sessionState);

@@ -11,10 +11,11 @@ y no activa Replay. La variable antigua `VITE_SENTRY_REPLAY` no tiene efecto.
 Se retiraron el módulo opcional de Replay y su dependencia directa; el SDK puede
 mantener paquetes de Replay como dependencias transitivas, sin activarlos.
 
-Las demás Edge Functions y tareas programadas se investigan con los logs
-nativos de Lovable Cloud. Su instrumentación en Sentry es opcional y debe
-responder a una necesidad concreta; no es un requisito para cerrar este alcance.
-Un fallo interno de un cron sin navegador puede aparecer sólo en esos logs.
+Las 22/22 Edge Functions activas de Lovable Cloud están instrumentadas con el
+wrapper compartido `supabase/functions/_shared/edgeSentry.ts` (`wrapEdgeFunction`),
+incluyendo `parse-csf` y `facturapi-webhook`. Los fallos internos de tareas
+programadas se complementan con los logs nativos de Lovable Cloud y la ruta de
+cron `/api/public/cron/sync-banxico-fx`.
 
 ## Captura y contexto
 
@@ -71,9 +72,9 @@ del cliente; un DSN vacío lo desactiva. Usa `waitUntil` cuando existe y un
 presupuesto acotado de 750 ms en el runtime fetch-only. La entrega es de mejor
 esfuerzo; un fallo del transporte no debe bloquear la operación.
 
-## Piloto de Cloud
+## Edge Functions de Cloud (22/22 instrumentadas)
 
-`parse-csf` usa el alias `@sentry/deno`, declarado como
+Las 22/22 Edge Functions activas usan `wrapEdgeFunction` y `@sentry/deno`, declarado como
 `npm:@sentry/deno@11.10.0` en `supabase/functions/deno.json`; `deno.lock` fija
 las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.8, pero
 eso no acredita la versión del runtime de Cloud (la observación histórica fue

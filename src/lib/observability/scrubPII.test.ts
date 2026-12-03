@@ -48,6 +48,13 @@ describe("redactPII", () => {
     expect(redactPII("fallo en ts=1732750000 epoch=1700000001")).toBe("fallo en ts=1732750000 epoch=1700000001");
     expect(redactPII("error code=8112345678")).toBe("error code=8112345678");
   });
+
+  it("redacta RFC y CURP en minúsculas", () => {
+    const out = redactPII("rfc xaxx010101000 curp hegg560427mvzrrl04");
+    expect(out).not.toContain("xaxx010101000");
+    expect(out).not.toContain("hegg560427mvzrrl04");
+    expect(out).toBe("rfc [REDACTED] curp [REDACTED]");
+  });
 });
 
 describe("scrubUrl", () => {
@@ -101,5 +108,37 @@ describe("scrubEvent", () => {
     const bcData = ev.breadcrumbs?.[0]?.data as Record<string, unknown> | undefined;
     expect(bcData?.url).not.toMatch(/ana@x/);
     expect(bcData?.url).not.toMatch(/zzz/);
+  });
+
+  it("redacta claves compuestas sensibles pero preserva identificadores técnicos", () => {
+    const uuid = "12345678-1234-1234-1234-1234567890ab";
+    const ev = scrubEvent({
+      extra: {
+        csd_password: "secret",
+        fiel_password: "secret",
+        private_key: "secret",
+        service_role_key: "secret",
+        user_email: "ana@acme.mx",
+        customer_rfc: "XAXX010101000",
+        event_id: uuid,
+        trace_id: "0123456789abcdef0123456789abcdef",
+        span_id: "0123456789abcdef",
+        organization_id: uuid,
+        tenant: uuid,
+      },
+    });
+    expect(ev.extra).toEqual({
+      csd_password: "[REDACTED]",
+      fiel_password: "[REDACTED]",
+      private_key: "[REDACTED]",
+      service_role_key: "[REDACTED]",
+      user_email: "[REDACTED]",
+      customer_rfc: "[REDACTED]",
+      event_id: uuid,
+      trace_id: "0123456789abcdef0123456789abcdef",
+      span_id: "0123456789abcdef",
+      organization_id: uuid,
+      tenant: uuid,
+    });
   });
 });
