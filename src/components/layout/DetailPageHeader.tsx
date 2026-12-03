@@ -52,8 +52,8 @@ export function DetailPageHeader({ title, subtitle, badges, backTo, backState, a
       </Button>
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between">
         <div className="min-w-0 lg:flex-1 lg:min-w-[20rem]">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight line-clamp-2">{title}</h1>
-          {subtitle && <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">{subtitle}</p>}
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight line-clamp-2" title={title}>{title}</h1>
+          {subtitle && <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2" title={typeof subtitle === "string" ? subtitle : undefined}>{subtitle}</p>}
           {badges && <div className="flex items-center gap-2 flex-wrap mt-1">{badges}</div>}
         </div>
         {(primaryAction || actions) && (

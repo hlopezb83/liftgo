@@ -18,21 +18,25 @@ export function MrrMobileList({ items, totalMrr }: Props) {
         keyExtractor={(item) => item.forklift_id}
         emptyMessage="Sin montacargas rentados"
         renderCard={(item) => (
-          <Card className="cursor-pointer">
+          <Card>
             <CardContent className="p-4 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <Link
                   to={`/fleet/${item.forklift_id}`}
+                  title={item.forklift_name}
                   className="font-medium text-primary hover:underline inline-flex items-center gap-1 truncate"
                 >
                   {item.forklift_name}
                   <OpenLinkIcon className="h-3 w-3 shrink-0" />
                 </Link>
-                <span className="text-sm font-semibold font-mono whitespace-nowrap">
+                <span className="text-sm font-semibold font-mono tabular-nums whitespace-nowrap">
                   {formatCurrency(item.monthly_rate)}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground truncate">
+              <p
+                className="text-xs text-muted-foreground truncate"
+                title={[item.manufacturer, item.model].filter(Boolean).join(" ") || undefined}
+              >
                 {[item.manufacturer, item.model].filter(Boolean).join(" ") || "—"}
               </p>
               <p className="text-xs">

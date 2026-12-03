@@ -82,13 +82,13 @@ export function UserMobileCard({ u, actions, canManage }: { u: UserRow; actions:
       <CardContent className="p-4">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-semibold text-sm min-w-0 truncate">{u.full_name ?? "—"}</span>
+            <span className="font-semibold text-sm min-w-0 truncate" title={u.full_name ?? undefined}>{u.full_name ?? "—"}</span>
             {isSelf && <Badge variant="outline" className="text-3xs px-1.5 shrink-0">Tú</Badge>}
             {u.role === "customer" && <Badge variant="secondary" className="text-3xs px-1.5 shrink-0">Portal cliente</Badge>}
             {canManage && !u.is_active && <Badge variant="destructive" className="text-3xs px-1.5 shrink-0">Inactivo</Badge>}
           </div>
           {canManage && <div className="flex gap-1 shrink-0">
-            <Button type="button" variant="ghost" size="icon" onClick={() => actions.onEdit(u)} aria-label="Editar usuario">
+            <Button type="button" variant="ghost" size="icon" onClick={() => actions.onEdit(u)} aria-label="Editar nombre" title="Editar nombre">
               <EditIcon className="h-4 w-4" />
             </Button>
             <Button type="button" variant="ghost" size="icon" onClick={() => actions.onSetPassword(u)} aria-label="Asignar contraseña">

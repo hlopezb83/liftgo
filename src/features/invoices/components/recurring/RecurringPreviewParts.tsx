@@ -150,8 +150,9 @@ const LineRow = memo(function LineRow({
         {orderBlocked && <p className="mt-1 text-xs text-warning-text">Selecciona primero los períodos pendientes anteriores de esta reserva.</p>}
       </div>
       {line.eligible ? (
-        <span className="shrink-0 font-mono text-sm">
-          {formatCurrencyWithCode(line.billedAmount, recurringCurrency(line))} {recurringCurrency(line)}
+        <span className="shrink-0 font-mono tabular-nums text-sm">
+          {formatCurrencyWithCode(line.billedAmount, recurringCurrency(line))}
+          {recurringCurrency(line) === "MXN" ? ` ${recurringCurrency(line)}` : ""}
         </span>
       ) : (
         <IneligibleBadge line={line} />

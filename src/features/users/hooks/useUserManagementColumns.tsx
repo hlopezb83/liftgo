@@ -116,9 +116,10 @@ export function useUserManagementColumns({
               </div>
             );
           }
+          const accountName = u.full_name?.trim() || u.email || "este usuario";
           return (
             <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} role="presentation">
-              <Switch checked={u.is_active} onCheckedChange={() => onToggleStatus(u.user_id, u.is_active)} disabled={isToggling} />
+              <Switch checked={u.is_active} aria-label={`Estado de ${accountName}`} onCheckedChange={() => onToggleStatus(u.user_id, u.is_active)} disabled={isToggling} />
               <span className="text-xs text-muted-foreground">{u.is_active ? "Activo" : "Inactivo"}</span>
             </div>
           );

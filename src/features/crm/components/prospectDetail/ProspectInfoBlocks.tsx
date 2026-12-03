@@ -65,7 +65,7 @@ export function ProspectClosureInfo({ prospect }: { prospect: Prospect }) {
           <p>Fecha cierre: <span className="font-medium">{prospect.closedAtLabel}</span></p>
         )}
         {prospect.stage === "cerrado_ganado" && prospect.finalAmount != null && (
-          <p>Monto final: <span className="font-medium">{formatCurrency(prospect.finalAmount)}</span></p>
+          <p>Monto final: <span className="font-medium tabular-nums">{formatCurrency(prospect.finalAmount)}</span></p>
         )}
         {prospect.stage === "cerrado_perdido" && prospect.lostReason && (
           <p>Razón: <span className="font-medium">{LOST_REASON_LABELS[prospect.lostReason] ?? prospect.lostReason}</span></p>
