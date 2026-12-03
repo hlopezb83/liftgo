@@ -120,8 +120,10 @@ export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, cla
     <div className={cn("space-y-3", className)}>
       <div
         {...getRootProps()}
+        aria-busy={uploading || undefined}
         className={cn(
           "border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          uploading && "pointer-events-none opacity-60 cursor-not-allowed",
           isDragReject
             ? "border-destructive bg-destructive/5"
             : isDragActive
@@ -159,11 +161,8 @@ export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, cla
               <div key={p.id} className="relative group aspect-square rounded-lg overflow-hidden border border-border">
                 <img src={p.url} alt={`Vista previa ${i + 1}`} className="w-full h-full object-cover" />
                 <Button
-                  type="button"
-                  variant="secondary"
-                  size="iconSm"
-                  onClick={() => removePreview(i)}
-                  aria-label={`Quitar foto ${i + 1}`}
+                  type="button" variant="secondary" size="iconSm" disabled={uploading}
+                  onClick={() => removePreview(i)} aria-label={`Quitar foto ${i + 1}`}
                   className="absolute top-1 right-1 rounded-full bg-background/85 hover:bg-background opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 transition-opacity"
                 >
                   <X className="text-destructive" />

@@ -103,6 +103,7 @@ export default function QuoteDetail() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <QuoteCustomerCard
+          customerId={quote.customer_id}
           customerName={quote.customer_name}
           rfc={customerMatch?.rfc}
           cp={customerMatch?.domicilio_fiscal_cp}

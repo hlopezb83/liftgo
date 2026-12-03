@@ -1,12 +1,23 @@
 import type { HTMLAttributes, Ref, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-const Table = ({ className, ref, ...props }: HTMLAttributes<HTMLTableElement> & { ref?: Ref<HTMLTableElement> }) => {
+const Table = ({
+  className,
+  wrapperClassName,
+  ref,
+  ...props
+}: HTMLAttributes<HTMLTableElement> & {
+  wrapperClassName?: string;
+  ref?: Ref<HTMLTableElement>;
+}) => {
   return (
     // R6-B5.6: `md:[mask-image:...]` desactiva el fade en desktop; en móvil un
     // gradiente sutil en el borde derecho insinúa scroll horizontal disponible.
     <div
-      className="relative w-full overflow-auto [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)] md:[mask-image:none]"
+      className={cn(
+        "relative w-full overflow-auto [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)] md:[mask-image:none]",
+        wrapperClassName,
+      )}
     >
       <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>

@@ -1,15 +1,25 @@
 import { InfoRow } from "@/components/forms/InfoRow";
 import { UserIcon, PhoneIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "@/lib/router-compat-ui";
 
 interface Props {
+  customerId?: string | null;
+  canViewCustomer?: boolean;
   customerName?: string | null;
   customerContact?: string | null;
   siteContactName?: string | null;
   siteContactPhone?: string | null;
 }
 
-export function BookingCustomerCard({ customerName, customerContact, siteContactName, siteContactPhone }: Props) {
+export function BookingCustomerCard({
+  customerId,
+  canViewCustomer = false,
+  customerName,
+  customerContact,
+  siteContactName,
+  siteContactPhone,
+}: Props) {
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -18,7 +28,21 @@ export function BookingCustomerCard({ customerName, customerContact, siteContact
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <InfoRow label="Nombre" value={customerName || "—"} />
+        <InfoRow
+          label="Nombre"
+          value={
+            customerId && canViewCustomer && customerName ? (
+              <Link
+                to={`/customers/${customerId}`}
+                className="text-primary hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                {customerName}
+              </Link>
+            ) : (
+              customerName || "—"
+            )
+          }
+        />
         <InfoRow label="Contacto" value={customerContact || "—"} />
         {siteContactName && <InfoRow label="Contacto en sitio" value={siteContactName} />}
         {siteContactPhone && (

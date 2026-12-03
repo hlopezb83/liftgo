@@ -60,15 +60,15 @@ export function EquipmentDetailsSection({
         )} />
 
         <FormField control={control} name="year" render={({ field }) => (
-          <FormItem><FormLabel>Año</FormLabel><FormControl><Input type="number" placeholder="2023" {...field} /></FormControl><FormMessage /></FormItem>
+          <FormItem><FormLabel>Año</FormLabel><FormControl><Input type="number" inputMode="numeric" placeholder="2023" {...field} /></FormControl><FormMessage /></FormItem>
         )} />
 
         <FormField control={control} name="capacity_kg" render={({ field }) => (
-          <FormItem><FormLabel>Capacidad (kg)</FormLabel><FormControl><Input type="number" placeholder="2500" {...field} /></FormControl><FormMessage /></FormItem>
+          <FormItem><FormLabel>Capacidad (kg)</FormLabel><FormControl><Input type="number" inputMode="numeric" placeholder="2500" {...field} /></FormControl><FormMessage /></FormItem>
         )} />
 
         <FormField control={control} name="mast_height_m" render={({ field }) => (
-          <FormItem><FormLabel>Altura del Mástil (m)</FormLabel><FormControl><Input type="number" placeholder="4.5" {...field} /></FormControl><FormMessage /></FormItem>
+          <FormItem><FormLabel>Altura del Mástil (m)</FormLabel><FormControl><Input type="number" inputMode="decimal" placeholder="4.5" {...field} /></FormControl><FormMessage /></FormItem>
         )} />
 
         <FormField control={control} name="serial_number" render={({ field }) => (

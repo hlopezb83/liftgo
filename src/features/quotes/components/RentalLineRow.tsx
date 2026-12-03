@@ -66,6 +66,7 @@ export function RentalLineRow({ line, index, models, disableRemove, startDate, e
           <Input
             id={`${fieldId}-quantity`}
             type="number"
+            inputMode="numeric"
             min="1"
             step="1"
             value={line.quantity}
@@ -83,15 +84,15 @@ export function RentalLineRow({ line, index, models, disableRemove, startDate, e
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div id={errorId("dailyRate")} tabIndex={-1} className="space-y-1.5">
           <Label htmlFor={`${fieldId}-daily`} className="text-xs">Tarifa Diaria ({currency})</Label>
-          <Input id={`${fieldId}-daily`} type="number" min="0" step="0.01" placeholder="0.00" value={line.dailyRate || ""} onChange={(e) => onUpdate(index, "dailyRate", parseFloat(e.target.value) || 0)} />
+          <Input id={`${fieldId}-daily`} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={line.dailyRate || ""} onChange={(e) => onUpdate(index, "dailyRate", parseFloat(e.target.value) || 0)} />
         </div>
         <div id={errorId("weeklyRate")} tabIndex={-1} className="space-y-1.5">
           <Label htmlFor={`${fieldId}-weekly`} className="text-xs">Tarifa Semanal ({currency})</Label>
-          <Input id={`${fieldId}-weekly`} type="number" min="0" step="0.01" placeholder="0.00" value={line.weeklyRate || ""} onChange={(e) => onUpdate(index, "weeklyRate", parseFloat(e.target.value) || 0)} />
+          <Input id={`${fieldId}-weekly`} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={line.weeklyRate || ""} onChange={(e) => onUpdate(index, "weeklyRate", parseFloat(e.target.value) || 0)} />
         </div>
         <div id={errorId("monthlyRate")} tabIndex={-1} className="space-y-1.5">
           <Label htmlFor={`${fieldId}-monthly`} className="text-xs">Tarifa Mensual ({currency})</Label>
-          <Input id={`${fieldId}-monthly`} type="number" min="0" step="0.01" placeholder="0.00" value={line.monthlyRate || ""} onChange={(e) => onUpdate(index, "monthlyRate", parseFloat(e.target.value) || 0)} />
+          <Input id={`${fieldId}-monthly`} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={line.monthlyRate || ""} onChange={(e) => onUpdate(index, "monthlyRate", parseFloat(e.target.value) || 0)} />
         </div>
       </div>
 
@@ -99,7 +100,7 @@ export function RentalLineRow({ line, index, models, disableRemove, startDate, e
         <div id={errorId("discount")} tabIndex={-1} className="w-full space-y-1.5 sm:w-auto">
           <Label htmlFor={`${fieldId}-discount`} className="text-xs">Descuento</Label>
           <div className="flex gap-1">
-            <Input id={`${fieldId}-discount`} type="number" min="0" step="0.01" placeholder="0" value={line.discount || ""} onChange={(e) => onUpdate(index, "discount", parseFloat(e.target.value) || 0)} className="min-w-0 flex-1 sm:w-24 sm:flex-none" />
+            <Input id={`${fieldId}-discount`} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" value={line.discount || ""} onChange={(e) => onUpdate(index, "discount", parseFloat(e.target.value) || 0)} className="min-w-0 flex-1 sm:w-24 sm:flex-none" />
             <ToggleGroup type="single" value={line.discountType || "%"} onValueChange={(v) => { if (v) onUpdate(index, "discountType", v); }} className="shrink-0">
               <ToggleGroupItem value="%" aria-label="Descuento en porcentaje" className="h-10 w-10 text-xs px-0">%</ToggleGroupItem>
               <ToggleGroupItem value="$" aria-label={`Descuento en ${currency}`} className="h-10 w-10 text-xs px-0">$</ToggleGroupItem>

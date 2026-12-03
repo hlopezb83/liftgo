@@ -61,7 +61,7 @@ export function ProspectFormFields({
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone">Teléfono</Label>
-          <Input id="phone" value={fields.phone} onChange={(e) => setters.setPhone(e.target.value)}
+          <Input id="phone" type="tel" inputMode="tel" value={fields.phone} onChange={(e) => setters.setPhone(e.target.value)}
             {...validationProps(fields.phoneError, "prospect-phone-error")} />
           <FieldError id="prospect-phone-error" message={fields.phoneError} />
         </div>
@@ -84,6 +84,7 @@ export function ProspectFormFields({
         <Input
           id="deal"
           type="number"
+          inputMode="decimal"
           min="0"
           step="0.01"
           value={fields.dealValue}

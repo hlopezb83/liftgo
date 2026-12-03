@@ -105,7 +105,7 @@ export function DataTableV2<T extends RowData>({
   return (
     <div className="space-y-2">
       {toolbar}
-      <Table className={className}>
+      <Table className={className} wrapperClassName="max-h-[75dvh]">
         <DataTableHeaderV2 table={table} showSelection={enableRowSelection} />
         {useVirtual ? <VirtualBody {...bodyProps} /> : <DataTableBodyV2 {...bodyProps} />}
         {footer}

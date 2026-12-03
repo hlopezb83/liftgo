@@ -1,10 +1,15 @@
-import { UserIcon, CalendarIcon } from "@/components/icons";
+import { useState } from "react";
+import { UserIcon, CalendarIcon, DuplicateIcon, SuccessIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { Link } from "@/lib/router-compat-ui";
+import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import { formatStoredCfdiError } from "../../lib/formatStoredCfdiError";
 
 
 type Props = {
+  customerId?: string | null;
   customerName: string | null;
   rfc: string | null;
   issuedAt: string;
@@ -16,6 +21,7 @@ type Props = {
 };
 
 export function InvoiceSummaryCards({
+  customerId,
   customerName,
   rfc,
   issuedAt,
@@ -25,6 +31,15 @@ export function InvoiceSummaryCards({
   cfdiErrorMessage,
   showCfdiError,
 }: Props) {
+  const [rfcCopied, setRfcCopied] = useState(false);
+
+  const handleCopyRfc = async () => {
+    if (!rfc) return;
+    if (!await copyWithFeedback(rfc, "RFC", "RFC copiado al portapapeles")) return;
+    setRfcCopied(true);
+    setTimeout(() => setRfcCopied(false), 1500);
+  };
+
   return (
     <>
       {cfdiUuid ? null : null}
@@ -47,8 +62,32 @@ export function InvoiceSummaryCards({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
-            <p className="font-medium">{customerName || "—"}</p>
-            {rfc && <p><span className="text-muted-foreground">RFC:</span> {rfc}</p>}
+            {customerId && customerName ? (
+              <Link
+                to={`/customers/${customerId}`}
+                className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                {customerName}
+              </Link>
+            ) : (
+              <p className="font-medium">{customerName || "—"}</p>
+            )}
+            {rfc && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground">RFC:</span>
+                <span className="font-mono select-all">{rfc}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconSm"
+                  onClick={handleCopyRfc}
+                  aria-label="Copiar RFC"
+                  title="Copiar RFC"
+                >
+                  {rfcCopied ? <SuccessIcon className="h-3.5 w-3.5 text-success" /> : <DuplicateIcon className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
         <Card>
