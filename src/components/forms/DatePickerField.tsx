@@ -8,6 +8,7 @@ import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -137,7 +138,7 @@ export function DatePickerField({
         <DialogContent className="max-w-fit p-0 gap-0">
           <DialogHeader className="px-5 pt-5 pb-3 border-b">
             <DialogTitle className="text-base">{label.replace(/\s*\*\s*$/, "")}</DialogTitle>
-            <p className="text-sm text-muted-foreground font-mono mt-1">{liveLabel}</p>
+            <DialogDescription aria-live="polite" className="text-sm text-muted-foreground font-mono mt-1">{liveLabel}</DialogDescription>
           </DialogHeader>
           <div className="p-3">
             <Calendar
