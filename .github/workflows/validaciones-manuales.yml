@@ -1,5 +1,8 @@
 name: Validaciones manuales
 on:
+  schedule:
+    # 02:00 AM America/Monterrey (UTC-6)
+    - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
       suite:
@@ -17,7 +20,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: manual-${{ github.ref }}-${{ inputs.suite }}
+  group: manual-${{ github.ref }}-${{ inputs.suite || github.event_name }}
   cancel-in-progress: false
 jobs:
   browser-a:
@@ -87,7 +90,7 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'browser' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'browser' || inputs.suite == 'all'))
   browser-b:
     name: Aceptación offline B (grupos aislados)
     runs-on: ubuntu-24.04
@@ -153,7 +156,7 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'browser' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'browser' || inputs.suite == 'all'))
   coverage:
     name: Pruebas (Vitest shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-24.04
@@ -218,12 +221,13 @@ jobs:
           include-hidden-files: true
           retention-days: 1
           if-no-files-found: error
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'coverage' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'coverage' || inputs.suite == 'all'))
   coverage-merge:
     name: Pruebas (merge + cobertura)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: coverage
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'coverage' || inputs.suite == 'all'))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -307,7 +311,7 @@ jobs:
     name: RLS DB tests (Supabase local)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'rls' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'rls' || inputs.suite == 'all'))
     env:
       SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
       DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
@@ -502,6 +506,46 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/tests/reports/income-statement-calculations.cjs 2>&1 | tee reports/statement-calculations.log
+      - name: Contract deposit persistence and concurrency (isolated PostgreSQL)
+        env:
+          RUN_LOCAL_DEPOSIT_TESTS: "1"
+          PG_BIN: ${{ steps.postgres17.outputs.bin }}
+          LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
+        run: |
+          set -euo pipefail
+          node scripts/tests/contract-deposit/run-local-postgres.mjs 2>&1 | tee reports/contract-deposit.log
+      - name: Deliveries page isolation and pagination (isolated PostgreSQL)
+        env:
+          RUN_LOCAL_DELIVERIES_TESTS: "1"
+          PG_BIN: ${{ steps.postgres17.outputs.bin }}
+          LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
+        run: |
+          set -euo pipefail
+          node scripts/tests/deliveries-page/run-local-postgres.mjs 2>&1 | tee reports/deliveries-page.log
+      - name: Completed recurring booking lifecycle (isolated PostgreSQL)
+        env:
+          RUN_LOCAL_RECURRING_LIFECYCLE_TESTS: "1"
+          PG_BIN: ${{ steps.postgres17.outputs.bin }}
+          LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
+        run: |
+          set -euo pipefail
+          node scripts/tests/operations/run-completed-recurring-lifecycle.cjs 2>&1 | tee reports/completed-recurring-lifecycle.log
+      - name: Operational audit corrections OP01-OP05 (isolated PostgreSQL)
+        env:
+          RUN_LOCAL_OPERATIONS_TESTS: "1"
+          PG_BIN: ${{ steps.postgres17.outputs.bin }}
+          LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
+        run: |
+          set -euo pipefail
+          node scripts/tests/operations/run-operational-corrections.mjs 2>&1 | tee reports/operational-corrections.log
+      - name: Obsolete VAT rejection and sale quote guard (isolated PostgreSQL)
+        env:
+          PG_BIN: ${{ steps.postgres17.outputs.bin }}
+          LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
+        run: |
+          set -euo pipefail
+          node scripts/tests/obsolete-vat.postgres.mjs 2>&1 | tee reports/obsolete-vat.log
+          python3 scripts/tests/sale-quote-guard-isolated.py "$PG_BIN" 2>&1 | tee reports/sale-quote-guard-isolated.log
       - name: Non-recurring invoice overlap regression (isolated PostgreSQL)
         env:
           RUN_LOCAL_OVERLAP_TESTS: "1"
@@ -612,12 +656,12 @@ jobs:
           PG_BIN: ${{ steps.postgres17.outputs.bin }}
           LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
         run: node scripts/tests/inventory/run-local-postgres.mjs
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'rls' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'rls' || inputs.suite == 'all'))
   multiempresa:
     name: Gate A/B multiempresa (Supabase local efímero)
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'multiempresa' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'multiempresa' || inputs.suite == 'all'))
     env:
       SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
       DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
@@ -826,7 +870,7 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:javascript-typescript
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'codeql' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'codeql' || inputs.suite == 'all'))
   analyze-tooling:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-24.04
@@ -855,4 +899,4 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:${{ matrix.language }}
-    if: github.event_name == 'workflow_dispatch' && (inputs.suite == 'codeql' || inputs.suite == 'all')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'codeql' || inputs.suite == 'all'))
