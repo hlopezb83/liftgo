@@ -16,6 +16,13 @@ export const Route = createFileRoute("/api/public/cron/sync-banxico-fx")({
           CRON_SECRET: process.env["CRON_SECRET"],
           SUPABASE_SERVICE_ROLE_KEY: process.env["SUPABASE_SERVICE_ROLE_KEY"],
         });
+        if (result.status >= 500) {
+          const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+          captureServerError(
+            new Error(result.body.error ?? "Banxico sync failed"),
+            { source: "cron.sync-banxico-fx", status: result.status },
+          );
+        }
         return Response.json(result.body, {
           status: result.status,
           headers: { "cache-control": "no-store" },

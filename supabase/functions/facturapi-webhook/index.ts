@@ -1,3 +1,7 @@
+import {
+  setVerifiedEdgeIdentity,
+  wrapEdgeFunction,
+} from "../_shared/edgeSentry.ts";
 import { resolveStoredFacturapiWebhookBinding } from "../_shared/facturapi/webhookBindings.ts";
 import { getAdminClient } from "../_shared/supabaseClients.ts";
 import { handleFacturapiWebhook } from "./handler.ts";
@@ -7,7 +11,7 @@ import { verifyFacturapiSignature } from "./signature.ts";
 
 const env = (key: string) => Deno.env.get(key);
 
-Deno.serve((request) => {
+Deno.serve(wrapEdgeFunction("facturapi-webhook", (request) => {
   let admin: ReturnType<typeof getAdminClient> | undefined;
   const db = () => admin ??= getAdminClient();
   return handleFacturapiWebhook(request, {
@@ -22,10 +26,13 @@ Deno.serve((request) => {
       );
     },
     verify: verifyFacturapiSignature,
-    claim: (event, binding) => claimWebhookEvent(db(), event, binding),
+    claim: (event, binding) => {
+      setVerifiedEdgeIdentity({ organizationId: binding.organizationId });
+      return claimWebhookEvent(db(), event, binding);
+    },
     synchronize: (event, binding) =>
       synchronizeWebhook(db(), env, event, binding),
     finish: (event, binding, token, status) =>
       finishWebhookEvent(db(), event, binding, token, status),
   });
-});
+}));

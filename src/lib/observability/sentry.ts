@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/react";
 import { createPrivacyOptions, PUBLIC_SENTRY_DSN, scrubData } from "./privacyOptions";
 import { resolveSampleRate } from "./sampleRate";
-import { isStaleChunkRecoveryPending, recoverFromStaleChunk } from "./staleChunkReload";
+import { recoverFromStaleChunk } from "./staleChunkReload";
 
 const DEFAULT_SENTRY_TUNNEL = "/api/sentry-tunnel";
 
@@ -26,8 +26,13 @@ export function initClientSentry(): void {
  */
 function isRecoveredStaleChunkEvent(event: { message?: string; exception?: { values?: { value?: string }[] } }): boolean {
   const texts = [event.message, ...(event.exception?.values ?? []).map((value) => value.value)];
-  if (isStaleChunkRecoveryPending() && texts.some((text) => recoverFromStaleChunk(text))) return true;
   return texts.some((text) => recoverFromStaleChunk(text));
+}
+
+function isOfflineNetworkEvent(event: { message?: string; exception?: { values?: { value?: string }[] } }): boolean {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return false;
+  const texts = [event.message, ...(event.exception?.values ?? []).map((value) => value.value)];
+  return texts.some((text) => typeof text === "string" && /failed to fetch|networkerror|load failed/i.test(text));
 }
 
 export function createClientSentryOptions(environment: string, dsn: string): Sentry.BrowserOptions {
@@ -42,7 +47,7 @@ export function createClientSentryOptions(environment: string, dsn: string): Sen
     release: `liftgo@${import.meta.env.VITE_APP_VERSION ?? "unknown"}`,
     ...privacy,
     beforeSend(event) {
-      if (isRecoveredStaleChunkEvent(event)) return null;
+      if (isRecoveredStaleChunkEvent(event) || isOfflineNetworkEvent(event)) return null;
       return privacy.beforeSend(event);
     },
     enhanceFetchErrorMessages: "report-only",

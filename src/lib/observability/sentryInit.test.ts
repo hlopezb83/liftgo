@@ -56,4 +56,14 @@ describe("arranque explícito del cliente", () => {
     expect(config.beforeSendLog?.({ level: "error", body: "private" } as never)).toBeNull();
     expect(config.beforeSendMetric?.({ name: "private" } as never)).toBeNull();
   });
+
+  it("en beforeSend descarta errores de red cuando el navegador está sin conexión", () => {
+    const spy = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const config = createClientSentryOptions("production", "https://public@example.com/1");
+    for (const msg of ["Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"]) {
+      expect(config.beforeSend?.({ exception: { values: [{ value: msg }] } } as never, {} as never)).toBeNull();
+    }
+    spy.mockReturnValue(true);
+    expect(config.beforeSend?.({ exception: { values: [{ value: "Failed to fetch" }] } } as never, {} as never)).not.toBeNull();
+  });
 });

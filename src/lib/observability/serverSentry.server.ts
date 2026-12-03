@@ -10,7 +10,7 @@ const reported = new WeakMap<object, WeakSet<object>>();
 const FALLBACK_FLUSH_BUDGET_MS = 750;
 let contextStrategyInstalled = false;
 
-function resolveServerDsn(bindings: Record<string, unknown>): string {
+export function resolveServerDsn(bindings: Record<string, unknown>): string {
   return typeof bindings.SENTRY_DSN === "string"
     ? bindings.SENTRY_DSN
     : process.env.SENTRY_DSN ?? import.meta.env.VITE_SENTRY_DSN ?? PUBLIC_SENTRY_DSN;
@@ -131,7 +131,7 @@ export function setVerifiedServerIdentity(identity: { userId: string; organizati
 }
 
 /** El error completo sólo cruza el filtro del SDK; nunca copiar datos del formulario. */
-export function captureServerError(error: unknown): void {
+export function captureServerError(error: unknown, context?: { source?: string; status?: number }): void {
   try {
     if (!getClient() || isExpectedFailure(error)) return;
     const scope = getIsolationScope();
@@ -142,7 +142,16 @@ export function captureServerError(error: unknown): void {
       seen.add(error);
     }
     const privilegeTarget = databasePrivilegeTarget(error);
-    captureException(privilegeTarget ? databasePrivilegeIncident(privilegeTarget) : error, { mechanism: { handled: true, type: "liftgo.server" } });
+    const tags: Record<string, string> = {};
+    if (context?.source) tags.source = context.source;
+    if (context?.status !== undefined) tags.status = String(context.status);
+    captureException(
+      privilegeTarget ? databasePrivilegeIncident(privilegeTarget) : error,
+      {
+        mechanism: { handled: true, type: "liftgo.server" },
+        ...(Object.keys(tags).length > 0 ? { captureContext: { tags } } : {}),
+      },
+    );
   } catch { /* Conservar el resultado y el error original del negocio. */ }
 }
 

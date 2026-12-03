@@ -21,6 +21,12 @@ describe("fallas de red según la conexión del dispositivo", () => {
     expect(sdk.captureException).not.toHaveBeenCalled();
   });
 
+  it("omite fallas de red sin internet aunque no se pase errorCode explícito", () => {
+    setOnline(false);
+    captureOperationalError(networkError(), { phase: "operation" });
+    expect(sdk.captureException).not.toHaveBeenCalled();
+  });
+
   it("sí reporta la falla de red cuando el equipo tiene internet", () => {
     setOnline(true);
     captureOperationalError(networkError(), { phase: "operation", errorCode: "NETWORK_ERROR" });

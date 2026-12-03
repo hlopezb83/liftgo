@@ -1,4 +1,4 @@
-import { PUBLIC_SENTRY_DSN } from "./privacyOptions";
+import { resolveServerDsn } from "./serverSentry.server";
 
 export const SENTRY_TUNNEL_PATH = "/api/sentry-tunnel";
 export const SENTRY_TUNNEL_MAX_BYTES = 256 * 1024;
@@ -24,8 +24,7 @@ export function parseAllowedSentryDsn(rawDsn: string | undefined): ParsedDsn | n
 
 export function resolveAllowedServerDsn(env: unknown): string {
   const bindings = env && typeof env === "object" ? (env as Record<string, unknown>) : {};
-  if (typeof bindings.SENTRY_DSN === "string") return bindings.SENTRY_DSN;
-  return process.env.SENTRY_DSN ?? import.meta.env.VITE_SENTRY_DSN ?? PUBLIC_SENTRY_DSN;
+  return resolveServerDsn(bindings);
 }
 
 function readEnvelopeHeaderDsn(body: Uint8Array): string | null {

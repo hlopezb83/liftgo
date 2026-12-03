@@ -102,7 +102,7 @@ export default function MainLayout() {
                 <TopbarUserMenu />
               </header>
             </div>
-            <ErrorBoundary>
+            <ErrorBoundary scope="route">
               <Outlet />
             </ErrorBoundary>
           </main>
