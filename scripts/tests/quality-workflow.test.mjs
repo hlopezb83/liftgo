@@ -20,8 +20,9 @@ test('automatic CI cannot silently skip unit tests or accept their failures', ()
 test('manual validations cannot run on a repository event or select databases by default', () => {
   const events = manual.split('\non:\n')[1].split('\npermissions:')[0];
   assert.match(events, /workflow_dispatch:/);
+  assert.match(events, /schedule:/);
   assert.match(events, /default: browser/);
-  assert.doesNotMatch(events, /pull_request:|push:|schedule:|workflow_run:/);
+  assert.doesNotMatch(events, /pull_request:|push:|workflow_run:/);
 });
 test('CI uses no production secrets and keeps its real isolated Worker smoke', () => {
   assert.doesNotMatch(ci, /secrets\.(?!GITHUB_TOKEN)|pull_request_target|contents: write/);

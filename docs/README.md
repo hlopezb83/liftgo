@@ -79,6 +79,8 @@ repositorio en esa fecha; siguen disponibles en el historial de Git.
 
 ## Pruebas
 
+- [Inventario de suites de prueba](./testing-inventory.md): cobertura automática,
+  nocturna/manual y suites opt-in o E2E.
 - [E2E de Playwright](../tests/e2e/README.md): comandos, variables y guardas
   para evitar producción.
 - Cada carpeta de `tests/` y `scripts/tests/` tiene su propia guía.
