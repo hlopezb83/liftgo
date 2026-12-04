@@ -5,16 +5,31 @@ import { recoverFromStaleChunk } from "./staleChunkReload";
 
 const DEFAULT_SENTRY_TUNNEL = "/api/sentry-tunnel";
 
+function isLoopbackDsn(dsn: string): boolean {
+  try {
+    const { hostname } = new URL(dsn);
+    return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]" || hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+
 /** Llamada explícita desde instrument-client.ts, antes de hidratar la aplicación. */
 export function initClientSentry(): void {
   const mode = import.meta.env.MODE;
   const environment = import.meta.env.VITE_SENTRY_ENVIRONMENT?.trim() || mode;
   const dsn = import.meta.env.VITE_SENTRY_DSN ?? PUBLIC_SENTRY_DSN;
-  const enabled = mode === "production" || import.meta.env.VITE_SENTRY_FORCE === "1";
+  const forced = import.meta.env.VITE_SENTRY_FORCE === "1";
+  const enabled = mode === "production" || forced;
   if (typeof window === "undefined" || !dsn || !enabled || mode === "test") return;
   try {
     if (Sentry.getClient()) return;
-    Sentry.init(createClientSentryOptions(environment, dsn));
+    const options = createClientSentryOptions(environment, dsn);
+    if (isLoopbackDsn(dsn) && !forced) {
+      options.beforeSend = () => null;
+      options.sendClientReports = false;
+    }
+    Sentry.init(options);
     Sentry.setTag("app", "liftgo-erp");
   } catch { /* El monitoreo no interrumpe la hidratación del ERP. */ }
 }

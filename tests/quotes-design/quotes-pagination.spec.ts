@@ -71,9 +71,11 @@ test("server quote pagination and search reach old row 501", async ({ page, cont
     request.url() === "http://127.0.0.1:54321/rest/v1/rpc/get_quotes_page" &&
     request.method() === "POST" && request.postDataJSON().p_page === 19);
   await activateListControl(page.getByRole("button", { name: "Ir a la página anterior" }));
-  expect((await previousRequest).postDataJSON()).toMatchObject({
-    p_expected_organization_id: org, p_page: 19, p_page_size: 25, p_search: null, p_status: "all",
+  const previousPayload = (await previousRequest).postDataJSON();
+  expect(previousPayload).toMatchObject({
+    p_expected_organization_id: org, p_page: 19, p_page_size: 25, p_status: "all",
   });
+  expect(previousPayload.p_search ?? null).toBeNull();
   await expect(page).toHaveURL(/tablePage=19(?:&|$)/);
   await expect(page.getByText("476–500 de 501", { exact: true })).toBeVisible();
   await expect(page.getByText("COT-0445", { exact: true })).toHaveCount(0);

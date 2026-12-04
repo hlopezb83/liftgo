@@ -129,7 +129,17 @@ export async function installQuoteTransport(context: BrowserContext, origin: str
       return json({ items: items.slice(pageIndex * args.p_page_size, (pageIndex + 1) * args.p_page_size), totalCount: items.length, pageIndex });
     }
     const reads: Record<string, unknown> = {
-      get_organization_display_name: "QA Empresa ficticia", get_public_branding: [{ razon_social: "QA Empresa ficticia" }], get_sidebar_badge_counts: {},
+      get_organization_display_name: "QA Empresa ficticia",
+      get_public_branding: [{ razon_social: "QA Empresa ficticia" }],
+      get_sidebar_badge_counts: {},
+      get_effective_exchange_rate: [{
+        series_id: "SF60653",
+        currency: "USD",
+        rate_date: "2026-10-01",
+        rate: 18.5,
+        source: "banxico",
+        fetched_at: "2026-10-01T18:30:00Z",
+      }],
     };
     if (url.pathname.startsWith("/rest/v1/rpc/") && rpc in reads && ["GET", "POST"].includes(method)) {
       observed.push(`read RPC ${rpc}`); return json(reads[rpc]);
