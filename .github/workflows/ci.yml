@@ -113,7 +113,7 @@ jobs:
           bun run changelog:check
       - name: Contratos de calidad
         run: |
-          node --test scripts/tests/release-identity.test.mjs scripts/tests/eslint-guardrails.test.mjs scripts/tests/feature-imports.test.mjs scripts/tests/browser-typecheck.test.mjs scripts/tests/lint-migrations.test.mjs scripts/tests/quality-workflow.test.mjs
+          node --test scripts/tests/release-identity.test.mjs scripts/tests/eslint-guardrails.test.mjs scripts/tests/feature-imports.test.mjs scripts/tests/browser-typecheck.test.mjs scripts/tests/lint-migrations.test.mjs scripts/tests/quality-workflow.test.mjs scripts/tests/recurring-quote-charges.test.mjs
           node --test tests/offlineTeardown.test.mjs tests/design-group-c/artifactGuard.test.mjs
           node --test scripts/tests/deno-ci-import-map.test.mjs
       - name: Contratos Python con PostgreSQL efímero

@@ -19,6 +19,7 @@ if (IS_SHARD && !BLOB_OUTPUT_FILE) {
 // Suites puras .ts que no requieren DOM: evitan levantar happy-dom y jest-dom.
 const NODE_PROJECT_INCLUDES = [
   "src/lib/**/*.{test,spec}.ts",
+  "src/routes/api/**/*.{test,spec}.ts",
   "src/features/*/lib/**/*.{test,spec}.ts",
   "src/features/*/server/**/*.{test,spec}.ts",
   "src/features/*/utils/**/*.{test,spec}.ts",
@@ -135,7 +136,7 @@ export default defineConfig({
       reporter: ["text", "html", "lcov", "json-summary", "json"],
       reportsDirectory: "reports/coverage",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/integrations/supabase/types.ts"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}", "src/test/**", "src/integrations/supabase/types.ts"],
       // Base consolidada 2026-10-03: L49.73/S48.41/F39.20/B43.59.
       // El margen permite cambios pequeños sin perder la protección alcanzada.
       // En modo shard los umbrales NO aplican (cada runner ve solo su porción
