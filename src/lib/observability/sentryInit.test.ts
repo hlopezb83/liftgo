@@ -26,14 +26,18 @@ describe("arranque explícito del cliente", () => {
     vi.stubEnv("MODE", "production"); vi.stubEnv("VITE_SENTRY_DSN", ""); initClientSentry();
     expect(sdk.init).not.toHaveBeenCalled();
   });
-  it("un DSN loopback sintético inicializa el cliente pero descarta envíos sin opt-in", () => {
+  it("un DSN loopback sintético inicializa el cliente pero descarta envíos sin opt-in", async () => {
     vi.stubEnv("MODE", "production");
     vi.stubEnv("VITE_SENTRY_DSN", "http://public@127.0.0.1:54322/1");
     initClientSentry();
     expect(sdk.init).toHaveBeenCalledTimes(1);
     const opts = sdk.init.mock.calls[0][0];
+    expect(opts.enabled).toBe(false);
     expect(opts.sendClientReports).toBe(false);
     expect(opts.beforeSend?.({ message: "test" } as never, {} as never)).toBeNull();
+    const transport = opts.transport?.({} as never);
+    await expect(transport?.send(new Uint8Array())).resolves.toEqual({ statusCode: 200 });
+    await expect(transport?.flush(100)).resolves.toBe(true);
   });
   it("inicializa en producción una sola vez con tunnel, traces apagadas por defecto y Replay apagado", () => {
     vi.stubEnv("MODE", "production"); vi.stubEnv("VITE_SENTRY_REPLAY", "1");
