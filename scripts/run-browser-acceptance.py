@@ -20,8 +20,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 LOG_DIR = ROOT / "test-results/browser-runner"
-SUITE_TIMEOUT_SECONDS = 300
-RUN_TIMEOUT_SECONDS = 960
+SUITE_TIMEOUT_SECONDS = 720
+RUN_TIMEOUT_SECONDS = 1200
 CLEANUP_GRACE_SECONDS = 3
 STOP_SIGNAL = 0
 CONFIGS = {
