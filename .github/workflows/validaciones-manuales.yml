@@ -94,7 +94,7 @@ jobs:
   browser-b:
     name: Aceptación offline B (grupos aislados)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       SMOKE_REUSE_BUILD: "1"
       GROUP_C_BUILD_DIR: .

@@ -331,9 +331,13 @@ export async function installOfflineDispatcher(
       }
       if (method !== "GET") return reject();
       // Do not let a local redirect bypass the external-network guard.
-      const response = await route.fetch({ maxRedirects: 0 });
-      if (response.status() >= 300 && response.status() < 400) return reject();
-      return route.fulfill({ response });
+      try {
+        const response = await route.fetch({ maxRedirects: 0 });
+        if (response.status() >= 300 && response.status() < 400) return reject();
+        return route.fulfill({ response });
+      } catch {
+        return route.abort().catch(() => {});
+      }
     }
     if (url.origin !== BACKEND) return route.abort();
     if (method === "OPTIONS")
