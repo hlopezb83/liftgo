@@ -43,7 +43,7 @@ export async function installComponentTransport(context: BrowserContext) {
       externalBlocked.push(description);
       return route.abort();
     }
-    const allowedAsset = /^\/(?:@vite|@id|@fs|node_modules|src|tests\/design-group-c)(?:\/|$)/.test(url.pathname)
+    const allowedAsset = /^\/(?:@vite|@id|@fs|node_modules|src|supabase\/functions\/_shared|tests\/design-group-c)(?:\/|$)/.test(url.pathname)
       || url.pathname === "/@react-refresh" || url.pathname === "/favicon.ico";
     const environmentFile = /(?:^|\/)\.(?:env(?:\.|$)|dev\.vars(?:\.|$))/.test(url.pathname);
     if (request.method() !== "GET" || !allowedAsset || environmentFile) {
