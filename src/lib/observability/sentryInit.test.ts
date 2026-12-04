@@ -26,6 +26,16 @@ describe("arranque explícito del cliente", () => {
     vi.stubEnv("MODE", "production"); vi.stubEnv("VITE_SENTRY_DSN", ""); initClientSentry();
     expect(sdk.init).not.toHaveBeenCalled();
   });
+  it("un DSN loopback sintético omite el monitoreo cliente salvo opt-in explícito", () => {
+    vi.stubEnv("MODE", "production");
+    vi.stubEnv("VITE_SENTRY_DSN", "http://public@127.0.0.1:54322/1");
+    initClientSentry();
+    expect(sdk.init).not.toHaveBeenCalled();
+
+    vi.stubEnv("VITE_SENTRY_FORCE", "1");
+    initClientSentry();
+    expect(sdk.init).toHaveBeenCalledTimes(1);
+  });
   it("inicializa en producción una sola vez con tunnel, traces apagadas por defecto y Replay apagado", () => {
     vi.stubEnv("MODE", "production"); vi.stubEnv("VITE_SENTRY_REPLAY", "1");
     sdk.init.mockImplementation(() => sdk.getClient.mockReturnValue({}));
