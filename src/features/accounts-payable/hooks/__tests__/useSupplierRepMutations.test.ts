@@ -40,10 +40,10 @@ describe("useSupplierRepMutations", () => {
 
   it("uploads XML + PDF, strips data-URL prefix, and notifies success when pdf_url is returned", async () => {
     validateSupplierRepFnMock.mockResolvedValue({ pdf_url: "https://storage.local/rep.pdf" });
-    const { wrapper, queryClient } = createQueryWrapper();
+    const { Wrapper, queryClient } = createQueryWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-    const { result } = renderHook(() => useUploadSupplierRep(), { wrapper });
+    const { result } = renderHook(() => useUploadSupplierRep(), { wrapper: Wrapper });
     const xmlFile = new File(["<xml/>"], "rep.xml", { type: "text/xml" });
     const pdfFile = new File(["%PDF"], "rep.pdf", { type: "application/pdf" });
 
@@ -66,10 +66,10 @@ describe("useSupplierRepMutations", () => {
 
   it("warns when PDF was provided but pdf_url is missing, and omits bill detail invalidation without billId", async () => {
     validateSupplierRepFnMock.mockResolvedValue({ pdf_url: null });
-    const { wrapper, queryClient } = createQueryWrapper();
+    const { Wrapper, queryClient } = createQueryWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-    const { result } = renderHook(() => useUploadSupplierRep(), { wrapper });
+    const { result } = renderHook(() => useUploadSupplierRep(), { wrapper: Wrapper });
     const xmlFile = new File(["<xml/>"], "rep.xml", { type: "text/xml" });
     const pdfFile = new File(["%PDF"], "rep.pdf", { type: "application/pdf" });
 
@@ -97,8 +97,8 @@ describe("useSupplierRepMutations", () => {
     vi.stubGlobal("FileReader", FailingFileReader);
 
     try {
-      const { wrapper } = createQueryWrapper();
-      const { result } = renderHook(() => useUploadSupplierRep(), { wrapper });
+      const { Wrapper } = createQueryWrapper();
+      const { result } = renderHook(() => useUploadSupplierRep(), { wrapper: Wrapper });
       const xmlFile = new File(["<xml/>"], "rep.xml", { type: "text/xml" });
 
       await expect(
@@ -114,9 +114,9 @@ describe("useSupplierRepMutations", () => {
 
   it("calls mark_supplier_rep_rejected and reset_supplier_rep_pending RPCs", async () => {
     callRpcMock.mockResolvedValue(null);
-    const { wrapper } = createQueryWrapper();
+    const { Wrapper } = createQueryWrapper();
 
-    const rejectHook = renderHook(() => useRejectSupplierRep(), { wrapper });
+    const rejectHook = renderHook(() => useRejectSupplierRep(), { wrapper: Wrapper });
     await act(async () => {
       await rejectHook.result.current.mutateAsync({ paymentId: "pay-1", notes: "UUID no coincide", billId: "bill-1" });
     });
@@ -125,7 +125,7 @@ describe("useSupplierRepMutations", () => {
       p_notes: "UUID no coincide",
     });
 
-    const resetHook = renderHook(() => useResetSupplierRep(), { wrapper });
+    const resetHook = renderHook(() => useResetSupplierRep(), { wrapper: Wrapper });
     await act(async () => {
       await resetHook.result.current.mutateAsync({ paymentId: "pay-1", billId: "bill-1" });
     });

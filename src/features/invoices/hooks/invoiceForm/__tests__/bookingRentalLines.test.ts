@@ -24,6 +24,10 @@ function makeFormStub(values: Partial<Record<string, unknown>> = {}) {
 const FORKLIFT: InvoiceRentalEquipment = {
   id: "fk-1",
   name: "Montacargas A",
+  model: "FG25",
+  manufacturer: null,
+  serial_number: null,
+  equipment_model_id: null,
   daily_rate: 500,
   weekly_rate: 2500,
   monthly_rate: 8000,

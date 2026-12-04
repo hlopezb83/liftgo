@@ -19,7 +19,19 @@ function makeBaseArgs(overrides: Partial<BookingSelectionLoadArgs> = {}): Bookin
     selectedIds: ["bk-1"],
     bookings: [PRIMARY_BOOKING],
     customers: [{ id: "cust-1", name: "Cliente 1" }],
-    forklifts: [{ id: "fk-1", name: "Montacargas 1", daily_rate: 400, weekly_rate: 2000, monthly_rate: 7000 }],
+    forklifts: [
+      {
+        id: "fk-1",
+        name: "Montacargas 1",
+        model: "FG25",
+        manufacturer: null,
+        serial_number: null,
+        equipment_model_id: null,
+        daily_rate: 400,
+        weekly_rate: 2000,
+        monthly_rate: 7000,
+      },
+    ],
     quotes: [],
     loadQuoteCharges: vi.fn().mockResolvedValue({ complete: true, quotes: [] }),
     getCurrentLineItems: () => [],
@@ -39,6 +51,10 @@ describe("resolveBookingSelectionData (loadBookingSelectionBundle)", () => {
     const args1 = makeBaseArgs({
       bookings: [{ ...PRIMARY_BOOKING, quote_id: "q-1" }],
       loadQuoteSources: vi.fn().mockResolvedValue([{ id: "q-1", line_items: [] }]),
+      loadQuoteCharges: vi.fn().mockResolvedValue({
+        complete: true,
+        quotes: [{ quote_id: "q-1", legacy_review_required: false, lines: [] }],
+      }),
     });
     expect(await loadBookingSelectionBundle(args1, () => ++check > 1 ? false : true)).toBeNull();
 

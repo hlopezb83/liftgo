@@ -26,11 +26,11 @@ vi.mock("@/features/bank-reconciliation", () => ({
   useReconciliationStatus: useReconciliationStatusMock,
 }));
 
-vi.mock("./useDeleteSupplierPayment", () => ({
+vi.mock("../useDeleteSupplierPayment", () => ({
   useDeleteSupplierPayment: useDeleteSupplierPaymentMock,
 }));
 
-vi.mock("./useSupplierRepMutations", () => ({
+vi.mock("../useSupplierRepMutations", () => ({
   useRejectSupplierRep: () => ({ mutate: rejectMutateMock }),
   useResetSupplierRep: () => ({ mutate: resetMutateMock }),
 }));
@@ -53,10 +53,12 @@ describe("useSupplierPaymentActions", () => {
     capturedOnBusinessBlock = undefined;
     useUserRoleMock.mockReturnValue({ data: "admin" });
     useReconciliationStatusMock.mockReturnValue({ data: null });
-    useDeleteSupplierPaymentMock.mockImplementation((opts?: { onBusinessBlock?: (b: never) => void }) => {
-      capturedOnBusinessBlock = opts?.onBusinessBlock;
-      return { mutate: deleteMutateMock };
-    });
+    useDeleteSupplierPaymentMock.mockImplementation(
+      (opts?: { onBusinessBlock?: (b: { action: string; reason: string; nextStep: string }) => void }) => {
+        capturedOnBusinessBlock = opts?.onBusinessBlock;
+        return { mutate: deleteMutateMock };
+      },
+    );
   });
 
   it("derives role permissions and prioritizes rep_status === received over billCancelled", () => {

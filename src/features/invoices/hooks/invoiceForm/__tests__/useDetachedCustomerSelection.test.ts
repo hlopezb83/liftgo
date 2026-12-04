@@ -81,28 +81,29 @@ describe("useDetachedCustomerSelection", () => {
     act(() => {
       req1 = result.current.beginSelectionRequest(["bk-1"]);
     });
-    expect(req1).not.toBeNull();
+    if (req1 === null) throw new Error("expected req1");
     expect(result.current.isLoadingCharges).toBe(true);
     expect(result.current.getRetrySelectionIds()).toEqual(["bk-1"]);
 
     act(() => {
       result.current.handleCustomerSelect("cust-2");
     });
-    expect(result.current.isCurrentRequest(req1 as number)).toBe(false);
+    expect(result.current.isCurrentRequest(req1)).toBe(false);
     expect(result.current.beginSelectionRequest([])).toBeNull();
 
     let req2: number | null = null;
     act(() => {
       req2 = result.current.beginSelectionRequest(["bk-2"]);
     });
+    if (req2 === null) throw new Error("expected req2");
     act(() => {
-      result.current.failSelectionRequest(req1 as number, new Error("stale"));
+      result.current.failSelectionRequest(req1, new Error("stale"));
     });
     expect(notifyValidationMock).toHaveBeenCalledTimes(1);
 
     act(() => {
-      result.current.failSelectionRequest(req2 as number, "unexpected");
-      result.current.finishSelectionRequest(req2 as number);
+      result.current.failSelectionRequest(req2, "unexpected");
+      result.current.finishSelectionRequest(req2);
     });
     expect(result.current.chargeSelectionError).toBe("No se pudieron recuperar los precios pactados.");
     expect(result.current.isLoadingCharges).toBe(false);
@@ -113,6 +114,6 @@ describe("useDetachedCustomerSelection", () => {
     expect(result.current.chargeSelectionError).toBeNull();
 
     unmount();
-    expect(result.current.isCurrentRequest(req2 as number)).toBe(false);
+    expect(result.current.isCurrentRequest(req2)).toBe(false);
   });
 });

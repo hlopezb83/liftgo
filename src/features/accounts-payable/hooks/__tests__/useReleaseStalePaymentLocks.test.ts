@@ -33,9 +33,9 @@ describe("useReleaseStalePaymentLocks", () => {
 
   it("queries count_releasable_payment_locks with STALE_LOCK_HOURS = 24", async () => {
     callRpcMock.mockResolvedValue(3);
-    const { wrapper } = createQueryWrapper();
+    const { Wrapper } = createQueryWrapper();
 
-    const { result } = renderHook(() => useReleasablePaymentLocksCount(), { wrapper });
+    const { result } = renderHook(() => useReleasablePaymentLocksCount(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(STALE_LOCK_HOURS).toBe(24);
@@ -46,9 +46,9 @@ describe("useReleaseStalePaymentLocks", () => {
   });
 
   it("notifies singular, plural, and zero-count messages and invalidates all 5 keys", async () => {
-    const { wrapper, queryClient } = createQueryWrapper();
+    const { Wrapper, queryClient } = createQueryWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-    const { result } = renderHook(() => useReleaseStalePaymentLocks(), { wrapper });
+    const { result } = renderHook(() => useReleaseStalePaymentLocks(), { wrapper: Wrapper });
 
     callRpcMock.mockResolvedValueOnce(0);
     await act(async () => {

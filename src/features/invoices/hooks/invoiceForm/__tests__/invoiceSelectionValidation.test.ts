@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InvoiceFormValues } from "../../../lib/invoiceFormSchema";
-import { buildEmptyInvoiceValues } from "../invoiceFormBuilders";
+import { buildFromInvoice } from "../invoiceFormBuilders";
 import {
   applyLegacyVatSnapshotIfUnchanged,
   buildSaleAssignmentGuard,
@@ -17,7 +17,7 @@ function makeContext(
   return {
     isEdit: false,
     extensionId: null,
-    extension: undefined,
+    extension: null,
     candidatesBlock: null,
     chargeBlock: null,
     relatedQuoteIds: [],
@@ -34,7 +34,7 @@ function makeContext(
 
 function makeValues(overrides: Partial<InvoiceFormValues> = {}): InvoiceFormValues {
   return {
-    ...buildEmptyInvoiceValues(),
+    ...buildFromInvoice(null, undefined),
     bookingIds: ["bk-1"],
     billingPeriodStart: "2026-05-01",
     billingPeriodEnd: "2026-05-31",
