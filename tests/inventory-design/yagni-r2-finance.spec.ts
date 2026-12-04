@@ -101,7 +101,7 @@ test("reportes de pago muestran carga y error, y reintentar recupera el reporte"
   await page.getByRole("button", { name: "Reintentar", exact: true }).click();
   await expect(page.getByText(paymentReference, { exact: true })).toBeVisible();
   await expect(page.getByText(errorTitle, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("row").filter({ hasText: paymentReference }).getByRole("button", { name: "Aprobar", exact: true })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: paymentReference }).getByRole("button", { name: /^Aprobar reporte/ })).toBeVisible();
   expect(transport.state.paymentReads).toBeGreaterThan(failedReads);
   expect(transport.audit.unexpected).toEqual([]);
 });

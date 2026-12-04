@@ -395,6 +395,7 @@ export async function installOfflineDispatcher(
             (!needle || `${row.delivery_number} ${row.driver_name ?? ""} ${row.address ?? ""} ${row.forklifts?.name ?? ""}`.toLowerCase().includes(needle))
           );
       observed.add(rpc);
+      observed.add("deliveries");
       return json({ items, totalCount: items.length, overdueCount: 0, pageIndex: 0, today: "2026-10-20" });
     }
     const readRpcs: Record<string, unknown> = {

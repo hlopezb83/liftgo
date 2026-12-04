@@ -74,8 +74,8 @@ test.describe("Facturas: independent collection and fiscal evidence", () => {
       { value: "Timbrada", number: "QA-FAC-041", filter: "stamped" },
     ]) {
       await page.getByRole("button", { name: /^Filtros/ }).click();
-      await page.getByRole("combobox", { name: "Filtrar por estado CFDI" }).click();
-      await page.getByRole("option", { name: `CFDI: ${choice.value}`, exact: true }).click();
+      await page.getByRole("combobox", { name: "Estado fiscal (CFDI)" }).click();
+      await page.getByRole("option", { name: choice.value, exact: true }).click();
       await page.getByRole("button", { name: "Listo", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`cfdi=${choice.filter}`));
       await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText(`CFDI: ${choice.value}`);

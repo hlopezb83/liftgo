@@ -75,6 +75,29 @@ test("entregas: lista sin firma y detalle con la firma conservada", async ({ pag
     completed_no_evidence_reason: null, signature_base64: signature,
     forklifts: { name: "Equipo ficticio QA", model: "Modelo QA" }, historical_reconciliation: null };
   const listSelects: string[] = [], detailSelects: string[] = [];
+  let pageCalls = 0;
+  await context.route(`${backend}/rest/v1/rpc/get_deliveries_page`, async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    pageCalls++;
+    const args = JSON.parse(route.request().postData() ?? "{}");
+    const item = {
+      id: delivery.id,
+      organization_id: delivery.organization_id,
+      booking_id: delivery.booking_id,
+      forklift_id: delivery.forklift_id,
+      delivery_number: delivery.delivery_number,
+      type: delivery.type,
+      address: delivery.address,
+      scheduled_date: delivery.scheduled_date,
+      scheduled_time: delivery.scheduled_time,
+      status: delivery.status,
+      driver_name: delivery.driver_name,
+      forklifts: delivery.forklifts,
+      historical_reconciliation: delivery.historical_reconciliation,
+    };
+    const items = args.p_history === "reconciled" ? [] : [item];
+    return json(route, { items, totalCount: items.length, overdueCount: 0, pageIndex: 0, today: "2026-11-01" });
+  });
   await context.route(`${backend}/rest/v1/deliveries?**`, async route => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() !== "GET") return route.fallback();
@@ -94,13 +117,8 @@ test("entregas: lista sin firma y detalle con la firma conservada", async ({ pag
 
   await page.goto("/deliveries");
   await expect(page.getByText(delivery.delivery_number, { exact: true })).toBeVisible();
-  expect(listSelects.length).toBeGreaterThan(0);
-  for (const select of listSelects) {
-    const rootColumns = select.split(/,\s*forklifts\(/)[0].split(",").map(column => column.trim());
-    expect(rootColumns).not.toContain("*");
-    expect(rootColumns).not.toContain("signature_base64");
-    expect(rootColumns).toEqual(expect.arrayContaining(["hours_reading", "booking_id", "completed_at", "driver_name"]));
-  }
+  expect(pageCalls).toBeGreaterThan(0);
+  expect(listSelects).toEqual([]);
   await page.getByText(delivery.delivery_number, { exact: true }).click();
   await expect(page.getByRole("heading", { name: delivery.delivery_number, exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Firma", exact: true })).toHaveAttribute("src", signature);

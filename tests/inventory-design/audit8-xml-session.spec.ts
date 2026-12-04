@@ -29,6 +29,7 @@ test("XML import blocks submission and dismissal until its response settles", as
       await uploadGate;
       return json({ Key: url.pathname.replace("/storage/v1/object/", ""), Id: "synthetic-upload" });
     }
+    if (request.method() === "DELETE" && url.pathname === "/storage/v1/object/supplier-bill-cfdi-xml") return json([]);
     return route.fallback();
   });
   try {
