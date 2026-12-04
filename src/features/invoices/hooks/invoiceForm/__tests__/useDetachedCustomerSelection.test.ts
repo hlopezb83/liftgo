@@ -77,11 +77,12 @@ describe("useDetachedCustomerSelection", () => {
     const { form } = makeFormState();
     const { result, unmount } = renderHook(() => useDetachedCustomerSelection(form, CUSTOMERS, BOOKINGS));
 
-    let req1: number | null = null;
+    let req1 = 0;
     act(() => {
-      req1 = result.current.beginSelectionRequest(["bk-1"]);
+      const next = result.current.beginSelectionRequest(["bk-1"]);
+      if (next === null) throw new Error("expected req1");
+      req1 = next;
     });
-    if (req1 === null) throw new Error("expected req1");
     expect(result.current.isLoadingCharges).toBe(true);
     expect(result.current.getRetrySelectionIds()).toEqual(["bk-1"]);
 
@@ -91,11 +92,12 @@ describe("useDetachedCustomerSelection", () => {
     expect(result.current.isCurrentRequest(req1)).toBe(false);
     expect(result.current.beginSelectionRequest([])).toBeNull();
 
-    let req2: number | null = null;
+    let req2 = 0;
     act(() => {
-      req2 = result.current.beginSelectionRequest(["bk-2"]);
+      const next = result.current.beginSelectionRequest(["bk-2"]);
+      if (next === null) throw new Error("expected req2");
+      req2 = next;
     });
-    if (req2 === null) throw new Error("expected req2");
     act(() => {
       result.current.failSelectionRequest(req1, new Error("stale"));
     });

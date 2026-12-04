@@ -34,7 +34,7 @@ function makeContext(
 
 function makeValues(overrides: Partial<InvoiceFormValues> = {}): InvoiceFormValues {
   return {
-    ...buildFromInvoice(null, undefined),
+    ...buildFromInvoice({ customer_id: "c-1" }, undefined),
     bookingIds: ["bk-1"],
     billingPeriodStart: "2026-05-01",
     billingPeriodEnd: "2026-05-31",
