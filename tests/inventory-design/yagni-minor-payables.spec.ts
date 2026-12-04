@@ -100,9 +100,13 @@ test("CxP excluye canceladas de la dispersión y conserva una factura elegible s
 });
 
 for (const operation of ["cancel", "delete"] as const) {
-  test(`CxP ${operation} con cero filas muestra error y conserva el detalle`, async ({ page, transport }) => {
+  test(`CxP ${operation} con cero filas muestra error y conserva el detalle`, async ({ page, transport }, info) => {
     await page.goto("/cuentas-por-pagar");
-    await page.getByText(billNumber, { exact: true }).first().click();
+    if (info.project.use.isMobile) {
+      await page.getByRole("button", { name: `Ver factura de proveedor ${billNumber}`, exact: true }).click();
+    } else {
+      await page.getByText(billNumber, { exact: true }).first().click();
+    }
     const sheet = page.getByRole("dialog", { name: billNumber, exact: true });
     await expect(sheet).toBeVisible();
     const cancellationDialog = page.getByRole("dialog", { name: `Cancelar registro de factura ${billNumber}`, exact: true });

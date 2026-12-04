@@ -45,7 +45,7 @@ test("Flota conserva captura y candado tras refetch y sólo recarga al confirmar
   await expect(page.getByText(/El equipo cambió en el servidor/)).toBeVisible();
   await expect(notes).toHaveValue("Mi captura pendiente");
   await page.getByRole("button", { name: "Guardar cambios", exact: true }).click();
-  await expect(page.getByText(/otro usuario modificó este montacargas/).first()).toBeVisible();
+  await expect(page.getByText(/Este registro fue modificado en otra pestaña o por otro usuario/).first()).toBeVisible();
   expect(writes[0]).toMatchObject({ notes: "Mi captura pendiente", expectedVersion: `eq.${originalVersion}` });
   await expect(notes).toHaveValue("Mi captura pendiente");
   const notifications = page.getByRole("region", { name: "Notificaciones alt+T", exact: true })

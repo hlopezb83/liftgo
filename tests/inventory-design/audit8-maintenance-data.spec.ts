@@ -47,7 +47,7 @@ test("failed maintenance reads show retryable errors instead of empty records", 
   await page.screenshot({ path: info.outputPath("maintenance-read-errors.png"), animations: "disabled" });
   transport.state.failTables.clear();
   await errorRetry(parts, partsError).click();
-  await expect(parts.getByText(`(${lastSku})`, { exact: true })).toBeVisible();
+  await expect(parts.getByText(lastSku, { exact: true })).toBeVisible();
   await errorRetry(labor, laborError).click();
   await expect(labor.getByText("Trabajo QA recuperado", { exact: true })).toBeVisible();
   await errorRetry(labor, mechanicsError).click();

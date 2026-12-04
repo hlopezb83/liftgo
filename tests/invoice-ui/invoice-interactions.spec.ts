@@ -99,7 +99,7 @@ test("cantidad, precio, IVA, moneda y eliminación recalculan importes sin persi
   await page.getByRole("combobox", { name: "Moneda", exact: true }).click();
   await page.getByRole("option", { name: "USD - Dólar Americano", exact: true }).click();
   await expect(page.getByRole("spinbutton", { name: "Tipo de Cambio", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Eliminar partida", exact: true }).nth(1).click();
+  await page.getByRole("button", { name: /^Eliminar partida 2\b/ }).click();
   await expect(description(page, 2)).toHaveCount(0);
   await expect(summary).toContainText("3,000.00");
   await noHorizontalOverflow(page);

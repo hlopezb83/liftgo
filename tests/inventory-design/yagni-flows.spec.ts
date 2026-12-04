@@ -47,7 +47,7 @@ test("proveedores exporta coincidencias completas y conserva vista al regresar d
   await expect(page.getByText("26–30 de 30", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: /Ver proveedor Match proveedor/ }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: /Match proveedor/ })).toBeVisible();
-  await expect(page.getByText("501 registro(s)", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("501 registros", { exact: true })).toHaveCount(2);
   await expect(page.getByText("$700.00", { exact: true })).toBeVisible();
   await expect(page.getByText("$505.00", { exact: true })).toBeVisible();
   expect(transport.requests.filter(request => request.table === "supplier_bills").map(request => request.params.get("offset"))).toEqual(["0", "500"]);
@@ -102,11 +102,16 @@ test("CSF fallida reintenta sólo el adjunto sin crear dos proveedores", async (
   await page.screenshot({ path: `test-results/inventory-design/${info.project.name}-yagni-csf-retry.png`, fullPage: true });
   // Shared FormActions intentionally suppresses clicks for 400ms after a submit.
   await expect(async () => {
-    await dialog.getByRole("button", { name: "Reintentar subida de CSF", exact: true }).click();
-    expect(uploads).toBe(2);
-  }).toPass({ intervals: [500], timeout: 5000 });
+    if (uploads < 2) await dialog.getByRole("button", { name: "Reintentar subida de CSF", exact: true }).click();
+    await expect.poll(() => uploads, { timeout: 600 }).toBe(2);
+  }).toPass({ intervals: [150], timeout: 5000 });
   await expect(dialog).toHaveCount(0);
   expect({ creates, uploads, documents }).toEqual({ creates: 1, uploads: 2, documents: 1 });
+  const closeToasts = page.getByRole("region", { name: "Notificaciones alt+T", exact: true }).getByRole("button", { name: "Cerrar notificación", exact: true });
+  for (let count = await closeToasts.count(); count > 0; count = await closeToasts.count()) {
+    await closeToasts.first().click();
+    await expect(closeToasts).toHaveCount(count - 1);
+  }
   await page.getByRole("button", { name: "Nuevo proveedor", exact: true }).click();
   await expect(dialog.getByRole("textbox", { name: "Nombre / Razón Social" })).toHaveValue("");
   await transport.finish();

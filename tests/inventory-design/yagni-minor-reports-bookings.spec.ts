@@ -96,7 +96,7 @@ test("próximas reservas limpia estados incompatibles y muestra las confirmadas"
   await expect(page).not.toHaveURL(/status=cancelled/);
   await expect(page.getByRole("link", { name: `${bookingLinkPrefix} QA-RES-confirmed`, exact: true })).toBeVisible();
   expect(requests.at(-1)?.getAll("status")).toEqual(["eq.confirmed"]);
-  if (info.project.use.isMobile) await page.getByRole("button", { name: "Filtros activos", exact: true }).click();
+  if (info.project.use.isMobile) await page.getByRole("button", { name: /^Filtros activos\b/ }).click();
   await expect(page.getByRole("tab", { name: "Cancelado", exact: true })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Completado", exact: true })).toHaveCount(0);
   if (info.project.use.isMobile) await page.getByRole("dialog", { name: "Filtros", exact: true }).getByRole("button", { name: "Cerrar", exact: true }).click();
