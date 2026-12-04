@@ -22,7 +22,10 @@ const test = base.extend<{ profile: FixtureProfile; audit: Awaited<ReturnType<ty
 
 async function openBill(page: Page) {
   await page.goto("/cuentas-por-pagar");
-  await page.getByText(billNumber, { exact: true }).first().click();
+  const label = page.getByText(billNumber, { exact: true }).first();
+  await expect(label).toBeVisible();
+  const cardButton = page.getByRole("button", { name: `Ver factura de proveedor ${billNumber}`, exact: true });
+  await ((await cardButton.isVisible()) ? cardButton : label).click();
   const sheet = page.getByRole("dialog", { name: billNumber, exact: true });
   await expect(sheet).toBeVisible();
   return sheet;

@@ -241,7 +241,10 @@ test("fleet cancel and back restore destinations from real list history", async 
 
 test("supplier sheet context persistent actions and payment", async ({ page }) => {
   await page.goto("/cuentas-por-pagar");
-  await page.getByText(billNumber, { exact: true }).first().click();
+  const label = page.getByText(billNumber, { exact: true }).first();
+  await expect(label).toBeVisible();
+  const cardButton = page.getByRole("button", { name: `Ver factura de proveedor ${billNumber}`, exact: true });
+  await ((await cardButton.isVisible()) ? cardButton : label).click();
   const sheet = page.getByRole("dialog").first();
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Registrar pago/ })).toBeInViewport();
@@ -320,7 +323,10 @@ test("supplier query error retry fits reduced height", async ({ context, baseURL
   const transport = await installGroupCTransport(context, new URL(baseURL!).origin, { billError: true });
   await page.setViewportSize({ width: test.info().project.use.viewport?.width ?? 390, height: 420 });
   await page.goto("/cuentas-por-pagar");
-  await page.getByText(billNumber, { exact: true }).first().click();
+  const label = page.getByText(billNumber, { exact: true }).first();
+  await expect(label).toBeVisible();
+  const cardButton = page.getByRole("button", { name: `Ver factura de proveedor ${billNumber}`, exact: true });
+  await ((await cardButton.isVisible()) ? cardButton : label).click();
   const sheet = page.getByRole("dialog").first();
   await expect(sheet.getByText("No se pudo cargar el detalle de la factura de proveedor", { exact: true })).toBeVisible();
   const retry = sheet.getByRole("button", { name: "Reintentar", exact: true });
