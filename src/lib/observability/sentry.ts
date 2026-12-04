@@ -26,8 +26,13 @@ export function initClientSentry(): void {
     if (Sentry.getClient()) return;
     const options = createClientSentryOptions(environment, dsn);
     if (isLoopbackDsn(dsn) && !forced) {
+      options.enabled = false;
       options.beforeSend = () => null;
       options.sendClientReports = false;
+      options.transport = () => ({
+        send: () => Promise.resolve({ statusCode: 200 }),
+        flush: () => Promise.resolve(true),
+      });
     }
     Sentry.init(options);
     Sentry.setTag("app", "liftgo-erp");
