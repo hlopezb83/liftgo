@@ -85,6 +85,7 @@ const rows: Record<string, unknown[]> = {
   deliveries: [
     {
       id: "00000000-0000-4000-8000-000000000005",
+      organization_id: ORG,
       delivery_number: "QA-ENT-001",
       type: "delivery",
       status: "scheduled",
@@ -95,6 +96,7 @@ const rows: Record<string, unknown[]> = {
       address: "Calle ficticia 123, instalación ficticia QA",
       driver_name: "QA Operador ficticio",
       booking_id: BOOKING,
+      historical_reconciliation: null,
     },
   ],
   return_inspections: [
@@ -366,10 +368,47 @@ export async function installOfflineDispatcher(
         returns: [],
       });
     }
+    if (url.pathname === "/rest/v1/rpc/get_deliveries_page" && method === "POST") {
+      if (!authenticated) return reject();
+      const input = request.postDataJSON() as {
+        p_expected_organization_id?: string;
+        p_search?: string | null;
+        p_type?: string;
+        p_status?: string;
+        p_history?: string;
+      };
+      if (input?.p_expected_organization_id !== ORG) return reject();
+      const needle = input.p_search?.trim().toLowerCase() ?? "";
+      const all = (activeRows.deliveries ?? []) as Array<{
+        delivery_number: string;
+        driver_name: string | null;
+        address: string | null;
+        type: string;
+        status: string;
+        forklifts: { name: string } | null;
+      }>;
+      const items = input.p_history === "reconciled"
+        ? []
+        : all.filter((row) =>
+            (!input.p_type || input.p_type === "all" || row.type === input.p_type) &&
+            (!input.p_status || input.p_status === "all" || row.status === input.p_status) &&
+            (!needle || `${row.delivery_number} ${row.driver_name ?? ""} ${row.address ?? ""} ${row.forklifts?.name ?? ""}`.toLowerCase().includes(needle))
+          );
+      observed.add(rpc);
+      return json({ items, totalCount: items.length, overdueCount: 0, pageIndex: 0, today: "2026-10-20" });
+    }
     const readRpcs: Record<string, unknown> = {
       get_organization_display_name: "QA Empresa ficticia móvil",
       get_public_branding: [{ razon_social: "QA Empresa ficticia móvil" }],
       get_sidebar_badge_counts: {},
+      get_effective_exchange_rate: [{
+        series_id: "SF60653",
+        currency: "USD",
+        rate_date: "2026-10-01",
+        rate: 18.5,
+        source: "banxico",
+        fetched_at: "2026-10-01T18:30:00Z",
+      }],
     };
     if (profile === "invoice") {
       // This RPC only previews the number; it never reserves/increments it.
@@ -425,9 +464,13 @@ export async function installOfflineDispatcher(
       let result = activeRows[table];
       if (profile === "booking-list" && table === "bookings" && url.searchParams.has("start_date")) {
         const from = url.searchParams.get("start_date")?.replace(/^gte\./, "") ?? "";
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || url.searchParams.getAll("status")[0] !== "in.(confirmed)" ||
-          url.searchParams.get("order") !== "start_date.asc,id.asc" || url.searchParams.get("limit") !== "501") return reject();
-        const status = url.searchParams.getAll("status").find((value) => value.startsWith("eq."))?.slice(3);
+        const statuses = url.searchParams.getAll("status");
+        const order = url.searchParams.get("order") ?? "";
+        const limit = url.searchParams.get("limit") ?? "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+          !statuses.some((value) => value === "eq.confirmed" || value === "in.(confirmed)") ||
+          !/^start_date\.asc(?:\.nullslast)?,id\.asc$/.test(order) || !/^\d+$/.test(limit)) return reject();
+        const status = statuses.find((value) => value.startsWith("eq."))?.slice(3);
         result = bookingListFixtures.filter((row) => row.start_date >= from && row.status === "confirmed" && (!status || row.status === status))
           .sort((a, b) => a.start_date.localeCompare(b.start_date));
       }
