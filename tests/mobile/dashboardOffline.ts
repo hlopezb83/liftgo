@@ -31,7 +31,7 @@ const stats = {
 const kpis = {
   mrr: 987654321.98, dso: 123.4, overdue_total: 123456789.12,
   expiring_contracts: [{ id: "00000000-0000-4000-8000-000000000052", contract_number: "QA-PANEL-CON-001",
-    customer_name: dashboardCustomer, forklift_name: dashboardEquipment, end_date: "2026-11-15", days_remaining: 4 }],
+    customer_name: dashboardCustomer, forklift_name: "QA Unidad con contrato próximo a vencer", end_date: "2026-11-15", days_remaining: 4 }],
 };
 const insurance = { no_insurance_count: 2, expiring: [{ id: FORKLIFT,
   name: "QA Equipo con seguro por vencer y nombre largo", insurance_expiry: "2026-11-15", insurance_provider: "QA", days_left: 4 }] };

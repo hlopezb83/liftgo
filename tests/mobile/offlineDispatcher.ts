@@ -303,7 +303,8 @@ export async function installOfflineDispatcher(
     const cors = {
       "access-control-allow-origin": origin,
       "access-control-allow-headers": "*",
-      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-methods": "GET, POST, HEAD, OPTIONS",
+      "access-control-expose-headers": "content-range",
     };
     const json = (value: unknown) =>
       route.fulfill({
@@ -376,7 +377,7 @@ export async function installOfflineDispatcher(
       if (url.pathname === "/rest/v1/rpc/get_invoice_booking_candidate_page" && method === "POST") {
         const input = request.postDataJSON();
         if (input?.p_expected_organization_id !== ORG || input.p_page !== 0 || input.p_page_size !== 50 ||
-          input.p_search !== "" || input.p_customer_id !== null || input.p_include_e2e !== false ||
+          input.p_search !== "" || (input.p_customer_id ?? null) !== null || input.p_include_e2e !== false ||
           !Array.isArray(input.p_linked_ids) || input.p_linked_ids.length !== 0) return reject();
         observed.add(rpc);
         return json({ rows: [], linked: [], hasMore: false, pageIndex: 0 });
@@ -414,7 +415,7 @@ export async function installOfflineDispatcher(
       return json(readRpcs[rpc]);
     if (
       url.pathname.startsWith("/rest/v1/") &&
-      method === "GET" &&
+      ["GET", "HEAD"].includes(method) &&
       !url.pathname.includes("/rpc/")
     ) {
       const table = url.pathname.split("/").pop()!;
@@ -453,11 +454,22 @@ export async function installOfflineDispatcher(
         result = portalQuotes.filter((row) => row.id === id);
         if (result.length !== 1) return reject();
       }
-      return json(
-        request.headers().accept?.includes("vnd.pgrst.object")
-          ? (result[0] ?? null)
-          : result,
-      );
+      const wantCount = method === "HEAD" || request.headers().prefer?.includes("count=exact");
+      const contentRange = result.length ? `0-${result.length - 1}/${result.length}` : "*/0";
+      const headers = wantCount ? { ...cors, "content-range": contentRange } : cors;
+      if (method === "HEAD") {
+        return route.fulfill({ status: 200, headers, contentType: "application/json", body: "" });
+      }
+      return route.fulfill({
+        status: 200,
+        headers,
+        contentType: "application/json",
+        body: JSON.stringify(
+          request.headers().accept?.includes("vnd.pgrst.object")
+            ? (result[0] ?? null)
+            : result,
+        ),
+      });
     }
     return reject();
   });

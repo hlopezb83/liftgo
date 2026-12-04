@@ -44,15 +44,15 @@ test("Tab y Shift+Tab recorren el concepto; SAT muestra código y nombre y Escap
   await page.keyboard.press("Shift+Tab");
   await expect(quantity(page)).toBeFocused();
   const product = page.getByRole("combobox", { name: "Clave SAT partida 1", exact: true });
-  const currentProduct = page.getByRole("option", { name: "78181500 - Alquiler de equipo de manejo de materiales", exact: true });
-  const nextProduct = page.getByRole("option", { name: "78181501 - Alquiler de montacargas", exact: true });
+  const currentProduct = page.getByRole("option", { name: "78121604 - Servicio de arriendo o leasing de montacargas", exact: true });
+  const nextProduct = page.getByRole("option", { name: "78181500 - Servicios de mantenimiento y reparación de vehículos", exact: true });
   await tabTo(page, product);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("listbox")).toBeVisible();
   await expect(currentProduct).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(product).toBeFocused();
-  await expect(product).toContainText("78181500 - Alquiler de equipo de manejo de materiales");
+  await expect(product).toContainText("78121604 - Servicio de arriendo o leasing de montacargas");
   await page.keyboard.press("Enter");
   // Radix positions the menu and moves keyboard focus asynchronously.
   // Observe that focus before sending the next real keyboard action.
@@ -60,7 +60,7 @@ test("Tab y Shift+Tab recorren el concepto; SAT muestra código y nombre y Escap
   await page.keyboard.press("ArrowDown");
   await expect(nextProduct).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(product).toContainText("78181501 - Alquiler de montacargas");
+  await expect(product).toContainText("78181500 - Servicios de mantenimiento y reparación de vehículos");
   const unit = page.getByRole("combobox", { name: "Unidad SAT partida 1", exact: true });
   await tabTo(page, unit);
   await page.keyboard.press("Enter");
@@ -156,7 +156,7 @@ test("resize escritorio y móvil conserva un solo concepto, valores SAT y foco",
   await addConcept(page, 1, "Concepto ficticio conservado al cambiar ancho", "2.5", "1250.50");
   const product = page.getByRole("combobox", { name: "Clave SAT partida 1", exact: true });
   await product.click();
-  await page.getByRole("option", { name: "78181501 - Alquiler de montacargas", exact: true }).click();
+  await page.getByRole("option", { name: "78181500 - Servicios de mantenimiento y reparación de vehículos", exact: true }).click();
   await description(page).click();
   const originalPrice = await price(page).inputValue();
   const original = await description(page).elementHandle();
@@ -172,7 +172,7 @@ test("resize escritorio y móvil conserva un solo concepto, valores SAT y foco",
     await expect(description(page)).toHaveValue("Concepto ficticio conservado al cambiar ancho");
     await expect(quantity(page)).toHaveValue("2.5");
     await expect(price(page)).toHaveValue(originalPrice);
-    await expect(product).toContainText("78181501 - Alquiler de montacargas");
+    await expect(product).toContainText("78181500 - Servicios de mantenimiento y reparación de vehículos");
     await noHorizontalOverflow(page);
   }
   await original.dispose();
