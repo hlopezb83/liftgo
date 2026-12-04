@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { RegisterSupplierPaymentDialog as Before } from "../before/RegisterSupplierPaymentDialog";
@@ -28,4 +29,9 @@ function Fixture() {
   }
   return <main className="p-6"><h1>Fixture ficticio local · pago {currency}</h1><button onClick={() => setOpen(true)}>Abrir pago ficticio</button><Payment open={open} onOpenChange={setOpen} billId="fixture-bill" billNumber="QA-FACTURA-PROVEEDOR-INDUSTRIAL-1234567890" balance={1234567890.12} currency={currency}/></main>;
 }
-createRoot(document.getElementById("root")!).render(<Fixture/>);
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={queryClient}>
+    <Fixture />
+  </QueryClientProvider>,
+);
