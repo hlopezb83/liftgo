@@ -22,10 +22,14 @@ export function initClientSentry(): void {
   const forced = import.meta.env.VITE_SENTRY_FORCE === "1";
   const enabled = mode === "production" || forced;
   if (typeof window === "undefined" || !dsn || !enabled || mode === "test") return;
-  if (isLoopbackDsn(dsn) && !forced) return;
   try {
     if (Sentry.getClient()) return;
-    Sentry.init(createClientSentryOptions(environment, dsn));
+    const options = createClientSentryOptions(environment, dsn);
+    if (isLoopbackDsn(dsn) && !forced) {
+      options.beforeSend = () => null;
+      options.sendClientReports = false;
+    }
+    Sentry.init(options);
     Sentry.setTag("app", "liftgo-erp");
   } catch { /* El monitoreo no interrumpe la hidratación del ERP. */ }
 }
