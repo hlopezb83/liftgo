@@ -76,7 +76,7 @@ test.describe("Facturas: independent collection and fiscal evidence", () => {
       await page.getByRole("button", { name: /^Filtros/ }).click();
       await page.getByRole("combobox", { name: "Filtrar por estado CFDI" }).click();
       await page.getByRole("option", { name: `CFDI: ${choice.value}`, exact: true }).click();
-      await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+      await page.getByRole("button", { name: "Listo", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`cfdi=${choice.filter}`));
       await expect(page.getByRole("list", { name: "Filtros activos" })).toContainText(`CFDI: ${choice.value}`);
       const cards = page.getByRole("link", { name: /^Ver factura QA-FAC-/ });
