@@ -146,6 +146,8 @@ jobs:
         run: node --test scripts/tests/browser-test-*.test.mjs
       - name: Ejecutar todas las suites en grupos internos aislados
         run: python3 scripts/run-browser-acceptance.py --lane b
+      - name: Entregas históricas offline (fixture aislado)
+        run: node node_modules/@playwright/test/cli.js test --config playwright.historical-deliveries.config.ts
       - name: Subir evidencia del carril
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -546,6 +548,19 @@ jobs:
           set -euo pipefail
           node scripts/tests/obsolete-vat.postgres.mjs 2>&1 | tee reports/obsolete-vat.log
           python3 scripts/tests/sale-quote-guard-isolated.py "$PG_BIN" 2>&1 | tee reports/sale-quote-guard-isolated.log
+      - name: Contratos de lectura, búsqueda, entregas y cotizaciones en PG17
+        env:
+          PG_BIN: ${{ steps.postgres17.outputs.bin }}
+          LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
+          RUN_LOCAL_RECURRING_TESTS: "1"
+          RUN_LOCAL_QUOTES_TESTS: "1"
+        run: |
+          set -euo pipefail
+          node scripts/tests/invoice-booking-reads.postgres.mjs 2>&1 | tee reports/invoice-booking-reads.log
+          node scripts/tests/dashboard-search.postgres.mjs 2>&1 | tee reports/dashboard-search.log
+          node scripts/tests/overdue-deliveries.postgres.mjs 2>&1 | tee reports/overdue-deliveries.log
+          node scripts/tests/recurring-future-coverage.test.cjs 2>&1 | tee reports/recurring-future-coverage.log
+          node scripts/tests/quotes/run-local-postgres.mjs 2>&1 | tee reports/quotes-local-postgres.log
       - name: Non-recurring invoice overlap regression (isolated PostgreSQL)
         env:
           RUN_LOCAL_OVERLAP_TESTS: "1"
@@ -900,3 +915,32 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.suite == 'codeql' || inputs.suite == 'all'))
+  deno-offline:
+    name: Funciones Deno offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'all')
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Excluir entorno local
+        run: rm -f -- .env .env.* .dev.vars .dev.vars.*
+      - name: Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+      - name: Caché de Deno
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/deno
+          key: ${{ runner.os }}-${{ runner.arch }}-deno-v1-${{ hashFiles('supabase/functions/deno.json', 'supabase/functions/deno.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-deno-v1-
+      - name: Funciones offline
+        run: |
+          cd supabase/functions
+          deno fmt --check
+          deno lint
+          cd ../..
+          bash scripts/deno-tests-offline.sh
