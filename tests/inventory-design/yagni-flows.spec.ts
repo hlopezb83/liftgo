@@ -101,8 +101,10 @@ test("CSF fallida reintenta sólo el adjunto sin crear dos proveedores", async (
   expect(uploads).toBe(1);
   await page.screenshot({ path: `test-results/inventory-design/${info.project.name}-yagni-csf-retry.png`, fullPage: true });
   // Shared FormActions intentionally suppresses clicks for 400ms after a submit.
-  await page.waitForTimeout(450);
-  await dialog.getByRole("button", { name: "Reintentar subida de CSF", exact: true }).click();
+  await expect(async () => {
+    if (uploads < 2) await dialog.getByRole("button", { name: "Reintentar subida de CSF", exact: true }).click();
+    await expect.poll(() => uploads, { timeout: 600 }).toBe(2);
+  }).toPass({ intervals: [150], timeout: 5000 });
   await expect(dialog).toHaveCount(0);
   expect({ creates, uploads, documents }).toEqual({ creates: 1, uploads: 2, documents: 1 });
   const closeToasts = page.getByRole("region", { name: "Notificaciones alt+T", exact: true }).getByRole("button", { name: "Cerrar notificación", exact: true });
