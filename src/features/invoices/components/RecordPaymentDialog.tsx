@@ -96,6 +96,7 @@ export function RecordPaymentDialog({ open, onOpenChange, invoiceId, balance, in
       testId="record-payment-dialog"
     >
       <form
+        noValidate
         onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
       >
         <div className="space-y-4">

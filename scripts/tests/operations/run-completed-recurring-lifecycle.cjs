@@ -139,7 +139,12 @@ async function main() {
   // Bind the SQL predicate exercised above to the actual Edge planner's filters.
   // This proves the selection contract, not a full Edge/PAC execution.
   const edge = read('supabase/functions/generate-recurring-invoices/handler.ts');
-  const plan = edge.slice(edge.indexOf('let bookingsQuery ='), edge.indexOf('if (organizationId)', edge.indexOf('let bookingsQuery =')));
+  assert.match(edge, /loadRecurringPlanningData\s*\(/);
+  const planningData = read('supabase/functions/generate-recurring-invoices/planningData.ts');
+  const queryStart = planningData.indexOf('let query = supabase.from("bookings")');
+  const queryEnd = planningData.indexOf('if (organizationId)', queryStart);
+  assert.ok(queryStart >= 0 && queryEnd > queryStart, 'Missing bookings query in planningData.ts');
+  const plan = planningData.slice(queryStart, queryEnd);
   assert.match(plan, /\.eq\("recurring_billing", true\)/);
   assert.match(plan, /\.eq\("status", "confirmed"\)/);
   assert.doesNotMatch(plan, /\.in\("status"/);
