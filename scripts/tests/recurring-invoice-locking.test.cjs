@@ -170,7 +170,7 @@ CREATE TABLE invoice_bookings(invoice_id uuid,booking_id uuid,organization_id uu
   assert.equal(two.rows[0].already_existed, true);
   console.log("PASS reversed grouped ids: no deadlock, one invoice");
   await reset();
-  [one, two] = await concurrent([10, 11], [11, 12]);
+  [, two] = await concurrent([10, 11], [11, 12]);
   assert.equal(two.code, "23514");
   assert.equal(
     (await c.query("SELECT count(*)::int n FROM invoices")).rows[0].n,

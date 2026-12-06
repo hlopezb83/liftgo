@@ -8,7 +8,6 @@ Reuses the disposable, loopback-only summary fixture. Not full schema replay.
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
 import unittest
 import test_dispatcher_customer_summary as summary_fixture
 ROOT = summary_fixture.ROOT

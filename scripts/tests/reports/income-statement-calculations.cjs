@@ -17,7 +17,6 @@ const orgA = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const orgB = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const id = n => `00000000-0000-0000-0000-${String(n).padStart(12,'0')}`;
 const documentSignature = 'public.get_income_statement_documents(date,date,text,text,text,text[],integer,integer)';
-const inheritedRoles = ['service_role', 'sandbox_exec_zxefrzfaynnfwazqhwxp'];
 const snapshots = async () => (await db.unsafe(`SELECT
   (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.oid) FROM pg_proc p
     WHERE p.pronamespace IN ('public'::regnamespace,'auth'::regnamespace)

@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 ROOT = Path(__file__).parents[2]
 SCRIPT = ROOT / "scripts/run-browser-acceptance.py"

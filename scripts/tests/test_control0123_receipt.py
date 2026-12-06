@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 spec = spec_from_file_location("control0123_receipt_runner", Path(__file__).with_name("run_control0123_receipt.py"))
 runner = module_from_spec(spec)
