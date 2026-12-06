@@ -95,11 +95,10 @@ const pkgDefault = pkg.default as
 
 export const Facturapi: FacturapiConstructor =
   (pkgDefault as { default?: FacturapiConstructor } | undefined)?.default ??
-  (pkgDefault as FacturapiConstructor) ??
-  (pkg as unknown as FacturapiConstructor);
+    (pkgDefault as FacturapiConstructor) ??
+    (pkg as unknown as FacturapiConstructor);
 
-export const FacturapiError: FacturapiErrorConstructor =
-  pkg.FacturapiError ??
+export const FacturapiError: FacturapiErrorConstructor = pkg.FacturapiError ??
   pkgDefault?.FacturapiError ??
   (pkgDefault?.default as
     | { FacturapiError?: FacturapiErrorConstructor }

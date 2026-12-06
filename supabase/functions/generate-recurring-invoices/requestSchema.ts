@@ -94,9 +94,16 @@ function validateFuturePeriodScope(
 ): Response | null {
   if (body.includeFuturePeriods !== true) return null;
   if (!scopeOrganizationId) {
-    return jsonError(req, 403, "Anticipar períodos requiere un operador autenticado");
+    return jsonError(
+      req,
+      403,
+      "Anticipar períodos requiere un operador autenticado",
+    );
   }
-  if (body.bookingIds !== undefined || (!body.preview && !Array.isArray(body.selections))) {
+  if (
+    body.bookingIds !== undefined ||
+    (!body.preview && !Array.isArray(body.selections))
+  ) {
     return jsonError(
       req,
       400,
@@ -154,9 +161,17 @@ export async function parseAndValidateRecurringRequest(
     return { ok: false, response: jsonError(req, 400, "JSON inválido") };
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return { ok: false, response: jsonError(req, 400, "Se requiere un objeto JSON") };
+    return {
+      ok: false,
+      response: jsonError(req, 400, "Se requiere un objeto JSON"),
+    };
   }
-  const validationErr = validateBodyFields(req, body, planningDate, scopeOrganizationId);
+  const validationErr = validateBodyFields(
+    req,
+    body,
+    planningDate,
+    scopeOrganizationId,
+  );
   if (validationErr) return { ok: false, response: validationErr };
   return { ok: true, body };
 }
@@ -269,7 +284,8 @@ export function validateFutureSelections(
     const missingEarlier = lines.some((line) =>
       line.bookingId === item.bookingId &&
       line.periodStart < item.startStr &&
-      (!line.eligible || !selectedKeys.has(`${line.bookingId}|${line.periodStart}`))
+      (!line.eligible ||
+        !selectedKeys.has(`${line.bookingId}|${line.periodStart}`))
     );
     if (missingEarlier) {
       return jsonError(

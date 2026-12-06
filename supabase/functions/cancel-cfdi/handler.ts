@@ -60,7 +60,8 @@ async function validateSubstitutionUuid(
     return jsonResponse(
       req,
       {
-        error: "No se encontró una factura con el UUID sustituto proporcionado.",
+        error:
+          "No se encontró una factura con el UUID sustituto proporcionado.",
       },
       { status: 400 },
     );

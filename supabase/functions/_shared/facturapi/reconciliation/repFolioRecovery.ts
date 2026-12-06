@@ -100,14 +100,25 @@ export async function processFolioPendingRow(
   const paymentId = (p as { id: string }).id;
   const facturapiId = (p as { rep_facturapi_id?: unknown }).rep_facturapi_id;
   if (typeof facturapiId !== "string" || !facturapiId) {
-    results.push({ invoice_id: paymentId, status: "rep_folio_pending", organization_id: organizationId });
+    results.push({
+      invoice_id: paymentId,
+      status: "rep_folio_pending",
+      organization_id: organizationId,
+    });
     return "continue";
   }
   try {
-    const provider = p.rep_folio ? null : await resolveProcessorDocument(context, identity);
+    const provider = p.rep_folio
+      ? null
+      : await resolveProcessorDocument(context, identity);
     if (outOfBudget()) return "abort";
     if (!p.rep_folio && !provider) return "continue";
-    const status = await recoverRepFolio(admin, provider?.client ?? null, p, facturapiId);
+    const status = await recoverRepFolio(
+      admin,
+      provider?.client ?? null,
+      p,
+      facturapiId,
+    );
     results.push({
       invoice_id: paymentId,
       status: status ?? "rep_folio_already_assigned",
@@ -115,7 +126,10 @@ export async function processFolioPendingRow(
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[reconcile-stamping] REP folio unexpected", { payment_id: paymentId, err: msg });
+    console.error("[reconcile-stamping] REP folio unexpected", {
+      payment_id: paymentId,
+      err: msg,
+    });
     results.push({
       invoice_id: paymentId,
       status: "rep_folio_exception",
@@ -124,4 +138,41 @@ export async function processFolioPendingRow(
     });
   }
   return "continue";
+}
+
+export function createRepPersister(
+  admin: ProcessorContext["admin"],
+  results: ProcessorContext["results"],
+  paymentId: string,
+  orgId: unknown,
+  claimedAt: string,
+) {
+  return async (
+    patch: Record<string, unknown>,
+    op: string,
+  ): Promise<boolean> => {
+    try {
+      const { data, error } = await admin.from("payments")
+        .update(patch)
+        .eq("id", paymentId)
+        .eq("organization_id", orgId)
+        .eq("rep_cfdi_status", "stamping")
+        .eq("rep_stamping_started_at", claimedAt)
+        .select("id")
+        .maybeSingle();
+      if (!error && data) return true;
+      results.push({
+        invoice_id: paymentId,
+        status: "rep_persistence_error",
+        error: error?.message ?? `REP ${op} update affected no rows`,
+      });
+    } catch (err) {
+      results.push({
+        invoice_id: paymentId,
+        status: "rep_persistence_error",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+    return false;
+  };
 }

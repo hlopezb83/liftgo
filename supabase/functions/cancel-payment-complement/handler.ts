@@ -80,7 +80,10 @@ const CANCEL_REP_ADAPTER: CancellationDocumentAdapter = {
         .eq("id", documentId)
         .maybeSingle();
       if (!existing) {
-        return { ok: false, response: jsonError(req, 404, "Payment not found") };
+        return {
+          ok: false,
+          response: jsonError(req, 404, "Payment not found"),
+        };
       }
       if ((existing as Record<string, unknown>).rep_cfdi_status !== "stamped") {
         return {

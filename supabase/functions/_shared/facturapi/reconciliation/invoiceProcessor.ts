@@ -66,7 +66,9 @@ function createInvoicePersister(
 async function resolveInvoiceAction(input: {
   row: StuckInvoice;
   mode: FacturapiMode;
-  client: NonNullable<Awaited<ReturnType<typeof resolveProcessorDocument>>>["client"];
+  client: NonNullable<
+    Awaited<ReturnType<typeof resolveProcessorDocument>>
+  >["client"];
   persist: (patch: Record<string, unknown>) => Promise<boolean>;
   results: ProcessorContext["results"];
 }): Promise<boolean> {
@@ -104,13 +106,6 @@ async function resolveInvoiceAction(input: {
       deferred: "pac_lookup_deferred",
       reverted: "reverted_to_error",
     },
-    messages: {
-      pending: "Facturapi aceptó el CFDI; timbrado pendiente de resolución.",
-      manualReview:
-        "Facturapi confirmó fallo del timbrado. Revisar el comprobante antes de volver a emitir.",
-      reverted:
-        "Timbrado interrumpido sin datos de Facturapi. Revisar en el portal de Facturapi antes de retimbrar.",
-    },
     canceledPatch: (fid, uuid, m) => ({
       facturapi_invoice_id: fid,
       facturapi_env: m,
@@ -121,7 +116,8 @@ async function resolveInvoiceAction(input: {
     pendingPatch: (fid, m) => ({
       facturapi_invoice_id: fid,
       facturapi_env: m,
-      cfdi_error_message: "Facturapi aceptó el CFDI; timbrado pendiente de resolución.",
+      cfdi_error_message:
+        "Facturapi aceptó el CFDI; timbrado pendiente de resolución.",
     }),
     manualReviewPatch: (fid, m) => ({
       facturapi_invoice_id: fid,
@@ -215,11 +211,18 @@ async function archiveAndFinalizeInvoice(input: {
         error: (rpcErr as { message?: string }).message ?? String(rpcErr),
       });
     } else {
-      results.push({ invoice_id: row.id, status: "reconciled", error: pdfError ?? undefined });
+      results.push({
+        invoice_id: row.id,
+        status: "reconciled",
+        error: pdfError ?? undefined,
+      });
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[reconcile-stamping] unexpected", { invoice_id: row.id, err: msg });
+    console.error("[reconcile-stamping] unexpected", {
+      invoice_id: row.id,
+      err: msg,
+    });
     results.push({ invoice_id: row.id, status: "exception", error: msg });
   }
 }
@@ -246,7 +249,12 @@ async function processSingleStuckInvoice(
     return "continue";
   }
 
-  const persistInvoiceState = createInvoicePersister(admin, results, row, claim.updated_at);
+  const persistInvoiceState = createInvoicePersister(
+    admin,
+    results,
+    row,
+    claim.updated_at,
+  );
   const provider = await resolveProcessorDocument(context, {
     mode: row.facturapi_env,
     documentId: row.id,

@@ -65,7 +65,11 @@ export async function runCancellation(
     supabaseRef = auth.supabase;
 
     const rawBody = (await req.json().catch(() => ({}))) ?? {};
-    const parsed = parseCancelRequest(req, rawBody as Record<string, unknown>, adapter);
+    const parsed = parseCancelRequest(
+      req,
+      rawBody as Record<string, unknown>,
+      adapter,
+    );
     if (!parsed.ok) return parsed.response;
     docIdRef = parsed.data.documentId;
 

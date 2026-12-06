@@ -18,6 +18,7 @@ import {
   runReconcileLoop,
 } from "./reconcileRunner.ts";
 import {
+  createRepPersister,
   processFolioPendingRow,
   recoverRepFolio,
   selectRepFolios,
@@ -36,45 +37,13 @@ function repIdentity(payment: DocumentRow) {
   };
 }
 
-function createRepPersister(
-  admin: ProcessorContext["admin"],
-  results: ProcessorContext["results"],
-  paymentId: string,
-  orgId: unknown,
-  claimedAt: string,
-) {
-  return async (patch: Record<string, unknown>, op: string): Promise<boolean> => {
-    try {
-      const { data, error } = await admin.from("payments")
-        .update(patch)
-        .eq("id", paymentId)
-        .eq("organization_id", orgId)
-        .eq("rep_cfdi_status", "stamping")
-        .eq("rep_stamping_started_at", claimedAt)
-        .select("id")
-        .maybeSingle();
-      if (!error && data) return true;
-      results.push({
-        invoice_id: paymentId,
-        status: "rep_persistence_error",
-        error: error?.message ?? `REP ${op} update affected no rows`,
-      });
-    } catch (err) {
-      results.push({
-        invoice_id: paymentId,
-        status: "rep_persistence_error",
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-    return false;
-  };
-}
-
 async function resolveRepLookup(input: {
   p: DocumentRow;
   paymentId: string;
   mode: FacturapiMode;
-  client: NonNullable<Awaited<ReturnType<typeof resolveProcessorDocument>>>["client"];
+  client: NonNullable<
+    Awaited<ReturnType<typeof resolveProcessorDocument>>
+  >["client"];
   persist: (patch: Record<string, unknown>, op: string) => Promise<boolean>;
   results: ProcessorContext["results"];
 }): Promise<{ facturapiId: string; repUuid: string } | null> {
@@ -100,7 +69,8 @@ async function resolveRepLookup(input: {
       }, "recover identifiers"))
     ) return null;
     return {
-      facturapiId: (p.rep_facturapi_id as string | null) ?? outcome.facturapi_id,
+      facturapiId: (p.rep_facturapi_id as string | null) ??
+        outcome.facturapi_id,
       repUuid: (p.rep_cfdi_uuid as string | null) ?? outcome.uuid,
     };
   }
@@ -118,13 +88,6 @@ async function resolveRepLookup(input: {
       deferred: "rep_lookup_deferred",
       reverted: "rep_reverted_to_error",
     },
-    messages: {
-      pending: "Facturapi aceptó el REP; timbrado pendiente de resolución.",
-      manualReview:
-        "Facturapi confirmó fallo del REP. Revisar el comprobante antes de volver a emitir.",
-      reverted:
-        `Timbrado de REP interrumpido; Facturapi confirmó ${MAX_LOOKUP_MISSES} veces que el CFDI no existe. Puedes reintentar el timbrado.`,
-    },
     canceledPatch: (fid, uuid, m) => ({
       rep_facturapi_id: fid,
       rep_facturapi_env: m,
@@ -137,7 +100,8 @@ async function resolveRepLookup(input: {
     pendingPatch: (fid, m) => ({
       rep_facturapi_id: fid,
       rep_facturapi_env: m,
-      rep_error_message: "Facturapi aceptó el REP; timbrado pendiente de resolución.",
+      rep_error_message:
+        "Facturapi aceptó el REP; timbrado pendiente de resolución.",
     }),
     manualReviewPatch: (fid, m) => ({
       rep_facturapi_id: fid,
@@ -222,12 +186,27 @@ async function archiveAndFinalizeRep(input: {
     }, "finalization");
     if (!finalized) return;
 
-    const folioStatus = await recoverRepFolio(admin, provider.client, p, resolved.facturapiId);
-    results.push({ invoice_id: paymentId, status: folioStatus ?? "rep_reconciled" });
+    const folioStatus = await recoverRepFolio(
+      admin,
+      provider.client,
+      p,
+      resolved.facturapiId,
+    );
+    results.push({
+      invoice_id: paymentId,
+      status: folioStatus ?? "rep_reconciled",
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[reconcile-stamping] REP unexpected", { payment_id: paymentId, err: msg });
-    results.push({ invoice_id: paymentId, status: "rep_exception", error: msg });
+    console.error("[reconcile-stamping] REP unexpected", {
+      payment_id: paymentId,
+      err: msg,
+    });
+    results.push({
+      invoice_id: paymentId,
+      status: "rep_exception",
+      error: msg,
+    });
   }
 }
 
@@ -256,7 +235,13 @@ async function processSingleStuckPayment(
     return "continue";
   }
 
-  const persistRepState = createRepPersister(admin, results, paymentId, p.organization_id, claimedAt);
+  const persistRepState = createRepPersister(
+    admin,
+    results,
+    paymentId,
+    p.organization_id,
+    claimedAt,
+  );
   const provider = await resolveProcessorDocument(context, repIdentity(p));
   if (outOfBudget()) return "abort";
   if (!provider) return "continue";
@@ -290,7 +275,10 @@ export async function processPaymentComplements(
   folioPending: DocumentRow[],
 ): Promise<boolean> {
   const { outOfBudget } = context;
-  if (await runReconcileLoop(payments, outOfBudget, (p) => processSingleStuckPayment(context, p))) {
+  if (
+    await runReconcileLoop(payments, outOfBudget, (p) =>
+      processSingleStuckPayment(context, p))
+  ) {
     return true;
   }
   return await runReconcileLoop(

@@ -37,7 +37,10 @@ export async function resolveAndClaimDocument(input: {
     .eq("id", documentId)
     .single();
   if (docErr || !docRow) {
-    return { ok: false, response: jsonError(req, 404, adapter.messages.notFound) };
+    return {
+      ok: false,
+      response: jsonError(req, 404, adapter.messages.notFound),
+    };
   }
   const doc = docRow as Record<string, unknown>;
   const docInfo = adapter.extractDocumentInfo(doc);
@@ -49,7 +52,10 @@ export async function resolveAndClaimDocument(input: {
     documentOrganizationId: docInfo.organizationId,
   });
   if (!orgCheck.ok) {
-    return { ok: false, response: jsonError(req, orgCheck.status, orgCheck.message) };
+    return {
+      ok: false,
+      response: jsonError(req, orgCheck.status, orgCheck.message),
+    };
   }
   diag.organization(orgCheck.organizationId);
 
@@ -98,7 +104,12 @@ export async function resolveConfigOrFail(input: {
   claimedInfo: CancellationDocumentInfo;
   releaseClaim: () => Promise<void>;
 }): Promise<
-  | { ok: true; apiKey: string | null; mode: "test" | "live"; providerId: string | null }
+  | {
+    ok: true;
+    apiKey: string | null;
+    mode: "test" | "live";
+    providerId: string | null;
+  }
   | { ok: false; response: Response }
 > {
   const {
@@ -116,7 +127,10 @@ export async function resolveConfigOrFail(input: {
 
   if (!adapter.allowTestStub && !claimedInfo.providerId) {
     await releaseClaim();
-    return { ok: false, response: jsonError(req, 400, adapter.messages.missingProviderIdLive) };
+    return {
+      ok: false,
+      response: jsonError(req, 400, adapter.messages.missingProviderIdLive),
+    };
   }
 
   const cfgOutcome = await loadDocumentRetryFacturapiConfig({
@@ -140,11 +154,14 @@ export async function resolveConfigOrFail(input: {
     await releaseClaim();
     return {
       ok: false,
-      response: jsonError(req, cfgOutcome.status, cfgOutcome.message, { code: cfgOutcome.code }),
+      response: jsonError(req, cfgOutcome.status, cfgOutcome.message, {
+        code: cfgOutcome.code,
+      }),
     };
   }
 
-  const providerId = (claimedInfo.providerId as string | null | undefined) ?? null;
+  const providerId = (claimedInfo.providerId as string | null | undefined) ??
+    null;
   const isStub = !cfgOutcome.apiKey || !providerId;
   if (isStub && (!adapter.allowTestStub || cfgOutcome.mode === "live")) {
     await releaseClaim();
@@ -159,7 +176,12 @@ export async function resolveConfigOrFail(input: {
       ),
     };
   }
-  return { ok: true, apiKey: cfgOutcome.apiKey, mode: cfgOutcome.mode, providerId };
+  return {
+    ok: true,
+    apiKey: cfgOutcome.apiKey,
+    mode: cfgOutcome.mode,
+    providerId,
+  };
 }
 
 export async function persistCancellationOutcome(input: {
@@ -207,9 +229,14 @@ export async function persistCancellationOutcome(input: {
 
   if (updateError) return jsonError(req, 500, adapter.messages.updateFailed);
   if (!saved) {
-    return jsonError(req, 409, "La cancelación cambió durante la consulta. Actualiza su estado.", {
-      code: "CANCELLATION_STATE_CHANGED",
-    });
+    return jsonError(
+      req,
+      409,
+      "La cancelación cambió durante la consulta. Actualiza su estado.",
+      {
+        code: "CANCELLATION_STATE_CHANGED",
+      },
+    );
   }
   onPersisted();
   return jsonResponse(req, {
@@ -217,6 +244,8 @@ export async function persistCancellationOutcome(input: {
     ...(adapter.includeStubInResponse ? { stub: isStub } : {}),
     cancellation_status: satStatus,
     accepted: isAccepted,
-    ...(adapter.warnings?.[satStatus] ? { warning: adapter.warnings[satStatus] } : {}),
+    ...(adapter.warnings?.[satStatus]
+      ? { warning: adapter.warnings[satStatus] }
+      : {}),
   });
 }

@@ -29,19 +29,31 @@ export function parseCancelRequest(
   const substitutionUuid = rawBody.substitution_uuid;
   const reason = rawBody.cancellation_reason;
   if (!isUUID(docId)) {
-    return { ok: false, response: jsonError(req, 400, adapter.messages.invalidId) };
+    return {
+      ok: false,
+      response: jsonError(req, 400, adapter.messages.invalidId),
+    };
   }
   if (typeof motive !== "string" || !VALID_MOTIVES.has(motive)) {
-    return { ok: false, response: jsonError(req, 400, adapter.messages.invalidMotive) };
+    return {
+      ok: false,
+      response: jsonError(req, 400, adapter.messages.invalidMotive),
+    };
   }
   if (motive === "01" && !isUUID(substitutionUuid)) {
-    return { ok: false, response: jsonError(req, 400, adapter.messages.missingSubstitution) };
+    return {
+      ok: false,
+      response: jsonError(req, 400, adapter.messages.missingSubstitution),
+    };
   }
   if (
     reason !== undefined && reason !== null && reason !== "" &&
     !isNonEmptyString(reason, 1000)
   ) {
-    return { ok: false, response: jsonError(req, 400, adapter.messages.reasonTooLong) };
+    return {
+      ok: false,
+      response: jsonError(req, 400, adapter.messages.reasonTooLong),
+    };
   }
   return {
     ok: true,
@@ -49,7 +61,9 @@ export function parseCancelRequest(
       documentId: docId as string,
       motive,
       substitutionUuid: motive === "01" ? (substitutionUuid as string) : null,
-      cancellationReason: typeof reason === "string" && reason.length > 0 ? reason : null,
+      cancellationReason: typeof reason === "string" && reason.length > 0
+        ? reason
+        : null,
       rawBody,
     },
   };
@@ -68,7 +82,9 @@ export async function executePacCancellation(input: {
   cancellationReason: string | null;
   releaseClaim: () => Promise<void>;
   onPacAttempted: () => void;
-}): Promise<{ ok: true; satStatus: string } | { ok: false; response: Response }> {
+}): Promise<
+  { ok: true; satStatus: string } | { ok: false; response: Response }
+> {
   const {
     req,
     supabase,
@@ -87,7 +103,9 @@ export async function executePacCancellation(input: {
   const client = createFacturapiClient(apiKey);
   onPacAttempted();
   const params: Record<string, string> = { motive };
-  if (motive === "01" && substitutionUuid) params.substitution = substitutionUuid;
+  if (motive === "01" && substitutionUuid) {
+    params.substitution = substitutionUuid;
+  }
 
   try {
     const cancelJson = await sdkCallWithTimeout((signal) =>
@@ -107,7 +125,9 @@ export async function executePacCancellation(input: {
     return { ok: true, satStatus: result.status };
   } catch (err) {
     if (isFacturapiTimeout(err)) {
-      console.warn(`${adapter.logTag} facturapi timeout`, { [adapter.idField]: documentId });
+      console.warn(`${adapter.logTag} facturapi timeout`, {
+        [adapter.idField]: documentId,
+      });
       return {
         ok: false,
         response: jsonResponse(req, {

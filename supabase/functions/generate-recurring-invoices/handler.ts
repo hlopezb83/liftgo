@@ -162,7 +162,11 @@ async function buildPreviewResponse(
   metrics.count("preview_lines", lines.length);
   metrics.count("eligible_lines", eligibleLines.length);
   metrics.count("pending_periods", pendingCount);
-  return attachPerformance(await metrics.measure("serialize", response), metrics, "ok");
+  return attachPerformance(
+    await metrics.measure("serialize", response),
+    metrics,
+    "ok",
+  );
 }
 
 async function executeSelectedGeneration(input: {

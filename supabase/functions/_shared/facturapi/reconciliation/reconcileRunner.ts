@@ -2,9 +2,9 @@ import { cancelledDocumentPatch } from "../cancellationResult.ts";
 import {
   binaryToBytes,
   binaryToText,
+  describeFacturapiError,
   type FacturapiClient,
   type FacturapiMode,
-  describeFacturapiError,
   retryOnFacturapi5xx,
 } from "../client.ts";
 import { organizationStoragePath } from "../../storagePath.ts";
@@ -143,17 +143,15 @@ export interface LookupDecisionAdapter {
     deferred: string;
     reverted: string;
   };
-  messages: {
-    pending: string;
-    manualReview: string;
-    reverted: string;
-  };
   canceledPatch: (
     facturapiId: string,
     uuid: string,
     mode: FacturapiMode,
   ) => Record<string, unknown>;
-  pendingPatch: (facturapiId: string, mode: FacturapiMode) => Record<string, unknown>;
+  pendingPatch: (
+    facturapiId: string,
+    mode: FacturapiMode,
+  ) => Record<string, unknown>;
   manualReviewPatch: (
     facturapiId: string,
     mode: FacturapiMode,
@@ -194,7 +192,9 @@ export async function applyCommonLookupOutcome(
       adapter.manualReviewPatch(outcome.facturapi_id, mode),
       "manual review state",
     );
-    if (ok) results.push({ invoice_id: documentId, status: statuses.manualReview });
+    if (ok) {
+      results.push({ invoice_id: documentId, status: statuses.manualReview });
+    }
     return;
   }
   if (outcome.kind === "defer" || outcome.kind === "retry_lookup") {
@@ -235,7 +235,10 @@ export async function handleMissingXmlResult(input: {
 }): Promise<void> {
   const attempts = (input.currentAttempts ?? 0) + 1;
   const exhausted = input.decideFailure(input.currentAttempts) === "mark_error";
-  const ok = await input.persist(input.buildPatch(attempts, exhausted), "XML recovery");
+  const ok = await input.persist(
+    input.buildPatch(attempts, exhausted),
+    "XML recovery",
+  );
   if (ok) {
     input.results.push({
       invoice_id: input.documentId,

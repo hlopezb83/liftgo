@@ -3,8 +3,13 @@ import {
   type DocumentRow,
   type ProcessorContext,
   resolveProcessorDocument,
-  type SelectionContext,
 } from "./processorTypes.ts";
+import {
+  selectCreditNotePdfs,
+  selectStuckCreditNotes,
+} from "./creditNoteQueries.ts";
+
+export { selectCreditNotePdfs, selectStuckCreditNotes };
 import type { SupabaseLike } from "../../types.ts";
 import { recoverCreditNotePdf } from "./recoverCreditNotePdf.ts";
 import {
@@ -20,42 +25,6 @@ import {
   lookupPacSafe,
   runReconcileLoop,
 } from "./reconcileRunner.ts";
-
-export async function selectStuckCreditNotes({
-  admin,
-  cutoff,
-  manualOrganizationId,
-  rowLimit,
-}: SelectionContext) {
-  let q = admin
-    .from("credit_notes")
-    .select(
-      "id, organization_id, cfdi_uuid, facturapi_invoice_id, facturapi_env, updated_at, lookup_attempts, stamping_attempts",
-    )
-    .eq("cfdi_status", "stamping")
-    .lt("updated_at", cutoff)
-    .limit(rowLimit);
-  if (manualOrganizationId) q = q.eq("organization_id", manualOrganizationId);
-  return await q;
-}
-
-export async function selectCreditNotePdfs({
-  admin,
-  cutoff,
-  manualOrganizationId,
-  rowLimit,
-}: SelectionContext) {
-  let q = admin.from("credit_notes").select(
-    "id, organization_id, status, cfdi_status, cancellation_status, cfdi_uuid, facturapi_invoice_id, facturapi_env, cfdi_xml_url, cfdi_xml_pending, cfdi_pdf_url, updated_at",
-  ).eq("cfdi_status", "stamped").eq("status", "stamped")
-    .eq("cancellation_status", "none").eq("cfdi_xml_pending", false).is("cfdi_pdf_url", null)
-    .not("cfdi_xml_url", "is", null).not("cfdi_uuid", "is", null)
-    .not("facturapi_invoice_id", "is", null).lt("updated_at", cutoff)
-    .order("updated_at", { ascending: true }).order("id", { ascending: true })
-    .limit(rowLimit);
-  if (manualOrganizationId) q = q.eq("organization_id", manualOrganizationId);
-  return await q;
-}
 
 function ncIdentity(nc: DocumentRow) {
   return {
@@ -81,7 +50,9 @@ function createNcPersister(
     claiming = false,
   ): Promise<boolean> => {
     try {
-      if (typeof ncClaimTimestamp !== "string") throw new Error("NC claim timestamp is missing");
+      if (typeof ncClaimTimestamp !== "string") {
+        throw new Error("NC claim timestamp is missing");
+      }
       const { data, error } = await admin.from("credit_notes")
         .update(patch)
         .eq("id", ncId)
@@ -97,7 +68,9 @@ function createNcPersister(
       const claimedElsewhere = claiming && !error && !data;
       results.push({
         invoice_id: ncId,
-        status: claimedElsewhere ? "claimed_by_other_run" : "nc_persistence_error",
+        status: claimedElsewhere
+          ? "claimed_by_other_run"
+          : "nc_persistence_error",
         ...(claimedElsewhere ? {} : {
           error: error?.message ?? `NC ${op} update was not confirmed`,
         }),
@@ -117,7 +90,9 @@ async function resolveNcLookup(input: {
   nc: DocumentRow;
   ncId: string;
   mode: FacturapiMode;
-  client: NonNullable<Awaited<ReturnType<typeof resolveProcessorDocument>>>["client"];
+  client: NonNullable<
+    Awaited<ReturnType<typeof resolveProcessorDocument>>
+  >["client"];
   persist: (patch: Record<string, unknown>, op: string) => Promise<boolean>;
   results: ProcessorContext["results"];
 }): Promise<{ facturapiId: string; ncUuid: string } | null> {
@@ -143,7 +118,8 @@ async function resolveNcLookup(input: {
       }, "recover identifiers"))
     ) return null;
     return {
-      facturapiId: (nc.facturapi_invoice_id as string | null) ?? outcome.facturapi_id,
+      facturapiId: (nc.facturapi_invoice_id as string | null) ??
+        outcome.facturapi_id,
       ncUuid: (nc.cfdi_uuid as string | null) ?? outcome.uuid,
     };
   }
@@ -161,13 +137,6 @@ async function resolveNcLookup(input: {
       deferred: "nc_lookup_deferred",
       reverted: "nc_reverted_to_error",
     },
-    messages: {
-      pending: "Facturapi aceptó la NC; timbrado pendiente de resolución.",
-      manualReview:
-        "Facturapi confirmó fallo de la NC. Revisar el comprobante antes de volver a emitir.",
-      reverted:
-        `Timbrado de NC interrumpido; Facturapi confirmó ${MAX_LOOKUP_MISSES} veces que el CFDI no existe. Puedes reintentar el timbrado.`,
-    },
     canceledPatch: (fid, uuid, m) => ({
       facturapi_invoice_id: fid,
       facturapi_env: m,
@@ -179,7 +148,8 @@ async function resolveNcLookup(input: {
     pendingPatch: (fid, m) => ({
       facturapi_invoice_id: fid,
       facturapi_env: m,
-      cfdi_error_message: "Facturapi aceptó la NC; timbrado pendiente de resolución.",
+      cfdi_error_message:
+        "Facturapi aceptó la NC; timbrado pendiente de resolución.",
     }),
     manualReviewPatch: (fid, m) => ({
       facturapi_invoice_id: fid,
@@ -205,8 +175,20 @@ async function processSingleStuckCreditNote(
 ): Promise<"continue" | "abort"> {
   const { admin, organizationId, outOfBudget, results } = context;
   const ncId = nc.id as string;
-  const persistNcState = createNcPersister(admin, results, ncId, organizationId, nc.updated_at);
-  if (!(await persistNcState({ updated_at: new Date().toISOString() }, "claim", true))) {
+  const persistNcState = createNcPersister(
+    admin,
+    results,
+    ncId,
+    organizationId,
+    nc.updated_at,
+  );
+  if (
+    !(await persistNcState(
+      { updated_at: new Date().toISOString() },
+      "claim",
+      true,
+    ))
+  ) {
     return "continue";
   }
 
@@ -279,7 +261,10 @@ async function processSingleStuckCreditNote(
     if (finalized) results.push({ invoice_id: ncId, status: "nc_reconciled" });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[reconcile-stamping] NC unexpected", { credit_note_id: ncId, err: msg });
+    console.error("[reconcile-stamping] NC unexpected", {
+      credit_note_id: ncId,
+      err: msg,
+    });
     results.push({ invoice_id: ncId, status: "nc_exception", error: msg });
   }
   return "continue";
@@ -292,7 +277,10 @@ export async function processCreditNotes(
   pdfPending: DocumentRow[],
 ): Promise<boolean> {
   const { admin, organizationId, outOfBudget, results } = context;
-  if (await runReconcileLoop(ncs, outOfBudget, (nc) => processSingleStuckCreditNote(context, nc))) {
+  if (
+    await runReconcileLoop(ncs, outOfBudget, (nc) =>
+      processSingleStuckCreditNote(context, nc))
+  ) {
     return true;
   }
   return await runReconcileLoop(pdfPending, outOfBudget, async (nc) => {

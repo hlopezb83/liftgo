@@ -43,8 +43,12 @@ interface OrganizationCustomerRow {
 
 function buildRentalLines(group: PlanItem[]) {
   return group.map((i) => {
-    const proratedLabel = i.isProrated ? ` — prorrateado ${i.proratedDays} días` : "";
-    const serialSuffix = i.forkliftSerial ? ` (Serie: ${i.forkliftSerial})` : "";
+    const proratedLabel = i.isProrated
+      ? ` — prorrateado ${i.proratedDays} días`
+      : "";
+    const serialSuffix = i.forkliftSerial
+      ? ` (Serie: ${i.forkliftSerial})`
+      : "";
     return {
       description: `${i.forkliftName || "Montacargas"} — Renta mensual (${
         fmtMx(i.billingStart)
@@ -67,19 +71,25 @@ async function loadVerifiedCustomer(
 ): Promise<OrganizationCustomerRow | null> {
   const { data: customer, error: customerError } = await supabase
     .from("organization_customers")
-    .select("rfc, razon_social, regimen_fiscal, domicilio_fiscal_cp, uso_cfdi, tax_rate")
+    .select(
+      "rfc, razon_social, regimen_fiscal, domicilio_fiscal_cp, uso_cfdi, tax_rate",
+    )
     .eq("customer_id", first.customerId)
     .eq("organization_id", first.organizationId)
     .maybeSingle();
   if (customerError) throw customerError;
 
   if (group.some((item) => item.fiscalFingerprint)) {
-    const currentFingerprint = await previewFingerprint(fiscalSnapshot(customer));
+    const currentFingerprint = await previewFingerprint(
+      fiscalSnapshot(customer),
+    );
     const mismatch = group.some((item) =>
       item.fiscalFingerprint && item.fiscalFingerprint !== currentFingerprint
     );
     if (mismatch) {
-      throw new Error("Los datos fiscales cambiaron; actualiza la vista previa");
+      throw new Error(
+        "Los datos fiscales cambiaron; actualiza la vista previa",
+      );
     }
   }
   return (customer as OrganizationCustomerRow | null) ?? null;
@@ -97,7 +107,9 @@ function computeGroupTotals(
   const taxRate = resolveVatRatePercent(taxRateRaw);
   assertNoLegacyVat({ tax_rate: taxRate, line_items: lineItems });
 
-  const chargeAmounts = extraLines.map((line) => recurringChargeAmounts(line, taxRate));
+  const chargeAmounts = extraLines.map((line) =>
+    recurringChargeAmounts(line, taxRate)
+  );
   const subtotalCents = rentalSubtotalCents +
     chargeAmounts.reduce((sum, line) => sum + line.netCents, 0);
   const taxAmountCents = sumLineTaxCents(billedAmounts, taxRate) +
@@ -127,7 +139,8 @@ function buildCreateInvoiceRpcParams(
     p_billing_period_start: first.startStr,
     p_billing_period_end: first.endStr,
     p_receptor_rfc: customer?.rfc ?? null,
-    p_receptor_razon_social: customer?.razon_social || first.customerName || null,
+    p_receptor_razon_social: customer?.razon_social || first.customerName ||
+      null,
     p_receptor_regimen_fiscal: customer?.regimen_fiscal ?? null,
     p_receptor_domicilio_fiscal_cp: customer?.domicilio_fiscal_cp ?? null,
     p_uso_cfdi: customer?.uso_cfdi ?? null,
@@ -149,11 +162,15 @@ export async function executePlanGroup(
     return item.isFuture && blocked !== undefined && blocked < item.startStr;
   });
   if (blockedFuture) {
-    throw new Error("No se anticipó el período porque uno anterior no pudo generarse");
+    throw new Error(
+      "No se anticipó el período porque uno anterior no pudo generarse",
+    );
   }
 
   const customer = await loadVerifiedCustomer(supabase, group, first);
-  const quoteIds = [...new Set(group.map((i) => i.quoteId).filter((id): id is string => !!id))];
+  const quoteIds = [
+    ...new Set(group.map((i) => i.quoteId).filter((id): id is string => !!id)),
+  ];
   const { data: chargeAvailability, error: chargeError } = await supabase.rpc(
     "get_quote_charge_availability",
     { p_quote_ids: quoteIds },
@@ -161,11 +178,12 @@ export async function executePlanGroup(
   if (chargeError) throw chargeError;
 
   const extraLines = recurringQuoteCharges(chargeAvailability, quoteIds);
-  const { lineItems, taxRate, subtotalCents, taxAmountCents } = computeGroupTotals(
-    group,
-    extraLines,
-    customer?.tax_rate,
-  );
+  const { lineItems, taxRate, subtotalCents, taxAmountCents } =
+    computeGroupTotals(
+      group,
+      extraLines,
+      customer?.tax_rate,
+    );
 
   const rateWarning = group.some((i) => i.rateWarning)
     ? { bookingIds, periodStart: first.startStr, periodEnd: first.endStr }
