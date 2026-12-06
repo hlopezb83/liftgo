@@ -233,7 +233,11 @@ export async function getFacturapiConfigForOrganization(input: {
     organizationId,
     input.modeOverride,
   );
-  const dbKey = await readDbKeyForOrganization(queryAdmin, organizationId, mode);
+  const dbKey = await readDbKeyForOrganization(
+    queryAdmin,
+    organizationId,
+    mode,
+  );
   if (dbKey) {
     assertFacturapiKeyMode(dbKey, mode, organizationId);
     await assertExclusiveDbKey(queryAdmin, organizationId, mode, dbKey);

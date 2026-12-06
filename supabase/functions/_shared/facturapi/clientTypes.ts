@@ -35,7 +35,8 @@ export interface FacturapiInvoicesResource {
   downloadPdf(invoiceId: string): Promise<unknown>;
 }
 
-export interface FacturapiSdkInvoicesResource extends FacturapiInvoicesResource {
+export interface FacturapiSdkInvoicesResource
+  extends FacturapiInvoicesResource {
   client: FacturapiTransport;
   create(payload: Record<string, unknown>): Promise<FacturapiInvoiceResult>;
   cancel(invoiceId: string, params: Record<string, unknown>): Promise<unknown>;
@@ -108,8 +109,8 @@ const pkgDefault = pkg.default as
 
 export const Facturapi: FacturapiConstructor =
   (pkgDefault as { default?: FacturapiConstructor } | undefined)?.default ??
-  (pkgDefault as FacturapiConstructor) ??
-  (pkg as unknown as FacturapiConstructor);
+    (pkgDefault as FacturapiConstructor) ??
+    (pkg as unknown as FacturapiConstructor);
 
 export const FacturapiError: FacturapiErrorConstructor = pkg.FacturapiError ??
   pkgDefault?.FacturapiError ??
