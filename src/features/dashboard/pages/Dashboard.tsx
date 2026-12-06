@@ -15,7 +15,7 @@ import { DASHBOARD_PRIORITY_LABEL, type DashboardPriority } from "../lib/dashboa
 type DashboardData = ReturnType<typeof useDashboardSections>;
 
 function SectionLabel({ children, id }: { children: React.ReactNode; id?: string }) {
-  return <h2 id={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{children}</h2>;
+  return <h2 id={id} className="section-label mb-2">{children}</h2>;
 }
 
 function DashboardLoading({ priority, canSeeFinancials, canViewFinancialCharts }: {
@@ -24,22 +24,26 @@ function DashboardLoading({ priority, canSeeFinancials, canViewFinancialCharts }
   const groups = priority === "finance" ? ["finance", "operations"] : ["operations", "finance"];
   return (
     <PageContainer>
-      <PageHeader title="Panel" />
+      <PageHeader title="Panel" subtitle="Vista general de la flota" />
       <div className="flex flex-col gap-6" role="status">
         <span className="sr-only">Cargando tablero…</span>
         <section><SectionLabel>{DASHBOARD_PRIORITY_LABEL[priority]}</SectionLabel><Skeleton className="h-24 rounded-xl" /></section>
         {groups.map((group) => group === "finance" ? canSeeFinancials && (
           <section key={group}>
             <SectionLabel>Finanzas</SectionLabel>
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+            <div className="@container">
+              <div className="grid grid-cols-1 gap-4 @min-[32rem]:grid-cols-2 @min-[64rem]:grid-cols-4">
+                {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+              </div>
             </div>
           </section>
         ) : (
           <section key={group}>
             <SectionLabel>Operación</SectionLabel>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+            <div className="@container">
+              <div className="grid grid-cols-1 gap-4 @min-[20rem]:grid-cols-2 @min-[20rem]:[&>*:last-child:nth-child(odd)]:col-span-2 @min-[48rem]:[&>*:last-child:nth-child(odd)]:col-span-1 @min-[48rem]:grid-cols-3 @min-[64rem]:grid-cols-5">
+                {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+              </div>
             </div>
           </section>
         ))}
@@ -60,9 +64,11 @@ function FinancialSection({ data }: { data: DashboardData }) {
       {data.financialsState === "error" ? (
         <QueryErrorState bare entity="los KPIs financieros" onRetry={() => { void data.refetchFinancials(); }} isRetrying={data.financialsIsFetching} />
       ) : data.financialsState === "loading" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4" role="status">
-          <span className="sr-only">Cargando KPIs financieros…</span>
-          {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-4 @min-[32rem]:grid-cols-2 @min-[64rem]:grid-cols-4" role="status">
+            <span className="sr-only">Cargando KPIs financieros…</span>
+            {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+          </div>
         </div>
       ) : (
         <FinancialKpiCards mrr={data.financials.mrr} utilizationPercent={data.utilizationPercent}
@@ -85,7 +91,7 @@ export default function Dashboard() {
   const priority = data.priority ?? "overview";
 
   if (data.isError) return (
-    <PageContainer><PageHeader title="Panel" /><QueryErrorState entity="el tablero" onRetry={() => data.refetch()} isRetrying={data.isFetching} /></PageContainer>
+    <PageContainer><PageHeader title="Panel" subtitle="Vista general de la flota" /><QueryErrorState entity="el tablero" onRetry={() => data.refetch()} isRetrying={data.isFetching} /></PageContainer>
   );
   if (data.isLoading) return <DashboardLoading priority={priority} canSeeFinancials={data.canSeeFinancials} canViewFinancialCharts={data.canViewFinancialCharts} />;
 

@@ -19,12 +19,9 @@ interface AccountsPayableActionsProps {
 export function AccountsPayableActions({ moreActionsRef, releasableLocks, isReleasing, canManageBatches, onCreate, onExport, onBatches, onRelease }: AccountsPayableActionsProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <RoleGuard module="Facturas de Proveedor" minAccess="full" fallback={null}>
-        <Button onClick={onCreate}><AddIcon className="mr-1 h-4 w-4" />Nueva factura</Button>
-      </RoleGuard>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button ref={moreActionsRef} variant="outline">Más acciones<ChevronDownIcon className="ml-1 h-4 w-4" /></Button>
+          <Button ref={moreActionsRef} variant="outline" size="sm">Más acciones<ChevronDownIcon className="ml-1 h-4 w-4" /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
@@ -44,6 +41,9 @@ export function AccountsPayableActions({ moreActionsRef, releasableLocks, isRele
           </RoleGuard>
         </DropdownMenuContent>
       </DropdownMenu>
+      <RoleGuard module="Facturas de Proveedor" minAccess="full" fallback={null}>
+        <Button size="sm" onClick={onCreate}><AddIcon className="mr-1 h-4 w-4" />Nueva factura</Button>
+      </RoleGuard>
     </div>
   );
 }

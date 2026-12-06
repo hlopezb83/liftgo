@@ -19,19 +19,18 @@ async function renderAlerts(content: ReactNode) {
 describe("AlertsRow — cobranza", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("abre el conjunto exacto de transportes atrasados sin prometer disponibilidad del equipo", () => {
-    render(<AlertsRow overdueInvoices={[]} maintenanceAlerts={[]} agingBuckets={[]} overdueBookings={[]}
+  it("abre el conjunto exacto de transportes atrasados sin prometer disponibilidad del equipo", async () => {
+    await renderAlerts(<AlertsRow overdueInvoices={[]} maintenanceAlerts={[]} agingBuckets={[]} overdueBookings={[]}
       pendingDeliveriesCount={4} canManageInvoices={false} canManageReturns={false} canManageMaintenance={false} />);
     expect(screen.getByText("Transportes atrasados (4)")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Ver transportes atrasados →" }));
-    expect(navigate).toHaveBeenCalledWith("/deliveries?view=overdue");
+    expect(screen.getByRole("link", { name: "Ver transportes atrasados →" })).toHaveAttribute("href", "/deliveries?view=overdue");
     expect(screen.queryByText(/siguen apareciendo como disponibles/)).toBeNull();
   });
 
   it("no muestra una alerta de transportes cuando no hay pendientes", () => {
-    render(<AlertsRow overdueInvoices={[]} maintenanceAlerts={[]} agingBuckets={[]} overdueBookings={[]}
-      pendingDeliveriesCount={0} canManageInvoices={false} canManageReturns={false} canManageMaintenance={false} />);
-    expect(screen.queryByRole("button", { name: "Ver transportes atrasados →" })).toBeNull();
+    render(<TestRouter><AlertsRow overdueInvoices={[]} maintenanceAlerts={[]} agingBuckets={[]} overdueBookings={[]}
+      pendingDeliveriesCount={0} canManageInvoices={false} canManageReturns={false} canManageMaintenance={false} /></TestRouter>);
+    expect(screen.queryByRole("link", { name: "Ver transportes atrasados →" })).toBeNull();
   });
 
   it.each([["2026-11-01", "01/11/2026"], ["2026-12-31", "31/12/2026"]])("formatea la fecha calendario de mantenimiento %s sin desplazar el día", async (nextDate, displayed) => {

@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { Link } from "@/lib/router-compat-ui";
-import { nowMty } from "@/lib/utils";
+import { cn, nowMty } from "@/lib/utils";
 
 export interface UpcomingDueInvoice {
   id: string;
@@ -26,9 +26,22 @@ function daysUntil(due: string): number {
 }
 
 function dueBadge(days: number) {
-  if (days < 0) return { label: `Vencida ${Math.abs(days)} d`, variant: "destructive" as const };
-  if (days <= 7) return { label: `Vence en ${days} d`, variant: "secondary" as const };
-  return { label: `Vence en ${days} d`, variant: "outline" as const };
+  if (days < 0) {
+    return {
+      label: `Vencida ${Math.abs(days)} d`,
+      className: "bg-destructive/10 border-destructive/25 [--dot:hsl(var(--destructive))]",
+    };
+  }
+  if (days <= 7) {
+    return {
+      label: `Vence en ${days} d`,
+      className: "bg-warning/10 border-warning/25 [--dot:hsl(var(--warning))]",
+    };
+  }
+  return {
+    label: `Vence en ${days} d`,
+    className: "bg-muted/60 border-border [--dot:hsl(var(--muted-foreground))]",
+  };
 }
 
 /**
@@ -55,8 +68,8 @@ export function PortalUpcomingDues({ invoices }: { invoices: UpcomingDueInvoice[
           const badge = dueBadge(days);
           const amount = Number(inv.balance ?? inv.total ?? 0);
           return (
-            <div key={inv.id} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-muted/40 text-sm">
-              <div className="min-w-0">
+            <div key={inv.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg bg-muted/40 text-sm">
+              <div className="min-w-0 flex-1">
                 <p className="font-medium truncate">{inv.invoice_number ?? "—"}</p>
                 <p className="text-xs text-muted-foreground">{formatDateMty(inv.due_date)}</p>
               </div>
@@ -64,7 +77,10 @@ export function PortalUpcomingDues({ invoices }: { invoices: UpcomingDueInvoice[
                 <span className="font-mono font-semibold tabular-nums">
                   {formatCurrencyWithCode(amount, inv.moneda ?? "MXN")}
                 </span>
-                <Badge variant={badge.variant}>{badge.label}</Badge>
+                <Badge className={cn("gap-1.5 whitespace-nowrap font-medium text-foreground", badge.className)}>
+                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--dot)]" />
+                  {badge.label}
+                </Badge>
               </div>
             </div>
           );

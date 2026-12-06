@@ -1,6 +1,6 @@
+import { KpiTile } from "@/components/domain/KpiTile";
 import { ClockIcon, WarnIcon, CalendarClock, SuccessIcon, ShieldAlert, FileWarning } from "@/components/icons";
-import { Card, CardContent } from "@/components/ui/card";
-import { formatCompactCurrency, formatCurrency, kpiSizeClass } from "@/lib/format/formatCurrency";
+import { formatCompactCurrency, formatCurrency } from "@/lib/format/formatCurrency";
 import type { AccountsPayableKpis } from "../hooks/useAccountsPayableKpis";
 
 interface Props {
@@ -40,30 +40,26 @@ function countLabel(key: keyof AccountsPayableKpis, kpis: AccountsPayableKpis | 
 export function AccountsPayableKpiCards({ kpis }: Props) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-      {ITEMS.map(({ key, label, icon: Icon, tone, asCount }) => {
+      {ITEMS.map(({ key, label, icon, tone, asCount }) => {
         const value = kpis?.[key];
         const display = value === undefined ? "—" : asCount ? String(value) : formatCompactCurrency(value);
         const detail = countLabel(key, kpis);
         return (
-          <Card key={key}>
-            <CardContent className="flex items-center gap-3 py-4">
-              <div className="rounded-full bg-muted p-2.5">
-                <Icon className={`h-4 w-4 ${tone}`} />
-              </div>
-              <div className="min-w-0">
-                <p className="min-h-8 text-xs leading-4 text-muted-foreground">{label}</p>
-                {/* R24-D: montos ≥$1M en compacto ($123.46 M) con el exacto al hover. */}
-                <p
-                  className={`font-bold tabular-nums ${kpiSizeClass(display)} ${tone}`}
-                  title={asCount || value === undefined ? undefined : formatCurrency(value)}
-                >
-                  {display}
-                </p>
-
-                {detail && <p className="text-3xs text-muted-foreground">{detail}</p>}
-              </div>
-            </CardContent>
-          </Card>
+          <KpiTile
+            key={key}
+            label={label}
+            icon={icon}
+            iconColor={tone}
+            value={
+              <span
+                className={tone}
+                title={asCount || value === undefined ? undefined : formatCurrency(value)}
+              >
+                {display}
+              </span>
+            }
+            hint={detail ? <p className="text-3xs text-muted-foreground">{detail}</p> : undefined}
+          />
         );
       })}
     </div>

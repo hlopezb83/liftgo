@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
+import { Link } from "@/lib/router-compat-ui";
 import { AlertCard, AlertRow } from "./AlertCard";
 
 interface OverdueInvoice {
@@ -81,52 +83,17 @@ export function AlertsRow({
           tone="destructive"
           footer={
             <div className="space-y-2 pt-2 border-t">
-              {agingBuckets.length > 0 && (() => {
-                const total = agingBuckets.reduce((s, b) => s + b.total, 0);
-                const palette = ["bg-warning/60", "bg-warning", "bg-destructive/70", "bg-destructive"];
-                return (
-                  <div className="space-y-1.5">
-                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label="Antigüedad de saldos">
-                      {agingBuckets.map((b, i) => {
-                        const pct = total > 0 ? (b.total / total) * 100 : 0;
-                        if (pct === 0) return null;
-                        return (
-                          <button
-                            key={b.range}
-                            type="button"
-                            onClick={() => navigate(`/invoices?status=overdue&aging=${b.range}`)}
-                            // BL-R8-17: segmento visual de 8px; pseudo-elemento
-                            // expande el área táctil a 44px de alto sin cambiar
-                            // la geometría de la barra.
-                            className={`${palette[i] ?? "bg-destructive"} relative transition-opacity hover:opacity-80 before:absolute before:-inset-y-[18px] before:inset-x-0 before:content-['']`}
-                            style={{ width: `${pct}%` }}
-                            title={`${b.range}d: ${formatCurrency(b.total)}`}
-                            aria-label={`Antigüedad de saldos de ${b.range} días: ${formatCurrency(b.total)}`}
-                          />
-                        );
-                      })}
-                    </div>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-2xs">
-                      {agingBuckets.map((b, i) => (
-                        <div key={b.range} className="flex items-center gap-1">
-                          <span className={`inline-block h-2 w-2 rounded-sm ${palette[i] ?? "bg-destructive"}`} />
-                          <span className="text-muted-foreground">{b.range}d:</span>
-                          <span className="tabular-nums font-medium">{formatCurrency(b.total)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
+              <AgingBucketsBar agingBuckets={agingBuckets} />
               {overdueInvoices.length > 3 && (
                 <Button
-                  type="button"
+                  asChild
                   variant="link"
                   size="sm"
-                  onClick={() => navigate("/invoices?status=overdue")}
-                  className="h-auto p-0 text-xs text-destructive font-medium"
+                  className="h-auto p-0 text-xs text-destructive font-medium focus-visible:ring-2"
                 >
-                  Ver las {overdueInvoices.length} facturas vencidas →
+                  <Link to="/invoices?status=overdue">
+                    Ver las {overdueInvoices.length} facturas vencidas →
+                  </Link>
                 </Button>
               )}
             </div>
@@ -163,13 +130,14 @@ export function AlertsRow({
           tone="warning"
           footer={
             <Button
-              type="button"
+              asChild
               variant="link"
               size="sm"
-              onClick={() => navigate("/returns/pending")}
-              className="w-full h-auto p-0 pt-1 text-xs font-medium text-warning-text"
+              className="w-full h-auto p-0 pt-1 text-xs font-medium text-warning-text focus-visible:ring-2"
             >
-              Ver todas las devoluciones pendientes →
+              <Link to="/returns/pending">
+                Ver todas las devoluciones pendientes →
+              </Link>
             </Button>
           }
         >
@@ -218,20 +186,58 @@ export function AlertsRow({
   );
 }
 
+function AgingBucketsBar({ agingBuckets }: { agingBuckets: AgingBucket[] }) {
+  if (agingBuckets.length === 0) return null;
+  const total = agingBuckets.reduce((s, b) => s + b.total, 0);
+  const palette = ["bg-warning/60", "bg-warning", "bg-destructive/70", "bg-destructive"];
+  return (
+    <div className="space-y-1.5">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" role="group" aria-label="Antigüedad de saldos">
+        {agingBuckets.map((b, i) => {
+          const pct = total > 0 ? (b.total / total) * 100 : 0;
+          if (pct === 0) return null;
+          return (
+            <Link
+              key={b.range}
+              to={`/invoices?status=overdue&aging=${b.range}`}
+              // BL-R8-17: segmento visual de 8px; pseudo-elemento
+              // expande el área táctil a 44px de alto sin cambiar
+              // la geometría de la barra.
+              className={`${palette[i] ?? "bg-destructive"} relative transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring before:absolute before:-inset-y-[18px] before:inset-x-0 before:content-['']`}
+              style={{ width: `${pct}%` }}
+              title={`${b.range}d: ${formatCurrency(b.total)}`}
+              aria-label={`Antigüedad de saldos de ${b.range} días: ${formatCurrency(b.total)}`}
+            />
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-2xs">
+        {agingBuckets.map((b, i) => (
+          <div key={b.range} className="flex items-center gap-1">
+            <span className={`inline-block h-2 w-2 rounded-sm ${palette[i] ?? "bg-destructive"}`} />
+            <span className="text-muted-foreground">{b.range}d:</span>
+            <span className="tabular-nums font-medium">{formatCurrency(b.total)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PendingDeliveriesCard({ count }: { count: number }) {
-  const navigate = useNavigateTransition();
   if (count === 0) return null;
   return (
     <AlertCard icon={ClipboardList} title="Transportes atrasados" count={count} tone="warning"
       footer={
         <Button
-          type="button"
+          asChild
           variant="link"
           size="sm"
-          onClick={() => navigate("/deliveries?view=overdue")}
-          className="w-full h-auto p-0 pt-1 text-xs font-medium text-warning-text"
+          className="w-full h-auto p-0 pt-1 text-xs font-medium text-warning-text focus-visible:ring-2"
         >
-          Ver transportes atrasados →
+          <Link to="/deliveries?view=overdue">
+            Ver transportes atrasados →
+          </Link>
         </Button>
       }
     >
