@@ -9,6 +9,12 @@ interface ReadOnlyLineItemsTableProps {
   currency?: string;
 }
 
+type LegacyLineItem = LineItem & { qty?: number };
+
+function lineQuantity(item: LegacyLineItem): number {
+  return item.quantity ?? item.qty ?? 1;
+}
+
 function formatLineDiscount(item: LineItem, currency: string): string {
   if (!item.discount || item.discount <= 0) return "—";
   if (item.discount_type === "$") return `-${formatCurrencyWithCode(item.discount, currency)}`;
@@ -26,7 +32,7 @@ export function ReadOnlyLineItemsTable({ lineItems, currency = "MXN" }: ReadOnly
             <div key={idx} className="space-y-2 p-4 text-sm">
               <p className="font-medium break-words">{item.description}</p>
               <div className="flex justify-between gap-3 text-muted-foreground tabular-nums">
-                <span>Cant. {item.quantity ?? (item as unknown as Record<string, unknown>).qty as number ?? 1}</span>
+                <span>Cant. {lineQuantity(item)}</span>
                 <span>Unit. {formatCurrencyWithCode(Number(item.unit_price), currency)}</span>
               </div>
               {hasDiscount && item.discount && item.discount > 0 ? (
@@ -56,7 +62,7 @@ export function ReadOnlyLineItemsTable({ lineItems, currency = "MXN" }: ReadOnly
                 <TableCell>{item.description}</TableCell>
                 {/* R12-FE-04 (P2 r11): partidas legacy usan `qty`. */}
                 <TableCell className="text-right tabular-nums">
-                  {item.quantity ?? (item as unknown as Record<string, unknown>).qty as number ?? 1}
+                  {lineQuantity(item)}
                 </TableCell>
                 <TableCell className="text-right font-mono whitespace-nowrap">{formatCurrencyWithCode(Number(item.unit_price), currency)}</TableCell>
                 {hasDiscount && (

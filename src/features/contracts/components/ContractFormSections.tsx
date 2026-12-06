@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toYMD } from "@/lib/format/dateFormats";
+import type { ContractFormValues } from "../lib/contractFormSchema";
+import type { Control } from "react-hook-form";
 
 type Option = { id: string; name: string };
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Ctrl = any;
+type Ctrl = Control<ContractFormValues>;
+
 
 export function GeneralInfoCard({ control, customers, forklifts, linkedToBooking = false }: { control: Ctrl; customers: Option[]; forklifts: Option[]; linkedToBooking?: boolean }) {
   return (

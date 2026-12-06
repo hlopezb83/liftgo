@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,17 +37,15 @@ function isBelowMinimum(reading: string, minHours: number | null | undefined) {
   return Number.isFinite(parsed) && minHours != null && parsed < minHours;
 }
 
-export function DeliverySignatureDialog({
-  open,
-  isPending = false,
-  onOpenChange,
+function DeliverySignatureDialogBody({
+  isPending,
   hoursReading,
   onHoursReadingChange,
   onComplete,
   minHours,
   operatorName,
-  transportType = "delivery",
-}: Props) {
+  transportType,
+}: Omit<Props, "open" | "onOpenChange"> & { isPending: boolean; transportType: string }) {
   const operationLabel = transportLabel(transportType);
   const hoursHintId = useId();
   const belowMin = isBelowMinimum(hoursReading, minHours);
@@ -56,10 +54,6 @@ export function DeliverySignatureDialog({
   // Bug 3: completar sin firma NI operador exige una justificación breve.
   const [omitting, setOmitting] = useState(false);
   const [reason, setReason] = useState("");
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset al reabrir
-    if (open) { setOmitting(false); setReason(""); }
-  }, [open]);
 
   const handleSkipSignature = () => {
     if (isPending || belowMin) return;
@@ -72,7 +66,7 @@ export function DeliverySignatureDialog({
   };
 
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} isPending={isPending} title="Firma del Cliente" width="lg">
+    <>
       <p className="text-sm text-muted-foreground">
         Solicite la firma del cliente para confirmar la {operationLabel}.
       </p>
@@ -102,16 +96,16 @@ export function DeliverySignatureDialog({
       {isPending && <p role="status" className="text-sm text-muted-foreground">Guardando transporte…</p>}
       {!omitting ? (
         <div className="mt-2">
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto whitespace-normal text-left text-muted-foreground"
-          onClick={handleSkipSignature}
-          disabled={isPending || belowMin}
-        >
-          {hasOperator ? `Completar ${operationLabel} sin firma` : "Continuar sin firma"}
-        </Button>
-        {hasOperator && <p className="text-xs text-muted-foreground">Se registrará como completada con el operador asignado.</p>}
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto whitespace-normal text-left text-muted-foreground"
+            onClick={handleSkipSignature}
+            disabled={isPending || belowMin}
+          >
+            {hasOperator ? `Completar ${operationLabel} sin firma` : "Continuar sin firma"}
+          </Button>
+          {hasOperator && <p className="text-xs text-muted-foreground">Se registrará como completada con el operador asignado.</p>}
         </div>
       ) : (
         <div className="mt-3 space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3">
@@ -143,6 +137,33 @@ export function DeliverySignatureDialog({
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+export function DeliverySignatureDialog({
+  open,
+  isPending = false,
+  onOpenChange,
+  hoursReading,
+  onHoursReadingChange,
+  onComplete,
+  minHours,
+  operatorName,
+  transportType = "delivery",
+}: Props) {
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} isPending={isPending} title="Firma del Cliente" width="lg">
+      <DeliverySignatureDialogBody
+        key={open ? "open" : "closed"}
+        isPending={isPending}
+        hoursReading={hoursReading}
+        onHoursReadingChange={onHoursReadingChange}
+        onComplete={onComplete}
+        minHours={minHours}
+        operatorName={operatorName}
+        transportType={transportType}
+      />
     </FormDialog>
   );
 }

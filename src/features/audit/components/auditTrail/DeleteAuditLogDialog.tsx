@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { WarnIcon, UndoIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { auditLogDetailQueries } from "../../lib/queryKeys";
+import { useAuditLogDetail } from "../../hooks/useAuditLogDetail";
 import { translateAction, translateTable, formatTimestamp, getRecordLabel } from "./auditTrailConstants";
 import type { AuditLog } from "../../hooks/useAuditLogs";
 
@@ -35,10 +34,7 @@ function revertHint(log: AuditLog): string {
 // v7.233.0 (P1-4b): la lista no trae old_data; refetch por id aquí para
 // habilitar/deshabilitar el botón según haya datos anteriores.
 export function DeleteAuditLogDialog({ log, isReverting, onClose, onRevert }: Props) {
-  const { data: full, isLoading } = useQuery({
-    ...auditLogDetailQueries.list({ id: log?.id ?? "" }),
-    enabled: !!log,
-  });
+  const { data: full, isLoading } = useAuditLogDetail(log?.id);
 
   const merged: AuditLog | null = log && full ? { ...log, ...full } : log;
   const isPending = isReverting;

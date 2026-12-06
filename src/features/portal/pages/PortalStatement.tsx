@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState, type ComponentProps } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
 import { DownloadIcon } from "@/components/icons";
@@ -18,97 +18,32 @@ import { buildStatementRows } from "../lib/statementRows";
 
 const PAGE_SIZE = 25;
 
-// La página compone tres consultas independientes para no ocultar fallos del
-// resumen, cliente o facturas detrás de un estado parcial engañoso.
-// eslint-disable-next-line complexity
-export default function PortalStatement() {
-  const { data: customer, isLoading: cl, isError: ce, refetch: rc } = usePortalCustomer();
-  const [page, setPage] = useState(1);
-  const [onlyBalance, setOnlyBalance] = useState(false);
-  const { data: invoicePage, isLoading: il, isError: ie, refetch: ri } =
-    usePortalInvoicesPage(page, PAGE_SIZE, onlyBalance);
-  const {
-    data: summary,
-    isLoading: sl,
-    isError: se,
-    refetch: rs,
-  } = useCustomerSummary(customer?.id);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const onlyBalanceId = useId();
-  const disabledPdfHintId = useId();
-  const withoutInvoices = summary?.invoices.length === 0;
+interface StatementTotals {
+  invoiced: number;
+  paid: number;
+  balance: number;
+  fxMissingCount: number;
+}
 
-  // La tabla se pagina en servidor y los pagos se cargan sólo al expandir una
-  // factura. Los KPI vienen del resumen autoritativo completo, no de la página.
-  const rows = buildStatementRows(invoicePage?.rows, []);
-  const totalPages = Math.max(1, Math.ceil((invoicePage?.totalCount ?? 0) / PAGE_SIZE));
-  const totals = {
-    invoiced: Number(summary?.totals.total_invoiced ?? 0),
-    paid: Number(summary?.totals.total_paid ?? 0),
-    balance: Number(summary?.totals.outstanding_revenue ?? 0),
-    fxMissingCount: Number(summary?.totals.fx_missing_count ?? 0),
+function buildStatementTotals(
+  rawTotals: {
+    total_invoiced?: number | string | null;
+    total_paid?: number | string | null;
+    outstanding_revenue?: number | string | null;
+    fx_missing_count?: number | string | null;
+  } | undefined,
+): StatementTotals {
+  return {
+    invoiced: Number(rawTotals?.total_invoiced ?? 0),
+    paid: Number(rawTotals?.total_paid ?? 0),
+    balance: Number(rawTotals?.outstanding_revenue ?? 0),
+    fxMissingCount: Number(rawTotals?.fx_missing_count ?? 0),
   };
+}
 
-  // Una página aún sin respuesta no confirma que el resultado se haya reducido.
-  if (!il && !ie && invoicePage && page > totalPages) {
-    setPage(totalPages);
-  }
-
-
-
-  const handleDownload = async () => {
-    if (!customer || !summary) return;
-    try {
-      // Lazy: keep @react-pdf/renderer out of the initial bundle.
-      const { exportCustomerStatementPdf } = await import("@/lib/pdf/customerStatement");
-      await exportCustomerStatementPdf({ customer, summary });
-    } catch (e: unknown) {
-      notifyError({
-        error: e,
-        title: "No se pudo generar el PDF",
-        phase: "exportCustomerStatementPdf",
-        context: { customer_id: customer.id },
-      });
-    }
-  };
-
-  if (cl || il || sl) return <Skeleton className="h-96" />;
-
-  if (ce || ie || se) {
-    return (
-      <PageContainer maxWidth="wide">
-        <PageHeader title="Estado de Cuenta" />
-        <QueryErrorState
-          entity="tu estado de cuenta"
-          onRetry={() => {
-            void rc();
-            void ri();
-            void rs();
-          }}
-        />
-      </PageContainer>
-    );
-  }
-
+function StatementSummaryCards({ totals }: { totals: StatementTotals }) {
   return (
-    <PageContainer maxWidth="wide">
-      <PageHeader
-        title="Estado de Cuenta"
-        actions={
-          <div className="flex flex-col items-start gap-1 no-print">
-            <Button
-              variant="outline"
-              onClick={handleDownload}
-              disabled={!summary || !customer || withoutInvoices}
-              aria-describedby={withoutInvoices ? disabledPdfHintId : undefined}
-            >
-              <DownloadIcon className="h-4 w-4 mr-2" /> Descargar PDF
-            </Button>
-            {withoutInvoices && <p id={disabledPdfHintId} className="text-xs text-muted-foreground">El PDF estará disponible cuando tengas facturas.</p>}
-          </div>
-        }
-      />
-
+    <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card><CardContent className="pt-4">
           <p className="text-xs text-muted-foreground">Facturado total</p>
@@ -131,40 +66,205 @@ export default function PortalStatement() {
           Los totales no incluyen {totals.fxMissingCount} {totals.fxMissingCount === 1 ? "factura" : "facturas"} en moneda extranjera sin tipo de cambio registrado.
         </p>
       )}
+    </>
+  );
+}
 
+interface DownloadActionProps {
+  disabled: boolean;
+  withoutInvoices: boolean;
+  onDownload: () => void;
+}
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Facturas</CardTitle>
-          <div className="flex items-center gap-2 no-print">
-            <Checkbox
-              id={onlyBalanceId}
-              checked={onlyBalance}
-              onCheckedChange={(v) => {
-                setExpanded({});
-                setPage(1);
-                setOnlyBalance(v === true);
-              }}
-            />
-            <Label htmlFor={onlyBalanceId} className="text-sm cursor-pointer">Solo con saldo</Label>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <PortalInvoicesTable
-            rows={rows}
-            onlyBalance={onlyBalance}
-            expanded={expanded}
-            onToggle={(id) => setExpanded((s) => ({ ...s, [id]: !s[id] }))}
+function StatementDownloadAction({ disabled, withoutInvoices, onDownload }: DownloadActionProps) {
+  const disabledPdfHintId = useId();
+  return (
+    <div className="flex flex-col items-start gap-1 no-print">
+      <Button
+        variant="outline"
+        onClick={onDownload}
+        disabled={disabled}
+        aria-describedby={withoutInvoices ? disabledPdfHintId : undefined}
+      >
+        <DownloadIcon className="h-4 w-4 mr-2" /> Descargar PDF
+      </Button>
+      {withoutInvoices && (
+        <p id={disabledPdfHintId} className="text-xs text-muted-foreground">
+          El PDF estará disponible cuando tengas facturas.
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface InvoicesCardProps {
+  rows: ComponentProps<typeof PortalInvoicesTable>["rows"];
+  onlyBalance: boolean;
+  expanded: Record<string, boolean>;
+  page: number;
+  totalPages: number;
+  onOnlyBalanceChange: (checked: boolean) => void;
+  onToggleRow: (id: string) => void;
+  onPageChange: (next: number) => void;
+}
+
+function StatementInvoicesCard({
+  rows,
+  onlyBalance,
+  expanded,
+  page,
+  totalPages,
+  onOnlyBalanceChange,
+  onToggleRow,
+  onPageChange,
+}: InvoicesCardProps) {
+  const onlyBalanceId = useId();
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">Facturas</CardTitle>
+        <div className="flex items-center gap-2 no-print">
+          <Checkbox
+            id={onlyBalanceId}
+            checked={onlyBalance}
+            onCheckedChange={(v) => onOnlyBalanceChange(v === true)}
           />
-        </CardContent>
-        <div className="border-t px-4">
-          <TablePagination
-            page={page}
-            totalPages={totalPages}
-            onPageChange={(next) => { setExpanded({}); setPage(next); }}
-          />
+          <Label htmlFor={onlyBalanceId} className="text-sm cursor-pointer">Solo con saldo</Label>
         </div>
-      </Card>
+      </CardHeader>
+      <CardContent className="p-0">
+        <PortalInvoicesTable
+          rows={rows}
+          onlyBalance={onlyBalance}
+          expanded={expanded}
+          onToggle={onToggleRow}
+        />
+      </CardContent>
+      <div className="border-t px-4">
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
+      </div>
+    </Card>
+  );
+}
+
+function computeStatementPageState<T extends NonNullable<Parameters<typeof buildStatementRows>[0]>[number]>(
+  invoicePage: { rows: T[]; totalCount?: number } | undefined,
+  page: number,
+  isLoading: boolean,
+  isError: boolean,
+) {
+  const rows = buildStatementRows(invoicePage?.rows, []);
+  const totalPages = Math.max(1, Math.ceil((invoicePage?.totalCount ?? 0) / PAGE_SIZE));
+  // Una página aún sin respuesta no confirma que el resultado se haya reducido.
+  const effectivePage = !isLoading && !isError && invoicePage ? Math.min(page, totalPages) : page;
+  return { rows, totalPages, effectivePage };
+}
+
+async function downloadCustomerStatementPdf(
+  customer: { id: string } & Parameters<typeof import("@/lib/pdf/customerStatement")["exportCustomerStatementPdf"]>[0]["customer"],
+  summary: Parameters<typeof import("@/lib/pdf/customerStatement")["exportCustomerStatementPdf"]>[0]["summary"],
+) {
+  try {
+    // Lazy: keep @react-pdf/renderer out of the initial bundle.
+    const { exportCustomerStatementPdf } = await import("@/lib/pdf/customerStatement");
+    await exportCustomerStatementPdf({ customer, summary });
+  } catch (e: unknown) {
+    notifyError({
+      error: e,
+      title: "No se pudo generar el PDF",
+      phase: "exportCustomerStatementPdf",
+      context: { customer_id: customer.id },
+    });
+  }
+}
+
+// La página compone tres consultas independientes para no ocultar fallos del
+// resumen, cliente o facturas detrás de un estado parcial engañoso.
+export default function PortalStatement() {
+  const { data: customer, isLoading: cl, isError: ce, refetch: rc } = usePortalCustomer();
+  const [page, setPage] = useState(1);
+  const [onlyBalance, setOnlyBalance] = useState(false);
+  const { data: invoicePage, isLoading: il, isError: ie, refetch: ri } =
+    usePortalInvoicesPage(page, PAGE_SIZE, onlyBalance);
+  const {
+    data: summary,
+    isLoading: sl,
+    isError: se,
+    refetch: rs,
+  } = useCustomerSummary(customer?.id);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const withoutInvoices = summary?.invoices.length === 0;
+  const { rows, totalPages, effectivePage } = computeStatementPageState(invoicePage, page, il, ie);
+  useEffect(() => {
+    if (effectivePage === page) return;
+    const id = setTimeout(() => setPage(effectivePage), 0);
+    return () => clearTimeout(id);
+  }, [effectivePage, page]);
+  const isLoading = cl || il || sl;
+  const isError = ce || ie || se;
+
+  if (isLoading) return <Skeleton className="h-96" />;
+
+  if (isError) {
+    return (
+      <PageContainer maxWidth="wide">
+        <PageHeader title="Estado de Cuenta" />
+        <QueryErrorState
+          entity="tu estado de cuenta"
+          onRetry={() => {
+            void rc();
+            void ri();
+            void rs();
+          }}
+        />
+      </PageContainer>
+    );
+  }
+
+  // La tabla se pagina en servidor y los pagos se cargan sólo al expandir una
+  // factura. Los KPI vienen del resumen autoritativo completo, no de la página.
+  const totals = buildStatementTotals(summary?.totals);
+
+  const handleDownload = () => {
+    if (customer && summary) void downloadCustomerStatementPdf(customer, summary);
+  };
+
+  return (
+    <PageContainer maxWidth="wide">
+      <PageHeader
+        title="Estado de Cuenta"
+        actions={
+          <StatementDownloadAction
+            disabled={!summary || !customer || withoutInvoices}
+            withoutInvoices={withoutInvoices}
+            onDownload={handleDownload}
+          />
+        }
+      />
+
+      <StatementSummaryCards totals={totals} />
+
+      <StatementInvoicesCard
+        rows={rows}
+        onlyBalance={onlyBalance}
+        expanded={expanded}
+        page={effectivePage}
+        totalPages={totalPages}
+        onOnlyBalanceChange={(checked) => {
+          setExpanded({});
+          setPage(1);
+          setOnlyBalance(checked);
+        }}
+        onToggleRow={(id) => setExpanded((s) => ({ ...s, [id]: !s[id] }))}
+        onPageChange={(next) => {
+          setExpanded({});
+          setPage(next);
+        }}
+      />
     </PageContainer>
   );
 }

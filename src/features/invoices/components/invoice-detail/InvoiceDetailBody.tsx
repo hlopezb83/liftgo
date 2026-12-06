@@ -8,6 +8,7 @@ import type { useQuote } from "@/features/quotes";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { getInvoiceBackNavigation } from "@/lib/navigation/customerInvoiceOrigins";
 import { useLocation } from "@/lib/router-compat";
+import type { computeInvoiceVisibility } from "@/lib/rules/invoiceVisibility";
 import { StampErrorDialog } from "../StampErrorDialog";
 import { InvoiceCreditBalanceCard } from "./InvoiceCreditBalanceCard";
 import { InvoiceCreditNotesCard } from "./InvoiceCreditNotesCard";
@@ -27,7 +28,6 @@ import type { useInvoiceDetailActions } from "../../hooks/invoiceDetail/useInvoi
 import type { useInvoice } from "../../hooks/useInvoices";
 import type { usePayments } from "../../hooks/usePayments";
 import type { InvoiceCreditBalance } from "../../lib/invoiceCreditBalance";
-import type { computeInvoiceVisibility } from "../../lib/invoiceVisibility";
 
 type Invoice = NonNullable<ReturnType<typeof useInvoice>["data"]>;
 type Payment = NonNullable<ReturnType<typeof usePayments>["data"]>[number];
@@ -76,6 +76,10 @@ export function InvoiceDetailBody({
   const { paymentList, lineItems, cfdiStatus, totalPaid, creditedAmount, total, balance,
     unconvertiblePayments, showCfdiError, showCollectionNotes, visibility, ppdStamped } = derived;
   const currency = invoice.moneda ?? "MXN";
+  const invoiceFiscalExtras: Invoice & {
+    cancellation_status?: string | null;
+    cfdi_xml_pending?: boolean | null;
+  } = invoice;
 
   return (
     <>
@@ -86,9 +90,9 @@ export function InvoiceDetailBody({
           <InvoiceDetailBadges
             invoiceStatus={invoice.status}
             cfdiStatus={cfdiStatus}
-            cancellationStatus={(invoice as unknown as { cancellation_status?: string | null }).cancellation_status ?? null}
+            cancellationStatus={invoiceFiscalExtras.cancellation_status ?? null}
             showSandboxChip={visibility.showSandboxChip}
-            cfdiXmlPending={Boolean((invoice as unknown as { cfdi_xml_pending?: boolean | null }).cfdi_xml_pending)}
+            cfdiXmlPending={Boolean(invoiceFiscalExtras.cfdi_xml_pending)}
           />
         }
         actions={
