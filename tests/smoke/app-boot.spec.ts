@@ -180,7 +180,7 @@ test("portal de clientes: carga y navega entre modos del formulario", async ({
   await expect(reloaded).toHaveValue("clave-de-prueba");
 
   // Public navigation only: no submit, recovery email, login, or auth fixture.
-  await page.getByRole("button", { name: "Acceso empleados", exact: true }).click();
+  await page.getByRole("link", { name: "Acceso empleados", exact: true }).click();
   await expect(page).toHaveURL(`${origin}/`);
   await expect(page.getByRole("button", { name: "Mostrar contraseña", exact: true })).toBeVisible();
   await page.goBack();
