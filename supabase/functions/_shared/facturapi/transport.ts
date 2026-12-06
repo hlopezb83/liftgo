@@ -3,10 +3,13 @@ import {
   type FacturapiClient,
   FacturapiError,
   type FacturapiInvoiceResult,
+  type FacturapiInvoicesResource,
+  type FacturapiSdkClient,
+  type FacturapiTransport,
 } from "./clientTypes.ts";
 
 /** Crea una instancia del SDK con la API key resuelta. */
-export function createFacturapiClient(apiKey: string): FacturapiClient {
+export function createFacturapiClient(apiKey: string): FacturapiSdkClient {
   return new Facturapi(apiKey);
 }
 
@@ -15,10 +18,18 @@ export function createFacturapiClient(apiKey: string): FacturapiClient {
  * encoded path and query parameters. Give each call its own resource/transport
  * view so concurrent requests never overwrite a shared signal.
  */
+type SignalClient =
+  | FacturapiClient
+  | {
+    invoices:
+      & Partial<FacturapiInvoicesResource>
+      & { client?: FacturapiTransport };
+  };
+
 function invoicesWithSignal(
-  client: FacturapiClient,
+  client: SignalClient,
   signal?: AbortSignal,
-): FacturapiClient["invoices"] {
+): Partial<FacturapiInvoicesResource> {
   const invoices = client.invoices;
   if (!signal) return invoices;
   signal.throwIfAborted();
@@ -38,51 +49,68 @@ function invoicesWithSignal(
 
 /** Create without retrying fiscal writes; preserve the SDK's Date contract. */
 export async function createInvoiceWithSignal(
-  client: FacturapiClient,
+  client: SignalClient,
   payload: Record<string, unknown>,
   opts: { signal?: AbortSignal } = {},
 ): Promise<FacturapiInvoiceResult> {
-  return await invoicesWithSignal(client, opts.signal).create(payload);
+  const invoices = invoicesWithSignal(client, opts.signal);
+  if (typeof invoices.create !== "function") {
+    throw new Error("Facturapi client does not support invoices.create");
+  }
+  return await invoices.create(payload);
 }
 
 /** Cancel a CFDI with an abortable request and the SDK's query serialization. */
 export async function cancelInvoiceWithSignal(
-  client: FacturapiClient,
+  client: SignalClient,
   invoiceId: string,
   params: Record<string, unknown>,
   opts: { signal?: AbortSignal } = {},
 ): Promise<unknown> {
-  return await invoicesWithSignal(client, opts.signal).cancel(
-    invoiceId,
-    params,
-  );
+  const invoices = invoicesWithSignal(client, opts.signal);
+  if (typeof invoices.cancel !== "function") {
+    throw new Error("Facturapi client does not support invoices.cancel");
+  }
+  return await invoices.cancel(invoiceId, params);
 }
 
 /** Retrieve a CFDI with an abortable request. */
 export async function retrieveInvoiceWithSignal(
-  client: FacturapiClient,
+  client: SignalClient,
   invoiceId: string,
   opts: { signal?: AbortSignal } = {},
 ): Promise<unknown> {
-  return await invoicesWithSignal(client, opts.signal).retrieve(invoiceId);
+  const invoices = invoicesWithSignal(client, opts.signal);
+  if (typeof invoices.retrieve !== "function") {
+    throw new Error("Facturapi client does not support invoices.retrieve");
+  }
+  return await invoices.retrieve(invoiceId);
 }
 
 /** Download a PDF while keeping the transport abortable through body consumption. */
 export async function downloadInvoicePdfWithSignal(
-  client: FacturapiClient,
+  client: SignalClient,
   invoiceId: string,
   opts: { signal?: AbortSignal } = {},
 ): Promise<unknown> {
-  return await invoicesWithSignal(client, opts.signal).downloadPdf(invoiceId);
+  const invoices = invoicesWithSignal(client, opts.signal);
+  if (typeof invoices.downloadPdf !== "function") {
+    throw new Error("Facturapi client does not support invoices.downloadPdf");
+  }
+  return await invoices.downloadPdf(invoiceId);
 }
 
 /** Force the SAT refresh; never substitute a cached retrieve for this PUT. */
 export async function updateInvoiceStatusWithSignal(
-  client: FacturapiClient,
+  client: SignalClient,
   invoiceId: string,
   opts: { signal?: AbortSignal } = {},
 ): Promise<unknown> {
-  return await invoicesWithSignal(client, opts.signal).updateStatus(invoiceId);
+  const invoices = invoicesWithSignal(client, opts.signal);
+  if (typeof invoices.updateStatus !== "function") {
+    throw new Error("Facturapi client does not support invoices.updateStatus");
+  }
+  return await invoices.updateStatus(invoiceId);
 }
 
 /**

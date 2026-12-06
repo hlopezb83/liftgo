@@ -68,11 +68,14 @@ export async function recoverRepFolio(
       return "rep_folio_pending";
     }
   }
-  const res = await assignRepFolio(admin, {
-    paymentId,
-    organizationId: payment.organization_id as string | null,
-    folio: folio as string | number | null,
-  });
+  const res = await assignRepFolio(
+    admin as unknown as Parameters<typeof assignRepFolio>[0],
+    {
+      paymentId,
+      organizationId: payment.organization_id as string | null,
+      folio: folio as string | number | null,
+    },
+  );
   if (res.ok) return "rep_folio_recovered";
   console.error("[reconcile-stamping] REP folio assignment failed", {
     payment_id: paymentId,

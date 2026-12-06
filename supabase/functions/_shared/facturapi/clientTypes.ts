@@ -17,15 +17,30 @@ export interface FacturapiInvoiceResult {
   [key: string]: unknown;
 }
 
+export interface FacturapiInvoiceListResult {
+  data: Array<Record<string, unknown>>;
+  page?: number;
+  total_pages?: number;
+  [key: string]: unknown;
+}
+
 export interface FacturapiInvoicesResource {
   client?: FacturapiTransport;
-  create(payload: Record<string, unknown>): Promise<FacturapiInvoiceResult>;
-  cancel(invoiceId: string, params: Record<string, unknown>): Promise<unknown>;
+  create?(payload: Record<string, unknown>): Promise<FacturapiInvoiceResult>;
+  cancel?(invoiceId: string, params: Record<string, unknown>): Promise<unknown>;
   retrieve(invoiceId: string): Promise<unknown>;
-  list(params?: Record<string, unknown>): Promise<unknown>;
-  updateStatus(invoiceId: string): Promise<unknown>;
+  list?(params?: Record<string, unknown>): Promise<FacturapiInvoiceListResult>;
+  updateStatus?(invoiceId: string): Promise<unknown>;
   downloadXml(invoiceId: string): Promise<unknown>;
   downloadPdf(invoiceId: string): Promise<unknown>;
+}
+
+export interface FacturapiSdkInvoicesResource extends FacturapiInvoicesResource {
+  client: FacturapiTransport;
+  create(payload: Record<string, unknown>): Promise<FacturapiInvoiceResult>;
+  cancel(invoiceId: string, params: Record<string, unknown>): Promise<unknown>;
+  list(params?: Record<string, unknown>): Promise<FacturapiInvoiceListResult>;
+  updateStatus(invoiceId: string): Promise<unknown>;
 }
 
 export interface FacturapiWebhooksResource {
@@ -35,36 +50,27 @@ export interface FacturapiWebhooksResource {
 
 export interface FacturapiClient {
   invoices: FacturapiInvoicesResource;
+  webhooks?: FacturapiWebhooksResource;
+}
+
+export interface FacturapiSdkClient extends FacturapiClient {
+  invoices: FacturapiSdkInvoicesResource;
   webhooks: FacturapiWebhooksResource;
 }
 
-export interface SupabaseQueryResult<T = Record<string, unknown>> {
-  data: T | null;
-  error: unknown;
-}
-
-export interface SupabaseFilterBuilder {
-  eq(column: string, value: string): SupabaseFilterBuilder;
-  neq(column: string, value: string): SupabaseFilterBuilder;
-  limit(
-    count: number,
-  ): PromiseLike<SupabaseQueryResult<Array<Record<string, unknown>>>>;
-  maybeSingle(): PromiseLike<SupabaseQueryResult<Record<string, unknown>>>;
-}
-
 export interface SupabaseAdminClient {
-  from(table: string): {
-    select(columns: string): SupabaseFilterBuilder;
-  };
+  from(table: string): unknown;
+  rpc?: (...args: never[]) => unknown;
+  storage?: unknown;
 }
 
 export type FacturapiConstructor = new (
   apiKey: string,
   options?: Record<string, unknown>,
-) => FacturapiClient;
+) => FacturapiSdkClient;
 
 export type FacturapiErrorConstructor = new (
-  ...args: unknown[]
+  message?: string,
 ) => Error & {
   code?: string | null;
   status?: number;
@@ -82,6 +88,13 @@ interface FacturapiModuleShape {
   FacturapiError?: FacturapiErrorConstructor;
 }
 
+class FallbackFacturapiError extends Error {
+  code?: string | null;
+  status?: number;
+  errors?: unknown;
+  logId?: unknown;
+}
+
 // El SDK se publica como módulo dual ESM/CJS. La interop de Deno expone la
 // clase como `default.default` (CJS) o `default` (ESM), así que resolvemos
 // ambos casos de forma defensiva sin usar `any`.
@@ -95,12 +108,12 @@ const pkgDefault = pkg.default as
 
 export const Facturapi: FacturapiConstructor =
   (pkgDefault as { default?: FacturapiConstructor } | undefined)?.default ??
-    (pkgDefault as FacturapiConstructor) ??
-    (pkg as unknown as FacturapiConstructor);
+  (pkgDefault as FacturapiConstructor) ??
+  (pkg as unknown as FacturapiConstructor);
 
 export const FacturapiError: FacturapiErrorConstructor = pkg.FacturapiError ??
   pkgDefault?.FacturapiError ??
   (pkgDefault?.default as
     | { FacturapiError?: FacturapiErrorConstructor }
     | undefined)?.FacturapiError ??
-  class FacturapiError extends Error {};
+  FallbackFacturapiError;

@@ -8,14 +8,15 @@ export {
   type FacturapiConstructor,
   FacturapiError,
   type FacturapiErrorConstructor,
+  type FacturapiInvoiceListResult,
   type FacturapiInvoiceResult,
   type FacturapiInvoicesResource,
   type FacturapiMode,
+  type FacturapiSdkClient,
+  type FacturapiSdkInvoicesResource,
   type FacturapiTransport,
   type FacturapiWebhooksResource,
   type SupabaseAdminClient,
-  type SupabaseFilterBuilder,
-  type SupabaseQueryResult,
 } from "./clientTypes.ts";
 
 export {

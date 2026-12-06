@@ -1,5 +1,29 @@
 import type { FacturapiMode, SupabaseAdminClient } from "./clientTypes.ts";
 
+interface OrgQueryResult<T = Record<string, unknown>> {
+  data: T | null;
+  error: unknown;
+}
+
+interface OrgFilterBuilder {
+  eq(column: string, value: string): OrgFilterBuilder;
+  neq(column: string, value: string): OrgFilterBuilder;
+  limit(
+    count: number,
+  ): PromiseLike<OrgQueryResult<Array<Record<string, unknown>>>>;
+  maybeSingle(): PromiseLike<OrgQueryResult<Record<string, unknown>>>;
+}
+
+interface OrgQueryClient {
+  from(table: string): {
+    select(columns: string): OrgFilterBuilder;
+  };
+}
+
+function asOrgQueryClient(admin: SupabaseAdminClient): OrgQueryClient {
+  return admin as unknown as OrgQueryClient;
+}
+
 export interface ResolveKeyInput {
   mode: FacturapiMode;
   dbTestKey?: string | null;
@@ -83,7 +107,7 @@ function assertFacturapiKeyMode(
 }
 
 async function resolveModeForOrganization(
-  admin: SupabaseAdminClient,
+  admin: OrgQueryClient,
   organizationId: string,
   modeOverride?: string | null | undefined,
 ): Promise<FacturapiMode> {
@@ -121,7 +145,7 @@ async function resolveModeForOrganization(
 }
 
 async function readDbKeyForOrganization(
-  admin: SupabaseAdminClient,
+  admin: OrgQueryClient,
   organizationId: string,
   mode: FacturapiMode,
 ): Promise<string | null> {
@@ -146,7 +170,7 @@ async function readDbKeyForOrganization(
 }
 
 async function assertExclusiveDbKey(
-  admin: SupabaseAdminClient,
+  admin: OrgQueryClient,
   organizationId: string,
   mode: FacturapiMode,
   dbKey: string,
@@ -203,20 +227,21 @@ export async function getFacturapiConfigForOrganization(input: {
     );
   }
 
+  const queryAdmin = asOrgQueryClient(admin);
   const mode = await resolveModeForOrganization(
-    admin,
+    queryAdmin,
     organizationId,
     input.modeOverride,
   );
-  const dbKey = await readDbKeyForOrganization(admin, organizationId, mode);
+  const dbKey = await readDbKeyForOrganization(queryAdmin, organizationId, mode);
   if (dbKey) {
     assertFacturapiKeyMode(dbKey, mode, organizationId);
-    await assertExclusiveDbKey(admin, organizationId, mode, dbKey);
+    await assertExclusiveDbKey(queryAdmin, organizationId, mode, dbKey);
     return { mode, apiKey: dbKey, organizationId, fromEnvFallback: false };
   }
 
   const legacyAllowed = await readSoleLegacyOrganizationStrict(
-    admin,
+    queryAdmin,
     organizationId,
   );
   if (!legacyAllowed) {
@@ -276,7 +301,10 @@ export async function isSoleLegacyOrganization(
   admin: SupabaseAdminClient,
   organizationId: string,
 ): Promise<boolean> {
-  const res = await admin.from("organizations").select("id").limit(2);
+  const res = await asOrgQueryClient(admin)
+    .from("organizations")
+    .select("id")
+    .limit(2);
   if (res?.error) return false;
   const rows = (res?.data ?? []) as Array<{ id?: string }>;
   return rows.length === 1 && rows[0]?.id === organizationId;
@@ -289,7 +317,10 @@ export async function readSoleLegacyOrganizationStrict(
   admin: SupabaseAdminClient,
   organizationId: string,
 ): Promise<boolean> {
-  const res = await admin.from("organizations").select("id").limit(2);
+  const res = await asOrgQueryClient(admin)
+    .from("organizations")
+    .select("id")
+    .limit(2);
   if (res?.error) {
     throw new FacturapiConfigError(
       "config_read_error",
