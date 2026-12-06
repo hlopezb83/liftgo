@@ -78,7 +78,11 @@ export async function handleValidateReceptor(
     if (!auth.isServiceRole) {
       const callerOrg = await resolveCallerOrganization(supabase, auth.userId);
       if (!callerOrg.ok) {
-        return json({ error: callerOrg.message }, callerOrg.status, jsonHeaders);
+        return json(
+          { error: callerOrg.message },
+          callerOrg.status,
+          jsonHeaders,
+        );
       }
       scopedOrgId = callerOrg.organizationId;
     }
