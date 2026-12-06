@@ -69,9 +69,13 @@ const statusStyles: Record<string, string> = {
   completed: NEUTRAL_DARK,
 };
 
-export function StatusBadge({ status, label: labelOverride }: { status: string; label?: string }) {
-  const className = statusStyles[status] || NEUTRAL_LIGHT;
-  const label = labelOverride || STATUS_LABELS[status] || status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+export function StatusBadge({ status, label: labelOverride }: { status: string | null | undefined; label?: string }) {
+  const normalized = typeof status === "string" ? status.trim() : "";
+  const className = (normalized && statusStyles[normalized]) || NEUTRAL_LIGHT;
+  const fallbackLabel = normalized
+    ? normalized.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+    : "—";
+  const label = labelOverride || (normalized ? STATUS_LABELS[normalized] : undefined) || fallbackLabel;
   return (
     <Badge className={cn("gap-1.5 whitespace-nowrap font-medium text-foreground", className)}>
       <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--dot)]" />
