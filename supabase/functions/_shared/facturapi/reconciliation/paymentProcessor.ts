@@ -276,8 +276,11 @@ export async function processPaymentComplements(
 ): Promise<boolean> {
   const { outOfBudget } = context;
   if (
-    await runReconcileLoop(payments, outOfBudget, (p) =>
-      processSingleStuckPayment(context, p))
+    await runReconcileLoop(
+      payments,
+      outOfBudget,
+      (p) => processSingleStuckPayment(context, p),
+    )
   ) {
     return true;
   }

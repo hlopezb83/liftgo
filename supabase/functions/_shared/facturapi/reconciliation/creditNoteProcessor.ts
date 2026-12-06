@@ -278,8 +278,11 @@ export async function processCreditNotes(
 ): Promise<boolean> {
   const { admin, organizationId, outOfBudget, results } = context;
   if (
-    await runReconcileLoop(ncs, outOfBudget, (nc) =>
-      processSingleStuckCreditNote(context, nc))
+    await runReconcileLoop(
+      ncs,
+      outOfBudget,
+      (nc) => processSingleStuckCreditNote(context, nc),
+    )
   ) {
     return true;
   }
