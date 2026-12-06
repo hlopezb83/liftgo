@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsRestoring, useQuery } from "@tanstack/react-query";
+import { getNavigationAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
 import { breadcrumbLabelQueries } from "../lib/breadcrumbLabelQueries";
 import type { BreadcrumbFilter, BreadcrumbResolver } from "../lib/queryKeys";
 
@@ -63,16 +64,25 @@ const RESOLVERS: Record<string, BreadcrumbResolver> = {
   },
 };
 
-export function useBreadcrumbEntityLabel(pathname: string) {
-  const segments = pathname.split("/").filter(Boolean);
-  let parent: string | null = null;
-  let id: string | null = null;
-  if (segments.length >= 2 && RESOLVERS[segments[0]] && ID_REGEX.test(segments[1])) {
-    parent = segments[0];
-    id = segments[1];
-  }
+function useCanAccessBreadcrumbRoute(pathname: string): boolean {
+  const isRestoring = useIsRestoring();
+  const { data: role, isLoading: roleLoading, isError: roleError } = useUserRole();
+  const { data: perms, isLoading: permsLoading, isError: permsError } = useRolePermissions();
+  if (isRestoring || roleLoading || permsLoading || roleError || permsError) return false;
+  return getNavigationAccessLevel(perms, role ?? undefined, pathname) !== "none";
+}
 
-  const resolver = parent ? RESOLVERS[parent] : null;
+function resolveBreadcrumbTarget(pathname: string): { id: string | null; resolver: BreadcrumbResolver | null } {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length < 2) return { id: null, resolver: null };
+  const resolver = RESOLVERS[segments[0]] ?? null;
+  if (!resolver || !ID_REGEX.test(segments[1])) return { id: null, resolver: null };
+  return { id: segments[1], resolver };
+}
+
+export function useBreadcrumbEntityLabel(pathname: string) {
+  const canAccessRoute = useCanAccessBreadcrumbRoute(pathname);
+  const { id, resolver } = resolveBreadcrumbTarget(pathname);
   const filter: BreadcrumbFilter = {
     table: resolver?.table ?? null,
     select: resolver?.select ?? null,
@@ -81,13 +91,13 @@ export function useBreadcrumbEntityLabel(pathname: string) {
 
   const query = useQuery({
     ...breadcrumbLabelQueries.list(filter),
-    enabled: !!resolver && !!id,
+    enabled: canAccessRoute && !!resolver && !!id,
     select: (row) => (row && resolver ? resolver.format(row) : null),
   });
 
   return {
     targetSegment: id,
-    label: query.data ?? null,
-    isLoading: query.isLoading,
+    label: canAccessRoute ? (query.data ?? null) : null,
+    isLoading: canAccessRoute && query.isLoading,
   };
 }

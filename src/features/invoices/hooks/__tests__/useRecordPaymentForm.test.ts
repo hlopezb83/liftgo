@@ -240,7 +240,7 @@ describe("useRecordPaymentForm", () => {
 
   it("submit con monto == saldo (tolerancia centavo) sí llama createPayment", async () => {
     const { result } = renderForm({ balance: 500 });
-    act(() => result.current.setAmount("500.005"));
+    act(() => result.current.setAmount("500.01"));
     await act(async () => { await result.current.handleSubmit(); });
     expect(notifyValidationMock).not.toHaveBeenCalledWith(
       expect.objectContaining({ message: expect.stringContaining("excede") }),
@@ -302,5 +302,26 @@ describe("useRecordPaymentForm", () => {
     expect(result.current.exchangeRate).toBe("20.5");
     act(() => result.current.applySuggestedRate());
     expect(result.current.exchangeRate).toBe("19.95");
+  });
+
+  it("rechaza montos con más de 2 decimales sin truncar silenciosamente", async () => {
+    const { result } = renderForm({ balance: 500 });
+    act(() => result.current.setAmount("100.123"));
+    await act(async () => { await result.current.handleSubmit(); });
+    expect(notifyValidationMock).toHaveBeenCalledWith({
+      message: "El monto solo puede tener hasta 2 decimales.",
+    });
+    expect(createPaymentMutate).not.toHaveBeenCalled();
+  });
+
+  it("acepta montos con hasta 2 decimales y los envía exactamente", async () => {
+    const { result } = renderForm({ balance: 500 });
+    act(() => result.current.setAmount("100.12"));
+    await act(async () => { await result.current.handleSubmit(); });
+    expect(notifyValidationMock).not.toHaveBeenCalled();
+    expect(createPaymentMutate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ invoice_id: "inv-1", amount: 100.12 }),
+      expect.any(Object),
+    );
   });
 });

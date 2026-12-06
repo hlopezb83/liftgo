@@ -63,6 +63,33 @@ function resolveInitialRate(currency: string, invoiceExchangeRate: number | null
   return "";
 }
 
+function parseValidatedAmount(rawAmount: string, balanceRounded: number): number | null {
+  const trimmedAmount = rawAmount.trim();
+  const rawAmt = Number(trimmedAmount);
+  if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+    notifyValidation({ message: "Monto inválido" });
+    return null;
+  }
+  if (/\.\d{3,}$/.test(trimmedAmount)) {
+    notifyValidation({ message: "El monto solo puede tener hasta 2 decimales." });
+    return null;
+  }
+  const amt = roundMoney(rawAmt);
+  if (!amt || amt <= 0) {
+    notifyValidation({ message: "Monto inválido" });
+    return null;
+  }
+  if (amt > MAX_PAYMENT_AMOUNT) {
+    notifyValidation({ message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad." });
+    return null;
+  }
+  if (amt - balanceRounded > 0.01) {
+    notifyValidation({ message: `El monto excede el saldo pendiente ($${balanceRounded.toFixed(2)}). Ajusta la cantidad.` });
+    return null;
+  }
+  return amt;
+}
+
 function validatePaymentSubmit(params: {
   currencyChanged: boolean;
   amount: string;
@@ -75,25 +102,14 @@ function validatePaymentSubmit(params: {
     notifyValidation({ message: PAYMENT_CURRENCY_CHANGED });
     return null;
   }
-  const amt = roundMoney(Number(params.amount));
-  if (!amt || amt <= 0) {
-    notifyValidation({ message: "Monto inválido" });
-    return null;
-  }
-  if (amt > MAX_PAYMENT_AMOUNT) {
-    notifyValidation({ message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad." });
-    return null;
-  }
+  const amt = parseValidatedAmount(params.amount, params.balanceRounded);
+  if (amt === null) return null;
   if (!params.paymentDate) {
     notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE });
     return null;
   }
   if (params.paymentDate > toYMD(nowMty())) {
     notifyValidation({ message: "La fecha del pago no puede ser futura." });
-    return null;
-  }
-  if (amt - params.balanceRounded > 0.01) {
-    notifyValidation({ message: `El monto excede el saldo pendiente ($${params.balanceRounded.toFixed(2)}). Ajusta la cantidad.` });
     return null;
   }
   if (params.currency === "MXN") return { amt, paymentDate: params.paymentDate, exch: 1 };
