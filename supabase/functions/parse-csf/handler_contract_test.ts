@@ -20,6 +20,8 @@ function fixture() {
         adminClient: admin,
       });
     },
+    resolveCallerOrganization: () =>
+      Promise.resolve({ ok: true, organizationId: "org-contract" }),
     enforceRateLimit: (_req, client, bucket, user, count, seconds) => {
       calls.rate++;
       assertStrictEquals(client, admin);

@@ -48,10 +48,24 @@ async function validateSubstitutionUuid(
   inv: Record<string, unknown>,
   substitutionUuid: string,
 ): Promise<Response | null> {
+  const orgId = typeof inv.organization_id === "string"
+    ? inv.organization_id
+    : null;
+  if (!orgId) {
+    return jsonResponse(
+      req,
+      {
+        error:
+          "No se encontró una factura con el UUID sustituto proporcionado.",
+      },
+      { status: 400 },
+    );
+  }
   const subRes = await supabase
     .from("invoices")
     .select("id, cfdi_status, customer_id, cfdi_uuid")
     .eq("cfdi_uuid", substitutionUuid)
+    .eq("organization_id", orgId)
     .maybeSingle();
   const sub = (subRes as { data: unknown }).data as
     | { cfdi_status: string; customer_id: string | null; cfdi_uuid: string }

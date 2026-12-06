@@ -66,7 +66,7 @@ export async function requireAuth(req: Request): Promise<AuthResult> {
       ),
     };
   }
-  if (profile && profile.is_active === false) {
+  if (!profile || profile.is_active !== true) {
     return { ok: false, response: jsonError(req, 403, "Cuenta desactivada") };
   }
 
@@ -162,7 +162,7 @@ export async function requireServiceOrRole(
       ),
     };
   }
-  if (profile && profile.is_active === false) {
+  if (!profile || profile.is_active !== true) {
     return { ok: false, response: jsonError(req, 403, "Cuenta desactivada") };
   }
 

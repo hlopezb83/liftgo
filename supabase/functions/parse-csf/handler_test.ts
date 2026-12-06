@@ -17,6 +17,8 @@ function fixture() {
         adminClient: {},
       });
     },
+    resolveCallerOrganization: () =>
+      Promise.resolve({ ok: true, organizationId: "org-test" }),
     enforceRateLimit: () => {
       calls.rate++;
       return Promise.resolve(null);
@@ -162,6 +164,24 @@ Deno.test("CSF: excepción inesperada preserva 500/cuerpo genérico y captura un
       JSON.stringify(f.observer.events),
       /Private Company|PDF-PRIVATE-CONTENT/,
     );
+  } finally {
+    await f.observer.close();
+  }
+});
+
+Deno.test("CSF: organización suspendida o sin membresía → 403 sin rate-limit ni IA", async () => {
+  const f = fixture();
+  try {
+    f.deps.resolveCallerOrganization = () =>
+      Promise.resolve({
+        ok: false,
+        status: 403,
+        message: "Tu empresa está suspendida o no tienes membresía activa.",
+      });
+    const response = await f.handler(pdfRequest());
+    assert.equal(response.status, 403);
+    assert.equal(f.calls.rate, 0);
+    assert.equal(f.calls.ai, 0);
   } finally {
     await f.observer.close();
   }

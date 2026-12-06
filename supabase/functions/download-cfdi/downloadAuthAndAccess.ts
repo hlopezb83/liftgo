@@ -88,7 +88,7 @@ export async function authenticateDownload(
   const profile = (profileRes as { data: unknown }).data as
     | { is_active: boolean | null }
     | null;
-  if (profile && profile.is_active === false) {
+  if (!profile || profile.is_active !== true) {
     return { ok: false, response: jsonError(req, 403, "Cuenta desactivada") };
   }
 

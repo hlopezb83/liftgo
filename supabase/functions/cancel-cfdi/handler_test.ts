@@ -923,3 +923,56 @@ for (
     }
   });
 }
+
+Deno.test("cancelación motivo 01: valida substitution_uuid con filtro organization_id", async () => {
+  let sawSubOrgFilter = false;
+  const { deps } = makeDeps({
+    service: {
+      selects: {
+        user_roles: { data: [{ role: "admin" }], error: null },
+        company_settings: {
+          data: { facturapi_mode: "test", organization_id: ORG_ID },
+          error: null,
+        },
+        billing_secrets: { data: null, error: null },
+      },
+      selectsByFilter: {
+        invoices: (filters) => {
+          const isSubLookup = filters.some(
+            (f) => f.col === "cfdi_uuid" && f.val === SUB_UUID,
+          );
+          if (isSubLookup) {
+            sawSubOrgFilter = filters.some(
+              (f) => f.col === "organization_id" && f.val === ORG_ID,
+            );
+            return { data: null, error: null };
+          }
+          return {
+            data: {
+              cfdi_status: "stamped",
+              facturapi_invoice_id: "fapi_01",
+              facturapi_env: "test",
+              organization_id: ORG_ID,
+              customer_id: "cust-1",
+            },
+            error: null,
+          };
+        },
+      },
+      rpcs: { assert_invoice_cancellable: { data: "", error: null } },
+    },
+  });
+  const res = await handleCancelCfdi(
+    makeRequest({
+      invoice_id: INVOICE_ID,
+      motive: "01",
+      substitution_uuid: SUB_UUID,
+    }),
+    deps,
+  );
+  assertEquals(res.status, 400);
+  assert(
+    sawSubOrgFilter,
+    "Debe filtrar invoices por organization_id al validar substitution_uuid",
+  );
+});

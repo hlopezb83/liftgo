@@ -8,6 +8,13 @@ export interface ParseCsfDependencies<Client> {
     | { ok: true; userId: string; role: string | null; adminClient: Client }
     | { ok: false; response: Response }
   >;
+  resolveCallerOrganization: (
+    admin: Client,
+    userId: string,
+  ) => Promise<
+    | { ok: true; organizationId: string }
+    | { ok: false; status: number; message: string }
+  >;
   enforceRateLimit: (
     req: Request,
     admin: Client,
@@ -39,6 +46,12 @@ export async function handleParseCsf<Client>(
     ]);
     if (!auth.ok) return auth.response;
     deps.setIdentity({ userId: auth.userId, role: auth.role ?? undefined });
+
+    const org = await deps.resolveCallerOrganization(
+      auth.adminClient,
+      auth.userId,
+    );
+    if (!org.ok) return jsonError(req, org.status, org.message);
 
     const limited = await deps.enforceRateLimit(
       req,
