@@ -950,3 +950,18 @@ Deno.test("download-cfdi: legacy invoice requires a unique PAC identity before f
     ["Bearer sk_test_fixture_mi_empresa", "/v2/invoices/fapi_p1/xml", "GET"],
   ]);
 });
+
+Deno.test("download-cfdi: perfil faltante (null) falla cerrado con 403", async () => {
+  const { deps } = makeDeps({
+    service: {
+      selects: {
+        profiles: { data: null, error: null },
+      },
+    },
+  });
+  const response = await handleDownloadCfdi(
+    makeRequest({ invoice_id: INVOICE_ID, format: "xml" }),
+    deps,
+  );
+  assertEquals(response.status, 403);
+});

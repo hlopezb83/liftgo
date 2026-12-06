@@ -13,7 +13,10 @@ import {
   authenticateWithDeps,
   type CallerLike,
 } from "../_shared/authWithDeps.ts";
-import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
+import {
+  resolveCallerOrganization,
+  resolveDocumentOrganization,
+} from "../_shared/orgContext.ts";
 import {
   createRequestDiagnostics,
   type EdgeDiagnostics,
@@ -71,8 +74,23 @@ export async function handleValidateReceptor(
       return json({ error: "invoice_id must be UUID" }, 400, jsonHeaders);
     }
 
-    const { data: invoice, error: invErr } = await supabase
-      .from("invoices").select("*").eq("id", invoice_id).single();
+    let scopedOrgId: string | null = null;
+    if (!auth.isServiceRole) {
+      const callerOrg = await resolveCallerOrganization(supabase, auth.userId);
+      if (!callerOrg.ok) {
+        return json({ error: callerOrg.message }, callerOrg.status, jsonHeaders);
+      }
+      scopedOrgId = callerOrg.organizationId;
+    }
+
+    let invoiceQuery = supabase
+      .from("invoices")
+      .select("*")
+      .eq("id", invoice_id);
+    if (scopedOrgId) {
+      invoiceQuery = invoiceQuery.eq("organization_id", scopedOrgId);
+    }
+    const { data: invoice, error: invErr } = await invoiceQuery.single();
     if (invErr || !invoice) {
       return json({ error: "Invoice not found" }, 404, jsonHeaders);
     }

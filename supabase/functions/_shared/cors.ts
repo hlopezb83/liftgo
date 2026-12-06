@@ -18,7 +18,7 @@ const ALLOWED_ORIGINS = new Set([...STATIC_ALLOWED_ORIGINS, ...envOrigins]);
 // Permitimos exclusivamente los que contengan nuestro project id.
 const PROJECT_ID = "e25ace4a-172e-4082-a037-00473dacf2f2";
 const PREVIEW_REGEX = new RegExp(
-  `^https:\\/\\/[a-z0-9-]*${PROJECT_ID}[a-z0-9.-]*\\.lovable(project)?\\.(app|com)$`,
+  `^https:\\/\\/(?:id-preview--|[a-z0-9-]+--)?${PROJECT_ID}\\.lovable(project)?\\.(app|com)$`,
 );
 
 function isAllowedOrigin(origin: string): boolean {
