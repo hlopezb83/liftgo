@@ -160,7 +160,8 @@ export default function CustomersPage() {
       <ListPageLayout
         onRefresh={refetch}
         title="Clientes"
-        subtitle={customerPages.hasNextPage ? `${customers.length}+ clientes cargados` : `${customers.length} clientes`}
+        subtitle={customerPages.hasNextPage ? `${customers.length}+ clientes cargados` : undefined}
+        totalCount={customerPages.hasNextPage ? undefined : customers.length}
         actions={<CustomersActions filtered={isLoading || isError ? undefined : filtered} onCreate={openCreate} exportDisabled={customerPages.hasNextPage} />}
         mobileActions={<CustomersSecondaryActions filtered={isLoading || isError ? undefined : filtered} exportDisabled={customerPages.hasNextPage} />}
         mobilePrimaryAction={

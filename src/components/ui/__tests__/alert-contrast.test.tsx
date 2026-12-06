@@ -19,7 +19,9 @@ describe("Alert — V01", () => {
     expect(alert).not.toHaveClass(`text-${variant}`, `[&>svg]:text-${variant}`);
     expect(alert).toHaveClass(`border-${variant}/50`, `dark:border-${variant}`);
     expect(container.querySelector("svg")?.parentElement).toBe(alert);
-    expect(screen.getByRole("heading").parentElement).toBe(alert);
+    const title = screen.getByText("Aviso");
+    expect(title.tagName).toBe("P");
+    expect(title.parentElement).toBe(alert);
   });
 
   it.each(["destructive", "success"] as const)("conserva la variante %s", (variant) => {

@@ -21,6 +21,7 @@ export function ContactSection() {
           label="Correo"
           type="email"
           autoComplete="off"
+          spellCheck={false}
           placeholder="contacto@empresa.com"
         />
         <TextField
@@ -36,6 +37,8 @@ export function ContactSection() {
         control={control}
         name="website"
         label="Sitio Web"
+        type="url"
+        spellCheck={false}
         placeholder="https://empresa.com"
       />
     </FormSection>

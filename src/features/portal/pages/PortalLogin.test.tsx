@@ -1,9 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ signIn: vi.fn(), resetPassword: vi.fn(), notifyAuthError: vi.fn(), dismissAuthError: vi.fn(), notifySuccess: vi.fn(), navigate: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, signIn: mocks.signIn, resetPassword: mocks.resetPassword }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => mocks.navigate }));
+vi.mock("@/lib/router-compat-ui", () => ({
+  Link: ({ to, children, ...props }: { to: string; children: ReactNode } & Record<string, unknown>) => (
+    <a href={to} {...props}>{children}</a>
+  ),
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyAuthError: mocks.notifyAuthError, dismissAuthError: mocks.dismissAuthError, notifySuccess: mocks.notifySuccess }));
 
 import PortalLogin from "./PortalLogin";
@@ -17,7 +23,10 @@ describe("PortalLogin: fallos de conexión recuperables", () => {
     const password = screen.getByLabelText("Contraseña");
     expect(screen.getByRole("heading", { level: 1, name: "Portal de clientes" })).toBeVisible();
     expect(email).toHaveAttribute("type", "email");
+    expect(email).toHaveAttribute("name", "email");
+    expect(email).toHaveAttribute("spellcheck", "false");
     expect(email).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByRole("link", { name: "Acceso empleados" })).toHaveAttribute("href", "/");
     expect(password).toHaveAttribute("autocomplete", "current-password");
     expect(password).toHaveAttribute("type", "password");
     fireEvent.change(email, { target: { value: "qa-movil@example.invalid" } });
