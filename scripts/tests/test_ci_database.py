@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock as mock
 import tomllib
 
 spec = spec_from_file_location("ci_database", Path(__file__).parents[1] / "ci_database.py")
@@ -868,7 +868,6 @@ class SourceAndWorkflowTests(unittest.TestCase):
         self.assertLess(text.index(expected), text.index("      - name: Setup Supabase CLI"))
 
     def test_workflows_pin_cli_registry_to_exact_owned_database_image(self):
-        root = Path(__file__).parents[2]
         for filename in ("rls-db-tests.yml", "multi-tenant-ab.yml"):
             text = workflow_job({"rls-db-tests.yml": "rls", "multi-tenant-ab.yml": "multiempresa"}[filename])
             with self.subTest(workflow=filename):
@@ -902,7 +901,6 @@ class SourceAndWorkflowTests(unittest.TestCase):
         self.assertIn('echo "SUPABASE_PROJECT_ID=local-ab-ephemeral"', dev_vars)
 
     def test_ab_application_project_marker_cannot_override_cli_container_identity(self):
-        root = Path(__file__).parents[2]
         text = workflow_job("multiempresa")
         self.assert_ab_project_marker_scope(text)
         # Prove the old global setting and a future GITHUB_ENV leak are rejected.
@@ -975,7 +973,6 @@ class SourceAndWorkflowTests(unittest.TestCase):
                         self.assert_sensitive_gate_trigger_contract(invalid)
 
     def test_workflows_wire_preflight_bootstrap_replay_and_cleanup_in_order(self):
-        root = Path(__file__).parents[2]
         for filename, profile in (("rls-db-tests.yml", "rls"), ("multi-tenant-ab.yml", "ab")):
             text = workflow_job({"rls-db-tests.yml": "rls", "multi-tenant-ab.yml": "multiempresa"}[filename])
             with self.subTest(workflow=filename):
