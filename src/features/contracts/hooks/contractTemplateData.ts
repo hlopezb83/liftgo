@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import type { ContractClause, ChecklistSection } from "@/lib/domain/contractTypes";
 import { parseJsonbArray } from "@/lib/domain/lineItems";
 import {
   ContractTemplateUnavailableError,
@@ -9,7 +10,6 @@ import {
   normalizeLegalTemplateOverrides,
   type LegalTemplateOverrides,
 } from "../lib/legalTemplateOverrides";
-import type { ContractClause, ChecklistSection } from "../lib/contractTypes";
 
 
 export interface ContractTemplate {

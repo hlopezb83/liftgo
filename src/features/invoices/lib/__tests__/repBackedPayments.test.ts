@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRepBacked, repBackedPayments, sumRepBackedPayments } from "../repBackedPayments";
+import { isRepBacked, repBackedPayments, sumRepBackedPaymentsInInvoiceCurrency } from "../repBackedPayments";
 
 const pago = (over: Partial<Parameters<typeof isRepBacked>[0]> = {}) => ({
   id: "p1",
@@ -26,12 +26,12 @@ describe("repBackedPayments (H-5)", () => {
   });
 
   it("suma sólo los pagos con REP vigente, sin drift", () => {
-    const total = sumRepBackedPayments([
+    const { total } = sumRepBackedPaymentsInInvoiceCurrency([
       pago({ id: "a", amount: 10.1, rep_cfdi_status: "stamped" }),
       pago({ id: "b", amount: 20.2, rep_cfdi_status: "stamped" }),
       pago({ id: "c", amount: 999 }),
       pago({ id: "d", amount: 500, rep_cfdi_status: "stamped", rep_cancelled_at: "2026-08-01T00:00:00Z" }),
-    ]);
+    ], "MXN", null);
     expect(total).toBe(30.3);
   });
 
@@ -44,6 +44,9 @@ describe("repBackedPayments (H-5)", () => {
   });
 
   it("importe nulo o no numérico cuenta como cero", () => {
-    expect(sumRepBackedPayments([pago({ amount: null, rep_cfdi_status: "stamped" })])).toBe(0);
+    expect(sumRepBackedPaymentsInInvoiceCurrency([pago({ amount: null, rep_cfdi_status: "stamped" })], "MXN", null)).toEqual({
+      total: 0,
+      fxMissing: 0,
+    });
   });
 });

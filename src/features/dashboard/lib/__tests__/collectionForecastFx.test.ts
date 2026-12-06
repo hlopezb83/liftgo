@@ -1,18 +1,18 @@
 import { describe, it, expect } from "vitest";
 
 import { isFxMissing as isFxMissingCanonical } from "@/features/cash-flow";
-import { amountInMxn, countFxMissing, isFxMissing } from "../collectionForecast";
+import { amountInMxn, countFxMissing, isInvoiceFxMissing } from "../collectionForecast";
 
 describe("H-2 · facturas en divisa sin tipo de cambio", () => {
   it("no suma USD como si fueran pesos", () => {
     const usdSinTc = { total: 1000, balance: 1000, moneda: "USD", tipo_cambio: null };
-    expect(isFxMissing(usdSinTc)).toBe(true);
+    expect(isInvoiceFxMissing(usdSinTc)).toBe(true);
     expect(amountInMxn(usdSinTc)).toBe(0);
   });
 
   it("convierte cuando hay tipo de cambio", () => {
     const usd = { total: 100, balance: 100, moneda: "USD", tipo_cambio: 18 };
-    expect(isFxMissing(usd)).toBe(false);
+    expect(isInvoiceFxMissing(usd)).toBe(false);
     expect(amountInMxn(usd)).toBe(1800);
   });
 
@@ -25,7 +25,7 @@ describe("H-2 · facturas en divisa sin tipo de cambio", () => {
   });
 
   it("MXN nunca se marca como faltante de tipo de cambio", () => {
-    expect(isFxMissing({ total: 500, balance: 500, moneda: "MXN", tipo_cambio: null })).toBe(false);
+    expect(isInvoiceFxMissing({ total: 500, balance: 500, moneda: "MXN", tipo_cambio: null })).toBe(false);
     expect(amountInMxn({ total: 500, balance: 500, moneda: null, tipo_cambio: null })).toBe(500);
   });
 
@@ -53,11 +53,11 @@ describe("R9-10 · paridad con el helper canónico de cash-flow", () => {
   ];
 
   it.each(casos)("%s con TC %s coincide con la regla canónica", (moneda, tc, esperado) => {
-    expect(isFxMissing({ total: 100, balance: 100, moneda, tipo_cambio: tc })).toBe(esperado);
+    expect(isInvoiceFxMissing({ total: 100, balance: 100, moneda, tipo_cambio: tc })).toBe(esperado);
     expect(isFxMissingCanonical(moneda, tc)).toBe(esperado);
   });
 
   it("la bandera fx_missing de la vista sigue mandando aunque el TC sea válido", () => {
-    expect(isFxMissing({ total: 100, balance: 100, moneda: "USD", tipo_cambio: 18, fx_missing: true })).toBe(true);
+    expect(isInvoiceFxMissing({ total: 100, balance: 100, moneda: "USD", tipo_cambio: 18, fx_missing: true })).toBe(true);
   });
 });

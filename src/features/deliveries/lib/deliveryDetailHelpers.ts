@@ -1,4 +1,7 @@
 import { computeHourometer } from "@/features/bookings";
+import { deliveryTypeLabel } from "./deliveryTypeLabel";
+
+export { deliveryTypeLabel };
 
 /**
  * Bloque 3A: se usa la última lectura válida y completada (orden determinista),
@@ -55,11 +58,6 @@ export const isMissingOperationalEvidence = (
   signature?: string | null,
 ): boolean => !signature && !driverName?.trim();
 
-
-export function deliveryTypeLabel(type: string) {
-  if (type === "return") return "Devolución";
-  return type === "pickup" ? "Recolección" : "Entrega";
-}
 
 export const buildDeliverySubtitle = (
   forkliftName: string | null | undefined,

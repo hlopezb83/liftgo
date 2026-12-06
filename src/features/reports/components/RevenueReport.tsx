@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useChartSizing } from "@/lib/charts/useChartSizing";
 import { exportToCsv } from "@/lib/exportCsv";
 import { toYMD } from "@/lib/format/dateFormats";
-import { formatCurrency } from "@/lib/format/formatCurrency";
+import { formatCompactMxnAxis, formatCurrency } from "@/lib/format/formatCurrency";
 import { formatMonthShortEsFromDate } from "@/lib/format/formatMonthEs";
 import { useLocation } from "@/lib/router-compat";
 import { useRevenueByMonthReport, useRevenueMonthInvoices, type RevenueMonthRow } from "../hooks/useRevenueByMonthReport";
@@ -34,12 +34,6 @@ const REVENUE_COLUMNS: ColumnDef<Row>[] = [
 ];
 
 // R7 Bloque 21.13: eje Y con formato compacto MXN ("$1.2M") para no recortar dígitos.
-const COMPACT_MXN = new Intl.NumberFormat("es-MX", {
-  style: "currency", currency: "MXN", notation: "compact", maximumFractionDigits: 1,
-});
-function compactMoneyMxn(n: number): string {
-  return Number.isFinite(n) ? COMPACT_MXN.format(n) : "";
-}
 
 function revenueQueryState(isError: boolean, isLoading: boolean, isFetching: boolean, retry: () => void) {
   if (isError) return <QueryErrorState entity="el reporte de ingresos" onRetry={retry} isRetrying={isFetching} />;
@@ -132,7 +126,7 @@ export function RevenueReport({ startDate, endDate }: Props) {
               <BarChart data={data}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                 <XAxis dataKey="month" tick={tick} {...rotatedXAxis} />
-                <YAxis width={moneyAxisWidth} tickFormatter={(v) => compactMoneyMxn(Number(v))} tick={tick} />
+                <YAxis width={moneyAxisWidth} tickFormatter={(v) => formatCompactMxnAxis(Number(v))} tick={tick} />
                 <Tooltip formatter={(val) => formatCurrency(Number(val))} />
                 <Bar dataKey="invoiced" fill="hsl(var(--chart-3))" name="Facturado" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="paid" fill="hsl(var(--chart-2))" name="Pagado" radius={[4, 4, 0, 0]} />

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MaintenanceDetailSheet } from "../kanban/MaintenanceDetailSheet";
+import { KanbanMaintenanceDetailSheet } from "../kanban/KanbanMaintenanceDetailSheet";
 import { MaintenanceKanbanColumn } from "../kanban/MaintenanceKanbanColumn";
 import type { MaintenanceLog } from "../../hooks/useMaintenanceLogs";
 
@@ -58,7 +58,7 @@ describe("Tablero mantenimiento · consulta y orden terminal", () => {
     [true, "pending", "2026-09-26T20:00:00Z", false],
     [true, "pending", null, true],
   ])("canWrite=%s, estado=%s, archivo=%s permite captura=%s", (canWrite, work_status, deleted_at, expected) => {
-    render(<MaintenanceDetailSheet log={{ ...log, work_status, deleted_at }} canWrite={canWrite} onClose={vi.fn()} />);
+    render(<KanbanMaintenanceDetailSheet log={{ ...log, work_status, deleted_at }} canWrite={canWrite} onClose={vi.fn()} />);
     expect(Boolean(screen.queryByPlaceholderText("Horas"))).toBe(expected);
     expect(Boolean(screen.queryByText("Buscar refacción…"))).toBe(expected);
     expect(screen.getByText("Refacciones Utilizadas")).toBeInTheDocument();

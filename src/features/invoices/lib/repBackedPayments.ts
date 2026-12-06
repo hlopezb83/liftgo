@@ -68,15 +68,6 @@ export function sumRepBackedPaymentsInInvoiceCurrency(
   return { total: sumMoney(amounts), fxMissing };
 }
 
-/**
- * @deprecated FIX-1 (ronda 2): suma sin convertir divisa. Usar
- * `sumRepBackedPaymentsInInvoiceCurrency`. Se conserva para facturas en una
- * sola moneda y compatibilidad de importadores existentes.
- */
-export function sumRepBackedPayments(payments: readonly RepPaymentLike[]): number {
-  return sumMoney(payments.filter(isRepBacked).map((p) => Number(p.amount) || 0));
-}
-
 /** Pagos con REP vigente (los que hay que cancelar antes de acreditar de más). */
 export function repBackedPayments<T extends RepPaymentLike>(payments: readonly T[]): T[] {
   return payments.filter(isRepBacked);

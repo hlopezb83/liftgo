@@ -9,19 +9,26 @@ import { APP_CONFIG } from "@/lib/config";
  */
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
-function getFormatter(currency: string): Intl.NumberFormat {
-  const key = `${APP_CONFIG.LOCALE}:${currency}`;
+function getCachedFormatter(key: string, create: () => Intl.NumberFormat): Intl.NumberFormat {
   let f = formatterCache.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(APP_CONFIG.LOCALE, {
-      style: "currency",
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    f = create();
     formatterCache.set(key, f);
   }
   return f;
+}
+
+function getFormatter(currency: string): Intl.NumberFormat {
+  return getCachedFormatter(
+    `${APP_CONFIG.LOCALE}:${currency}`,
+    () =>
+      new Intl.NumberFormat(APP_CONFIG.LOCALE, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  );
 }
 
 // Bloque 5.3 (R4): un `NaN`/`null`/`undefined` en cash-flow disparaba "$NaN"
@@ -51,6 +58,68 @@ export function formatCurrencyWithCode(
 }
 
 /**
+ * Format a number as currency using an explicit currency code display (e.g. "MXN 1,234.50").
+ */
+export function formatCurrencyWithDisplayCode(
+  amount: number | null | undefined,
+  currencyCode: string = "MXN",
+  locale: string = APP_CONFIG.LOCALE,
+): string {
+  if (!isRenderable(amount)) return "—";
+  const code = currencyCode.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(code)) return "—";
+  return getCachedFormatter(
+    `code:${locale}:${code}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: code,
+        currencyDisplay: "code",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+  ).format(amount);
+}
+
+/**
+ * Format a plain 2-decimal number using a cached Intl.NumberFormat.
+ */
+export function formatDecimal(
+  amount: number,
+  options?: { locale?: string; useGrouping?: boolean },
+): string {
+  const locale = options?.locale ?? APP_CONFIG.LOCALE;
+  const useGrouping = options?.useGrouping ?? true;
+  return getCachedFormatter(
+    `dec:${locale}:${useGrouping}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping,
+      }),
+  ).format(amount);
+}
+
+/**
+ * Compact MXN formatter for chart axes ("$1.2 M", "$845 K"). Returns "" for non-finite values.
+ */
+export function formatCompactMxnAxis(n: number | string): string {
+  const v = typeof n === "string" ? Number(n) : n;
+  if (!isRenderable(v)) return "";
+  return getCachedFormatter(
+    "es-MX:MXN:compact:1",
+    () =>
+      new Intl.NumberFormat("es-MX", {
+        style: "currency",
+        currency: "MXN",
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }),
+  ).format(v);
+}
+
+/**
  * R21 C-3: formato compacto en es-MX para KPIs y ejes de gráfica.
  * $1,234,567 → "$1.23 M"  ·  $845,000 → "$845 K"  ·  $99,000 → "$99,000.00".
  * Debajo de $100K devuelve el formato completo (aún cabe en la card).
@@ -62,11 +131,17 @@ export function formatCompactCurrency(
   if (!isRenderable(amount)) return "—";
   const abs = Math.abs(amount);
   if (abs >= 1_000_000) {
-    const v = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 }).format(amount / 1_000_000);
+    const v = getCachedFormatter(
+      "es-MX:dec:2",
+      () => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 }),
+    ).format(amount / 1_000_000);
     return `$${v} M`;
   }
   if (abs >= 100_000) {
-    const v = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 }).format(amount / 1_000);
+    const v = getCachedFormatter(
+      "es-MX:dec:0",
+      () => new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 }),
+    ).format(amount / 1_000);
     return `$${v} K`;
   }
   return getFormatter(currency).format(amount);

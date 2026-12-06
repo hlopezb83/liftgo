@@ -24,7 +24,7 @@ export interface InvoiceMxnLike {
  * (se excluye del agregado) en vez de sumar la cifra cruda 1:1.
  */
 export function amountInMxn(inv: InvoiceMxnLike): number {
-  if (isFxMissing(inv)) return 0;
+  if (isInvoiceFxMissing(inv)) return 0;
   if (inv.balance_mxn != null) return Number(inv.balance_mxn);
   const base = inv.balance != null ? Number(inv.balance) : Number(inv.total);
   return toMxn(base, inv.moneda ?? null, inv.tipo_cambio ?? null);
@@ -36,13 +36,13 @@ export function amountInMxn(inv: InvoiceMxnLike): number {
  * aquí sólo se respeta además la bandera `fx_missing` que ya calcula la vista
  * de base de datos.
  */
-export function isFxMissing(inv: InvoiceMxnLike): boolean {
+export function isInvoiceFxMissing(inv: InvoiceMxnLike): boolean {
   if (inv.fx_missing === true) return true;
   return isFxMissingCanonical(inv.moneda, inv.tipo_cambio);
 }
 
 /** H-2: cuántos documentos quedaron fuera del agregado por falta de TC. */
 export function countFxMissing(invoices: ReadonlyArray<InvoiceMxnLike>): number {
-  return invoices.reduce((n, inv) => (isFxMissing(inv) ? n + 1 : n), 0);
+  return invoices.reduce((n, inv) => (isInvoiceFxMissing(inv) ? n + 1 : n), 0);
 }
 
