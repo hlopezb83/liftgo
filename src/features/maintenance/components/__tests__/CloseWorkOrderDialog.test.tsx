@@ -51,7 +51,7 @@ describe("CloseWorkOrderDialog — bloqueo de cierre con daño abierto (R8-FE-03
     // Bloque explicable: qué está bloqueado → por qué → qué sigue.
     expect(screen.getByText(/no puedes cerrar esta orden de trabajo/i)).toBeInTheDocument();
     expect(screen.getByText(/daño: llanta ponchada/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /resolver daño/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /resolver daño/i })).toBeInTheDocument();
   });
 
   it("no invoca la mutación de cierre aunque se intente enviar el form con daño abierto", async () => {
