@@ -1,10 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { PageFallback } from "@/app-routes/RouteSkeletons";
 import { getAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
 import { NoAccess } from "@/layouts/NoAccess";
 import { RoleGuard } from "@/layouts/RoleGuard";
-import { Navigate } from "@/lib/router-compat-ui";
 
 const DashboardLazy = lazy(() => import("@/features/dashboard/pages/Dashboard"));
 
@@ -12,7 +11,7 @@ const DashboardLazy = lazy(() => import("@/features/dashboard/pages/Dashboard"))
  * GUI-FE-09 (G-MEC-05): candidatos de aterrizaje por orden operativo para
  * roles sin acceso al Dashboard (p. ej. mechanic: Dashboard=none).
  */
-const LANDING_CANDIDATES: { module: string; path: string }[] = [
+const LANDING_CANDIDATES: { module: string; path: "/bookings" | "/deliveries" | "/fleet" | "/maintenance" | "/quotes" }[] = [
   { module: "Reservas", path: "/bookings" },
   { module: "Entregas", path: "/deliveries" },
   { module: "Flota", path: "/fleet" },

@@ -5,8 +5,8 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { onAuthStateChange: vi.fn((cb) => { h.listener = cb; return { data: { subscription: { unsubscribe: () => undefined } } }; }) } },
 }));
 
-const { getRecoveryStatus, initRecoveryFromLocation, resetRecoveryForTests } = await import("../recoverySession");
-const { isFreshRecoveryToken } = await import("../recoveryCapture");
+const { getRecoveryStatus, initRecoveryFromLocation, resetRecoveryForTests } = await import("../lib/recoverySession");
+const { isFreshRecoveryToken } = await import("../lib/recoveryCapture");
 
 function token(amr: unknown) {
   const b = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");

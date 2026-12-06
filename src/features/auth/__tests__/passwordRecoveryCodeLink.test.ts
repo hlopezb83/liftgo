@@ -33,8 +33,8 @@ const {
   getRecoveryUserId,
   initRecoveryFromLocation,
   resetRecoveryForTests,
-} = await import("../recoverySession");
-const { exchangeRecoveryCodeFromUrl } = await import("../recoveryCapture");
+} = await import("../lib/recoverySession");
+const { exchangeRecoveryCodeFromUrl } = await import("../lib/recoveryCapture");
 
 function setHref(href: string) {
   window.history.replaceState({}, "", href);

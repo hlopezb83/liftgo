@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { RoleGuard } from "@/layouts/RoleGuard";
-import { Navigate } from "@/lib/router-compat-ui";
 import type { ReactElement } from "react";
 
 // Guards declarativos preservados de la config de rutas Classic

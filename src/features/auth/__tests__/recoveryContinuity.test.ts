@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { completeRecovery, getRecoveryIdentityKey, getRecoveryStatus, getRecoveryUserId, initRecoveryFromLocation, resetRecoveryForTests } from "../recoverySession";
-import { RECOVERY_STORAGE_KEY, resetRecoveryPersistenceForTests, type RecoveryAuthSession } from "../recoveryPersistence";
+import { completeRecovery, getRecoveryIdentityKey, getRecoveryStatus, getRecoveryUserId, initRecoveryFromLocation, resetRecoveryForTests } from "../lib/recoverySession";
+import { RECOVERY_STORAGE_KEY, resetRecoveryPersistenceForTests, type RecoveryAuthSession } from "../lib/recoveryPersistence";
 
 const h = vi.hoisted(() => ({ listener: null as null | ((event: string, session: RecoveryAuthSession) => void) }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -9,7 +9,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     return { data: { subscription: { unsubscribe: vi.fn() } } };
   }) } },
 }));
-await import("../recoveryCapture");
+await import("../lib/recoveryCapture");
 
 function session(userId = "recovery-user", sessionId = "recovery-session", recoveryAge = 0): RecoveryAuthSession {
   const claims = { session_id: sessionId, amr: [{ method: "recovery", timestamp: Math.floor(Date.now() / 1000) - recoveryAge }] };

@@ -61,30 +61,11 @@ export const serviceTypeLabel = (serviceType: string | null | undefined): string
   if (!serviceType) return "—";
   return LEGACY_SERVICE_TYPE_LABELS[serviceType] ?? serviceType;
 };
-export const INSPECTION_CONDITIONS = ["good", "minor_damage", "major_damage", "needs_repair"] as const;
-export const FUEL_LEVELS = ["Full", "3/4", "1/2", "1/4", "Empty"] as const;
-export const DAMAGE_STATUSES = ["reported", "in_repair", "repaired", "invoiced"] as const;
-export const MAINTENANCE_WORK_STATUSES = ["pending", "in_progress", "waiting_parts", "completed"] as const;
-
-export const MAINTENANCE_WORK_STATUS_LABELS: Record<string, string> = {
-  pending: "Pendiente",
-  in_progress: "En Progreso",
-  waiting_parts: "Esperando Refacciones",
-  completed: "Completado",
-};
 
 export const FUEL_TYPE_LABELS: Record<string, string> = {
   Diesel: "Diésel",
   Electric: "Eléctrico",
   LPG: "Gas LP / Gasolina",
-};
-
-export const FUEL_LEVEL_LABELS: Record<string, string> = {
-  Full: "Lleno",
-  "3/4": "3/4",
-  "1/2": "1/2",
-  "1/4": "1/4",
-  Empty: "Vacío",
 };
 
 export const STATUS_LABELS: Record<string, string> = {

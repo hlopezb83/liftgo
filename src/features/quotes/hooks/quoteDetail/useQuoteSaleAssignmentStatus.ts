@@ -1,7 +1,7 @@
 
 import { useQuoteAssignments } from "@/features/fleet";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
-import { getSaleLines } from "../../utils/saleLines";
+import { getSaleLines } from "../../lib/saleLines";
 
 export interface SaleAssignmentStatus {
   hasSaleLines: boolean;

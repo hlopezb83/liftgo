@@ -57,7 +57,7 @@ export function checkFeatureSource(filename, source, root = process.cwd()) {
       const isSameFeature = sourceFeature && targetFeature === sourceFeature;
       const isRoutePageSplit = inRouteTable && Boolean(subpath && /^pages\/[^/]+$/.test(subpath));
       const isEarlyRecoveryBootstrap =
-        relative === 'src/instrument-client.ts' && targetRelative === 'src/features/auth/recoverySession';
+        relative === 'src/instrument-client.ts' && targetRelative === 'src/features/auth/lib/recoverySession';
 
       if (inLowerSharedLayer || (!isSameFeature && !isBarrel && !isRoutePageSplit && !isEarlyRecoveryBootstrap)) {
         violations.push({ rule: 'G5', file: relative, ...reference, target: targetRelative });
