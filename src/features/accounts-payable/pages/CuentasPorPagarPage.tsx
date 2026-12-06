@@ -1,12 +1,15 @@
 import { useRef, useState } from "react";
 import { useLiftgoTable } from "@/components/dataTable/v2";
+import { SearchBar } from "@/components/forms/SearchBar";
 import { FileClock } from "@/components/icons";
 import { ListPageLayout } from "@/components/layout/ListPageLayout";
 import { usePageActions } from "@/contexts/pageActions";
 import { useSuppliers } from "@/features/suppliers";
 import { useHasModuleAccess } from "@/features/users";
 import { useToggleDialog } from "@/hooks/useDialogState";
+import { capitalize, formatMtyDate } from "@/lib/utils";
 import { AccountsPayableActions } from "../components/AccountsPayableActions";
+import { AccountsPayableKpiCards } from "../components/AccountsPayableKpiCards";
 import { restorePaymentActionsFocus } from "../components/paymentActionsFocus";
 import { PaymentBatchDialogs } from "../components/PaymentBatchDialogs";
 import {
@@ -29,8 +32,36 @@ import {
   useReleaseStalePaymentLocks,
   STALE_LOCK_HOURS,
 } from "../hooks/useReleaseStalePaymentLocks";
+import {
+  EXPENSE_CATEGORY_LABELS,
+  SUPPLIER_BILL_STATUS_LABELS,
+  APPROVAL_STATUS_LABELS,
+} from "../lib/supplierBillConstants";
+import { SUPPLIER_REP_STATUS_LABELS } from "../lib/supplierRepConstants";
 import type { AccountsPayableKpis } from "../hooks/useAccountsPayableKpis";
 import type { AccountsPayableBillRow } from "../lib/accountsPayableRpc";
+
+function buildPayablesActiveFilterLabels(
+  f: ReturnType<typeof useAccountsPayableFilters>,
+  suppliers: { id: string; name: string }[] | undefined,
+): string[] {
+  const labels: string[] = [];
+  if (f.status !== "all") labels.push(`Estatus: ${SUPPLIER_BILL_STATUS_LABELS[f.status]}`);
+  if (f.supplierId !== "all") {
+    const name = suppliers?.find((s) => s.id === f.supplierId)?.name ?? f.supplierId;
+    labels.push(`Proveedor: ${name}`);
+  }
+  if (f.month !== "all") {
+    labels.push(`Mes: ${capitalize(formatMtyDate(f.month + "-15", "MMM yyyy"))}`);
+  }
+  if (f.category !== "all") labels.push(`Categoría: ${EXPENSE_CATEGORY_LABELS[f.category]}`);
+  if (f.approval !== "all") labels.push(`Aprobación: ${APPROVAL_STATUS_LABELS[f.approval]}`);
+  if (f.rep !== "all") {
+    const repLabel = SUPPLIER_REP_STATUS_LABELS[f.rep as keyof typeof SUPPLIER_REP_STATUS_LABELS] ?? f.rep;
+    labels.push(`REP: ${repLabel}`);
+  }
+  return labels;
+}
 
 function resolvePayablesError(primary: unknown, fallback: unknown) {
   return primary ?? fallback;
@@ -119,12 +150,24 @@ export default function CuentasPorPagarPage() {
           onBatches={batchesDialog.openDialog}
           onRelease={() => releaseLocks.mutate(STALE_LOCK_HOURS)}
         />}
-        notice={<FxMissingBillsNotice isError={isError} kpis={summary.kpis} />}
-        filters={
-          <div className="space-y-3">
-            <SupplierBillsFilters filters={f} kpis={summary.kpis} suppliers={suppliers} />
+        notice={
+          <div className="space-y-4">
+            <AccountsPayableKpiCards kpis={summary.kpis} />
+            <FxMissingBillsNotice isError={isError} kpis={summary.kpis} />
           </div>
         }
+        search={
+          <SearchBar
+            value={f.search}
+            onChange={(v) => f.set("search", v)}
+            placeholder="Folio, UUID, proveedor o descripción…"
+            aria-label="Buscar facturas de proveedor"
+            className="w-full sm:max-w-md"
+          />
+        }
+        stackedControls
+        filters={<SupplierBillsFilters filters={f} suppliers={suppliers} />}
+        activeFilterLabels={buildPayablesActiveFilterLabels(f, suppliers)}
         isLoading={isLoading}
         isError={isError}
         error={resolvePayablesError(pageQuery.error, summary.error)}

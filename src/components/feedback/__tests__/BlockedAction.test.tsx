@@ -28,7 +28,7 @@ describe("BlockedActionNotice", () => {
       />,
     );
     expect(await screen.findByText("Daño: fuga de aceite")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /resolver daño/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /resolver daño/i })).toHaveAttribute("href", "/damage");
   });
 });
 

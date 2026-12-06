@@ -29,15 +29,22 @@ export function PortalBookingsCard({ bookings }: { bookings: Booking[] }) {
         <CardTitle className="text-base">Rentas Actuales</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        {bookings.map((b) => (
-          <div key={b.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 text-sm">
-            <div>
-              <p className="font-medium">{b.forklifts?.name || "—"} — {b.forklifts?.model || ""}</p>
-              <p className="text-xs text-muted-foreground">{formatDateRange(b.start_date, b.end_date)}</p>
+        {bookings.map((b) => {
+          const name = b.forklifts?.name || "—";
+          const model = b.forklifts?.model?.trim();
+          const label = model ? `${name} — ${model}` : name;
+          return (
+            <div key={b.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg bg-muted/40 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium truncate">{label}</p>
+                <p className="text-xs text-muted-foreground">{formatDateRange(b.start_date, b.end_date)}</p>
+              </div>
+              <div className="shrink-0 self-start sm:self-center">
+                <StatusBadge status={b.status} />
+              </div>
             </div>
-            <StatusBadge status={b.status} />
-          </div>
-        ))}
+          );
+        })}
       </CardContent>
     </Card>
   );
@@ -59,14 +66,14 @@ export function PortalRecentInvoicesCard({
       </CardHeader>
       <CardContent className="space-y-2">
         {invoices.map((inv) => (
-          <div key={inv.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 text-sm">
-            <div>
-              <p className="font-medium">{inv.invoice_number}</p>
+          <div key={inv.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg bg-muted/40 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium truncate">{inv.invoice_number ?? "—"}</p>
               <p className="text-xs text-muted-foreground">{formatDateMty(inv.issued_at)}</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               {/* Auditoría R19: mostrar código de moneda para no confundir USD con MXN. */}
-              <span className="font-mono font-semibold">
+              <span className="font-mono font-semibold tabular-nums">
                 {formatCurrencyWithCode(Number(inv.total), inv.moneda ?? "MXN")}
               </span>
               <StatusBadge status={inv.status} />
@@ -74,7 +81,7 @@ export function PortalRecentInvoicesCard({
           </div>
         ))}
         {total > invoices.length ? (
-          <Link to="/portal/invoices" className="block pt-1 text-sm text-primary hover:underline">
+          <Link to="/portal/invoices" className="inline-block pt-1 text-sm text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Ver todas ({total})
           </Link>
         ) : null}

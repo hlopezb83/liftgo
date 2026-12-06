@@ -1,16 +1,16 @@
 import { ShieldAlert } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { InsuranceAlertsData } from "@/features/fleet";
-import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { countLabel } from "@/lib/format/countLabel";
 import { formatDateMty } from "@/lib/format/dateFormats";
+// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
+import { Link } from "@/lib/router-compat-ui";
 
 interface InsuranceAlertProps {
   data: InsuranceAlertsData | undefined;
 }
 
 export function InsuranceAlert({ data }: InsuranceAlertProps) {
-  const navigate = useNavigateTransition();
   const expiring = data?.expiring ?? [];
   const noInsuranceCount = data?.no_insurance_count ?? 0;
 
@@ -25,13 +25,10 @@ export function InsuranceAlert({ data }: InsuranceAlertProps) {
       </CardHeader>
       <CardContent className="space-y-2">
         {expiring.map((f) => (
-          <div
+          <Link
             key={f.id}
-            role="button"
-            tabIndex={0}
-            className="flex items-center justify-between p-2 rounded-lg bg-background/80 text-sm cursor-pointer hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => navigate(`/fleet/${f.id}`)}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/fleet/${f.id}`); } }}
+            to={`/fleet/${f.id}`}
+            className="flex items-center justify-between p-2 rounded-lg bg-background/80 text-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="font-medium">{f.name}</span>
             <div className="text-right">
@@ -40,7 +37,7 @@ export function InsuranceAlert({ data }: InsuranceAlertProps) {
               </span>
               <p className="text-xs text-muted-foreground">Vence: {formatDateMty(f.insurance_expiry)}</p>
             </div>
-          </div>
+          </Link>
         ))}
         {noInsuranceCount > 0 && (
           <p className="text-xs text-muted-foreground pt-1 border-t">

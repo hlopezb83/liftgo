@@ -1,12 +1,13 @@
 import { KpiTile } from "@/components/domain/KpiTile";
+import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { CalendarDays, InvoiceIcon, ExpenseIcon } from "@/components/icons";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageTransition } from "@/components/layout/PageTransition";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countLabel } from "@/lib/format/countLabel";
-import { formatCompactCurrency, kpiSizeClass } from "@/lib/format/formatCurrency";
+import { formatCompactCurrency } from "@/lib/format/formatCurrency";
 import { PortalBookingsCard, PortalRecentInvoicesCard } from "../components/PortalSections";
 import { PortalUpcomingDues } from "../components/PortalUpcomingDues";
 import { usePortalCustomer, usePortalBookings, usePortalInvoices } from "../hooks/useCustomerPortal";
@@ -16,27 +17,16 @@ import { derivePortalKpis } from "../lib/portalKpis";
 function PortalDashboardSkeleton() {
   return (
     <PageContainer maxWidth="wide">
-      <Skeleton className="h-8 w-48" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Skeleton className="h-40" />
-        <Skeleton className="h-40" />
-        <Skeleton className="h-40" />
+      <div role="status" className="space-y-6">
+        <span className="sr-only">Cargando portal…</span>
+        <Skeleton className="h-8 w-48" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
+        </div>
       </div>
     </PageContainer>
-  );
-}
-
-function PortalEmptyState() {
-  return (
-    <Card>
-      <CardContent className="pt-4 text-sm space-y-1">
-        <p className="font-medium">Aún no tienes rentas ni facturas.</p>
-        <p className="text-muted-foreground">
-          Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas?
-          Solicita una cotización con tu ejecutivo de cuenta o contáctanos.
-        </p>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -56,6 +46,7 @@ export default function PortalDashboard() {
   if (customerError || bookingsError || invoicesError) {
     return (
       <PageContainer maxWidth="wide">
+        <PageHeader title="Mi Portal" />
         <QueryErrorState
           entity="tu información de cuenta"
           onRetry={() => {
@@ -71,44 +62,54 @@ export default function PortalDashboard() {
   const { invoiceList, activeBookings, unpaidInvoices, recentInvoices, outstanding, fxMissingCount } =
     derivePortalKpis(bookings, invoices);
   const welcome = customer?.name ? `Bienvenido, ${customer.name}` : "Bienvenido";
-  // Oleada 3 (C-3/C-2): formato compacto + escala tipográfica para no truncar el saldo.
+  // Oleada 3 (C-3/C-2): formato compacto para no truncar el saldo.
   const outstandingLabel = formatCompactCurrency(outstanding);
-  const balanceClass = `tabular-nums ${kpiSizeClass(outstandingLabel)} ${balanceColor(outstanding)}`;
 
 
   return (
-    <PageContainer maxWidth="wide">
-      <PageHeader title={welcome} />
+    <PageTransition>
+      <PageContainer maxWidth="wide">
+        <PageHeader title={welcome} />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiTile
-          label="Rentas Activas"
-          value={activeBookings.length}
-          icon={CalendarDays}
-          iconColor="text-primary"
-        />
-        <KpiTile
-          label="Saldo Pendiente"
-          value={<span className={balanceClass} title={outstandingLabel}>{outstandingLabel}</span>}
-          icon={ExpenseIcon}
-          iconColor={outstanding > 0 ? "text-destructive" : "text-success"}
-          hint={fxMissingCount > 0
-            ? `No incluye ${countLabel(fxMissingCount, "factura", "facturas")} en moneda extranjera sin tipo de cambio registrado.`
-            : undefined}
-        />
-        <KpiTile
-          label="Total de Facturas"
-          value={invoiceList.length}
-          icon={InvoiceIcon}
-          iconColor="text-info"
-        />
-      </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <KpiTile
+            label="Rentas Activas"
+            value={activeBookings.length}
+            valueSize="lg"
+            icon={CalendarDays}
+            iconColor="text-primary"
+          />
+          <KpiTile
+            label="Saldo Pendiente"
+            value={<span className={balanceColor(outstanding)} title={outstandingLabel}>{outstandingLabel}</span>}
+            valueSize="lg"
+            icon={ExpenseIcon}
+            iconColor={outstanding > 0 ? "text-destructive" : "text-success"}
+            hint={fxMissingCount > 0
+              ? `No incluye ${countLabel(fxMissingCount, "factura", "facturas")} en moneda extranjera sin tipo de cambio registrado.`
+              : undefined}
+          />
+          <KpiTile
+            label="Total de Facturas"
+            value={invoiceList.length}
+            valueSize="lg"
+            icon={InvoiceIcon}
+            iconColor="text-info"
+          />
+        </div>
 
-      <PortalUpcomingDues invoices={unpaidInvoices} />
-      {activeBookings.length > 0 && <PortalBookingsCard bookings={activeBookings} />}
-      {recentInvoices.length > 0 && <PortalRecentInvoicesCard invoices={recentInvoices} totalCount={invoiceList.length} />}
-      {/* R7-FE-06 (N7-POR-02): cliente nuevo — orientación + siguiente paso. */}
-      {activeBookings.length === 0 && invoiceList.length === 0 && <PortalEmptyState />}
-    </PageContainer>
+        <PortalUpcomingDues invoices={unpaidInvoices} />
+        {activeBookings.length > 0 && <PortalBookingsCard bookings={activeBookings} />}
+        {recentInvoices.length > 0 && <PortalRecentInvoicesCard invoices={recentInvoices} totalCount={invoiceList.length} />}
+        {/* R7-FE-06 (N7-POR-02): cliente nuevo — orientación + siguiente paso. */}
+        {activeBookings.length === 0 && invoiceList.length === 0 && (
+          <EmptyState
+            icon={CalendarDays}
+            title="Aún no tienes rentas ni facturas."
+            subtitle="Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas? Solicita una cotización con tu ejecutivo de cuenta o contáctanos."
+          />
+        )}
+      </PageContainer>
+    </PageTransition>
   );
 }
