@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CurrencyField, SelectField, TextField, TextareaField } from "@/components/forms/fields";
@@ -35,35 +35,11 @@ const DEFAULTS: FormValues = {
 };
 
 export function PostBookingPolicyDialog({ open, onOpenChange, forkliftId, forkliftName, onSkip }: PostBookingPolicyDialogProps) {
-  const createPolicy = useCreateMaintenancePolicy();
-  const [showForm, setShowForm] = useState(false);
-
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: DEFAULTS });
-
-  useEffect(() => {
-    // Reset local UI y form al cerrar. `form.reset` debe ejecutarse fuera del render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!open) { setShowForm(false); form.reset(DEFAULTS); }
-  }, [open, form]);
-
-  const handleCreate = form.handleSubmit((values) => {
-    createPolicy.mutate(
-      {
-        forklift_id: forkliftId,
-        provider_name: values.providerName.trim(),
-        monthly_cost: values.monthlyCost ?? 0,
-        service_type: values.serviceType,
-        description: values.description.trim() || undefined,
-      },
-      {
-        onSuccess: () => { notifySuccess("Póliza de mantenimiento creada"); onSkip(); },
-      }
-    );
-  });
+  const [isPending, setIsPending] = useState(false);
 
   return (
     <FormDialog
-      isPending={createPolicy.isPending}
+      isPending={isPending}
       open={open}
       onOpenChange={(o) => { if (!o) onSkip(); onOpenChange(o); }}
       width="md"
@@ -75,45 +51,88 @@ export function PostBookingPolicyDialog({ open, onOpenChange, forkliftId, forkli
         </span>
       }
     >
-      {!showForm ? (
-        <FormDialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button className="w-full" onClick={() => setShowForm(true)}>
-            <SecurityIcon className="h-4 w-4 mr-2" /> Crear póliza
-          </Button>
-          <Button variant="outline" className="w-full" onClick={onSkip}>
-            Omitir por Ahora
-          </Button>
-        </FormDialogFooter>
-      ) : (
-        <Form {...form}>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <TextField control={form.control} name="providerName" label="Proveedor" required placeholder="Nombre del proveedor" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <CurrencyField control={form.control} name="monthlyCost" label="Costo Mensual" currency="MXN" />
-              <SelectField
-                control={form.control}
-                name="serviceType"
-                label="Tipo de Servicio"
-                options={SERVICE_TYPES.map((t) => ({ value: t, label: t }))}
-              />
-            </div>
-            <TextareaField
-              control={form.control}
-              name="description"
-              label="Descripción"
-              rows={2}
-              placeholder="Descripción opcional de la póliza"
-            />
-
-            <FormDialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={onSkip}>Omitir</Button>
-              <Button type="submit" disabled={createPolicy.isPending}>
-                {createPolicy.isPending ? "Creando…" : "Crear póliza"}
-              </Button>
-            </FormDialogFooter>
-          </form>
-        </Form>
+      {open && (
+        <PostBookingPolicyDialogBody
+          key={forkliftId}
+          forkliftId={forkliftId}
+          onSkip={onSkip}
+          onPendingChange={setIsPending}
+        />
       )}
     </FormDialog>
+  );
+}
+
+interface PostBookingPolicyDialogBodyProps {
+  forkliftId: string;
+  onSkip: () => void;
+  onPendingChange: (pending: boolean) => void;
+}
+
+function PostBookingPolicyDialogBody({ forkliftId, onSkip, onPendingChange }: PostBookingPolicyDialogBodyProps) {
+  const createPolicy = useCreateMaintenancePolicy();
+  const [showForm, setShowForm] = useState(false);
+
+  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: DEFAULTS });
+
+  const handleCreate = form.handleSubmit((values) => {
+    onPendingChange(true);
+    createPolicy.mutate(
+      {
+        forklift_id: forkliftId,
+        provider_name: values.providerName.trim(),
+        monthly_cost: values.monthlyCost ?? 0,
+        service_type: values.serviceType,
+        description: values.description.trim() || undefined,
+      },
+      {
+        onSettled: () => onPendingChange(false),
+        onSuccess: () => { notifySuccess("Póliza de mantenimiento creada"); onSkip(); },
+      }
+    );
+  });
+
+  if (!showForm) {
+    return (
+      <FormDialogFooter className="flex-col gap-2 sm:flex-col">
+        <Button className="w-full" onClick={() => setShowForm(true)}>
+          <SecurityIcon className="h-4 w-4 mr-2" /> Crear póliza
+        </Button>
+        <Button variant="outline" className="w-full" onClick={onSkip}>
+          Omitir por Ahora
+        </Button>
+      </FormDialogFooter>
+    );
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={handleCreate} className="space-y-4">
+        <TextField control={form.control} name="providerName" label="Proveedor" required placeholder="Nombre del proveedor" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <CurrencyField control={form.control} name="monthlyCost" label="Costo Mensual" currency="MXN" />
+          <SelectField
+            control={form.control}
+            name="serviceType"
+            label="Tipo de Servicio"
+            options={SERVICE_TYPES.map((t) => ({ value: t, label: t }))}
+          />
+        </div>
+        <TextareaField
+          control={form.control}
+          name="description"
+          label="Descripción"
+          rows={2}
+          placeholder="Descripción opcional de la póliza"
+        />
+
+        <FormDialogFooter className="flex-col gap-2 sm:flex-row">
+          <Button type="button" variant="outline" onClick={onSkip}>Omitir</Button>
+          <Button type="submit" disabled={createPolicy.isPending}>
+            {createPolicy.isPending ? "Creando…" : "Crear póliza"}
+          </Button>
+        </FormDialogFooter>
+      </form>
+    </Form>
   );
 }

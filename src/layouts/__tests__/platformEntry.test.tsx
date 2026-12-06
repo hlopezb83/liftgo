@@ -14,9 +14,11 @@ vi.mock("@/features/users", () => ({
   AuthSnapshotSync: () => null,
 }));
 vi.mock("@/contexts/OrganizationContext", () => ({
-  OrganizationGate: ({ children }: { children: ReactNode }) => <section data-testid="organization-gate">{children}</section>,
   OrganizationProvider: ({ children }: { children: ReactNode }) => { state.organizationMounted(); return children; },
   useOrganizationContext: () => ({ status: "ready", memberType: state.memberType }),
+}));
+vi.mock("@/layouts/OrganizationGate", () => ({
+  OrganizationGate: ({ children }: { children: ReactNode }) => <section data-testid="organization-gate">{children}</section>,
 }));
 vi.mock("@/features/auth/hooks/useRecoveryStatus", () => ({ useRecoveryStatus: () => "idle" }));
 vi.mock("@/features/platform", async () => {

@@ -1,10 +1,10 @@
-import { deliveryKeys } from "@/features/deliveries";
 import { fleetKeys, forkliftKeys } from "@/features/fleet";
 import { quoteKeys } from "@/features/quotes";
 import { reportKeys } from "@/features/reports";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { entityInvalidationKeys } from "@/lib/query/entityInvalidationKeys";
 import { businessBlockSummary } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { notifyWarning } from "@/lib/ui/appFeedback";
@@ -112,7 +112,7 @@ export function useCancelBooking() {
       if (error) throw error;
       return bookingId;
     },
-    invalidateKeys: [deliveryKeys.all, quoteKeys.all, ...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, ["status_logs"] as const, reportKeys.all],
+    invalidateKeys: [entityInvalidationKeys.deliveries.all, quoteKeys.all, ...bookingCollectionKeys, fleetKeys.all, forkliftKeys.all, ["status_logs"] as const, reportKeys.all],
     invalidateKeysFn: (id) => [bookingKeys.detail(id)],
     errorTitle: "Error al cancelar reserva",
   });

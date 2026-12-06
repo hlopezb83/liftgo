@@ -3,12 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { startRecoveryCapture } from "@/features/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { setDatabaseReadSessionState } from "@/lib/observability/databaseReadContext";
+import { LEGACY_RQ_CACHE_KEYS } from "@/lib/query/cacheStorageKeys";
 import { syncFormDraftIdentity } from "@/lib/storage/formDraftStorage";
 import { dismissAuthError } from "@/lib/ui/appFeedback";
 import type { User, Session } from "@supabase/supabase-js";
-
-// A named, executed bootstrap cannot be discarded by package.sideEffects.
-startRecoveryCapture();
 
 interface AuthContextValue {
   user: User | null;
@@ -28,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    startRecoveryCapture();
     let active = true;
     let receivedAuthEvent = false;
     setDatabaseReadSessionState("checking");
@@ -97,8 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Evita que datos residuales de un usuario aparezcan al iniciar sesión otro.
       try {
         if (typeof window !== "undefined") {
-          window.localStorage.removeItem("liftgo:rq-cache:v3");
-          window.localStorage.removeItem("liftgo:rq-cache:v2"); // legacy
+          for (const key of LEGACY_RQ_CACHE_KEYS) {
+            window.localStorage.removeItem(key);
+          }
         }
       } catch { /* storage puede estar bloqueado; no romper logout */ }
     }

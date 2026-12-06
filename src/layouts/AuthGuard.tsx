@@ -1,11 +1,12 @@
 import { useIsRestoring } from "@tanstack/react-query";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { OrganizationGate, useOrganizationContext } from "@/contexts/OrganizationContext";
+import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { AuthPage, useRecoveryStatus } from "@/features/auth";
 import { platformEntryDestination, usePlatformOperatorStatus } from "@/features/platform";
 import { useUserRole } from "@/features/users";
 import { OfflineBanner } from "@/layouts/OfflineBanner";
+import { OrganizationGate } from "@/layouts/OrganizationGate";
 import { useLocation } from "@/lib/router-compat";
 import { Navigate } from "@/lib/router-compat-ui";
 
