@@ -11,7 +11,7 @@ import {
 import { contractTemplateKeys } from "../lib/queryKeys";
 import { fetchDefaultContractTemplate } from "./contractTemplateData";
 export { fetchDefaultContractTemplate } from "./contractTemplateData";
-export type { ContractClause, ChecklistSection } from "../lib/contractTypes";
+export type { ContractClause, ChecklistSection } from "@/lib/domain/contractTypes";
 
 export function useDefaultContractTemplate() {
   const org = useOrganizationContext();

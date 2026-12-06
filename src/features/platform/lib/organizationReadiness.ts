@@ -1,3 +1,4 @@
+import { RFC_REGEX } from "@/lib/schemas/common";
 import type { PlatformOrganizationDetail } from "./platformOrganizationDetail.types";
 
 export interface ReadinessItem {
@@ -16,7 +17,7 @@ export function organizationReadiness(
   const fiscal =
     settings.records === 1 &&
     !!settings.razon_social?.trim() &&
-    /^[A-Z&Ñ]{3,4}\d{6}[A-Z\d]{3}$/.test(
+    RFC_REGEX.test(
       settings.rfc?.trim().toUpperCase() ?? "",
     ) &&
     /^\d{3}$/.test(settings.regimen_fiscal ?? "") &&

@@ -19,7 +19,7 @@ interface Props {
   canWrite: boolean;
 }
 
-export function MaintenanceDetailSheet({ log, onClose, onCloseAutoFocus, canWrite }: Props) {
+export function KanbanMaintenanceDetailSheet({ log, onClose, onCloseAutoFocus, canWrite }: Props) {
   const readOnly = !canModifyMaintenance(log, canWrite);
   const laborDraft = useLaborDraftGuard(log?.id, !!log);
   return (

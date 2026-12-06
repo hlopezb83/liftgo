@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter } from "@/test/router";
 import { customerKeys } from "../../lib/queryKeys";
 import CustomerDetailPage from "../CustomerDetailPage";
-import type { CustomerSummary } from "../../lib/customerTypes";
+import type { CustomerSummary } from "@/lib/domain/customerTypes";
 
 const state = vi.hoisted(() => ({ read: vi.fn(), pdf: vi.fn(), archive: vi.fn(), financial: true, access: "full" }));
 const id = "00000000-0000-4000-8000-000000000031";

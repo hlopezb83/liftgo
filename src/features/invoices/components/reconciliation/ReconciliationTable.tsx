@@ -7,9 +7,9 @@ import {
 import { DuplicateIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { APP_CONFIG } from "@/lib/config";
 import { STATUS_LABELS } from "@/lib/constants";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { formatCurrencyWithDisplayCode } from "@/lib/format/formatCurrency";
 import { Link } from "@/lib/router-compat-ui";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 
@@ -121,14 +121,9 @@ export function ReconciliationTable({ rows, isLoading }: { rows: Row[]; isLoadin
         meta: { kind: "money" },
         accessorFn: (r) => Number(r.total),
         cell: ({ row }) => {
-          const currency = (row.original.moneda ?? "MXN").trim().toUpperCase();
+          const currency = row.original.moneda ?? "MXN";
           const amount = Number(row.original.total);
-          const formatted = /^[A-Z]{3}$/.test(currency) && Number.isFinite(amount)
-            ? new Intl.NumberFormat(APP_CONFIG.LOCALE, {
-              style: "currency", currency, currencyDisplay: "code",
-              minimumFractionDigits: 2, maximumFractionDigits: 2,
-            }).format(amount)
-            : "—";
+          const formatted = formatCurrencyWithDisplayCode(amount, currency);
           return <span className="text-right font-mono whitespace-nowrap">{formatted}</span>;
         },
       },

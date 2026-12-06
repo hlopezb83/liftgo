@@ -18,7 +18,7 @@ import { useMaintenanceKanban } from "../hooks/useMaintenanceKanban";
 import { type MaintenanceLog } from "../hooks/useMaintenanceLogs";
 import { canModifyMaintenance } from "../lib/maintenanceAccess";
 import { CloseWorkOrderDialog } from "./CloseWorkOrderDialog";
-import { MaintenanceDetailSheet } from "./kanban/MaintenanceDetailSheet";
+import { KanbanMaintenanceDetailSheet } from "./kanban/KanbanMaintenanceDetailSheet";
 import { MaintenanceKanbanCard } from "./kanban/MaintenanceKanbanCard";
 import { MaintenanceKanbanColumn } from "./kanban/MaintenanceKanbanColumn";
 
@@ -114,7 +114,7 @@ export function MaintenanceKanban({ logs, archived = false, canWrite }: Props) {
         </DragOverlay>
       </DndContext>
 
-      <MaintenanceDetailSheet
+      <KanbanMaintenanceDetailSheet
         log={currentLog}
         canWrite={canWrite}
         onClose={() => setSelectedLog(null)}

@@ -40,7 +40,7 @@ export const optionalEmail = () =>
 // Persona moral: 12 caracteres. Persona física: 13.
 // ---------------------------------------------------------------------------
 
-const RFC_REGEX = /^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/;
+export const RFC_REGEX = /^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/;
 
 /**
  * RFC opcional. Trim + uppercase para normalizar entrada del usuario.

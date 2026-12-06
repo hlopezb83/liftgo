@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { MaintenanceDetailSheet } from "../MaintenanceDetailSheet";
-import { MaintenanceDetailSheet as KanbanDetail } from "../kanban/MaintenanceDetailSheet";
+import { KanbanMaintenanceDetailSheet } from "../kanban/KanbanMaintenanceDetailSheet";
 import type { MaintenanceLog } from "../../hooks/useMaintenanceLogs";
 
 vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }), useHasModuleAccess: () => true }));
@@ -30,7 +30,7 @@ const log = { id: "ot-a", forklift_id: "fork-a", service_type: "preventivo", wor
 function Harness({ kanban }: { kanban: boolean }) {
   const [open, setOpen] = useState(true);
   return <><button onClick={() => setOpen(true)}>Reabrir panel</button>{kanban
-    ? <KanbanDetail log={open ? log : null} onClose={() => setOpen(false)} canWrite />
+    ? <KanbanMaintenanceDetailSheet log={open ? log : null} onClose={() => setOpen(false)} canWrite />
     : <MaintenanceDetailSheet log={log} open={open} onOpenChange={setOpen} forkliftName="Equipo A" onEdit={vi.fn()} />}</>;
 }
 

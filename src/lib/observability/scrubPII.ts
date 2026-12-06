@@ -1,9 +1,10 @@
+import { RFC_REGEX } from "@/lib/schemas/common";
 import { sanitizeRoute } from "./routeContext";
 
 const REDACTED = "[REDACTED]";
 const PATTERNS = [
   /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
-  /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi,
+  new RegExp(`\\b${RFC_REGEX.source.slice(1, -1)}\\b`, "gi"),
   /\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
   /Bearer\s+[^\s"',;]+/gi,

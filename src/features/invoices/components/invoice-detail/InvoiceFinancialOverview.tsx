@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { formatCurrencyWithDisplayCode } from "@/lib/format/formatCurrency";
 
 interface Props {
   total: number;
@@ -8,13 +9,7 @@ interface Props {
   currency: string;
 }
 
-function formatWithCode(amount: number, code: string): string {
-  if (!/^[A-Z]{3}$/.test(code) || !Number.isFinite(amount)) return "—";
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency", currency: code, currencyDisplay: "code",
-    minimumFractionDigits: 2, maximumFractionDigits: 2,
-  }).format(amount);
-}
+// Preserva display code y locale es-MX.
 
 /**
  * V07/V10: resumen presentacional de Total/Pagado/Saldo. Sólo muestra valores
@@ -38,14 +33,14 @@ export function InvoiceFinancialOverview({ total, totalPaid, balance, creditedAm
                 data-testid={`overview-${it.label.toLowerCase()}`}
                 className={`tabular-nums [overflow-wrap:anywhere] ${it.strong ? "text-2xl font-bold" : "text-xl font-semibold"}`}
               >
-                {formatWithCode(it.value, code)}
+                {formatCurrencyWithDisplayCode(it.value, code, "es-MX")}
               </dd>
             </div>
           ))}
         </dl>
         {creditedAmount > 0 && (
           <p className="mt-3 text-sm text-muted-foreground tabular-nums" data-testid="overview-credited">
-            Notas de crédito aplicadas: {formatWithCode(creditedAmount, code)}
+            Notas de crédito aplicadas: {formatCurrencyWithDisplayCode(creditedAmount, code, "es-MX")}
           </p>
         )}
       </CardContent>
