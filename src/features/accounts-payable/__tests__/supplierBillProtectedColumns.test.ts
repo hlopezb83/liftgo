@@ -15,7 +15,7 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return name === "__tests__" ? [] : sourceFiles(path);
-    return /\.(ts|tsx)$/.test(name) && !/\.test\.|types\.ts$/.test(name) ? [path] : [];
+    return /\.(ts|tsx)$/.test(name) && !/\.test\./.test(name) && !/types\.ts$/.test(name) ? [path] : [];
   });
 }
 

@@ -1,10 +1,10 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("../../hooks/useInvoiceCsvExport", () => ({ useInvoiceCsvExport: () => ({ download: vi.fn(), busy: false, allowed: true }) }));
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useIsMobile, useIsTabletOrBelow } from "@/hooks/use-mobile";
 import { TestRouter } from "@/test/router";
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as hooks from "../../hooks/useInvoices";
 import InvoicesPage from "../InvoicesPage";
 
