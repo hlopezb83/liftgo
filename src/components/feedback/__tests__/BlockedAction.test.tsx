@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { TestRouter } from "@/test/router";
 import { describe, expect, it, vi } from "vitest";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
@@ -9,7 +8,7 @@ import { BlockedActionNotice } from "../BlockedActionNotice";
 const block = describeBusinessBlock("forklift_active_rental");
 
 function renderWithRouter(ui: React.ReactElement) {
-  return render(<TooltipProvider><TestRouter>{ui}</TestRouter></TooltipProvider>);
+  return render(<TestRouter>{ui}</TestRouter>);
 }
 
 describe("BlockedActionNotice", () => {
