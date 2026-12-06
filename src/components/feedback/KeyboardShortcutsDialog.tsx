@@ -35,7 +35,7 @@ export function KeyboardShortcutsDialog({ open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl data-[state=open]:animate-none data-[state=closed]:animate-none data-[state=open]:duration-0 data-[state=closed]:duration-0">
         <DialogHeader>
           <DialogTitle>Atajos de teclado</DialogTitle>
           <DialogDescription>
@@ -45,7 +45,7 @@ export function KeyboardShortcutsDialog({ open, onOpenChange }: Props) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <section>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Global</h4>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Global</h3>
             <ul className="space-y-2">
               {GLOBAL_SHORTCUTS.map((s) => (
                 <li key={s.keys} className="flex items-center justify-between gap-3 text-sm">
@@ -57,9 +57,9 @@ export function KeyboardShortcutsDialog({ open, onOpenChange }: Props) {
           </section>
 
           <section>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
               Página actual
-            </h4>
+            </h3>
             {hasPageNew || hasPageRefresh ? (
               <ul className="space-y-2">
                 {hasPageNew && (
@@ -86,9 +86,9 @@ export function KeyboardShortcutsDialog({ open, onOpenChange }: Props) {
           </section>
 
           <section className="md:col-span-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
               Ir a (presiona <Kbd>g</Kbd> y luego)
-            </h4>
+            </h3>
             <ul className="grid grid-cols-2 md:grid-cols-3 gap-y-2 gap-x-4">
               {NAV_SHORTCUTS.map((n) => (
                 <li key={n.key} className="flex items-center justify-between gap-2 text-sm">

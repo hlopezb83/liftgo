@@ -28,7 +28,7 @@ const SheetOverlay = ({ className, ref, ...props }: ComponentPropsWithoutRef<typ
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-250",
+  "fixed z-50 gap-4 overscroll-contain bg-background p-6 shadow-lg transition ease-[var(--ease-drawer)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-250",
   {
     variants: {
       side: {
@@ -59,7 +59,7 @@ const SheetContent = ({ side = "right", className, children, ref, onInteractOuts
         {children}
         {/* GUI-FE-10: área táctil ≥44px sin mover el ícono (padding + margen negativo). */}
         {/* R6-FE-09: touch:p-3 daba 40px; min 44×44 en táctil. */}
-        <SheetPrimitive.Close className="absolute right-4 top-4 z-20 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-secondary hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none touch:min-h-11 touch:min-w-11 touch:flex touch:items-center touch:justify-center touch:-m-3">
+        <SheetPrimitive.Close className="absolute right-3 top-3 z-20 inline-flex h-8 w-8 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-secondary hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none touch:h-11 touch:w-11 touch:-m-1.5">
           <X className="h-4 w-4" />
           <span className="sr-only">Cerrar</span>
         </SheetPrimitive.Close>

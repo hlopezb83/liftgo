@@ -1,7 +1,7 @@
 import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { businessBlockSummary, type BusinessBlock } from "@/lib/rules/businessBlocks";
 import { cn } from "@/lib/utils";
 
@@ -63,15 +63,11 @@ export function BlockedActionButton({
   );
 
   return (
-    // Provider local: el componente debe funcionar en cualquier árbol (el
-    // provider global de la app sigue aplicando, anidarlos es seguro).
-    <TooltipProvider>
-      <Tooltip open={open} onOpenChange={setOpen}>
-        <TooltipTrigger asChild>
-          {button}
-        </TooltipTrigger>
-        {portal ? <TooltipPortal>{content}</TooltipPortal> : content}
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger asChild>
+        {button}
+      </TooltipTrigger>
+      {portal ? <TooltipPortal>{content}</TooltipPortal> : content}
+    </Tooltip>
   );
 }

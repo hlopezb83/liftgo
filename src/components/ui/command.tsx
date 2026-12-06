@@ -29,7 +29,10 @@ interface CommandDialogProps extends DialogProps {
 const CommandDialog = ({ children, title, description, onCloseAutoFocus, ...props }: CommandDialogProps) => {
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg" onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent
+        className="overflow-hidden p-0 shadow-lg data-[state=open]:animate-none data-[state=closed]:animate-none data-[state=open]:duration-0 data-[state=closed]:duration-0"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         {title && <DialogTitle className="sr-only">{title}</DialogTitle>}
         {description && <DialogDescription className="sr-only">{description}</DialogDescription>}
         <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]]:pr-10 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:h-5">

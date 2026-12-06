@@ -39,7 +39,7 @@ const NavLink = ({
       // URLs con filtros dentro de su sección.
       activeOptions={{ exact, includeSearch: false }}
       className={cn(
-        "transition-all duration-150",
+        "transition-[color,background-color,border-color] duration-150",
         className,
         isActive && "border-l-2 border-primary pl-1",
         isActive && activeClassName,
