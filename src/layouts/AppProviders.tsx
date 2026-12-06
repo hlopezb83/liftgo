@@ -53,7 +53,7 @@ export function AppProviders({ queryClient, children }: { queryClient: QueryClie
           {/* Delay global acordado (300ms): único TooltipProvider de la app.
               Excepción deliberada: el sidebar mantiene su propio provider con
               delayDuration={0} para tooltips instantáneos de navegación. */}
-          <TooltipProvider delayDuration={300}>
+          <TooltipProvider delayDuration={300} skipDelayDuration={300}>
             <Sonner />
             <ErrorDetailsDialog />
             {isAuthRoute ? (

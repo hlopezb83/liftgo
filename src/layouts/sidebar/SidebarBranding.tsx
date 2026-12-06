@@ -36,7 +36,7 @@ export function SidebarBranding({ razonSocial }: SidebarBrandingProps) {
       <div className="flex flex-col items-center text-center gap-2.5 min-w-0">
         {/* Lockup gráfico global de LiftGo: igual en cualquier tenant, con
             sus colores originales sobre una tarjeta clara para contraste. */}
-        <div className="rounded-lg bg-card px-3 py-2 group-data-[collapsible=icon]:hidden">
+        <div className="rounded-lg bg-white px-3 py-2 group-data-[collapsible=icon]:hidden">
           <BrandLockup size="lg" />
         </div>
         {/* Colapsado: emblema compacto, el lockup no es legible a ese tamaño. */}
@@ -49,7 +49,7 @@ export function SidebarBranding({ razonSocial }: SidebarBrandingProps) {
           >
             {name}
           </h2>
-          <p className="text-2xs text-sidebar-foreground/60">Montacargas</p>
+          <p className="text-2xs text-sidebar-foreground/75">Montacargas</p>
         </div>
       </div>
     </SidebarHeader>

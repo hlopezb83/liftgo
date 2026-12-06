@@ -8,11 +8,18 @@
 /* Coarse-pointer / touch devices. */
 @custom-variant touch (@media (hover: none) and (pointer: coarse));
 
+/* Fine-pointer / hover-capable devices. */
+@custom-variant pointer-hover (@media (hover: hover) and (pointer: fine));
+
 /* ------------------------------------------------------------------ */
 /* Design tokens — HSL triplets so they can be composed with alpha.    */
 /* ------------------------------------------------------------------ */
 @layer base {
   :root {
+    color-scheme: light;
+    --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
     /* R12-UX-01: paleta cálida de baja saturación (grises con matiz 30°)
      * en lugar del gris azulado 220°; reduce la sensación "genérica" y
      * combina con el dorado de marca. */
@@ -115,6 +122,8 @@
   }
 
   .dark {
+    color-scheme: dark;
+
     --background: 220 30% 8%;
     --foreground: 220 10% 95%;
 
@@ -141,6 +150,7 @@
     /* 0 84% 65% da ~5.1:1 y mantiene el hue destructive. */
     --destructive: 0 72% 50%; /* R7 Bloque 16: contraste ≥4.5:1 en dark */
     --destructive-foreground: 0 0% 100%;
+    --destructive-text: 0 84% 65%;
 
     /* BL-R8-15: en dark heredamos el token; 26% se hunde sobre fondo oscuro.
      * 50% da ≈5.0:1 sobre bg-success/10 en dark. */
@@ -317,6 +327,16 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+
+  button,
+  [role="button"],
+  a,
+  input,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
+  }
 }
 
 @layer components {
@@ -392,10 +412,20 @@
   *,
   *::before,
   *::after {
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    scroll-behavior: auto !important;
+  }
+
+  *:not(.animate-spin),
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
 

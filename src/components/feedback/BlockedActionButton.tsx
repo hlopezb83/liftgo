@@ -63,9 +63,9 @@ export function BlockedActionButton({
   );
 
   return (
-    // Provider local: el componente debe funcionar en cualquier árbol (el
-    // provider global de la app sigue aplicando, anidarlos es seguro).
-    <TooltipProvider>
+    // Provider local: el componente debe funcionar en cualquier árbol (pruebas
+    // aisladas o sin AppProviders; skipDelayDuration={300} iguala al global).
+    <TooltipProvider skipDelayDuration={300}>
       <Tooltip open={open} onOpenChange={setOpen}>
         <TooltipTrigger asChild>
           {button}

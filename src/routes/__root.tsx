@@ -53,6 +53,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1.0, viewport-fit=cover" },
+      { name: "theme-color", content: "#f9f7f5", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#0e131b", media: "(prefers-color-scheme: dark)" },
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
       { name: "author", content: "Lift Go" },
@@ -140,7 +142,7 @@ function RootErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground min-h-11"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground min-h-11 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             onClick={() => {
               if (isChunkError) {
                 clearStaleChunkReloadGuard();
@@ -155,7 +157,7 @@ function RootErrorComponent({ error, reset }: ErrorComponentProps) {
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input px-4 py-2 text-sm font-medium text-foreground min-h-11"
+            className="inline-flex items-center justify-center rounded-md border border-input px-4 py-2 text-sm font-medium text-foreground min-h-11 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Ir al inicio
           </a>

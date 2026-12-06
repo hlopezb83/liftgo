@@ -111,7 +111,7 @@ export function KpiTile({
       <Card
         className={cn(
           "h-full",
-          isInteractive && "cursor-pointer transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 group-hover:ring-2 group-hover:ring-primary/20",
+          isInteractive && "cursor-pointer transition-[transform,box-shadow] duration-200 pointer-hover:hover:shadow-lg pointer-hover:hover:-translate-y-0.5 active:translate-y-0 pointer-hover:group-hover:ring-2 pointer-hover:group-hover:ring-primary/20",
           className,
         )}
       >
@@ -141,7 +141,7 @@ export function KpiTile({
             {hint ? <div className="mt-0.5">{hint}</div> : null}
           </div>
           {isInteractive ? (
-            <ArrowRight className="h-4 w-4 text-primary shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 text-primary shrink-0 transition-transform duration-200 pointer-hover:group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5" aria-hidden="true" />
           ) : null}
         </CardContent>
       </Card>
