@@ -28,11 +28,11 @@ const Alert = ({ className, variant, ref, ...props }: HTMLAttributes<HTMLDivElem
 };
 Alert.displayName = "Alert";
 
-const AlertTitle = ({ className, children, ref, ...props }: HTMLAttributes<HTMLHeadingElement> & { ref?: Ref<HTMLParagraphElement> }) => {
+const AlertTitle = ({ className, children, ref, ...props }: HTMLAttributes<HTMLParagraphElement> & { ref?: Ref<HTMLParagraphElement> }) => {
   return (
-    <h5 ref={ref} className={cn("mb-1 font-medium leading-none tracking-tight", className)} {...props}>
+    <p ref={ref} className={cn("mb-1 font-medium leading-none tracking-tight", className)} {...props}>
       {children}
-    </h5>
+    </p>
   );
 };
 AlertTitle.displayName = "AlertTitle";

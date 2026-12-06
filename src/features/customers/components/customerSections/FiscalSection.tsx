@@ -23,6 +23,7 @@ export function FiscalSection() {
           control={control}
           name="rfc"
           label="RFC"
+          spellCheck={false}
           placeholder="XAXX010101000"
           description="Se normaliza a mayúsculas al guardar."
         />
@@ -30,6 +31,7 @@ export function FiscalSection() {
           control={control}
           name="domicilio_fiscal_cp"
           label="C.P. Fiscal"
+          inputMode="numeric"
           placeholder="64000"
         />
       </div>
@@ -66,6 +68,7 @@ export function FiscalSection() {
           control={control}
           name="tax_rate"
           label="Tasa de IVA (%)"
+          inputMode="decimal"
           placeholder="16"
           description="Déjalo vacío para usar 16%. Usa 8 para región fronteriza."
         />

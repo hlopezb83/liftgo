@@ -15,6 +15,7 @@ interface TextFieldProps<TFieldValues extends FieldValues, TContext = unknown, T
   autoComplete?: string;
   inputMode?: React.ComponentProps<"input">["inputMode"];
   maxLength?: number;
+  spellCheck?: boolean;
   className?: string;
 }
 
@@ -34,6 +35,7 @@ export function TextField<TFieldValues extends FieldValues, TContext = unknown, 
   autoComplete,
   inputMode,
   maxLength,
+  spellCheck,
   className,
 }: TextFieldProps<TFieldValues, TContext, TTransformedValues>) {
   return (
@@ -56,6 +58,7 @@ export function TextField<TFieldValues extends FieldValues, TContext = unknown, 
               autoComplete={autoComplete}
               inputMode={inputMode}
               maxLength={maxLength}
+              spellCheck={spellCheck}
             />
           </FormControl>
           {description && <FormDescription>{description}</FormDescription>}

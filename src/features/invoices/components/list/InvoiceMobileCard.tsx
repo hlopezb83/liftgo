@@ -39,7 +39,7 @@ export function InvoiceMobileCard({ inv }: { inv: InvoiceCardItem }) {
             <div className="flex items-center gap-1">
               <span className="text-sm font-semibold tabular-nums">{formatCurrency(Number(inv.total))}</span>
               {moneda !== "MXN" && (
-                <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1 rounded">{moneda}</span>
+                <span className="text-3xs font-medium text-muted-foreground bg-muted px-1 rounded">{moneda}</span>
               )}
               <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
             </div>

@@ -37,7 +37,7 @@ const invoiceColumns: ColumnDef<Invoice>[] = [
             <span className="font-mono inline-flex items-center gap-1 justify-end">
               {formatCurrency(Number(row.original.total))}
               {moneda !== "MXN" && (
-                <span className="text-[10px] font-medium text-muted-foreground bg-muted px-1 rounded">{moneda}</span>
+                <span className="text-3xs font-medium text-muted-foreground bg-muted px-1 rounded">{moneda}</span>
               )}
             </span>
           );

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, within, waitFor } from "@testing-library/react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
@@ -8,6 +8,11 @@ import { describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ signIn: vi.fn(), resetPassword: vi.fn(), navigate: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, signIn: mocks.signIn, resetPassword: mocks.resetPassword }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => mocks.navigate }));
+vi.mock("@/lib/router-compat-ui", () => ({
+  Link: ({ to, children, ...props }: { to: string; children: ReactNode } & Record<string, unknown>) => (
+    <a href={to} {...props}>{children}</a>
+  ),
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
 import PortalLogin from "./PortalLogin";
 
@@ -37,8 +42,7 @@ describe("portal SSR delayed hydration", () => {
       expect(ui.queryByLabelText("Contraseña")).not.toBeInTheDocument();
       fireEvent.click(ui.getByRole("button", { name: "Volver a iniciar sesión" }));
       expect(ui.getByLabelText("Contraseña")).toBeEnabled();
-      fireEvent.click(ui.getByRole("button", { name: "Acceso empleados" }));
-      expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith("/");
+      expect(ui.getByRole("link", { name: "Acceso empleados" })).toHaveAttribute("href", "/");
       expect(mocks.signIn).not.toHaveBeenCalled();
       expect(mocks.resetPassword).not.toHaveBeenCalled();
       expect(errors).toEqual([]);

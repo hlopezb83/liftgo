@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { TextField, CurrencyField, DateField } from "@/components/forms/fields";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -124,6 +125,7 @@ export function ReportTransferDialog({ open, onOpenChange, invoiceId, customerId
             control={form.control}
             name="trackingKey"
             label="Clave de rastreo SPEI (opcional)"
+            spellCheck={false}
           />
           <FormField
             control={form.control}
@@ -149,7 +151,7 @@ export function ReportTransferDialog({ open, onOpenChange, invoiceId, customerId
             {/* R9-P2: no se deshabilita por validez — al enviar, el error de
                 sobrepago se muestra bajo el campo Monto en vez de un botón muerto. */}
             <Button type="submit" disabled={isPending}>
-              Enviar reporte
+              {isPending ? <><SpinnerIcon className="h-4 w-4 mr-1.5 animate-spin" aria-hidden="true" />Enviando…</> : "Enviar reporte"}
             </Button>
           </FormDialogFooter>
         </form>

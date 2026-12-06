@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useSyncExternalStore, type FormEvent as ReactFormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent as ReactFormEvent } from "react";
 import { AuthBrandPanel } from "@/components/branding/AuthBrandPanel";
 import { BrandLockup, GLOBAL_BRAND_NAME } from "@/components/BrandMark";
 import { PasswordVisibilityToggle } from "@/components/forms/PasswordVisibilityToggle";
@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { getAuthErrorMessage } from "@/lib/auth/authErrorMessages";
+// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
+import { Link } from "@/lib/router-compat-ui";
 import { dismissAuthError, notifyAuthError, notifySuccess } from "@/lib/ui/appFeedback";
 import { resolvePortalRedirect } from "../lib/portalRedirect";
 
@@ -30,6 +32,26 @@ function getPortalSubmitLabel(loading: boolean, mode: Mode): string {
   if (loading) return "Cargando…";
   if (mode === "forgot") return "Enviar Enlace";
   return "Iniciar Sesión";
+}
+
+function PortalEmployeeAccessSection() {
+  return (
+    <>
+      <div className="relative my-4">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-2 text-muted-foreground">o</span>
+        </div>
+      </div>
+      <Button asChild variant="outline" className="w-full touch:min-h-11">
+        <Link to="/">
+          <CompanyIcon className="mr-2 h-4 w-4" /> Acceso empleados
+        </Link>
+      </Button>
+    </>
+  );
 }
 
 export default function PortalLogin() {
@@ -106,7 +128,9 @@ export default function PortalLogin() {
                   <Input
                     ref={emailRef}
                     id="auth-email"
+                    name="email"
                     type="email"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete={mode === "forgot" ? "email" : "username"}
@@ -162,21 +186,7 @@ export default function PortalLogin() {
                   </Button>
                 )}
               </div>
-              <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">o</span>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                className="w-full touch:min-h-11"
-                onClick={() => navigate("/")}
-              >
-                <CompanyIcon className="mr-2 h-4 w-4" /> Acceso empleados
-              </Button>
+              <PortalEmployeeAccessSection />
             </fieldset>
           </CardContent>
         </Card>

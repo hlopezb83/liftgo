@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps } from "react";
+import { useId, useRef, useState, type ComponentProps } from "react";
 import { useForm } from "react-hook-form";
 import { BlockedActionNotice } from "@/components/feedback/BlockedActionNotice";
 import {
@@ -41,12 +41,13 @@ const buildDefaults = (balance: number): SupplierPaymentFormData => ({
 });
 
 interface ReceiptFieldProps {
+  id: string;
   file: File | null;
   onChange: (f: File | null) => void;
   disabled: boolean;
 }
 
-function ReceiptField({ file, onChange, disabled }: ReceiptFieldProps) {
+function ReceiptField({ id, file, onChange, disabled }: ReceiptFieldProps) {
   const ref = useRef<HTMLInputElement>(null);
   if (file) {
     return (
@@ -61,6 +62,7 @@ function ReceiptField({ file, onChange, disabled }: ReceiptFieldProps) {
   return (
     <div>
       <input
+        id={id}
         ref={ref}
         type="file"
         accept="application/pdf,image/png,image/jpeg,image/webp"
@@ -86,6 +88,7 @@ function SupplierPaymentSession({
 }: Props) {
   const { submitPayment, isPending, isUploading, serverBlock } = useSubmitSupplierPayment({ billId });
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const receiptInputId = useId();
 
   const form = useForm<SupplierPaymentFormData>({
     resolver: zodResolver(
@@ -140,8 +143,8 @@ function SupplierPaymentSession({
             placeholder="Folio de transferencia, cheque…"
           />
           <div className="space-y-1.5">
-            <Label>Comprobante (PDF, JPG, PNG o WebP · máx. 5 MB)</Label>
-            <ReceiptField file={receiptFile} onChange={setReceiptFile} disabled={isPending} />
+            <Label htmlFor={receiptInputId}>Comprobante (PDF, JPG, PNG o WebP · máx. 5 MB)</Label>
+            <ReceiptField id={receiptInputId} file={receiptFile} onChange={setReceiptFile} disabled={isPending} />
           </div>
 
           <TextareaField control={form.control} name="notes" label="Notas" rows={2} />
