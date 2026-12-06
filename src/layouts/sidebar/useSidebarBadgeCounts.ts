@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
 import { useUserRole } from "@/features/users";
-import { supabase } from "@/integrations/supabase/client";
-import { observeDatabaseRead } from "@/lib/observability/databaseReadContext";
+import { fetchSidebarBadgeCounts } from "@/lib/navigation/sidebarBadgeQueries";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import type { SidebarBadgeKey } from "./navConfig";
 
@@ -20,12 +19,7 @@ export function useSidebarBadgeCounts() {
   return useQuery({
     queryKey: operationSummaryKeys.sidebarBadgeCounts.byScope(user?.id, organizationId),
     enabled: !!user && !!organizationId && !!role && BADGE_ROLES.has(role),
-    queryFn: async () => {
-      const operation = "get_sidebar_badge_counts";
-      const { data, error } = await observeDatabaseRead(operation, supabase.rpc(operation));
-      if (error) throw error;
-      return (data ?? {}) as Partial<Record<SidebarBadgeKey, number>>;
-    },
+    queryFn: () => fetchSidebarBadgeCounts<SidebarBadgeKey>(),
     staleTime: 60_000,
   });
 }

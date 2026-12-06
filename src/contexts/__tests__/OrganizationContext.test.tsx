@@ -13,7 +13,8 @@ vi.mock("@/lib/organization/organizationContext.functions", () => ({
   getOrganizationContext: getOrganizationContextMock,
 }));
 
-import { OrganizationGate, OrganizationProvider } from "../OrganizationContext";
+import { OrganizationGate } from "@/layouts/OrganizationGate";
+import { OrganizationProvider } from "../OrganizationContext";
 
 const ORG_A = "0a000000-0000-4000-8000-00000000000a";
 

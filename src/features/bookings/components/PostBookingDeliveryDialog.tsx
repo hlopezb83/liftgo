@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { CheckboxField, DateField, NumberField, TextField, TextareaField } from "@/components/forms/fields";
@@ -78,9 +78,57 @@ export function PostBookingDeliveryDialog({
   open, onOpenChange, bookingId, forkliftId, forkliftName, startDate, endDate, customerAddress, onSkip,
   currentIndex = 0, totalCount = 1, allowScheduling = true,
 }: PostBookingDeliveryDialogProps) {
-  const createDelivery = useCreateDelivery();
+  const [isPending, setIsPending] = useState(false);
   const hasDeliveryAccess = useHasModuleAccess("Entregas", "full");
   const canSchedule = allowScheduling && hasDeliveryAccess;
+
+  return (
+    <FormDialog
+      isPending={isPending}
+      open={open}
+      onOpenChange={onOpenChange}
+      width="md"
+      title={confirmationTitle(canSchedule, currentIndex, totalCount)}
+      description={
+        <span className="flex items-start gap-2">
+          <SuccessIcon className="h-4 w-4 text-success mt-0.5 shrink-0" />
+          {/* GUI-FE-11c (G-ADM-08 residual): fallback si no hay nombre de equipo. */}
+          <span>{confirmationDescription(canSchedule, forkliftName)}</span>
+        </span>
+      }
+    >
+      {open && (
+        <PostBookingDeliveryDialogBody
+          key={`${bookingId}:${startDate}:${customerAddress ?? ""}`}
+          bookingId={bookingId}
+          forkliftId={forkliftId}
+          startDate={startDate}
+          endDate={endDate}
+          customerAddress={customerAddress}
+          onSkip={onSkip}
+          canSchedule={canSchedule}
+          onPendingChange={setIsPending}
+        />
+      )}
+    </FormDialog>
+  );
+}
+
+interface PostBookingDeliveryDialogBodyProps {
+  bookingId: string;
+  forkliftId: string;
+  startDate: string;
+  endDate: string;
+  customerAddress: string | null;
+  onSkip: () => void;
+  canSchedule: boolean;
+  onPendingChange: (pending: boolean) => void;
+}
+
+function PostBookingDeliveryDialogBody({
+  bookingId, forkliftId, startDate, endDate, customerAddress, onSkip, canSchedule, onPendingChange,
+}: PostBookingDeliveryDialogBodyProps) {
+  const createDelivery = useCreateDelivery();
   const [showForm, setShowForm] = useState(false);
 
   const bookingStart = parseDateLocal(startDate);
@@ -106,20 +154,6 @@ export function PostBookingDeliveryDialog({
   const watchedCompleted = useWatch({ control: form.control, name: "alreadyCompleted" });
   const watchedDriver = useWatch({ control: form.control, name: "driverName" });
 
-  useEffect(() => {
-    // Reset local UI y form al abrir/cerrar el diálogo. `form.reset` de
-    // react-hook-form debe ejecutarse fuera del render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!open) { setShowForm(false); }
-    if (open) {
-      form.reset({
-        scheduledDate: defaultDate, alreadyCompleted: false,
-        address: customerAddress || "", driverName: "", driverPhone: "",
-        scheduledTime: "", hoursReading: null, notes: "", noEvidenceReason: "",
-      });
-    }
-  }, [open, customerAddress, defaultDate, form]);
-
   const handleSchedule = form.handleSubmit((values) => {
     if (!canSchedule || createDelivery.isPending) return;
     const dateError = startDate && endDate
@@ -132,6 +166,7 @@ export function PostBookingDeliveryDialog({
       form.setError("scheduledDate", { type: "manual", message: dateError });
       return;
     }
+    onPendingChange(true);
     createDelivery.mutate(
       {
         forklift_id: forkliftId,
@@ -153,85 +188,79 @@ export function PostBookingDeliveryDialog({
         type: "delivery",
         hours_reading: values.hoursReading,
       },
-      { onSuccess: () => { notifySuccess("Entrega programada"); onSkip(); } }
+      {
+        onSettled: () => onPendingChange(false),
+        onSuccess: () => { notifySuccess("Entrega programada"); onSkip(); },
+      }
     );
   });
 
-  return (
-    <FormDialog
-      isPending={createDelivery.isPending}
-      open={open}
-      onOpenChange={onOpenChange}
-      width="md"
-      title={confirmationTitle(canSchedule, currentIndex, totalCount)}
-      description={
-        <span className="flex items-start gap-2">
-          <SuccessIcon className="h-4 w-4 text-success mt-0.5 shrink-0" />
-          {/* GUI-FE-11c (G-ADM-08 residual): fallback si no hay nombre de equipo. */}
-          <span>{confirmationDescription(canSchedule, forkliftName)}</span>
-        </span>
-      }
-    >
-      {!canSchedule ? (
-        <FormDialogFooter>
-          <Button onClick={onSkip}>Continuar</Button>
-        </FormDialogFooter>
-      ) : !showForm ? (
-        <FormDialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button className="w-full" onClick={() => setShowForm(true)}>
-            <FleetIcon className="h-4 w-4 mr-2" /> Programar entrega
-          </Button>
-          <Button variant="outline" className="w-full" onClick={onSkip}>Omitir por Ahora</Button>
-        </FormDialogFooter>
-      ) : (
-        <Form {...form}>
-          <form onSubmit={handleSchedule} className="space-y-4">
-            {startIsPast && (
-              <p className="text-sm text-muted-foreground">
-                La reserva inició el {formatMtyCalendarDate(bookingStart)}; ajusta la fecha o marca que ya se realizó.
-              </p>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <DateField control={form.control} name="scheduledDate" label="Fecha de Entrega" required />
-              <div className="text-sm"><p className="text-muted-foreground">Tipo</p><p className="font-medium">Entrega</p></div>
-            </div>
-            <CheckboxField
-              control={form.control}
-              name="alreadyCompleted"
-              label="Ya se realizó"
-              description="Registra la entrega como completada (permite fechas pasadas)."
-            />
-            <TextField control={form.control} name="address" label="Dirección de Entrega" placeholder="Ingresa la dirección" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <TextField control={form.control} name="driverName" label="Nombre del Operador" placeholder="Opcional" />
-              <TextField control={form.control} name="driverPhone" label="Teléfono del Operador" placeholder="Opcional" type="tel" />
-            </div>
-            {/* Bug 3: histórico sin operador ni firma → justificación obligatoria. */}
-            {watchedCompleted && !watchedDriver?.trim() && (
-              <TextareaField
-                control={form.control}
-                name="noEvidenceReason"
-                label="Justificación (sin operador ni firma)"
-                rows={2}
-                placeholder="Ej: Autorizó el supervisor Juan Pérez por teléfono"
-                description="La entrega quedará completada sin evidencia operativa; registra quién la autorizó."
-              />
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <TextField control={form.control} name="scheduledTime" label="Hora Programada" type="time" />
-              <NumberField control={form.control} name="hoursReading" label="Horómetro (hrs)" min={0} step={0.1} placeholder="Ej: 1250" />
-            </div>
-            <TextareaField control={form.control} name="notes" label="Notas" rows={2} placeholder="Notas de entrega opcionales" />
+  if (!canSchedule) {
+    return (
+      <FormDialogFooter>
+        <Button onClick={onSkip}>Continuar</Button>
+      </FormDialogFooter>
+    );
+  }
 
-            <FormDialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button type="button" variant="outline" onClick={onSkip}>Omitir</Button>
-              <Button type="submit" disabled={createDelivery.isPending}>
-                {createDelivery.isPending ? "Programando…" : "Programar entrega"}
-              </Button>
-            </FormDialogFooter>
-          </form>
-        </Form>
-      )}
-    </FormDialog>
+  if (!showForm) {
+    return (
+      <FormDialogFooter className="flex-col gap-2 sm:flex-col">
+        <Button className="w-full" onClick={() => setShowForm(true)}>
+          <FleetIcon className="h-4 w-4 mr-2" /> Programar entrega
+        </Button>
+        <Button variant="outline" className="w-full" onClick={onSkip}>Omitir por Ahora</Button>
+      </FormDialogFooter>
+    );
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={handleSchedule} className="space-y-4">
+        {startIsPast && (
+          <p className="text-sm text-muted-foreground">
+            La reserva inició el {formatMtyCalendarDate(bookingStart)}; ajusta la fecha o marca que ya se realizó.
+          </p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <DateField control={form.control} name="scheduledDate" label="Fecha de Entrega" required />
+          <div className="text-sm"><p className="text-muted-foreground">Tipo</p><p className="font-medium">Entrega</p></div>
+        </div>
+        <CheckboxField
+          control={form.control}
+          name="alreadyCompleted"
+          label="Ya se realizó"
+          description="Registra la entrega como completada (permite fechas pasadas)."
+        />
+        <TextField control={form.control} name="address" label="Dirección de Entrega" placeholder="Ingresa la dirección" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <TextField control={form.control} name="driverName" label="Nombre del Operador" placeholder="Opcional" />
+          <TextField control={form.control} name="driverPhone" label="Teléfono del Operador" placeholder="Opcional" type="tel" />
+        </div>
+        {/* Bug 3: histórico sin operador ni firma → justificación obligatoria. */}
+        {watchedCompleted && !watchedDriver?.trim() && (
+          <TextareaField
+            control={form.control}
+            name="noEvidenceReason"
+            label="Justificación (sin operador ni firma)"
+            rows={2}
+            placeholder="Ej: Autorizó el supervisor Juan Pérez por teléfono"
+            description="La entrega quedará completada sin evidencia operativa; registra quién la autorizó."
+          />
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <TextField control={form.control} name="scheduledTime" label="Hora Programada" type="time" />
+          <NumberField control={form.control} name="hoursReading" label="Horómetro (hrs)" min={0} step={0.1} placeholder="Ej: 1250" />
+        </div>
+        <TextareaField control={form.control} name="notes" label="Notas" rows={2} placeholder="Notas de entrega opcionales" />
+
+        <FormDialogFooter className="flex-col gap-2 sm:flex-row">
+          <Button type="button" variant="outline" onClick={onSkip}>Omitir</Button>
+          <Button type="submit" disabled={createDelivery.isPending}>
+            {createDelivery.isPending ? "Programando…" : "Programar entrega"}
+          </Button>
+        </FormDialogFooter>
+      </form>
+    </Form>
   );
 }
