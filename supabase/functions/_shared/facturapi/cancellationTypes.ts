@@ -60,7 +60,7 @@ export interface CancellationDocumentAdapter {
     document: Record<string, unknown>;
     motive: string;
     substitutionUuid: string | null;
-  }) => Promise<Response | null>;
+  }) => Promise<Response | null> | Response | null;
   claimDocument: (ctx: CancellationClaimContext) => Promise<
     { ok: true; document: Record<string, unknown> } | {
       ok: false;

@@ -38,7 +38,7 @@ const CANCEL_CREDIT_NOTE_ADAPTER: CancellationDocumentAdapter = {
       "PAC no respondió a tiempo; consulta el estado con refresh-cancellation-status antes de reintentar",
     updateFailed: "Failed to update credit note",
   },
-  async validateDocument({ req, document }) {
+  validateDocument({ req, document }) {
     if (document.cfdi_status !== "stamped") {
       return jsonError(
         req,
