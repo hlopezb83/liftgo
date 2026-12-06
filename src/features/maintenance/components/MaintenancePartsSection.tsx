@@ -90,22 +90,35 @@ function MaintenancePartsSession({ maintenanceLogId, currentCost, readOnly = fal
 
       {!readOnly && (
         <AddMaintenancePartForm
-          open={open} setOpen={setOpen}
-          availableParts={pickerPage.items}
-          selectedPart={selectedPart} setSelectedPart={setSelectedPart}
-          quantity={quantity} setQuantity={setQuantity}
-          availableStock={availableStock} quantityError={quantityError}
-          loadingParts={!pickerPage.ready}
-          search={search} onSearchChange={(value) => { setSearch(value); setPage(0); }}
-          page={pickerPage.page}
-          pageSize={MAINTENANCE_PART_PAGE_SIZE} totalCount={pickerPage.totalCount}
-          onPageChange={setPage}
-          error={pickerPage.error} retrying={pageQuery.isFetching}
-          onRetry={() => { void pageQuery.refetch(); }}
-          canAdd={canAdd}
-          historicalUnitCost={previousConsumption?.cost_at_time}
-          onAdd={handleAddPart}
-          isAdding={addPart.isPending}
+          picker={{
+            open,
+            setOpen,
+            availableParts: pickerPage.items,
+            selectedPart,
+            setSelectedPart,
+            search,
+            onSearchChange: (value) => { setSearch(value); setPage(0); },
+            page: pickerPage.page,
+            pageSize: MAINTENANCE_PART_PAGE_SIZE,
+            totalCount: pickerPage.totalCount,
+            onPageChange: setPage,
+            loading: !pickerPage.ready,
+            error: pickerPage.error,
+            retrying: pageQuery.isFetching,
+            onRetry: () => { void pageQuery.refetch(); },
+          }}
+          quantity={{
+            value: quantity,
+            onChange: setQuantity,
+            availableStock,
+            error: quantityError,
+            historicalUnitCost: previousConsumption?.cost_at_time,
+          }}
+          submission={{
+            canAdd,
+            isAdding: addPart.isPending,
+            onAdd: handleAddPart,
+          }}
         />
       )}
 

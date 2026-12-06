@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
@@ -11,110 +11,34 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  useActivateEquipmentModel,
-  useDeleteEquipmentModel,
-  useEquipmentModelCatalog,
-  useEquipmentModels,
-  useForklifts,
-  useUpdateEquipmentModel,
-  type EquipmentModel,
-  type Forklift,
-} from "@/features/fleet";
+import type { EquipmentModel } from "@/features/fleet";
 import { useHasModuleAccess } from "@/features/users";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { FUEL_TYPE_LABELS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
-import { countUnitsForModel, validateNonNegative } from "../lib/equipmentModelValidation";
-
-type FormState = {
-  catalogId: string;
-  alias: string;
-  daily: string;
-  weekly: string;
-  monthly: string;
-};
-
-const EMPTY: FormState = { catalogId: "", alias: "", daily: "", weekly: "", monthly: "" };
-const EMPTY_MODELS: EquipmentModel[] = [];
-const EMPTY_FORKLIFTS: Forklift[] = [];
-
-function validateEquipmentModelForm(editId: string | null, form: FormState): string | null {
-  if (!editId && !form.catalogId) return "Selecciona un modelo del catálogo LiftGo";
-  for (const [value, label] of [[form.daily, "Tarifa diaria"], [form.weekly, "Tarifa semanal"], [form.monthly, "Tarifa mensual"]] as const) {
-    const error = validateNonNegative(value, label);
-    if (error) return error;
-  }
-  return null;
-}
-
-function buildRatesPayload(form: FormState) {
-  return {
-    local_alias: form.alias.trim() || null,
-    default_daily_rate: form.daily ? Number(form.daily) : 0,
-    default_weekly_rate: form.weekly ? Number(form.weekly) : 0,
-    default_monthly_rate: form.monthly ? Number(form.monthly) : 0,
-  };
-}
+import { useEquipmentModelsTab, type EquipmentModelFormState } from "../hooks/useEquipmentModelsTab";
+import { countUnitsForModel } from "../lib/equipmentModelValidation";
 
 export function EquipmentModelsTab() {
   const canWrite = useHasModuleAccess("Configuración", "full");
   const isMobile = useIsMobile();
-  const local = useEquipmentModels();
-  const catalog = useEquipmentModelCatalog();
-  const { data: forklifts } = useForklifts();
-  const activate = useActivateEquipmentModel();
-  const update = useUpdateEquipmentModel();
-  const deactivate = useDeleteEquipmentModel();
-  const [open, setOpen] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<FormState>(EMPTY);
-  const set = (key: keyof FormState, value: string) => setForm((current) => ({ ...current, [key]: value }));
-
-  const models = local.data ?? EMPTY_MODELS;
-  const forkliftList = forklifts ?? EMPTY_FORKLIFTS;
-
-  const deactivateMutateRef = useRef(deactivate.mutate);
-  useEffect(() => {
-    deactivateMutateRef.current = deactivate.mutate;
-  });
-
-  const deactivateModel = useCallback((id: string) => {
-    if (!canWrite) return;
-    deactivateMutateRef.current(id, { onSuccess: () => notifySuccess("Modelo desactivado para esta empresa") });
-  }, [canWrite]);
-
-  const openNew = () => { if (!canWrite) return; setEditId(null); setForm(EMPTY); setOpen(true); };
-  const openEdit = useCallback((model: EquipmentModel) => {
-    if (!canWrite) return;
-    setEditId(model.id);
-    setForm({
-      catalogId: model.catalog_model_id ?? "",
-      alias: model.local_alias ?? "",
-      daily: model.default_daily_rate?.toString() ?? "",
-      weekly: model.default_weekly_rate?.toString() ?? "",
-      monthly: model.default_monthly_rate?.toString() ?? "",
-    });
-    setOpen(true);
-  }, [canWrite]);
-
-  const submit = () => {
-    if (!canWrite || activate.isPending || update.isPending) return;
-    const validationError = validateEquipmentModelForm(editId, form);
-    if (validationError) { notifyValidation({ message: validationError }); return; }
-    const rates = buildRatesPayload(form);
-    if (editId) {
-      update.mutate({ id: editId, ...rates }, {
-        onSuccess: () => { notifySuccess("Configuración local actualizada"); setOpen(false); },
-      });
-    } else {
-      activate.mutate({ catalog_model_id: form.catalogId, ...rates }, {
-        onSuccess: () => { notifySuccess("Modelo habilitado para esta empresa"); setOpen(false); },
-      });
-    }
-  };
+  const {
+    local,
+    catalog,
+    models,
+    forkliftList,
+    open,
+    setOpen,
+    editId,
+    form,
+    setField,
+    pending,
+    openNew,
+    openEdit,
+    deactivateModel,
+    submit,
+  } = useEquipmentModelsTab(canWrite);
 
   const columns = useMemo<ColumnDef<EquipmentModel>[]>(() => [
     { id: "manufacturer", header: "Fabricante", accessorKey: "manufacturer", cell: ({ row }) => <span className="font-medium">{row.original.manufacturer}</span> },
@@ -130,7 +54,6 @@ export function EquipmentModelsTab() {
   const countUnits = (model: EquipmentModel) =>
     countUnitsForModel(forkliftList, model.manufacturer, model.model);
   const table = useLiftgoTable<EquipmentModel>({ data: models, columns, getRowId: (model) => model.id, initialSorting: [{ id: "manufacturer", desc: false }], paginated: false });
-  const pending = activate.isPending || update.isPending;
 
   if (local.isError || catalog.isError) {
     return <QueryErrorState error={local.error} bare entity="los modelos de equipo" onRetry={() => { void local.refetch(); void catalog.refetch(); }} />;
@@ -169,7 +92,7 @@ export function EquipmentModelsTab() {
           models={models}
           catalogItems={catalog.data ?? []}
           form={form}
-          onChange={set}
+          onChange={setField}
           onSubmit={submit}
         />
       </RoleGuard>
@@ -177,7 +100,7 @@ export function EquipmentModelsTab() {
   );
 }
 
-function isEquipmentModelDirty(editId: string | null, editedModel: EquipmentModel | undefined, form: FormState): boolean {
+function isEquipmentModelDirty(editId: string | null, editedModel: EquipmentModel | undefined, form: EquipmentModelFormState): boolean {
   if (!editId || !editedModel) {
     return Boolean(form.catalogId || form.alias || form.daily || form.weekly || form.monthly);
   }
@@ -206,8 +129,8 @@ function EquipmentModelDialog({
   editId: string | null;
   models: EquipmentModel[];
   catalogItems: Array<{ id: string; manufacturer: string; model: string }>;
-  form: FormState;
-  onChange: (key: keyof FormState, value: string) => void;
+  form: EquipmentModelFormState;
+  onChange: (key: keyof EquipmentModelFormState, value: string) => void;
   onSubmit: () => void;
 }) {
   const baseId = useId();

@@ -1,6 +1,6 @@
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { callRpc } from "@/lib/rpc";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { notifyError } from "@/lib/ui/appFeedback";

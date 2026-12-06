@@ -1,5 +1,5 @@
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { organizationStoragePathForSession } from "@/lib/storage/organizationPath";
 
 const BUCKET = "supplier-bill-cfdi-xml";

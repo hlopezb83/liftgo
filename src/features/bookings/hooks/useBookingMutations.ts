@@ -1,9 +1,9 @@
 import { fleetKeys, forkliftKeys } from "@/features/fleet";
 import { quoteKeys } from "@/features/quotes";
 import { reportKeys } from "@/features/reports";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { entityInvalidationKeys } from "@/lib/query/entityInvalidationKeys";
 import { businessBlockSummary } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";

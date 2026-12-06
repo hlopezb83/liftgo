@@ -6,8 +6,7 @@ const state = vi.hoisted(() => ({ costs: true, financials: true, financialAccess
 vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "equipment-demo" }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
-vi.mock("@/features/availability", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/availability")>(),
+vi.mock("@/hooks/useServerTodayMty", () => ({
   useServerTodayMty: () => "2026-10-18",
 }));
 vi.mock("@/features/bookings", () => ({ useBookings: () => ({ data: [] }) }));

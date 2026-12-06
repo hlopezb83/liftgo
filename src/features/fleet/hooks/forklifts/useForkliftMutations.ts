@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { reportKeys } from "@/features/reports";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import {
   stripOrganizationId,
   type WithoutOrganization,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 
 type PreviewReason =

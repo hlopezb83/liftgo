@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -13,70 +13,37 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useMechanics, useCreateMechanic, useUpdateMechanic, useDeleteMechanic, Mechanic } from "@/features/maintenance";
+import type { Mechanic } from "@/features/maintenance";
 import { useHasModuleAccess } from "@/features/users";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { restoreModalFocus } from "@/lib/ui/restoreModalFocus";
+import { useMechanicsTab, type MechanicFormState } from "../hooks/useMechanicsTab";
 
 const EMPTY_MECHANICS: Mechanic[] = [];
-const EMPTY_MECHANIC_FORM = { name: "", phone: "", email: "", specialization: "", is_active: true, notes: "" };
 
 export function MechanicsTab() {
   const canWrite = useHasModuleAccess("Configuración", "full");
   const isMobile = useIsMobile();
-  const { data: mechanics, isLoading, isError, refetch } = useMechanics();
-  const create = useCreateMechanic();
-  const update = useUpdateMechanic();
-  const del = useDeleteMechanic();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState(EMPTY_MECHANIC_FORM);
-  const [initialForm, setInitialForm] = useState(EMPTY_MECHANIC_FORM);
-  const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
-  const set = (key: string, value: string | boolean) => setForm((p) => ({ ...p, [key]: value }));
-
-  const delMutateRef = useRef(del.mutate);
-  useEffect(() => {
-    delMutateRef.current = del.mutate;
-  });
-
-  const openNew = () => {
-    if (!canWrite) return;
-    openerRef.current = addButtonRef.current;
-    setEditId(null);
-    setForm(EMPTY_MECHANIC_FORM);
-    setInitialForm(EMPTY_MECHANIC_FORM);
-    setOpen(true);
-  };
-  const openEdit = useCallback((m: Mechanic, opener: HTMLButtonElement) => {
-    if (!canWrite) return;
-    openerRef.current = opener;
-    setEditId(m.id);
-    const values = { name: m.name, phone: m.phone ?? "", email: m.email ?? "", specialization: m.specialization ?? "", is_active: m.is_active, notes: m.notes ?? "" };
-    setForm(values);
-    setInitialForm(values);
-    setOpen(true);
-  }, [canWrite]);
-
-  const handleDelete = useCallback((id: string) => {
-    if (!canWrite) return;
-    delMutateRef.current(id, { onSuccess: () => notifySuccess("Mecánico eliminado") });
-  }, [canWrite]);
-
-  const handleSubmit = () => {
-    if (!canWrite || create.isPending || update.isPending) return;
-    if (!form.name) { notifyValidation({ message: "El nombre es requerido" }); return; }
-    const payload = { name: form.name, phone: form.phone || null, email: form.email || null, specialization: form.specialization || null, is_active: form.is_active, notes: form.notes || null };
-    if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Mecánico actualizado"); setOpen(false); } });
-    } else {
-      create.mutate(payload, { onSuccess: () => { notifySuccess("Mecánico agregado"); setOpen(false); } });
-    }
-  };
+  const {
+    mechanics,
+    isLoading,
+    isError,
+    refetch,
+    panelRef,
+    addButtonRef,
+    openerRef,
+    open,
+    setOpen,
+    editId,
+    form,
+    isDirty,
+    isPending,
+    setField,
+    openNew,
+    openEdit,
+    handleDelete,
+    handleSubmit,
+  } = useMechanicsTab(canWrite);
 
   const columns = useMemo<ColumnDef<Mechanic>[]>(() => [
     { id: "name", header: "Nombre", accessorKey: "name", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
@@ -130,7 +97,7 @@ export function MechanicsTab() {
                     <MechanicRowActions
                       mechanic={m}
                       onEdit={(opener) => openEdit(m, opener)}
-                      onDelete={() => canWrite && del.mutate(m.id, { onSuccess: () => notifySuccess("Mecánico eliminado") })}
+                      onDelete={() => handleDelete(m.id)}
                     />
                   </div>
                 </div>
@@ -153,11 +120,11 @@ export function MechanicsTab() {
           const target = opener?.isConnected ? opener : addButtonRef.current ?? panelRef.current;
           restoreModalFocus(event, target);
         }}
-        isDirty={isDirty} isPending={create.isPending || update.isPending} open={open && canWrite} onOpenChange={setOpen} title={`${editId ? "Editar" : "Nuevo"} mecánico`} description="Administrar datos del mecánico para asignación de mantenimientos.">
-          <MechanicFormFields form={form} set={set} />
+        isDirty={isDirty} isPending={isPending} open={open && canWrite} onOpenChange={setOpen} title={`${editId ? "Editar" : "Nuevo"} mecánico`} description="Administrar datos del mecánico para asignación de mantenimientos.">
+          <MechanicFormFields form={form} set={setField} />
           <FormDialogFooter>
-            <FormDialogCancelButton onCancel={() => setOpen(false)} disabled={create.isPending || update.isPending} />
-            <Button onClick={handleSubmit} disabled={create.isPending || update.isPending}>{editId ? "Guardar" : "Agregar"}</Button>
+            <FormDialogCancelButton onCancel={() => setOpen(false)} disabled={isPending} />
+            <Button onClick={handleSubmit} disabled={isPending}>{editId ? "Guardar" : "Agregar"}</Button>
           </FormDialogFooter>
         </FormDialog>
     </div>
@@ -165,8 +132,8 @@ export function MechanicsTab() {
 }
 
 function MechanicFormFields({ form, set }: {
-  form: typeof EMPTY_MECHANIC_FORM;
-  set: (key: keyof typeof EMPTY_MECHANIC_FORM, value: string | boolean) => void;
+  form: MechanicFormState;
+  set: (key: keyof MechanicFormState, value: string | boolean) => void;
 }) {
   const formId = useId();
   return (

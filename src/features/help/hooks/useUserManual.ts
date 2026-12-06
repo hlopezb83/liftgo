@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import { parseJsonbArray } from "@/lib/domain/lineItems";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { userManualKeys, userManualVersionKeys } from "../lib/queryKeys";

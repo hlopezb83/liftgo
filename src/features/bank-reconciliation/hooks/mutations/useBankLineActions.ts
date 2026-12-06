@@ -1,5 +1,5 @@
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { bankMatchCandidateKeys } from "../../lib/queryKeys";
 import { bankLinesKey } from "../useBankStatementLines";
 import { reconciliationStatusQueries } from "../useReconciliationStatus";

@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { callRpc } from "@/lib/rpc";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { validateSupplierRepFn } from "../lib/supplierRep.functions";

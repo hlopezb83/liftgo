@@ -1,8 +1,9 @@
 
 import { FleetIcon, SuccessIcon, MaintenanceIcon, ChartIcon } from "@/components/icons";
-import { computeFleetAvailability, useServerTodayMty } from "@/features/availability";
+import { computeFleetAvailability } from "@/features/availability";
 import type { BookingWithForklift } from "@/features/bookings";
 import { StatCards } from "@/features/dashboard";
+import { useServerTodayMty } from "@/hooks/useServerTodayMty";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatDateMty } from "@/lib/format/dateFormats";
 

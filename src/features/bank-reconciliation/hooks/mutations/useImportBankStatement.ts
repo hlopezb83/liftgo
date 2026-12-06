@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { bankImportKeys } from "../../lib/queryKeys";
 import { bankAccountHasLinesKey, bankLinesKey } from "../useBankStatementLines";

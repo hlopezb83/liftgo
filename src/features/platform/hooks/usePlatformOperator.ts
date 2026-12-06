@@ -9,7 +9,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import {
   getPlatformOperatorStatusFn,

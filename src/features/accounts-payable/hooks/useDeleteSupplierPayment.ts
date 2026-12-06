@@ -1,8 +1,8 @@
 import { reconciliationStatusKey } from "@/features/bank-reconciliation";
 import { bankLineKeys } from "@/features/bank-reconciliation";
 import { cashFlowProjectionQueries } from "@/features/cash-flow";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { exportablePayableQueries } from "./useExportablePayables";
 import { PAYMENT_BATCHES_QK } from "./usePaymentBatches";

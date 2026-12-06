@@ -3,8 +3,7 @@ import { MaintenanceIcon, InvoiceIcon, SuccessIcon, DeleteIcon } from "@/compone
 import { Button } from "@/components/ui/button";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 
-interface DamageActionButtonsProps {
-  status: string;
+interface DamageActionPermissions {
   canManageDamage: boolean;
   canMarkReportedRepaired?: boolean;
   showArchive?: boolean;
@@ -13,18 +12,35 @@ interface DamageActionButtonsProps {
   canCharge: boolean;
   /** Permite cerrar reparaciones históricas facturadas antes del guard atómico. */
   needsRepairCompletion?: boolean;
+}
+
+interface DamageActionBlocks {
   costMissing: boolean;
   damageBlockReason?: string;
   chargeBlockReason?: string;
   /** Bloqueo explicable de archivado (daño aún abierto). */
   archiveBlock?: BusinessBlock | null;
-  isCreatingWorkOrder: boolean;
-  isUpdating: boolean;
-  isArchiving: boolean;
+}
+
+interface DamageActionPending {
+  creatingWorkOrder: boolean;
+  updating: boolean;
+  archiving: boolean;
+}
+
+interface DamageActionHandlers {
   onCreateWorkOrder: () => void;
   onMarkRepaired: () => void;
   onCreateInvoice: () => void;
   onArchive: () => void;
+}
+
+interface DamageActionButtonsProps {
+  status: string;
+  permissions: DamageActionPermissions;
+  blocks: DamageActionBlocks;
+  pending: DamageActionPending;
+  actions: DamageActionHandlers;
 }
 
 
@@ -35,25 +51,23 @@ function showMarkRepaired(status: string, canMarkReported: boolean, needsRepairC
 /** Botonera pura del panel de daños (sin lógica de permisos ni mutaciones). */
 export function DamageActionButtons({
   status,
-  canManageDamage,
-  canMarkReportedRepaired = true,
-  showArchive = true,
-  canChargeDamage,
-  canArchive,
-  canCharge,
-  needsRepairCompletion = false,
-  costMissing,
-  damageBlockReason,
-  chargeBlockReason,
-  archiveBlock = null,
-  isCreatingWorkOrder,
-  isUpdating,
-  isArchiving,
-  onCreateWorkOrder,
-  onMarkRepaired,
-  onCreateInvoice,
-  onArchive,
+  permissions,
+  blocks,
+  pending,
+  actions,
 }: DamageActionButtonsProps) {
+  const {
+    canManageDamage,
+    canMarkReportedRepaired = true,
+    showArchive = true,
+    canChargeDamage,
+    canArchive,
+    canCharge,
+    needsRepairCompletion = false,
+  } = permissions;
+  const { costMissing, damageBlockReason, chargeBlockReason, archiveBlock = null } = blocks;
+  const { creatingWorkOrder: isCreatingWorkOrder, updating: isUpdating, archiving: isArchiving } = pending;
+  const { onCreateWorkOrder, onMarkRepaired, onCreateInvoice, onArchive } = actions;
   return (
     <>
       {status === "reported" && (

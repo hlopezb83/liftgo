@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { companySettingsQueries } from "../lib/companySettingsQueries";
 import { COMPANY_SETTINGS_INVALIDATION_KEYS } from "../lib/queryKeys";
 

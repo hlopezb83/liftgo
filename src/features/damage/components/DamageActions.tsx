@@ -67,24 +67,32 @@ export function DamageActions({ record, onClose }: DamageActionsProps) {
     <div className="flex flex-wrap gap-2">
       <DamageActionButtons
         status={record.status}
-        canManageDamage={canManageDamage}
-        canMarkReportedRepaired={canMarkReportedRepaired}
-        showArchive={canArchiveDamage}
-        canChargeDamage={canChargeDamage}
-        canArchive={canArchive}
-        canCharge={showCharge}
-        needsRepairCompletion={needsRepairCompletion && canMarkReportedRepaired}
-        costMissing={cost == null}
-        damageBlockReason={damageBlockReason}
-        chargeBlockReason={chargeBlockReason}
-        archiveBlock={archiveBlock}
-        isCreatingWorkOrder={startWorkOrder.isPending}
-        isUpdating={updateDamage.isPending}
-        isArchiving={archiveDamage.isPending}
-        onCreateWorkOrder={() => startWorkOrder.mutate(record)}
-        onMarkRepaired={handleMarkRepaired}
-        onCreateInvoice={handleCreateInvoice}
-        onArchive={() => setArchiveOpen(true)}
+        permissions={{
+          canManageDamage,
+          canMarkReportedRepaired,
+          showArchive: canArchiveDamage,
+          canChargeDamage,
+          canArchive,
+          canCharge: showCharge,
+          needsRepairCompletion: needsRepairCompletion && canMarkReportedRepaired,
+        }}
+        blocks={{
+          costMissing: cost == null,
+          damageBlockReason,
+          chargeBlockReason,
+          archiveBlock,
+        }}
+        pending={{
+          creatingWorkOrder: startWorkOrder.isPending,
+          updating: updateDamage.isPending,
+          archiving: archiveDamage.isPending,
+        }}
+        actions={{
+          onCreateWorkOrder: () => startWorkOrder.mutate(record),
+          onMarkRepaired: handleMarkRepaired,
+          onCreateInvoice: handleCreateInvoice,
+          onArchive: () => setArchiveOpen(true),
+        }}
       />
       <DamageBlockReasons
         status={record.status}

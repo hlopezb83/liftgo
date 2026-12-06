@@ -10,6 +10,8 @@ const availability = vi.hoisted(() => ({
 
 vi.mock("@/features/availability", () => ({
   computeFleetAvailability: () => ({ rentedForkliftIds: new Set() }),
+}));
+vi.mock("@/hooks/useServerTodayMty", () => ({
   useServerTodayMty: () => "2026-09-23",
 }));
 vi.mock("@/features/bookings", () => ({ useBookings: () => ({ data: [] }) }));

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import {
   getCatalogImportPreviewFn,
   importCatalogCandidateFn,

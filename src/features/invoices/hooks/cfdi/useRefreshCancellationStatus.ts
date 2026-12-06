@@ -1,6 +1,6 @@
 import { satStatusLabel } from "@/features/feedback";
 import { incomeStatementKeys } from "@/features/reports";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { creditNoteKeys, invoiceKeys, paymentKeys } from "../../lib/queryKeys";

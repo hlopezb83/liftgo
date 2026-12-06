@@ -1,6 +1,6 @@
 import { cashFlowProjectionQueries } from "@/features/cash-flow";
 import { incomeStatementKeys } from "@/features/reports";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { callRpc } from "@/lib/rpc";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { billApprovalQueries } from "./useBillApprovalHistory";

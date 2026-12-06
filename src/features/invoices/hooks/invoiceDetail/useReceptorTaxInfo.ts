@@ -1,5 +1,5 @@
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { invoiceKeys } from "../../lib/queryKeys";

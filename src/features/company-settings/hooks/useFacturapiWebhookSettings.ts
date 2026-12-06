@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { ERROR_CODES } from "@/lib/domain/errorCatalog";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyError } from "@/lib/ui/appFeedback";
 

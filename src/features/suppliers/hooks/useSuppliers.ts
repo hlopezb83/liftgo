@@ -1,8 +1,8 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import { getErrorMessage } from "@/lib/errors";
 import { CONSTRAINT_MESSAGES } from "@/lib/errors/pgErrorCatalog";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { observeDatabaseRead } from "@/lib/observability/databaseReadContext";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";

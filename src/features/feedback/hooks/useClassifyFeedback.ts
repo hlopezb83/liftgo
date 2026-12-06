@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { classifyFeedbackReportFn } from "../lib/feedbackAi.functions";
 import { feedbackReportKeys } from "../lib/queryKeys";
 

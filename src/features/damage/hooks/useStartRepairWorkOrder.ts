@@ -1,6 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import type { DamageRecordWithJoins } from "@/types/rental";
 import { damageInvalidationKeys } from "../lib/damageInvalidationKeys";
 

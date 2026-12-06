@@ -33,7 +33,7 @@ vi.mock("@/features/bookings/hooks/bookingActions/useBookingExtensions", () => (
 vi.mock("@/features/bookings/components/BookingActions", () => ({ BookingActions: () => null }));
 vi.mock("@/features/bookings/components/BookingStatusHistory", () => ({ BookingStatusHistory: () => null }));
 vi.mock("@/features/bookings/components/booking-detail/BookingBillingCard", () => ({ BookingBillingCard: () => null }));
-vi.mock("@/features/availability", () => ({ useServerTodayMty: () => "2026-10-18" }));
+vi.mock("@/hooks/useServerTodayMty", () => ({ useServerTodayMty: () => "2026-10-18" }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => fixture.mobile }));
 vi.mock("@/features/bookings", () => ({
   BOOKINGS_RANGE_LIMIT: 2000,

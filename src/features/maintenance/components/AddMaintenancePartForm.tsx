@@ -10,37 +10,65 @@ import type { PartInventory } from "@/features/inventory";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { cn } from "@/lib/utils";
 
-interface Props {
+interface MaintenancePartPickerState {
   open: boolean;
   setOpen: (v: boolean) => void;
   availableParts: PartInventory[];
   selectedPart: PartInventory | null;
   setSelectedPart: (p: PartInventory | null) => void;
-  quantity: string;
-  setQuantity: (q: string) => void;
-  availableStock?: number;
-  quantityError?: string;
-  loadingParts: boolean;
-  onAdd: () => void;
-  isAdding: boolean;
   search: string;
   onSearchChange: (value: string) => void;
   page: number;
   pageSize: number;
   totalCount: number;
   onPageChange: (page: number) => void;
+  loading: boolean;
   error: boolean;
   retrying: boolean;
   onRetry: () => void;
-  canAdd: boolean;
+}
+
+interface MaintenancePartQuantityState {
+  value: string;
+  onChange: (q: string) => void;
+  availableStock?: number;
+  error?: string;
   historicalUnitCost?: number;
 }
 
-export function AddMaintenancePartForm({
-  open, setOpen, availableParts, selectedPart, setSelectedPart,
-  quantity, setQuantity, availableStock, quantityError, loadingParts, onAdd, isAdding,
-  search, onSearchChange, page, pageSize, totalCount, onPageChange, error, retrying, onRetry, canAdd, historicalUnitCost,
-}: Props) {
+interface MaintenancePartSubmissionState {
+  canAdd: boolean;
+  isAdding: boolean;
+  onAdd: () => void;
+}
+
+interface Props {
+  picker: MaintenancePartPickerState;
+  quantity: MaintenancePartQuantityState;
+  submission: MaintenancePartSubmissionState;
+}
+
+export function AddMaintenancePartForm({ picker, quantity, submission }: Props) {
+  const {
+    open,
+    setOpen,
+    availableParts,
+    selectedPart,
+    setSelectedPart,
+    search,
+    onSearchChange,
+    page,
+    pageSize,
+    totalCount,
+    onPageChange,
+    loading: loadingParts,
+    error,
+    retrying,
+    onRetry,
+  } = picker;
+  const { value: quantityValue, onChange: setQuantity, availableStock, error: quantityError, historicalUnitCost } = quantity;
+  const { canAdd, isAdding, onAdd } = submission;
+
   const pickerId = useId();
   const quantityId = useId();
   const quantityErrorId = `${quantityId}-error`;
@@ -110,7 +138,7 @@ export function AddMaintenancePartForm({
           min={1}
           step={1}
           max={availableStock}
-          value={quantity}
+          value={quantityValue}
           onChange={(e) => setQuantity(e.target.value)}
           aria-invalid={!!quantityError || undefined}
           aria-describedby={quantityError ? quantityErrorId : undefined}
@@ -133,7 +161,13 @@ export function AddMaintenancePartForm({
   );
 }
 
-function PartPagination({ page, pageSize, totalCount, onPageChange, blocked }: Pick<Props, "page" | "pageSize" | "totalCount" | "onPageChange"> & { blocked: boolean }) {
+function PartPagination({
+  page,
+  pageSize,
+  totalCount,
+  onPageChange,
+  blocked,
+}: Pick<MaintenancePartPickerState, "page" | "pageSize" | "totalCount" | "onPageChange"> & { blocked: boolean }) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   return <div className="flex items-center justify-between gap-2 border-t p-2" aria-label="Paginación de refacciones">
     <Button type="button" variant="outline" size="sm" disabled={blocked || page === 0} onClick={() => onPageChange(page - 1)}>Anterior</Button>

@@ -53,7 +53,7 @@ vi.mock("@/lib/pdf/shared", () => ({ fetchCompanyData: state.company }));
 vi.mock("../IncomeStatementTable", () => ({
   IncomeStatementTable: () => null,
 }));
-vi.mock("@/lib/pdf/incomeStatement", () => ({
+vi.mock("@/features/reports/lib/pdf/incomeStatement", () => ({
   exportIncomeStatementPdf: state.exportPdf,
 }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({

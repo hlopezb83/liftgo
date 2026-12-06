@@ -6,6 +6,8 @@ import { EquipmentAssignmentDialog } from "../EquipmentAssignmentDialog";
 const state = vi.hoisted(() => ({ availableForklifts: [{ id: "unit-1" }] }));
 vi.mock("@/features/availability", () => ({
   computeFleetAvailability: () => ({ rentedForkliftIds: new Set() }),
+}));
+vi.mock("@/hooks/useServerTodayMty", () => ({
   useServerTodayMty: () => "2026-10-20",
 }));
 vi.mock("@/features/bookings", () => ({ useBookings: () => ({ data: [] }) }));
