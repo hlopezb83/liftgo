@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 
-export type BreadcrumbTable =
+type BreadcrumbTable =
   | "forklifts"
   | "invoices"
   | "quotes"
@@ -34,7 +34,7 @@ function pickString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-export const BREADCRUMB_RESOLVERS: Record<string, BreadcrumbResolver> = {
+const BREADCRUMB_RESOLVERS: Record<string, BreadcrumbResolver> = {
   fleet: {
     table: "forklifts",
     select: "name,model,manufacturer",
