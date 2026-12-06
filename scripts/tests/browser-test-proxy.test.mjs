@@ -256,6 +256,7 @@ test("browser proxy allows only the app origin; all canaries remain untouched", 
       request.on("data", (chunk) => { body += chunk; });
       request.on("end", () => {
         response.setHeader("x-app-host", request.headers.host);
+        response.setHeader("content-type", "text/plain; charset=utf-8");
         response.end(`${request.method} ${request.url} ${body}`);
       });
     }

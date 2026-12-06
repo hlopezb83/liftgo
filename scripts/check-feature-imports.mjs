@@ -4,7 +4,8 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
-const TEST = /(?:^|\/)(?:__tests__|__fixtures__|test)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const TEST_DIR = /(?:^|\/)(?:__tests__|__fixtures__|test)\//;
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const GENERATED = new Set([
   'src/integrations/supabase/types.ts',
   'src/routeTree.gen.ts',
@@ -32,7 +33,7 @@ export function moduleReferences(source, filename = 'module.tsx') {
 
 export function checkFeatureSource(filename, source, root = process.cwd()) {
   const relative = path.relative(root, filename).split(path.sep).join('/');
-  if (!relative.startsWith('src/') || GENERATED.has(relative) || TEST.test(relative)) return [];
+  if (!relative.startsWith('src/') || GENERATED.has(relative) || TEST_DIR.test(relative) || TEST_FILE.test(relative)) return [];
 
   const sourceFeature = /^src\/features\/([^/]+)\//.exec(relative)?.[1];
   const inLowerSharedLayer = relative.startsWith('src/lib/') || relative.startsWith('src/integrations/');
@@ -81,7 +82,7 @@ export function checkFeatureImports(root = process.cwd()) {
         walk(filename);
       } else if (SOURCE.test(entry.name)) {
         const relative = path.relative(root, filename).split(path.sep).join('/');
-        if (GENERATED.has(relative) || TEST.test(relative)) continue;
+        if (GENERATED.has(relative) || TEST_DIR.test(relative) || TEST_FILE.test(relative)) continue;
         violations.push(...checkFeatureSource(filename, fs.readFileSync(filename, 'utf8'), root));
       }
     }

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import {
-  lstatSync, readFileSync, readdirSync,
+  closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readdirSync,
 } from "node:fs";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -99,9 +99,14 @@ function requireDirectory(directory) {
 }
 
 function readRegularFile(file) {
-  const stat = lstatSync(file);
-  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`Expected a regular, non-symlink file: ${file}`);
-  return readFileSync(file);
+  const fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`Expected a regular, non-symlink file: ${file}`);
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 function parseJson(bytes, label) {

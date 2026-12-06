@@ -119,10 +119,8 @@ def signal_owned(pid: int, started: int, signum: int) -> None:
     identity = process_identity(pid)
     # A disappearing process/PID reuse must never signal another process.
     if identity is not None and identity[1] == started:
-        try:
+        with contextlib.suppress(ProcessLookupError):
             os.kill(pid, signum)
-        except ProcessLookupError:
-            pass
 
 
 def reap_children() -> None:
@@ -170,7 +168,7 @@ def run_suite(suite: str, env: dict[str, str], log_dir: Path = LOG_DIR,
     command = suite_command(suite)
     child_env = suite_environment(suite, env)
     log_dir.mkdir(parents=True, exist_ok=True)
-    result = 1
+    result: int
     child = None
     with (log_dir / f"{suite}.log").open("w") as log:
         try:

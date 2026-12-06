@@ -33,8 +33,13 @@ function exactEntries(directory, expected) {
   if (JSON.stringify(actual) !== JSON.stringify([...expected].sort())) throw new Error(`Unexpected entries in ${directory}: expected ${expected.join(', ')}; received ${actual.join(', ')}`);
 }
 function readRegularFile(filename) {
-  if (!fs.lstatSync(filename).isFile()) throw new Error(`Expected a regular file, not a symlink: ${filename}`);
-  return fs.readFileSync(filename);
+  const fd = fs.openSync(filename, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+  try {
+    if (!fs.fstatSync(fd).isFile()) throw new Error(`Expected a regular file, not a symlink: ${filename}`);
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 function assertShard(shard) {
   if (!Number.isInteger(shard) || shard < 1 || shard > SHARD_COUNT) throw new Error(`Invalid shard index: ${shard}`);

@@ -46,7 +46,7 @@ describe("CRM quotes PostgREST contract with offline HTTP transport", () => {
     const literal = quoted.slice(1, -1).replace(/\\([\\"])/g, "$1");
     if (term.includes("*")) {
       expect(new RegExp(literal, "i").test(`prefix ${term} suffix`)).toBe(true);
-      expect(new RegExp(literal, "i").test(term.replace("*", "%"))).toBe(false);
+      expect(new RegExp(literal, "i").test(term.replaceAll("*", "%"))).toBe(false);
     } else {
       expect(literal).toBe('%ACME, ("50\\%\\_\\\\")%');
     }
