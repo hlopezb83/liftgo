@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -6,7 +5,6 @@ import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { deliveryQueries } from "@/features/deliveries";
 import { useHasModuleAccess } from "@/features/users";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { isValidUuid } from "@/lib/isValidUuid";
@@ -22,6 +20,7 @@ import { BookingTransportsCard } from "../components/booking-detail/BookingTrans
 import { BookingActions } from "../components/BookingActions";
 import { BookingStatusHistory } from "../components/BookingStatusHistory";
 import { useBookingExtensions, useExtensionRebillAuthorizations } from "../hooks/bookingActions/useBookingExtensions";
+import { useBookingDeliveries } from "../hooks/bookingDetail/useBookingDeliveries";
 import { useBookingHourometer } from "../hooks/bookingDetail/useBookingHourometer";
 import { useBooking } from "../hooks/useBookings";
 import { pendingRebillExtensionIds } from "../lib/extensionBilling";
@@ -40,10 +39,7 @@ export default function BookingDetail() {
   const backTo = bookingBackTo(location.state);
   const { data: booking, isLoading, isError, refetch } = useBooking(id);
   const canReadTransports = useHasModuleAccess("Entregas", "read");
-  const { data: deliveries, isLoading: transportsLoading, isError: transportsError, isFetching: transportsFetching, fetchStatus: transportsFetchStatus, refetch: refetchTransports } = useQuery({
-    ...deliveryQueries.list({ bookingId: id }),
-    enabled: canReadTransports,
-  });
+  const { data: deliveries, isLoading: transportsLoading, isError: transportsError, isFetching: transportsFetching, fetchStatus: transportsFetchStatus, refetch: refetchTransports } = useBookingDeliveries(id, canReadTransports);
   const extensionsQuery = useBookingExtensions(id);
   const extensionIds = useMemo(() => (extensionsQuery.data ?? []).map((e) => e.id), [extensionsQuery.data]);
   const rebillAuthorizations = useExtensionRebillAuthorizations(id, extensionIds);

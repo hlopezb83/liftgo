@@ -90,23 +90,22 @@ export function useContractFormPrefill({
     if (!values.witness_2 && defaults.witness_2) form.setValue("witness_2", defaults.witness_2, opts);
   }, [form, isEdit, template]);
 
-  // Pre-fill desde booking (crear nuevo desde reserva).
+  // Pre-fill desde booking (crear nuevo desde reserva) o tarifas del equipo (sin booking).
   useEffect(() => {
-    if (isEdit || !bookingId || !booking || !forklifts) return;
-    applyBookingPrefill(form, booking, forklifts.find((f) => f.id === booking.forklift_id));
-  }, [bookingId, booking, forklifts, isEdit, form]);
-
-
-  // Auto-fill tarifas al elegir equipo (sin booking).
-  useEffect(() => {
-    if (isEdit || bookingId || !forkliftId || !forklifts) return;
+    if (isEdit || !forklifts) return;
+    if (bookingId) {
+      if (!booking) return;
+      applyBookingPrefill(form, booking, forklifts.find((f) => f.id === booking.forklift_id));
+      return;
+    }
+    if (!forkliftId) return;
     const forklift = forklifts.find((f) => f.id === forkliftId);
     if (!forklift) return;
     const opts = { shouldDirty: false } as const;
     form.setValue("daily_rate", String(forklift.daily_rate || 0), opts);
     form.setValue("weekly_rate", String(forklift.weekly_rate || 0), opts);
     form.setValue("monthly_rate", String(forklift.monthly_rate || 0), opts);
-  }, [forkliftId, forklifts, isEdit, bookingId, form]);
+  }, [bookingId, booking, forkliftId, forklifts, isEdit, form]);
 
   // Regenerate only while terms are still machine-generated. A manual edit
   // takes ownership of the text and is never silently overwritten.

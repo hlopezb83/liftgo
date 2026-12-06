@@ -3,12 +3,13 @@ import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it } from "vitest";
 import { Form } from "@/components/ui/form";
 import { buildPagareVars } from "@/lib/pdf/contract/placeholders";
+import type { ContractFormValues } from "../../lib/contractFormSchema";
 import { UsageConditionsCard } from "../ContractFormSections";
 
 afterEach(cleanup);
 
 function Harness({ rate }: { rate: string }) {
-  const form = useForm({ defaultValues: {
+  const form = useForm<ContractFormValues>({ defaultValues: {
     usage_location: "Monterrey", max_hours_per_month: "200", extra_hour_rate: "150",
     payment_frequency: "Mensual", late_interest_rate: rate, contract_city: "Monterrey",
   } });

@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { auditLogDetailQueries } from "../../lib/queryKeys";
+import { useAuditLogDetail } from "../../hooks/useAuditLogDetail";
 import { AuditLogDetailBody } from "./AuditLogDetailBody";
 import { translateAction, translateTable } from "./auditTrailConstants";
 import type { AuditLog } from "../../hooks/useAuditLogs";
@@ -14,10 +13,7 @@ interface Props {
 // v7.233.0 (P1-4b): la lista ya no trae old_data/new_data; el detalle los
 // re-descarga por id sólo cuando el diálogo se abre.
 export function AuditLogDetailDialog({ log, onClose }: Props) {
-  const { data: full, isLoading } = useQuery({
-    ...auditLogDetailQueries.list({ id: log?.id ?? "" }),
-    enabled: !!log,
-  });
+  const { data: full, isLoading } = useAuditLogDetail(log?.id);
 
   const merged: AuditLog | null = log && full ? { ...log, ...full } : log;
   const title = merged
