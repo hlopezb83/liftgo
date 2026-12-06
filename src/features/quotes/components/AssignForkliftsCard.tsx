@@ -12,7 +12,7 @@ import {
 } from "@/features/fleet";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { filterSaleForkliftsForLine } from "../lib/saleForkliftMatching";
-import { getSaleLines } from "../utils/saleLines";
+import { getSaleLines } from "../lib/saleLines";
 import { AssignForkliftsLineRow } from "./AssignForkliftsLineRow";
 
 interface Props {

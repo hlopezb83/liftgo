@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { DAMAGE_STATUSES } from "@/features/damage/lib/constants";
+import { INSPECTION_CONDITIONS } from "@/features/returns/lib/constants";
 import {
   FORKLIFT_STATUSES,
-  DAMAGE_STATUSES,
-  INSPECTION_CONDITIONS,
   STATUS_LABELS,
 } from "@/lib/constants";
 

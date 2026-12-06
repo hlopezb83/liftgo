@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { FUEL_LEVELS } from "@/lib/constants";
 import { nowMty } from "@/lib/utils";
+import { FUEL_LEVELS } from "./constants";
 
 // R17-F: rechazar costos negativos y horas negativas desde el form (además del
 // guard SQL en `complete_return_inspection`).

@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const reset = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
-vi.mock("../recoveryCapture", () => ({ startRecoveryCapture: vi.fn() }));
+vi.mock("../lib/recoveryCapture", () => ({ startRecoveryCapture: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: {
   resetPasswordForEmail: reset,
   onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
   getSession: async () => ({ data: { session: null } }),
 } } }));
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { detectRecoveryFromHref } from "../recoverySession";
+import { detectRecoveryFromHref } from "../lib/recoverySession";
 function Request({ platform }: { platform: boolean }) {
   const { resetPassword } = useAuth();
   return <button onClick={() => void resetPassword("operator@example.com", platform ? "platform" : undefined)}>Recuperar</button>;

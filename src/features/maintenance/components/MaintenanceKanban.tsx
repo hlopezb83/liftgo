@@ -13,9 +13,9 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useRef, useState } from "react";
 import { MaintenanceIcon, ClockIcon, WaitingPartsIcon, SuccessIcon } from "@/components/icons";
-import { MAINTENANCE_WORK_STATUSES, MAINTENANCE_WORK_STATUS_LABELS } from "@/lib/constants";
 import { useMaintenanceKanban } from "../hooks/useMaintenanceKanban";
 import { type MaintenanceLog } from "../hooks/useMaintenanceLogs";
+import { MAINTENANCE_WORK_STATUS_LABELS, MAINTENANCE_WORK_STATUSES } from "../lib/constants";
 import { canModifyMaintenance } from "../lib/maintenanceAccess";
 import { CloseWorkOrderDialog } from "./CloseWorkOrderDialog";
 import { KanbanMaintenanceDetailSheet } from "./kanban/KanbanMaintenanceDetailSheet";

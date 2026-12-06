@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useHasModuleAccess } from "@/features/users";
 import { useTableFilters } from "@/hooks/filters/useTableFilters";
 import { useDialogState, useToggleDialog } from "@/hooks/useDialogState";
-import { DAMAGE_STATUSES, STATUS_LABELS } from "@/lib/constants";
+import { STATUS_LABELS } from "@/lib/constants";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import type { DamageRecordWithJoins } from "@/types/rental";
@@ -20,6 +20,7 @@ import { DamageDetailSheet } from "../components/DamageDetailSheet";
 import { ReportDamageDialog } from "../components/ReportDamageDialog";
 import { useDamagePhotoCounts } from "../hooks/useDamagePhotoCounts";
 import { useDamageRecords } from "../hooks/useDamageRecords";
+import { DAMAGE_STATUSES } from "../lib/constants";
 
 type DamageRow = NonNullable<ReturnType<typeof useDamageRecords>["data"]>[number];
 type DamageStatus = (typeof DAMAGE_STATUSES)[number];

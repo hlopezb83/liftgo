@@ -1,4 +1,4 @@
-import { initRecoveryFromLocation } from "./features/auth/recoverySession";
+import { initRecoveryFromLocation } from "./features/auth/lib/recoverySession";
 import { initClientSentry } from "./lib/observability/sentry";
 
 // Importar primero desde client.ts y conservar este efecto en package.sideEffects.

@@ -18,3 +18,4 @@ export {
 } from "./hooks/useMechanics";
 // v7.306.1 · ARQ2-A5: exponer queryKeys al público para consumo cross-feature.
 export { useMaintenancePolicyOptions } from "./hooks/useMaintenancePolicyOptions";
+export { MAINTENANCE_WORK_STATUS_LABELS } from "./lib/constants";

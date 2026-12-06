@@ -2,9 +2,9 @@ import { InfoRow } from "@/components/forms/InfoRow";
 import { Fuel } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FUEL_LEVEL_LABELS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import type { ReturnInspectionWithJoins } from "@/types/rental";
+import { FUEL_LEVEL_LABELS } from "../../lib/constants";
 
 export function UsageFuelCard({ ins }: { ins: ReturnInspectionWithJoins }) {
   return (

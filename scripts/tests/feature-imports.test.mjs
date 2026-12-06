@@ -52,7 +52,7 @@ test('shared src/lib and src/integrations never depend on feature modules', () =
   const supabaseClient = path.join(root, 'src/integrations/supabase/client.ts');
   assert.equal(check('import { value } from "@/features/contracts";', pdf)[0].rule, 'G5');
   assert.equal(check('import { value } from "@/features/invoices";', libUtil)[0].rule, 'G5');
-  assert.equal(check('import { init } from "@/features/auth/recoverySession";', supabaseClient)[0].rule, 'G5');
+  assert.equal(check('import { init } from "@/features/auth/lib/recoverySession";', supabaseClient)[0].rule, 'G5');
   assert.deepEqual(check('import type { ContractData } from "../contract/data";', pdf), []);
 });
 test('layouts, contexts, hooks and components use public feature barrels while routes allow page code-splitting', () => {

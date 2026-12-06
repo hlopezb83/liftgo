@@ -1,6 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useSearchParams } from "@/lib/router-compat";
-import { Navigate } from "@/lib/router-compat-ui";
+import { createFileRoute, Navigate, useLocation } from "@tanstack/react-router";
 
 /**
  * GUI-FE-09 (G-UX-08) + G-C3: destino tras el login — honra `?redirect=` sólo
@@ -16,9 +14,12 @@ export function resolveLoginRedirect(redirect: string | null): string {
 }
 
 function LoginRedirect() {
-  const [params] = useSearchParams();
-  const safe = resolveLoginRedirect(params.get("redirect"));
-  return <Navigate to={safe} replace />;
+  const searchStr = useLocation({ select: (l) => l.searchStr });
+  const safe = resolveLoginRedirect(new URLSearchParams(searchStr ?? "").get("redirect"));
+  const parsed = new URL(safe, "http://localhost");
+  const search = parsed.search ? Object.fromEntries(parsed.searchParams) : undefined;
+  const hash = parsed.hash ? parsed.hash.slice(1) : undefined;
+  return <Navigate to={parsed.pathname as never} search={search as never} hash={hash} replace />;
 }
 
 export const Route = createFileRoute("/_main/login")({
