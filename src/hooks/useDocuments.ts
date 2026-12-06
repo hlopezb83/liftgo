@@ -10,8 +10,8 @@
  * Auditado en v6 (P1-3): confirmado como cross-cutting genuino.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { documentsQueries } from "@/lib/query/documentsQueries";
 import { documentsKeys, extractStoragePath, type DocumentsFilter } from "@/lib/query/documentsQueryKeys";
 import { organizationStoragePathForSession } from "@/lib/storage/organizationPath";

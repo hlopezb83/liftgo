@@ -1,11 +1,11 @@
 import { parseISO } from "date-fns";
-import { useServerTodayMty } from "@/features/availability";
 import type { BookingWithForklift } from "@/features/bookings";
 import {
   DEFAULT_MAINTENANCE_BUFFER_DAYS,
   useMaintenanceBuffer,
 } from "@/features/company-settings";
 import { useHasModuleAccess } from "@/features/users";
+import { useServerTodayMty } from "@/hooks/useServerTodayMty";
 import type { Tables } from "@/integrations/supabase/types";
 import { BOOKING_STATUS } from "@/lib/constants";
 import { toYMD } from "@/lib/date/toYMD";

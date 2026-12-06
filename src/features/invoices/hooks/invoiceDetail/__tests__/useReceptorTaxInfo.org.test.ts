@@ -18,7 +18,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 describe("sincronización fiscal del receptor", () => {
   it("actualiza sólo la relación comercial local y nunca la identidad global", async () => {
     const captured: { mutationFn?: (input: unknown) => Promise<unknown> } = {};
-    vi.doMock("@/lib/hooks/useEntityMutation", () => ({
+    vi.doMock("@/hooks/useEntityMutation", () => ({
       useEntityMutation: (opts: { mutationFn: (input: unknown) => Promise<unknown> }) => {
         captured.mutationFn = opts.mutationFn;
         return {};
@@ -42,7 +42,7 @@ describe("sincronización fiscal del receptor", () => {
     expect(relation.filter((call) => call.method === "eq").map((call) => call.args))
       .toContainEqual(["customer_id", "customer-1"]);
     expect(JSON.stringify(relation)).not.toContain("organization_id");
-    vi.doUnmock("@/lib/hooks/useEntityMutation");
+    vi.doUnmock("@/hooks/useEntityMutation");
     vi.resetModules();
   });
 });

@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { callRpc } from "@/lib/rpc";
 import { maintenanceInvalidationKeys } from "../lib/maintenanceInvalidationKeys";
 

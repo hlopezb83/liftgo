@@ -1,7 +1,7 @@
 import { cashFlowProjectionQueries } from "@/features/cash-flow";
 import { reportKeys } from "@/features/reports";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { adminPaymentIntentsKeys } from "../../lib/paymentIntentsQueryKeys";
 import { invoiceKeys, paymentKeys } from "../../lib/queryKeys";
 

@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { callRpc } from "@/lib/rpc";
 import { downloadPaymentsXlsx } from "../lib/buildPaymentsXlsx";
 import { paymentBatchExportRows, paymentBatchSnapshotSchema } from "../lib/paymentBatchSnapshot";

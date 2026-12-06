@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { maintenanceInvalidationKeys } from "../lib/maintenanceInvalidationKeys";
 

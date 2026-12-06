@@ -1,7 +1,7 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { ReportChartCard } from "@/components/domain/ReportChartCard";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { PieChart as PieChartIcon, ChartIcon } from "@/components/icons";
+import { ReportChartCard } from "./ReportChartCard";
 
 interface PieDataItem {
   name: string;

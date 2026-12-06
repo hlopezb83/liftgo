@@ -68,10 +68,7 @@ vi.mock("@/features/bookings", () => ({
   useBookings: () => idleQueryResult,
 }));
 
-vi.mock("@/features/availability", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/availability")>();
-  return { ...actual, useServerTodayMty: () => "2026-09-08" };
-});
+vi.mock("@/hooks/useServerTodayMty", () => ({ useServerTodayMty: () => "2026-09-08" }));
 
 // MaintenanceBufferCard consulta company-settings; no forma parte del
 // comportamiento evaluado (error/reintento de la lista de pólizas).

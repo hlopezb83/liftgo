@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -13,74 +13,37 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useDrivers, useCreateDriver, useUpdateDriver, useDeleteDriver, Driver } from "@/features/fleet";
+import type { Driver } from "@/features/fleet";
 import { useHasModuleAccess } from "@/features/users";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { restoreModalFocus } from "@/lib/ui/restoreModalFocus";
-import { validateDriverForm } from "../lib/driverFormValidation";
+import { useDriversTab, type DriverFormState } from "../hooks/useDriversTab";
 
 const EMPTY_DRIVERS: Driver[] = [];
-const EMPTY_DRIVER_FORM = { name: "", phone: "", email: "", license_number: "", is_active: true, notes: "" };
 
 export function DriversTab() {
   const canWrite = useHasModuleAccess("Configuración", "full");
   const isMobile = useIsMobile();
-  const { data: drivers, isLoading, isError, refetch } = useDrivers();
-  const create = useCreateDriver();
-  const update = useUpdateDriver();
-  const del = useDeleteDriver();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState(EMPTY_DRIVER_FORM);
-  const [initialForm, setInitialForm] = useState(EMPTY_DRIVER_FORM);
-  const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
-  const set = (key: string, value: string | boolean) => setForm((p) => ({ ...p, [key]: value }));
-
-  const delMutateRef = useRef(del.mutate);
-  useEffect(() => {
-    delMutateRef.current = del.mutate;
-  });
-
-  const openNew = () => {
-    if (!canWrite) return;
-    openerRef.current = addButtonRef.current;
-    setEditId(null);
-    setForm(EMPTY_DRIVER_FORM);
-    setInitialForm(EMPTY_DRIVER_FORM);
-    setOpen(true);
-  };
-  const openEdit = useCallback((d: Driver, opener: HTMLButtonElement) => {
-    if (!canWrite) return;
-    openerRef.current = opener;
-    setEditId(d.id);
-    const values = { name: d.name, phone: d.phone ?? "", email: d.email ?? "", license_number: d.license_number ?? "", is_active: d.is_active, notes: d.notes ?? "" };
-    setForm(values);
-    setInitialForm(values);
-    setOpen(true);
-  }, [canWrite]);
-
-  const handleDelete = useCallback((id: string) => {
-    if (!canWrite) return;
-    delMutateRef.current(id, { onSuccess: () => notifySuccess("Conductor eliminado") });
-  }, [canWrite]);
-
-  const handleSubmit = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!canWrite) return;
-    if (create.isPending || update.isPending) return; // guard doble-submit
-    const err = validateDriverForm({ name: form.name, email: form.email });
-    if (err) { notifyValidation({ message: err.message }); return; }
-    const payload = { name: form.name.trim(), phone: form.phone || null, email: form.email || null, license_number: form.license_number || null, is_active: form.is_active, notes: form.notes || null };
-    if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Conductor actualizado"); setOpen(false); } });
-    } else {
-      create.mutate(payload, { onSuccess: () => { notifySuccess("Conductor agregado"); setOpen(false); } });
-    }
-  };
+  const {
+    drivers,
+    isLoading,
+    isError,
+    refetch,
+    panelRef,
+    addButtonRef,
+    openerRef,
+    open,
+    setOpen,
+    editId,
+    form,
+    isDirty,
+    isPending,
+    setField,
+    openNew,
+    openEdit,
+    handleDelete,
+    handleSubmit,
+  } = useDriversTab(canWrite);
 
   const columns = useMemo<ColumnDef<Driver>[]>(() => [
     { id: "name", header: "Nombre", accessorKey: "name", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
@@ -134,7 +97,7 @@ export function DriversTab() {
                     <DriverRowActions
                       driver={d}
                       onEdit={(opener) => openEdit(d, opener)}
-                      onDelete={() => canWrite && del.mutate(d.id, { onSuccess: () => notifySuccess("Conductor eliminado") })}
+                      onDelete={() => handleDelete(d.id)}
                     />
                   </div>
                 </div>
@@ -157,12 +120,12 @@ export function DriversTab() {
           const target = opener?.isConnected ? opener : addButtonRef.current ?? panelRef.current;
           restoreModalFocus(event, target);
         }}
-        isDirty={isDirty} isPending={create.isPending || update.isPending} open={open && canWrite} onOpenChange={setOpen} title={`${editId ? "Editar" : "Nuevo"} conductor`} description="Administrar datos del conductor para programación de entregas.">
+        isDirty={isDirty} isPending={isPending} open={open && canWrite} onOpenChange={setOpen} title={`${editId ? "Editar" : "Nuevo"} conductor`} description="Administrar datos del conductor para programación de entregas.">
           <form onSubmit={handleSubmit}>
-            <DriverFormFields form={form} set={set} />
+            <DriverFormFields form={form} set={setField} />
             <FormDialogFooter>
-              <FormDialogCancelButton onCancel={() => setOpen(false)} disabled={create.isPending || update.isPending} />
-              <Button type="submit" disabled={create.isPending || update.isPending}>{editId ? "Guardar" : "Agregar"}</Button>
+              <FormDialogCancelButton onCancel={() => setOpen(false)} disabled={isPending} />
+              <Button type="submit" disabled={isPending}>{editId ? "Guardar" : "Agregar"}</Button>
             </FormDialogFooter>
           </form>
         </FormDialog>
@@ -171,8 +134,8 @@ export function DriversTab() {
 }
 
 function DriverFormFields({ form, set }: {
-  form: typeof EMPTY_DRIVER_FORM;
-  set: (key: keyof typeof EMPTY_DRIVER_FORM, value: string | boolean) => void;
+  form: DriverFormState;
+  set: (key: keyof DriverFormState, value: string | boolean) => void;
 }) {
   const formId = useId();
   return (

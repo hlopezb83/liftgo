@@ -1,10 +1,10 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { ReportChartCard } from "@/components/domain/ReportChartCard";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { ExpenseIcon, ChartIcon } from "@/components/icons";
 // Oleada 3 (C-7): formato y grid unificados desde el tema de gráficas.
 import { chartGridProps, chartTick, formatCompactMxn } from "@/lib/charts/chartTheme";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { ReportChartCard } from "./ReportChartCard";
 
 interface CashFlowItem {
   month: string;

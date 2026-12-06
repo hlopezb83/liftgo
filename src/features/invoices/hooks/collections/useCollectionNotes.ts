@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { collectionNoteKeys } from "../../lib/queryKeys";
 
 function buildCollectionNotesQuery(invoiceId: string | undefined) {

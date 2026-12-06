@@ -85,7 +85,7 @@ export function useStatementExports({
     try {
       // Lazy: keep @react-pdf/renderer out of the initial bundle.
       const { exportIncomeStatementPdf } =
-        await import("@/lib/pdf/incomeStatement");
+        await import("@/features/reports/lib/pdf/incomeStatement");
       await exportIncomeStatementPdf({
         filteredData,
         statementRows,

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { bookingKeys } from "@/features/bookings";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { setExtensionRebillAuthorization, type ExtensionRebillChoice } from "../../lib/extensionRebillRpc";

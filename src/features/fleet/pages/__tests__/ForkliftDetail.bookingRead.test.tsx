@@ -6,8 +6,7 @@ const state = vi.hoisted(() => ({ bookings: undefined as undefined | Record<stri
 vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "equipment-demo" }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
-vi.mock("@/features/availability", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/availability")>(),
+vi.mock("@/hooks/useServerTodayMty", () => ({
   useServerTodayMty: () => "2026-10-18",
 }));
 vi.mock("@/features/bookings", () => ({ useBookings: () => ({ data: state.bookings, isPending: state.bookingPending, isError: state.bookingError, isFetching: state.bookingFetching, refetch: state.retryBookings }) }));

@@ -8,7 +8,7 @@ const captured = vi.hoisted(() => ({
   invalidateKeys: undefined as unknown[] | undefined,
 }));
 
-vi.mock("@/lib/hooks/useEntityMutation", () => ({
+vi.mock("@/hooks/useEntityMutation", () => ({
   useEntityMutation: (opts: { invalidateKeys?: unknown[] }) => {
     captured.invalidateKeys = opts.invalidateKeys;
     return opts;

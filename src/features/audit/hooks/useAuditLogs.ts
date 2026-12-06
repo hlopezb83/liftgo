@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { auditKeys, auditLogsQueries, type AuditLogFilters } from "../lib/queryKeys";
 
 export type { AuditLog, AuditLogFilters, AuditOrigin } from "../lib/queryKeys";

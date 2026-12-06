@@ -1,10 +1,10 @@
 
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { ReportChartCard } from "@/components/domain/ReportChartCard";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { TrendingUpIcon, TrendingDownIcon, RemoveIcon, ChartIcon } from "@/components/icons";
 // Oleada 3 (C-7): grid y ticks unificados.
 import { chartGridProps, chartTick } from "@/lib/charts/chartTheme";
+import { ReportChartCard } from "./ReportChartCard";
 
 interface MonthlyUtilizationItem {
   month_label: string;

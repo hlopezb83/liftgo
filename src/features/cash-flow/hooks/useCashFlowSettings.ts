@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { COMPANY_SETTINGS_INVALIDATION_KEYS, useCompanySettings } from "@/features/company-settings";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import type { CashFlowSettings } from "../lib/queryKeys";
 
 /**

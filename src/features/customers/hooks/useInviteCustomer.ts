@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { inviteCustomerFn } from "../lib/customerPortal.functions";
 import { customerKeys } from "../lib/queryKeys";

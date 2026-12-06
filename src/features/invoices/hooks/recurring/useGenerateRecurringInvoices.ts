@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { createEntityKeys } from "@/lib/query/createEntityKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyWarning } from "@/lib/ui/appFeedback";

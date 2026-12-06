@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { userKeys } from "../../lib/queryKeys";
 import { toggleUserStatusFn } from "../../lib/userAdmin.functions";

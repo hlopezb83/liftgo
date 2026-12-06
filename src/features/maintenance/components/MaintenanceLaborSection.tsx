@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef, useState, type Ref } from "react";
+import { useId, type Ref } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
-import { useConfirm } from "@/components/feedback/useConfirm";
 import { MaintenanceIcon, DeleteIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,13 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useHasModuleAccess } from "@/features/users";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { Link } from "@/lib/router-compat-ui";
-import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
-import {
-  useMaintenanceLabor,
-  useAddMaintenanceLabor,
-  useDeleteMaintenanceLabor,
-} from "../hooks/useMaintenanceLabor";
-import { useActiveMechanics } from "../hooks/useMechanics";
+import { useMaintenanceLaborSection } from "../hooks/useMaintenanceLaborSection";
 import type { LaborDraftState } from "../hooks/useLaborDraftGuard";
 
 interface Props {
@@ -81,73 +74,31 @@ function LaborHoursAndRateFields({ fieldId, inputRef, value, invalid, onChange, 
 
 export function MaintenanceLaborSection({ maintenanceLogId, readOnly = false, onDraftChange }: Props) {
   const fieldId = useId();
-  const mechanicsQuery = useActiveMechanics();
-  const { data: mechanics = [] } = mechanicsQuery;
-  const laborQuery = useMaintenanceLabor(maintenanceLogId);
-  const { data: labor = [], isLoading } = laborQuery;
-  const addLabor = useAddMaintenanceLabor();
-  const deleteLabor = useDeleteMaintenanceLabor();
-  const confirm = useConfirm();
-
-  const [mechanicId, setMechanicId] = useState<string>("");
-  const [hours, setHours] = useState<string>("");
-  const [hoursInvalid, setHoursInvalid] = useState(false);
-  const hoursRef = useRef<HTMLInputElement>(null);
-  const [hourlyRate, setHourlyRate] = useState<string>("");
-  const [notes, setNotes] = useState<string>("");
-
-  const dirty = !readOnly && [mechanicId, hours, hourlyRate, notes].some(Boolean);
-  useEffect(() => {
-    onDraftChange?.({ dirty, pending: addLabor.isPending });
-  }, [dirty, addLabor.isPending, onDraftChange]);
-
-  const laborTotal = labor.reduce((sum, l) => sum + Number(l.total_cost ?? 0), 0);
-  const { empty: mechanicsEmpty, unavailable: mechanicsUnavailable } = mechanicsAvailability(mechanicsQuery);
-  const captureBlocked = captureQueriesUnavailable(laborQuery, mechanicsUnavailable);
-
-  const handleAdd = () => {
-    if (readOnly || addLabor.isPending || captureBlocked) return;
-    const h = Number(hours);
-    const r = Number(hourlyRate);
-    if (!mechanicId) return notifyValidation({ message: "Selecciona un mecánico" });
-    if (!Number.isFinite(h) || h <= 0) {
-      setHoursInvalid(true);
-      hoursRef.current?.focus();
-      return notifyValidation({ message: "Horas debe ser mayor a 0" });
-    }
-    if (!Number.isFinite(r) || r < 0) return notifyValidation({ message: "Tarifa inválida" });
-    addLabor.mutate(
-      {
-        maintenance_log_id: maintenanceLogId,
-        mechanic_id: mechanicId,
-        hours: h,
-        hourly_rate: r,
-        notes: notes.trim() || null,
-      },
-      {
-        onSuccess: () => {
-          notifySuccess("Mano de obra registrada");
-          setMechanicId("");
-          setHours("");
-          setHoursInvalid(false);
-          setHourlyRate("");
-          setNotes("");
-        },
-      },
-    );
-  };
-
-  const handleDelete = async (id: string) => {
-    if (readOnly || deleteLabor.isPending || laborQuery.isError || isLoading) return;
-    const ok = await confirm({
-      title: "¿Eliminar mano de obra?",
-      description: "El costo asociado se retirará del total del servicio. Esta acción no se puede deshacer.",
-      confirmLabel: "Eliminar",
-      destructive: true,
-    });
-    if (!ok) return;
-    deleteLabor.mutate(id, { onSuccess: () => notifySuccess("Registro eliminado") });
-  };
+  const {
+    mechanicsQuery,
+    mechanics,
+    laborQuery,
+    labor,
+    isLoading,
+    laborTotal,
+    mechanicsEmpty,
+    mechanicsUnavailable,
+    captureBlocked,
+    isAdding,
+    isDeleting,
+    mechanicId,
+    setMechanicId,
+    hours,
+    hoursInvalid,
+    hoursRef,
+    onHoursChange,
+    hourlyRate,
+    setHourlyRate,
+    notes,
+    setNotes,
+    handleAdd,
+    handleDelete,
+  } = useMaintenanceLaborSection(maintenanceLogId, readOnly, onDraftChange);
 
   return (
     <div className="space-y-3">
@@ -160,14 +111,14 @@ export function MaintenanceLaborSection({ maintenanceLogId, readOnly = false, on
       </div>
 
       {!readOnly && (
-        <fieldset disabled={addLabor.isPending} className="space-y-2">
+        <fieldset disabled={isAdding} className="space-y-2">
           {mechanicsQuery.isError && <QueryErrorState bare entity="los mecánicos" error={mechanicsQuery.error}
             isRetrying={mechanicsQuery.isFetching} onRetry={() => { void mechanicsQuery.refetch(); }} />}
           {mechanicsEmpty && <MechanicsEmptyState />}
           <div className="grid grid-cols-1 sm:grid-cols-4 items-end gap-2">
             <div className="space-y-1 sm:col-span-2">
             <Label htmlFor={`${fieldId}-mechanic`} className="text-xs">Mecánico</Label>
-            <Select value={mechanicId} onValueChange={setMechanicId} disabled={mechanicsUnavailable || addLabor.isPending}>
+            <Select value={mechanicId} onValueChange={setMechanicId} disabled={mechanicsUnavailable || isAdding}>
               <SelectTrigger id={`${fieldId}-mechanic`}>
                 <SelectValue placeholder="Mecánico" />
               </SelectTrigger>
@@ -182,10 +133,7 @@ export function MaintenanceLaborSection({ maintenanceLogId, readOnly = false, on
               fieldId={fieldId} inputRef={hoursRef}
               value={hours} invalid={hoursInvalid}
               hourlyRate={hourlyRate} onRateChange={setHourlyRate}
-              onChange={(value) => {
-                setHours(value);
-                if (Number.isFinite(Number(value)) && Number(value) > 0) setHoursInvalid(false);
-              }}
+              onChange={onHoursChange}
             />
           </div>
           <div className="flex items-end gap-2">
@@ -197,7 +145,7 @@ export function MaintenanceLaborSection({ maintenanceLogId, readOnly = false, on
               value={notes} onChange={(e) => setNotes(e.target.value)}
             />
             </div>
-            <Button onClick={handleAdd} disabled={addLabor.isPending || captureBlocked} size="sm">Agregar</Button>
+            <Button onClick={handleAdd} disabled={isAdding || captureBlocked} size="sm">Agregar</Button>
           </div>
         </fieldset>
       )}
@@ -223,7 +171,7 @@ export function MaintenanceLaborSection({ maintenanceLogId, readOnly = false, on
                     variant="ghost" size="icon"
                     aria-label={`Eliminar mano de obra de ${l.mechanics?.name ?? "mecánico"}`}
                     onClick={() => handleDelete(l.id)}
-                    disabled={deleteLabor.isPending}
+                    disabled={isDeleting}
                   >
                     <DeleteIcon className="h-4 w-4" />
                   </Button>
@@ -235,13 +183,4 @@ export function MaintenanceLaborSection({ maintenanceLogId, readOnly = false, on
       )}
     </div>
   );
-}
-
-function mechanicsAvailability(mechanics: ReturnType<typeof useActiveMechanics>) {
-  const empty = mechanics.isSuccess && mechanics.data.length === 0;
-  return { empty, unavailable: mechanics.isLoading || mechanics.isError || empty };
-}
-
-function captureQueriesUnavailable(labor: ReturnType<typeof useMaintenanceLabor>, mechanicsUnavailable: boolean) {
-  return labor.isLoading || labor.isError || mechanicsUnavailable;
 }

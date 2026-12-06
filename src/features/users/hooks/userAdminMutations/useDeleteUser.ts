@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { userKeys } from "../../lib/queryKeys";
 import { deleteUserFn } from "../../lib/userAdmin.functions";
 

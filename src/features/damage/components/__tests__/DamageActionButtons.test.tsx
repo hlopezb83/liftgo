@@ -4,30 +4,50 @@ import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { DamageActionButtons } from "../DamageActionButtons";
 
 const baseProps = {
-  canManageDamage: true,
-  canChargeDamage: true,
-  canArchive: false,
-  canCharge: false,
-  costMissing: false,
-  isCreatingWorkOrder: false,
-  isUpdating: false,
-  isArchiving: false,
-  onCreateWorkOrder: vi.fn(),
-  onMarkRepaired: vi.fn(),
-  onCreateInvoice: vi.fn(),
-  onArchive: vi.fn(),
+  permissions: {
+    canManageDamage: true,
+    canChargeDamage: true,
+    canArchive: false,
+    canCharge: false,
+  },
+  blocks: {
+    costMissing: false,
+  },
+  pending: {
+    creatingWorkOrder: false,
+    updating: false,
+    archiving: false,
+  },
+  actions: {
+    onCreateWorkOrder: vi.fn(),
+    onMarkRepaired: vi.fn(),
+    onCreateInvoice: vi.fn(),
+    onArchive: vi.fn(),
+  },
 };
 
 describe("DamageActionButtons", () => {
   it("mecánica debe iniciar una OT antes de marcar reparado y no puede archivar", () => {
-    render(<DamageActionButtons status="reported" {...baseProps} canMarkReportedRepaired={false} showArchive={false} />);
+    render(
+      <DamageActionButtons
+        status="reported"
+        {...baseProps}
+        permissions={{ ...baseProps.permissions, canMarkReportedRepaired: false, showArchive: false }}
+      />,
+    );
     expect(screen.getByRole("button", { name: /^reparar$/i })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /marcar reparado/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /archivar/i })).not.toBeInTheDocument();
   });
 
   it("mecánica puede completar la reparación cuando existe la OT", () => {
-    render(<DamageActionButtons status="in_repair" {...baseProps} canMarkReportedRepaired={false} showArchive={false} />);
+    render(
+      <DamageActionButtons
+        status="in_repair"
+        {...baseProps}
+        permissions={{ ...baseProps.permissions, canMarkReportedRepaired: false, showArchive: false }}
+      />,
+    );
     expect(screen.getByRole("button", { name: /marcar reparado/i })).toBeEnabled();
   });
   // F6: reported → repaired ya no es un callejón sin salida (antes solo
@@ -49,7 +69,13 @@ describe("DamageActionButtons", () => {
   });
 
   it("permite cerrar la reparación de una fila histórica ya facturada", () => {
-    render(<DamageActionButtons status="invoiced" needsRepairCompletion {...baseProps} />);
+    render(
+      <DamageActionButtons
+        status="invoiced"
+        {...baseProps}
+        permissions={{ ...baseProps.permissions, needsRepairCompletion: true }}
+      />,
+    );
     expect(screen.getByRole("button", { name: /marcar reparado/i })).toBeInTheDocument();
   });
 });
@@ -61,8 +87,8 @@ describe("DamageActionButtons · archivar bloqueado", () => {
       <DamageActionButtons
         status="reported"
         {...baseProps}
-        onArchive={onArchive}
-        archiveBlock={describeBusinessBlock("damage_not_repaired")}
+        actions={{ ...baseProps.actions, onArchive }}
+        blocks={{ ...baseProps.blocks, archiveBlock: describeBusinessBlock("damage_not_repaired") }}
       />,
     );
     const archive = screen.getByRole("button", { name: /archivar/i });

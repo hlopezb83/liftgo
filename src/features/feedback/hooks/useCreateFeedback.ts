@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { organizationStoragePathForSession } from "@/lib/storage/organizationPath";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { feedbackReportKeys } from "../lib/queryKeys";

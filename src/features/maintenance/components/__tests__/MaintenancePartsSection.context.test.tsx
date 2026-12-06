@@ -42,19 +42,19 @@ vi.mock(
       p: ComponentProps<typeof AddMaintenancePartForm>,
     ) => (
       <>
-        <button onClick={() => p.setSelectedPart(p.availableParts[0])}>
+        <button onClick={() => p.picker.setSelectedPart(p.picker.availableParts[0])}>
           Elegir refacción
         </button>
         <label>
           Cantidad
-          <input value={p.quantity} onChange={(event) => p.setQuantity(event.target.value)} />
+          <input value={p.quantity.value} onChange={(event) => p.quantity.onChange(event.target.value)} />
         </label>
-        {p.quantityError && <p role="alert">{p.quantityError}</p>}
-        <button onClick={p.onAdd}>Agregar</button>
-        <output>Cantidad seleccionada: {p.quantity}</output>
+        {p.quantity.error && <p role="alert">{p.quantity.error}</p>}
+        <button onClick={p.submission.onAdd}>Agregar</button>
+        <output>Cantidad seleccionada: {p.quantity.value}</output>
         <output>
-          Stock candidato: {p.availableParts[0]?.stock_quantity}; stock
-          seleccionado: {p.selectedPart?.stock_quantity}
+          Stock candidato: {p.picker.availableParts[0]?.stock_quantity}; stock
+          seleccionado: {p.picker.selectedPart?.stock_quantity}
         </output>
       </>
     ),

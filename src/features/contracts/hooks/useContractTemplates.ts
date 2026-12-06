@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import { ContractTemplateUnavailableError } from "../lib/contractTemplateResolution";
 import {
   normalizeLegalTemplateOverrides,

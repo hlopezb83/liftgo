@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cashFlowProjectionQueries } from "@/features/cash-flow";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { callRpc } from "@/lib/rpc";
 import { resolveBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";

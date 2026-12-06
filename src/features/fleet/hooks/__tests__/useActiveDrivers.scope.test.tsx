@@ -29,7 +29,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     }),
   },
 }));
-vi.mock("@/lib/hooks/useEntityMutation", () => ({ useEntityMutation: vi.fn() }));
+vi.mock("@/hooks/useEntityMutation", () => ({ useEntityMutation: vi.fn() }));
 
 describe("conductores activos por identidad", () => {
   beforeEach(() => {

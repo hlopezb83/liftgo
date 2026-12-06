@@ -78,7 +78,7 @@ describe("useUpdateCustomer — bloqueo optimista", () => {
   it("edita sólo la relación local y compara su fecha de modificación", async () => {
     // Se captura el mutationFn y se invoca directamente (sin React).
     const captured: { mutationFn?: (v: unknown) => Promise<unknown> } = {};
-    vi.doMock("@/lib/hooks/useEntityMutation", () => ({
+    vi.doMock("@/hooks/useEntityMutation", () => ({
       useEntityMutation: (opts: { mutationFn: (v: unknown) => Promise<unknown> }) => {
         captured.mutationFn = opts.mutationFn;
         return {};
@@ -94,7 +94,7 @@ describe("useUpdateCustomer — bloqueo optimista", () => {
     expect(findArg(calls, "eq")).toContainEqual(["updated_at", "2026-09-23T00:00:00Z"]);
     expect(findArg(calls, "update")[0]?.[0]).toMatchObject({ alias: "Nuevo", email: "local@example.com" });
     expect(JSON.stringify(calls)).not.toContain("organization_id");
-    vi.doUnmock("@/lib/hooks/useEntityMutation");
+    vi.doUnmock("@/hooks/useEntityMutation");
     vi.resetModules();
   });
 });

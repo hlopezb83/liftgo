@@ -1,4 +1,4 @@
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { fetchCfdiBlob } from "../../lib/downloadCfdiBlob";
 import { invoiceKeys } from "../../lib/queryKeys";

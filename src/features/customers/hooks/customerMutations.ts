@@ -5,9 +5,9 @@
  * El navegador nunca envía `organization_id`.
  */
 import { prospectKeys } from "@/features/crm";
+import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { useEntityMutation } from "@/lib/hooks/useEntityMutation";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { callCreateCustomerWithProspectLinkRpc } from "../lib/createCustomerRpc";

@@ -14,7 +14,7 @@ vi.mock("@/features/maintenance", () => ({
   useUpdateMaintenancePolicy: () => ({ mutate: mocks.update, isPending: false }),
   useDeleteMaintenancePolicy: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock("@/features/availability", () => ({ useServerTodayMty: () => "2026-11-08" }));
+vi.mock("@/hooks/useServerTodayMty", () => ({ useServerTodayMty: () => "2026-11-08" }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => true }));
 vi.mock("@/components/dataTable/v2", () => ({ DataTableV2: () => null, useLiftgoTable: () => ({}) }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyValidation: (...args: unknown[]) => mocks.notify(...args) }));
