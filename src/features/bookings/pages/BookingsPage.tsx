@@ -121,7 +121,7 @@ export default function BookingsPage() {
       subtitle="Administrar reservas de equipos"
       totalCount={page?.totalCount}
       rowCount={page?.totalCount}
-      actions={canCreateDirect ? <Button size="sm" onClick={() => navigate("/bookings/new")}><AddIcon className="h-4 w-4 mr-1" />Nueva reserva</Button> : undefined}
+      actions={canCreateDirect ? <Button asChild size="sm"><Link to="/bookings/new"><AddIcon className="h-4 w-4 mr-1" />Nueva reserva</Link></Button> : undefined}
       notice={
         <div className="space-y-3">
           <div role="group" aria-label="Vista de reservas" className="flex flex-wrap gap-2">

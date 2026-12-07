@@ -16,7 +16,7 @@ interface Props {
 export function SupplierBillTotalPanel({ total, currency, totalMxn, threshold }: Props) {
   const needsApproval = threshold > 0 && totalMxn > threshold;
   return (
-    <div className="sticky bottom-0 space-y-2 rounded-md border bg-muted/70 p-3 backdrop-blur">
+    <div className="sticky bottom-0 z-10 space-y-2 rounded-md border bg-muted/95 p-3 backdrop-blur">
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted-foreground">Total a pagar</span>
         <span className="tabular-nums text-lg font-bold">{formatCurrencyWithCode(total, currency)}</span>

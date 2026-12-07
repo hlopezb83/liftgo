@@ -1,3 +1,5 @@
+// eslint-disable-next-line liftgo/no-unwrapped-navigation
+import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable } from "@/components/dataTable/v2";
 import { ListTruncationNotice } from "@/components/feedback/ListTruncationNotice";
@@ -9,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useUserRole } from "@/features/users";
-import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { visibleListRows } from "@/lib/supabase/constants";
 import { useBankImportsColumns, type ImportRow } from "../hooks/useBankImportsColumns";
@@ -24,7 +25,6 @@ function describeImportDeletion(entry: ImportRow) {
 }
 
 export default function BankStatementImportsHistoryPage() {
-  const navigate = useNavigateTransition();
   const { data: imports, isLoading, isError, refetch } = useBankStatementImports();
   const { data: role } = useUserRole();
   const del = useDeleteBankImport();
@@ -50,8 +50,10 @@ export default function BankStatementImportsHistoryPage() {
           title="Historial de estados de cuenta importados"
           subtitle="Estados de cuenta cargados y porcentaje de conciliación por archivo"
         />
-        <Button variant="outline" size="sm" onClick={() => navigate("/conciliacion-bancaria")}>
-          <BackIcon className="h-4 w-4 mr-1" /> Volver
+        <Button asChild variant="outline" size="sm">
+          <Link to="/conciliacion-bancaria">
+            <BackIcon className="h-4 w-4 mr-1" /> Volver
+          </Link>
         </Button>
       </div>
 

@@ -52,6 +52,7 @@ export function LogisticsCard({ form, includeLogistics, includeInsurance }: Prop
                 <FormControl>
                   <Input
                     type="number"
+                    inputMode="decimal"
                     min={0}
                     step="0.01"
                     placeholder="0.00"
@@ -95,6 +96,7 @@ export function LogisticsCard({ form, includeLogistics, includeInsurance }: Prop
                 <FormControl>
                   <Input
                     type="number"
+                    inputMode="decimal"
                     min={0}
                     step="0.01"
                     placeholder="0.00"

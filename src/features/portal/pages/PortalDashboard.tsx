@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countLabel } from "@/lib/format/countLabel";
-import { formatCompactCurrency } from "@/lib/format/formatCurrency";
+import { formatCompactCurrency, formatCurrency } from "@/lib/format/formatCurrency";
 import { PortalBookingsCard, PortalRecentInvoicesCard } from "../components/PortalSections";
 import { PortalUpcomingDues } from "../components/PortalUpcomingDues";
 import { usePortalCustomer, usePortalBookings, usePortalInvoices } from "../hooks/useCustomerPortal";
@@ -81,7 +81,7 @@ export default function PortalDashboard() {
           />
           <KpiTile
             label="Saldo Pendiente"
-            value={<span className={balanceColor(outstanding)} title={outstandingLabel}>{outstandingLabel}</span>}
+            value={<span className={balanceColor(outstanding)} title={formatCurrency(outstanding)}>{outstandingLabel}</span>}
             valueSize="lg"
             icon={ExpenseIcon}
             iconColor={outstanding > 0 ? "text-destructive" : "text-success"}

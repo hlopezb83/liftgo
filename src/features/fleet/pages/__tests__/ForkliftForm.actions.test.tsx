@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { zodResolver } from "@/lib/forms/zodResolver";
+import { TestRouter } from "@/test/router";
 import { forkliftFormSchema, type ForkliftFormData } from "../../lib/forkliftFormSchema";
 import ForkliftForm from "../ForkliftForm";
 
@@ -88,11 +89,10 @@ describe("acciones del formulario de equipos", () => {
     expect(state.submit).not.toHaveBeenCalled();
   });
 
-  it("sin catálogo mantiene la salida de configuración y no ofrece guardar", () => {
+  it("sin catálogo mantiene la salida de configuración y no ofrece guardar", async () => {
     state.hasModels = false;
-    render(<ForkliftForm />);
+    render(<TestRouter><ForkliftForm /></TestRouter>);
+    expect(await screen.findByRole("link", { name: "Ir a Configuración" })).toHaveAttribute("href", "/settings/operations");
     expect(screen.queryByRole("region", { name: "Acciones del equipo" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Ir a Configuración" }));
-    expect(state.navigate).toHaveBeenCalledWith("/settings/operations");
   });
 });

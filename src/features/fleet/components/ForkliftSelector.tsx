@@ -38,13 +38,14 @@ function AvailabilityStatus({ datesSelected, verifying, isError, empty, onRetry 
 
 /** Single-select version (legacy, used by BookingForm etc.) */
 export function ForkliftSelector({ value, onValueChange, availableForklifts, datesSelected, showStatus, error, isLoading = false, isError = false, isFetching = false, onRetry }: ForkliftSelectorProps) {
+  const triggerId = useId();
   const errorId = useId();
   const verifying = isLoading || isFetching;
   return (
     <div className="space-y-1.5">
-      <Label>Montacargas *</Label>
+      <Label htmlFor={triggerId}>Montacargas *</Label>
       <Select value={value} onValueChange={onValueChange} disabled={!datesSelected || verifying || isError}>
-        <SelectTrigger aria-label="Montacargas" aria-invalid={!!error} aria-describedby={error ? errorId : undefined}>
+        <SelectTrigger id={triggerId} aria-label="Montacargas" aria-invalid={!!error} aria-describedby={error ? errorId : undefined}>
           <SelectValue placeholder={datesSelected ? "Seleccionar montacargas" : "Primero selecciona fechas"} />
         </SelectTrigger>
         <SelectContent>

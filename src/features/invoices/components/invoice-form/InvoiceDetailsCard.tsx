@@ -4,7 +4,6 @@ import { DateField } from "@/components/forms/fields/DateField";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { CustomerSelector, type CustomerListQuery } from "@/features/customers";
 import { useFormErrorTarget } from "@/lib/forms/formErrorTargets";
 import { useNextInvoiceNumber } from "../../hooks/useNextInvoiceNumber";
@@ -56,7 +55,7 @@ export function InvoiceDetailsCard({
         {!isEdit && (
           <FormField control={form.control} name="bookingIds" render={({ field }) => (
             <FormItem>
-              <Label>Generar desde reservas</Label>
+              <FormLabel>Generar desde reservas</FormLabel>
               <FormControl>
                 <MultiBookingSelector
                   bookings={(availableBookings ?? []) as Parameters<typeof MultiBookingSelector>[0]["bookings"]}

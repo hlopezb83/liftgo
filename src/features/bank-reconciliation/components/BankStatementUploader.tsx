@@ -12,10 +12,12 @@ import { BankXmlFieldMapper } from "./BankXmlFieldMapper";
 
 // Oleada 1 (A-13): file picker on-brand para reemplazar el input nativo en inglés.
 function BankFilePicker({
+  id,
   file,
   onChange,
   disabled = false,
 }: {
+  id: string;
   file: File | null;
   onChange: (f: File | null) => void;
   disabled?: boolean;
@@ -40,6 +42,7 @@ function BankFilePicker({
         }}
       />
       <Button
+        id={id}
         type="button"
         variant="outline"
         onClick={() => ref.current?.click()}
@@ -66,6 +69,7 @@ interface Props {
 
 export function BankStatementUploader({ bankAccountId, currency }: Props) {
   const profileId = useId();
+  const fileId = useId();
   const up = useStatementUpload(bankAccountId);
   const showMapper = up.xmlFields.length > 0;
   const busy = up.isAnalyzing || up.isPending;
@@ -95,9 +99,9 @@ export function BankStatementUploader({ bankAccountId, currency }: Props) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label>Archivo (CSV o XML)</Label>
+            <Label htmlFor={fileId}>Archivo (CSV o XML)</Label>
             {/* Oleada 1 (A-13): el input nativo sale en inglés ("Choose File") */}
-            <BankFilePicker file={up.file} onChange={up.setFile} disabled={busy} />
+            <BankFilePicker id={fileId} file={up.file} onChange={up.setFile} disabled={busy} />
           </div>
           <div className="flex items-end">
             <Button onClick={() => void up.analyze()} disabled={!up.file || up.isPending || up.isAnalyzing} className="w-full">

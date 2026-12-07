@@ -38,7 +38,7 @@ function PaymentHeader({ p, currency }: { p: SupplierPayment; currency: string }
         <button
           type="button"
           onClick={() => openStoredFile(RECEIPTS_BUCKET, String(p.receipt_url))}
-          className="text-primary inline-flex items-center gap-1 hover:underline"
+          className="text-primary inline-flex items-center gap-1 rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Comprobante <OpenLinkIcon className="h-3 w-3" />
         </button>

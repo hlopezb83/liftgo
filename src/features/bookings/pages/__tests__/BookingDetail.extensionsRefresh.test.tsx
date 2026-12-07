@@ -71,19 +71,21 @@ describe("extension action while the production query refreshes cached rows", ()
     expect(state.navigate).not.toHaveBeenCalled();
     state.read.mockResolvedValue({ data: [extension], error: null });
     fireEvent.click(screen.getByRole("button", { name: /^Reintentar$/ }));
-    await waitFor(() => expect(button).toBeEnabled());
-    fireEvent.click(button);
-    expect(state.navigate).toHaveBeenCalledWith("/invoices/new?extension_id=extension-1");
+    const link = await screen.findByRole("link", { name: /facturar extensión/i });
+    expect(link).toHaveAttribute("href", "/invoices/new?extension_id=extension-1");
   });
 
   it("blocks the action again during background invalidation after a successful read", async () => {
     state.read.mockResolvedValue({ data: [extension], error: null });
     const { queryClient } = renderCachedPage();
-    const button = await screen.findByRole("button", { name: /facturar extensión/i });
-    await waitFor(() => expect(button).toBeEnabled());
+    expect(await screen.findByRole("link", { name: /facturar extensión/i })).toHaveAttribute(
+      "href",
+      "/invoices/new?extension_id=extension-1",
+    );
     let resolve!: (value: SupabaseMockResponse) => void;
     state.read.mockReturnValue(new Promise<SupabaseMockResponse>((done) => { resolve = done; }));
     act(() => { void queryClient.invalidateQueries({ queryKey: bookingKeys.extensions("booking-1") }); });
+    const button = await screen.findByRole("button", { name: /facturar extensión/i });
     await waitFor(() => expect(button).toBeDisabled());
     fireEvent.click(button);
     expect(state.navigate).not.toHaveBeenCalled();
@@ -94,12 +96,15 @@ describe("extension action while the production query refreshes cached rows", ()
   it("keeps a paused refresh blocked until reconnection completes the verification", async () => {
     state.read.mockResolvedValue({ data: [extension], error: null });
     const { queryClient } = renderCachedPage();
-    const button = await screen.findByRole("button", { name: /facturar extensión/i });
-    await waitFor(() => expect(button).toBeEnabled());
+    expect(await screen.findByRole("link", { name: /facturar extensión/i })).toHaveAttribute(
+      "href",
+      "/invoices/new?extension_id=extension-1",
+    );
     try {
       onlineManager.setOnline(false);
       act(() => { void queryClient.invalidateQueries({ queryKey: bookingKeys.extensions("booking-1") }); });
       await waitFor(() => expect(queryClient.getQueryState(bookingKeys.extensions("booking-1"))?.fetchStatus).toBe("paused"));
+      const button = await screen.findByRole("button", { name: /facturar extensión/i });
       await waitFor(() => expect(button).toBeDisabled());
       fireEvent.click(button);
       expect(state.navigate).not.toHaveBeenCalled();
@@ -110,7 +115,10 @@ describe("extension action while the production query refreshes cached rows", ()
       await waitFor(() => expect(state.read).toHaveBeenCalledOnce());
       expect(button).toBeDisabled();
       await act(async () => resolve({ data: [extension], error: null }));
-      await waitFor(() => expect(button).toBeEnabled());
+      expect(await screen.findByRole("link", { name: /facturar extensión/i })).toHaveAttribute(
+        "href",
+        "/invoices/new?extension_id=extension-1",
+      );
     } finally {
       onlineManager.setOnline(true);
     }

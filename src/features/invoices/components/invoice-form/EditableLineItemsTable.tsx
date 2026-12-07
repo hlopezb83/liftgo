@@ -96,7 +96,7 @@ function LineItemRow({ index, onRemove }: RowProps) {
           <FormItem className="min-w-0">
             <FormLabel>Cantidad</FormLabel>
             <FormControl>
-              <Input type="number" min={0.000001} step="any" aria-label={`Cantidad partida ${index + 1}`} value={field.value} onChange={(e) => {
+              <Input type="number" inputMode="decimal" min={0.000001} step="any" aria-label={`Cantidad partida ${index + 1}`} value={field.value} onChange={(e) => {
                 const v = Number(e.target.value);
                 field.onChange(v);
                 syncTotal(v, Number(unitPrice ?? 0));
@@ -109,7 +109,7 @@ function LineItemRow({ index, onRemove }: RowProps) {
           <FormItem className="min-w-0">
             <FormLabel>Precio unitario</FormLabel>
             <FormControl>
-              <Input type="number" step="0.01" min={0} disabled={!!origin} aria-label={`Precio unitario partida ${index + 1}`} value={field.value} onChange={(e) => {
+              <Input type="number" inputMode="decimal" step="0.01" min={0} disabled={!!origin} aria-label={`Precio unitario partida ${index + 1}`} value={field.value} onChange={(e) => {
                 const v = Number(e.target.value);
                 field.onChange(v);
                 syncTotal(Number(quantity ?? 0), v);

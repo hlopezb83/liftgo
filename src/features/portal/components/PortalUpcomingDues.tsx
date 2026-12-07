@@ -86,7 +86,10 @@ export function PortalUpcomingDues({ invoices }: { invoices: UpcomingDueInvoice[
           );
         })}
         {pending.length > rows.length ? (
-          <Link to="/portal/invoices" className="block pt-1 text-sm text-primary hover:underline">
+          <Link
+            to="/portal/invoices"
+            className="block pt-1 text-sm text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             Ver todas ({pending.length})
           </Link>
         ) : null}

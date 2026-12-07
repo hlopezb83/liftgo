@@ -143,7 +143,7 @@ export function SupplierBillDetailContent({ bill, perms, isAdmin, dialogs, onClo
   const { computedBalance } = computeSupplierBillBalance(bill.total, bill.payments);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4 space-y-4">
       <BillHeaderRow bill={bill} />
       <RoleGuard module="Facturas de Proveedor" minAccess="full" fallback={null}>
         <SupplierBillHeaderActions

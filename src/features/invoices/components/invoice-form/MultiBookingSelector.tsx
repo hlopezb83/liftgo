@@ -95,8 +95,8 @@ function SelectedBookingBadges({ selected, selectedIds, onChange }: {
           <CalendarIcon className="h-3 w-3" />
           <span>{bookingBadgeLabel(byId.get(id))}</span>
           <button type="button" onClick={() => onChange(selectedIds.filter((candidate) => candidate !== id))}
-            className="ml-1 rounded hover:bg-muted-foreground/20 p-0.5" aria-label={`Quitar reserva ${byId.get(id)?.booking_number || index + 1}`}>
-            <X className="h-3 w-3" />
+            className="ml-1 rounded hover:bg-muted-foreground/20 p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Quitar reserva ${byId.get(id)?.booking_number || index + 1}`}>
+            <X className="h-3 w-3" aria-hidden="true" />
           </button>
         </Badge>
       ))}

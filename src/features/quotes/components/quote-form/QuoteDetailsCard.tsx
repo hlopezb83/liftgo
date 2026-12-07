@@ -143,6 +143,7 @@ export function QuoteDetailsCard({ form, isRental }: Props) {
                 <FormControl>
                   <Input
                     type="number"
+                    inputMode="decimal"
                     min={0}
                     step="0.0001"
                     placeholder="0.0000"
