@@ -29,6 +29,7 @@ export interface KpiTileProps {
   onClick?: () => void;
   /** Tamaño del valor. `sm` = texto compacto (default StatCards), `lg` = destacado. */
   valueSize?: "sm" | "lg";
+  valueClassName?: string;
   className?: string;
 }
 
@@ -99,6 +100,7 @@ export function KpiTile({
   href,
   onClick,
   valueSize = "sm",
+  valueClassName,
   className,
 }: KpiTileProps) {
   const isPrimitive = typeof value === "string" || typeof value === "number";
@@ -120,7 +122,7 @@ export function KpiTile({
         <CardContent className="p-4 h-full flex items-start gap-2 sm:gap-3">
           {Icon ? (
             <div className={cn("p-2 sm:p-2.5 rounded-xl shrink-0", bg)}>
-              <Icon className={cn("h-4 w-4 sm:h-5 sm:w-5", iconColor)} />
+              <Icon className={cn("h-4 w-4 sm:h-5 sm:w-5", iconColor)} aria-hidden="true" />
             </div>
           ) : null}
           <div className="min-w-0 flex-1">
@@ -135,7 +137,7 @@ export function KpiTile({
             {/* V05: ruptura de emergencia para que importes largos nunca se
                 recorten; el texto original (signo, moneda, decimales) se
                 conserva íntegro, sin ellipsis. */}
-            <p className={cn(valueClass, "[overflow-wrap:anywhere]")} title={isPrimitive ? String(value) : undefined}>
+            <p className={cn(valueClass, "[overflow-wrap:anywhere]", valueClassName)} title={isPrimitive ? String(value) : undefined}>
               {value}
             </p>
             {hint ? <div className="mt-0.5">{hint}</div> : null}

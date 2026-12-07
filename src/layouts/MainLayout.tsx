@@ -89,7 +89,7 @@ export default function MainLayout() {
             Saltar al contenido
           </Link>
           <AppSidebar />
-          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable] pb-[env(safe-area-inset-bottom)]">
             <div className="sticky top-0 z-30">
               <OfflineBanner inline />
               <header data-app-header className="min-h-12 h-[calc(3rem+env(safe-area-inset-top))] flex items-center gap-3 border-b px-4 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">

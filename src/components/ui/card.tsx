@@ -17,7 +17,7 @@ CardHeader.displayName = "CardHeader";
 
 const CardTitle = ({ as: Heading = "h3", className, ref, ...props }: HTMLAttributes<HTMLHeadingElement> & { as?: "h1" | "h2" | "h3"; ref?: Ref<HTMLHeadingElement> }) => {
   return (
-    <Heading ref={ref} className={cn("text-base font-semibold leading-none tracking-tight", className)} {...props} />
+    <Heading ref={ref} className={cn("text-base font-semibold leading-none tracking-tight text-balance", className)} {...props} />
   );
 };
 CardTitle.displayName = "CardTitle";

@@ -13,12 +13,23 @@ const DialogPortal = DialogPrimitive.Portal;
 
 const DialogClose = DialogPrimitive.Close;
 
-const DialogOverlay = ({ className, ref, ...props }: ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay> & { ref?: Ref<ElementRef<typeof DialogPrimitive.Overlay>> }) => {
+const DialogOverlay = ({
+  className,
+  instant,
+  ref,
+  ...props
+}: ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay> & {
+  instant?: boolean;
+  ref?: Ref<ElementRef<typeof DialogPrimitive.Overlay>>;
+}) => {
   return (
     <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-foreground/30 dark:bg-black/60 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-foreground/30 dark:bg-black/60 backdrop-blur-[2px]",
+      instant
+        ? "data-[state=open]:animate-none data-[state=closed]:animate-none data-[state=open]:duration-0 data-[state=closed]:duration-0"
+        : "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-200 data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className,
     )}
     {...props}
@@ -27,14 +38,27 @@ const DialogOverlay = ({ className, ref, ...props }: ComponentPropsWithoutRef<ty
 };
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
-const DialogContent = ({ className, children, ref, onInteractOutside, ...props }: ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { ref?: Ref<ElementRef<typeof DialogPrimitive.Content>> }) => {
+const DialogContent = ({
+  className,
+  children,
+  instant,
+  ref,
+  onInteractOutside,
+  ...props
+}: ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  instant?: boolean;
+  ref?: Ref<ElementRef<typeof DialogPrimitive.Content>>;
+}) => {
   return (
     <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay instant={instant} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-w-lg max-h-[90dvh] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-6 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-200 data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
+        "fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1rem)] max-w-lg max-h-[90dvh] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-6 shadow-lg sm:rounded-lg",
+        instant
+          ? "data-[state=open]:animate-none data-[state=closed]:animate-none data-[state=open]:duration-0 data-[state=closed]:duration-0"
+          : "ease-[var(--ease-out-ui)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-200 data-[state=closed]:duration-150 data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className,
       )}
       {...props}

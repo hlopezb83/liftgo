@@ -58,7 +58,7 @@ const TableRow = ({ className, ref, ...props }: HTMLAttributes<HTMLTableRowEleme
   return (
     <tr
       ref={ref}
-      className={cn("border-b transition-colors data-[state=selected]:bg-accent hover:bg-accent/60", className)}
+      className={cn("border-b transition-colors data-[state=selected]:bg-accent pointer-hover:hover:bg-accent/60", className)}
       {...props}
     />
   );
@@ -70,7 +70,7 @@ const TableHead = ({ className, ref, ...props }: ThHTMLAttributes<HTMLTableCellE
     <th
       ref={ref}
       className={cn(
-        "h-9 px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "h-9 select-none px-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}

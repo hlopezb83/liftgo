@@ -51,6 +51,8 @@
 
     --destructive: 0 72% 45%; /* R7 Bloque 16: contraste ≥4.5:1 con texto blanco */
     --destructive-foreground: 0 0% 100%;
+    /* Text on light destructive surfaces (e.g. Alert). */
+    --destructive-text: 0 72% 45%;
 
     /* BL-R8-15: 38% daba ~2.7:1 (texto sobre bg-success/10, <4.5 AA).
      * 26% da ≈4.9:1 y mejora el sólido (blanco sobre success: 6.07:1). */
@@ -133,8 +135,8 @@
     --popover: 220 25% 12%;
     --popover-foreground: 220 10% 95%;
 
-    --primary: 38 50% 42%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 38 50% 48%;
+    --primary-foreground: 220 30% 8%;
     --brand-navy: 220 45% 25%;
 
     --secondary: 220 25% 18%;
@@ -155,6 +157,7 @@
     /* BL-R8-15: en dark heredamos el token; 26% se hunde sobre fondo oscuro.
      * 50% da ≈5.0:1 sobre bg-success/10 en dark. */
     --success: 142 65% 50%;
+    --success-foreground: 220 30% 8%;
     --warning-text: 38 92% 65%;
     --info-text: 217 91% 72%;
 
@@ -193,6 +196,7 @@
 
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive-text: hsl(var(--destructive-text));
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -412,20 +416,18 @@
   *,
   *::before,
   *::after {
-    --tw-enter-translate-x: 0;
-    --tw-enter-translate-y: 0;
-    --tw-exit-translate-x: 0;
-    --tw-exit-translate-y: 0;
-    --tw-enter-scale: 1;
-    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
     scroll-behavior: auto !important;
   }
 
-  *:not(.animate-spin),
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  [class*="transition-transform"],
+  [class*="transition-all"] {
+    transition-duration: 0.01ms !important;
   }
 }
 
