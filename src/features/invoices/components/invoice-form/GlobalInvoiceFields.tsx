@@ -77,6 +77,7 @@ export function GlobalInvoiceFields() {
             <FormControl>
               <Input
                 type="number"
+                inputMode="numeric"
                 min={2020}
                 max={2099}
                 placeholder={String(nowMty().getFullYear())}

@@ -2,7 +2,7 @@ import { ROUTES } from "@/app-routes/routes";
 import { FiltersToolbar } from "@/components/filters/FiltersToolbar";
 import { AddIcon, DownloadIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { exportToCsv } from "@/lib/exportCsv";
 import { Link } from "@/lib/router-compat-ui";
@@ -59,16 +59,14 @@ export function CustomersSecondaryActions({ filtered, exportDisabled }: Pick<Pro
   return (
     <>
       {exportHint ? (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                {exportButton}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{exportHint}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
+              {exportButton}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{exportHint}</TooltipContent>
+        </Tooltip>
       ) : (
         exportButton
       )}

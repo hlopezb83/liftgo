@@ -114,6 +114,10 @@ export default function FleetPage() {
     </div>
   );
 
+  const activeFilterLabels = values.status !== "all"
+    ? [`Estado: ${STATUS_LABELS[values.status] ?? values.status}`]
+    : undefined;
+
   const openCreate = () => navigate("/fleet/new");
   const exportFleet = () => exportToCsv(
     "flota.csv",
@@ -143,6 +147,7 @@ export default function FleetPage() {
         />
       }
       filters={filters}
+      activeFilterLabels={activeFilterLabels}
       isLoading={isLoading || occupiedLoading}
       isError={isError || occupiedError}
       error={forkliftPages.error ?? occupiedErrorValue}
@@ -166,7 +171,7 @@ export default function FleetPage() {
           forklift={f}
           hasActivePolicy={activePolicyForkliftIds.has(f.id)}
           location={locationMap.get(f.id)}
-          onClick={() => navigate(`/fleet/${f.id}`)}
+          to={`/fleet/${f.id}`}
         />
       )}
     />

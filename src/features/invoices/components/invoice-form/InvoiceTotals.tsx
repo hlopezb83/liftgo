@@ -40,7 +40,7 @@ export function InvoiceTotalsSummary() {
 export function InvoiceStickySubmitBar({ children }: PropsWithChildren) {
   const { total, currency } = useTotals();
   return (
-    <div className="sticky bottom-0 z-10 flex flex-col gap-3 rounded-t-lg border-t bg-background/95 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+    <div className="sticky bottom-0 z-20 flex flex-col gap-3 rounded-t-lg border-t bg-background/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-muted-foreground">
         Total <span className="ml-1 font-mono text-base font-semibold text-foreground">{formatCurrencyWithCode(total, currency)}</span>
       </p>

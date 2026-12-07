@@ -109,7 +109,7 @@ export function LegacyReviewForm({ data, selection, pending, error, onCancel, on
       {error && <p role="alert" className="text-sm text-destructive">{error} Puedes reintentar la misma solicitud.</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Cancelar revisión</Button>
-        <Button type="submit" disabled={!valid || pending}>{pending ? "Guardando…" : selection.reverse ? "Revertir con auditoría" : "Guardar conciliación"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Guardando…" : selection.reverse ? "Revertir con auditoría" : "Guardar conciliación"}</Button>
       </div>
     </form>
   );

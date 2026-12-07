@@ -34,7 +34,7 @@ export function ForkliftMaintenanceList({ logs, isLoading, isError, isSuccess, i
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-xs text-muted-foreground">{formatDateMty(m.performed_at)}</span>
-                  {m.cost ? <p className="text-xs font-medium">{formatCurrency(m.cost)}</p> : null}
+                  {m.cost ? <p className="text-xs font-medium tabular-nums">{formatCurrency(m.cost)}</p> : null}
                 </div>
               </div>
             ))}

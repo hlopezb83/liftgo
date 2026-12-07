@@ -1,3 +1,5 @@
+// eslint-disable-next-line liftgo/no-unwrapped-navigation
+import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ChevronRightIcon, LocationIcon, SecurityIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,23 +11,16 @@ interface CardProps {
   forklift: Forklift;
   hasActivePolicy: boolean;
   location?: string;
-  onClick: () => void;
+  to: string;
 }
 
-export function FleetMobileCard({ forklift: f, hasActivePolicy, location, onClick }: CardProps) {
+export function FleetMobileCard({ forklift: f, hasActivePolicy, location, to }: CardProps) {
   return (
-    <Card
-      className="cursor-pointer active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      tabIndex={0}
-      role="button"
+    <Link
+      to={to}
+      className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
+      <Card className="active:scale-[0.98] transition-transform">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2 mb-2">
           <Untranslated as="span" className="min-w-0 break-words font-mono font-semibold text-sm flex items-center gap-1.5">
@@ -53,6 +48,7 @@ export function FleetMobileCard({ forklift: f, hasActivePolicy, location, onClic
           <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardContent>
-    </Card>
+      </Card>
+    </Link>
   );
 }

@@ -55,7 +55,7 @@ export function CreditNoteLinesTable({ lines, onUpdate, lineMax, currency = "MXN
               <TableCell className="text-sm">{l.description}</TableCell>
               <TableCell>
                 <Input
-                  type="number" min={0} step="0.01"
+                  type="number" inputMode="decimal" min={0} step="0.01"
                   value={l.quantity}
                   max={lineMax?.(i).quantity}
                   disabled={!l._selected}
@@ -71,7 +71,7 @@ export function CreditNoteLinesTable({ lines, onUpdate, lineMax, currency = "MXN
               </TableCell>
               <TableCell>
                 <Input
-                  type="number" min={0} step="0.01"
+                  type="number" inputMode="decimal" min={0} step="0.01"
                   value={l.unit_price}
                   max={lineMax?.(i).unit_price}
                   disabled={!l._selected}

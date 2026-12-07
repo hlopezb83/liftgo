@@ -35,7 +35,7 @@ export function InsuranceSection() {
           );
         }} />
         <FormField control={control} name="insurance_cost" render={({ field }) => (
-          <FormItem><FormLabel>Costo de Póliza ($)</FormLabel><FormControl><Input type="number" placeholder="15000" {...field} /></FormControl><FormMessage /></FormItem>
+          <FormItem><FormLabel>Costo de Póliza ($)</FormLabel><FormControl><Input type="number" inputMode="decimal" placeholder="15000" {...field} /></FormControl><FormMessage /></FormItem>
         )} />
       </CardContent>
     </Card>

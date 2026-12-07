@@ -47,7 +47,7 @@ describe("BookingExtensionsCard · extensión ya facturada", () => {
 
   it("permite facturar cuando la extensión aún no tiene factura", async () => {
     renderCard({});
-    expect(await screen.findByRole("button", { name: /facturar extensión/i })).toBeEnabled();
+    expect(await screen.findByRole("link", { name: /facturar extensión/i })).toHaveAttribute("href", expect.stringContaining("/invoices/new?extension_id="));
   });
 
   it("muestra pendiente de emisión cuando la factura sigue en borrador", async () => {

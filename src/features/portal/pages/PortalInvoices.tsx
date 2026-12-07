@@ -74,7 +74,14 @@ export default function PortalInvoices() {
     paginated: false,
   });
 
-  if (isLoading) return <TableSkeleton rows={6} columnCount={5} />;
+  if (isLoading) {
+    return (
+      <PageContainer maxWidth="wide">
+        <PageHeader title="Mis Facturas" />
+        <TableSkeleton rows={6} columnCount={5} />
+      </PageContainer>
+    );
+  }
 
   if (isError) {
     return (
@@ -88,54 +95,61 @@ export default function PortalInvoices() {
   return (
     <PageContainer maxWidth="wide">
       <PageHeader title="Mis Facturas" />
-      <Card>
-        <CardHeader><CardTitle className="text-base">Todas las Facturas</CardTitle></CardHeader>
-        <CardContent className="p-0">
-          {isMobile ? (
-            <div className="p-3">
-              <MobileCardList
-                items={invoices}
-                keyExtractor={(i) => i.id}
-                emptyMessage="Aún no tienes facturas. Cuando se emita tu primera factura aparecerá aquí. ¿Dudas? Contáctanos."
-                renderCard={(inv) => (
-                  <Link
-                    to={`/portal/invoices/${inv.id}`}
-                    className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <Card className="active:bg-accent/40">
-                      <CardContent className="p-3 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium">{inv.invoice_number}</span>
-                          <StatusBadge status={inv.status} />
-                        </div>
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>{formatDateMty(inv.issued_at)}</span>
-                          <span className="tabular-nums font-semibold text-foreground">
-                            {formatCurrencyWithCode(Number(inv.total), inv.moneda ?? "MXN")}
-                          </span>
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          Vence: {formatDateMty(inv.due_date)}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                )}
-              />
+      {isMobile ? (
+        <div className="space-y-4">
+          <MobileCardList
+            items={invoices}
+            keyExtractor={(i) => i.id}
+            emptyMessage="Aún no tienes facturas. Cuando se emita tu primera factura aparecerá aquí. ¿Dudas? Contáctanos."
+            renderCard={(inv) => (
+              <Link
+                to={`/portal/invoices/${inv.id}`}
+                className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <Card className="active:bg-accent/40">
+                  <CardContent className="p-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium">{inv.invoice_number}</span>
+                      <StatusBadge status={inv.status} />
+                    </div>
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <span>{formatDateMty(inv.issued_at)}</span>
+                      <span className="tabular-nums font-semibold text-foreground">
+                        {formatCurrencyWithCode(Number(inv.total), inv.moneda ?? "MXN")}
+                      </span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Vence: {formatDateMty(inv.due_date)}
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            )}
+          />
+          {totalPages > 1 && (
+            <div className="border-t px-4">
+              <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </div>
-          ) : (
+          )}
+        </div>
+      ) : (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Todas las Facturas</CardTitle></CardHeader>
+          <CardContent className="p-0">
             <DataTableV2
               table={table}
               emptyMessage="Aún no tienes facturas. Cuando se emita tu primera factura aparecerá aquí. ¿Dudas? Contáctanos."
               rowAction={{ columnId: "invoice_number", label: (inv) => `Ver factura ${inv.invoice_number}`, to: (inv) => `/portal/invoices/${inv.id}` }}
               onRowClick={(inv) => navigate(`/portal/invoices/${inv.id}`)}
             />
-          )}
-          <div className="border-t px-4">
-            <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-          </div>
-        </CardContent>
-      </Card>
+            {totalPages > 1 && (
+              <div className="border-t px-4">
+                <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </PageContainer>
   );
 }

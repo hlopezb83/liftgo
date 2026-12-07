@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -77,6 +77,8 @@ export function EditReceptorFiscalDialog({ open, onOpenChange, invoice }: Props)
     );
   };
 
+  const rfcId = useId();
+
   return (
     <FormDialog
       isPending={update.isPending}
@@ -95,8 +97,8 @@ export function EditReceptorFiscalDialog({ open, onOpenChange, invoice }: Props)
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>RFC</Label>
-            <Input value={invoice.receptor_rfc ?? ""} disabled className="font-mono" />
+            <Label htmlFor={rfcId}>RFC</Label>
+            <Input id={rfcId} value={invoice.receptor_rfc ?? ""} disabled className="font-mono" />
             <p className="text-xs text-muted-foreground">
               El RFC no se edita aquí; modifícalo desde la ficha del cliente.
             </p>

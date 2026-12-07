@@ -124,7 +124,7 @@ function CurrencyFields() {
           <FormItem>
             <FormLabel>Tipo de Cambio</FormLabel>
             <FormControl>
-              <Input type="number" step="0.0001" value={field.value} onChange={(e) => field.onChange(Number(e.target.value))} />
+              <Input type="number" inputMode="decimal" step="0.0001" value={field.value} onChange={(e) => field.onChange(Number(e.target.value))} />
             </FormControl>
             <BanxicoRateSuggestion
               visible={moneda === "USD"}

@@ -67,7 +67,14 @@ export default function PortalRentals() {
     paginated: false,
   });
 
-  if (isLoading) return <TableSkeleton rows={6} columnCount={5} />;
+  if (isLoading) {
+    return (
+      <PageContainer maxWidth="wide">
+        <PageHeader title="Mis Rentas" />
+        <TableSkeleton rows={6} columnCount={5} />
+      </PageContainer>
+    );
+  }
 
   if (isError) {
     return (
@@ -81,41 +88,48 @@ export default function PortalRentals() {
   return (
     <PageContainer maxWidth="wide">
       <PageHeader title="Mis Rentas" />
-      <Card>
-        <CardHeader><CardTitle className="text-base">Historial de Reservas</CardTitle></CardHeader>
-        <CardContent className="p-0">
-          {isMobile ? (
-            <div className="p-3">
-              <MobileCardList
-                items={bookings}
-                keyExtractor={(b) => b.id}
-                emptyMessage="Aún no tienes rentas. Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas? Solicita una cotización con tu ejecutivo de cuenta."
-                renderCard={(b) => (
-                  <Card>
-                    <CardContent className="p-3 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium truncate">
-                          {b.forklifts?.name || "—"}
-                          {b.forklifts?.model ? ` — ${b.forklifts.model}` : ""}
-                        </span>
-                        <StatusBadge status={b.status} />
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {formatDateMty(b.start_date)} → {formatDateMty(b.end_date)}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              />
+      {isMobile ? (
+        <div className="space-y-4">
+          <MobileCardList
+            items={bookings}
+            keyExtractor={(b) => b.id}
+            emptyMessage="Aún no tienes rentas. Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas? Solicita una cotización con tu ejecutivo de cuenta."
+            renderCard={(b) => (
+              <Card>
+                <CardContent className="p-3 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium truncate">
+                      {b.forklifts?.name || "—"}
+                      {b.forklifts?.model ? ` — ${b.forklifts.model}` : ""}
+                    </span>
+                    <StatusBadge status={b.status} />
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {formatDateMty(b.start_date)} → {formatDateMty(b.end_date)}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          />
+          {totalPages > 1 && (
+            <div className="border-t px-4">
+              <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </div>
-          ) : (
-            <DataTableV2 table={table} emptyMessage="Aún no tienes rentas. Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas? Solicita una cotización con tu ejecutivo de cuenta." />
           )}
-          <div className="border-t px-4">
-            <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      ) : (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Historial de Reservas</CardTitle></CardHeader>
+          <CardContent className="p-0">
+            <DataTableV2 table={table} emptyMessage="Aún no tienes rentas. Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas? Solicita una cotización con tu ejecutivo de cuenta." />
+            {totalPages > 1 && (
+              <div className="border-t px-4">
+                <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </PageContainer>
   );
 }

@@ -39,7 +39,7 @@ function countLabel(key: keyof AccountsPayableKpis, kpis: AccountsPayableKpis | 
 
 export function AccountsPayableKpiCards({ kpis }: Props) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       {ITEMS.map(({ key, label, icon, tone, asCount }) => {
         const value = kpis?.[key];
         const display = value === undefined ? "—" : asCount ? String(value) : formatCompactCurrency(value);
@@ -50,6 +50,7 @@ export function AccountsPayableKpiCards({ kpis }: Props) {
             label={label}
             icon={icon}
             iconColor={tone}
+            className="[&>div]:p-3 sm:[&>div]:p-4"
             value={
               <span
                 className={tone}

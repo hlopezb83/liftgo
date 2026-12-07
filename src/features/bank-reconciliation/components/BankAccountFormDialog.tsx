@@ -125,7 +125,7 @@ export function BankAccountFormDialog({ open, onOpenChange, initial }: Props) {
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <TextField control={form.control} name="bank" label="Banco" required placeholder="BBVA" />
-              <TextField control={form.control} name="last4" label="Últimos 4" />
+              <TextField control={form.control} name="last4" label="Últimos 4" inputMode="numeric" maxLength={4} />
             </div>
           </FormSection>
           <FormSection title="Condiciones">
@@ -160,7 +160,7 @@ export function BankAccountFormDialog({ open, onOpenChange, initial }: Props) {
           </FormSection>
           <FormDialogFooter>
             <FormDialogCancelButton onCancel={() => onOpenChange(false)} disabled={upsert.isPending} />
-            <Button type="submit" disabled={upsert.isPending || !form.formState.isValid}>
+            <Button type="submit" disabled={upsert.isPending}>
               {initial ? "Guardar" : "Agregar cuenta"}
             </Button>
           </FormDialogFooter>

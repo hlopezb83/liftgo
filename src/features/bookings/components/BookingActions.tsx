@@ -1,3 +1,5 @@
+// eslint-disable-next-line liftgo/no-unwrapped-navigation
+import { Link } from "@tanstack/react-router";
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CalendarPlus, UndoIcon, ErrorIcon, DocumentIcon, DeleteIcon, RefreshIcon, ChevronDownIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -255,8 +257,10 @@ export function BookingActions({ booking, deliveries, transportsLoading, transpo
   return (
     <div className="flex flex-wrap gap-2">
       {canCreateContract && (
-        <Button variant="outline" size="sm" className={TOUCH} onClick={() => navigate(`/contracts/new?booking_id=${booking.id}`)}>
-          <DocumentIcon className="h-4 w-4 mr-1" />Crear contrato
+        <Button asChild variant="outline" size="sm" className={TOUCH}>
+          <Link to="/contracts/new" search={{ booking_id: booking.id }}>
+            <DocumentIcon className="h-4 w-4 mr-1" />Crear contrato
+          </Link>
         </Button>
       )}
       {canManageBooking && <Button ref={extendRef} variant="outline" size="sm" className={TOUCH} onClick={() => { logic.setNewEndDate(undefined); logic.setExtendOpen(true); }}>

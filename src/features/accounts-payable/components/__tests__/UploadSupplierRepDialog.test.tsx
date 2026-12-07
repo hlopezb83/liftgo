@@ -42,8 +42,9 @@ it.each(["xml", "pdf"] as const)("valida el tamaño del %s al seleccionar y acep
   select(form[kind], "rep." + kind, REP_MAX_FILE_BYTES + 1);
   expect(await screen.findByText("El archivo supera el límite de 5 MB.")).toBeVisible();
   expect(form[kind]).toHaveAttribute("aria-invalid", "true");
-  expect(form.submit).toBeDisabled();
-  expect(validate).not.toHaveBeenCalled();
+  expect(form.submit).toBeEnabled();
+  fireEvent.click(form.submit);
+  await waitFor(() => expect(validate).not.toHaveBeenCalled());
 
   select(form[kind], "rep." + kind, REP_MAX_FILE_BYTES);
   await waitFor(() => expect(form.submit).toBeEnabled());

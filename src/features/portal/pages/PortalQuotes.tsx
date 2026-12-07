@@ -52,7 +52,14 @@ export default function PortalQuotes() {
     paginated: false,
   });
 
-  if (isLoading) return <TableSkeleton rows={6} columnCount={5} />;
+  if (isLoading) {
+    return (
+      <PageContainer maxWidth="wide">
+        <PageHeader title="Mis Cotizaciones" />
+        <TableSkeleton rows={6} columnCount={5} />
+      </PageContainer>
+    );
+  }
 
   if (isError) {
     return (
@@ -66,56 +73,63 @@ export default function PortalQuotes() {
   return (
     <PageContainer maxWidth="wide">
       <PageHeader title="Mis Cotizaciones" />
-      <Card>
-        <CardHeader><CardTitle className="text-base">Todas las cotizaciones</CardTitle></CardHeader>
-        <CardContent className="p-0">
-          {isMobile ? (
-            <div className="p-3">
-              <MobileCardList
-                items={data}
-                keyExtractor={(q) => q.id}
-                emptyMessage="Aún no tienes cotizaciones. Cuando solicites una cotización aparecerá aquí; contáctanos para cotizar tu próximo montacargas."
-                renderCard={(q) => (
-                  <Link
-                    to={`/portal/quotes/${q.id}`}
-                    className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <Card className="active:bg-accent/40">
-                      <CardContent className="p-3 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium">{q.quote_number}</span>
-                          <StatusBadge status={q.status} label={quoteStatusLabel(q.status)} />
-                        </div>
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>{formatDateMty(q.created_at)}</span>
-                          <span className="tabular-nums font-semibold text-foreground">
-                            {formatCurrencyWithCode(Number(q.total), q.currency ?? "MXN")}
-                          </span>
-                        </div>
-                        {q.valid_until ? (
-                          <div className="text-xs text-muted-foreground">
-                            Válida hasta: {formatDateMty(q.valid_until)}
-                          </div>
-                        ) : null}
-                      </CardContent>
-                    </Card>
-                  </Link>
-                )}
-              />
+      {isMobile ? (
+        <div className="space-y-4">
+          <MobileCardList
+            items={data}
+            keyExtractor={(q) => q.id}
+            emptyMessage="Aún no tienes cotizaciones. Cuando solicites una cotización aparecerá aquí; contáctanos para cotizar tu próximo montacargas."
+            renderCard={(q) => (
+              <Link
+                to={`/portal/quotes/${q.id}`}
+                className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <Card className="active:bg-accent/40">
+                  <CardContent className="p-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium">{q.quote_number}</span>
+                      <StatusBadge status={q.status} label={quoteStatusLabel(q.status)} />
+                    </div>
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <span>{formatDateMty(q.created_at)}</span>
+                      <span className="tabular-nums font-semibold text-foreground">
+                        {formatCurrencyWithCode(Number(q.total), q.currency ?? "MXN")}
+                      </span>
+                    </div>
+                    {q.valid_until ? (
+                      <div className="text-xs text-muted-foreground">
+                        Válida hasta: {formatDateMty(q.valid_until)}
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              </Link>
+            )}
+          />
+          {totalPages > 1 && (
+            <div className="border-t px-4">
+              <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </div>
-          ) : (
+          )}
+        </div>
+      ) : (
+        <Card>
+          <CardHeader><CardTitle className="text-base">Todas las cotizaciones</CardTitle></CardHeader>
+          <CardContent className="p-0">
             <DataTableV2
               table={table}
               emptyMessage="Aún no tienes cotizaciones. Cuando solicites una cotización aparecerá aquí; contáctanos para cotizar tu próximo montacargas."
               rowAction={{ columnId: "quote_number", label: (q) => `Ver cotización ${q.quote_number}`, to: (q) => `/portal/quotes/${q.id}` }}
               onRowClick={(q) => navigate(`/portal/quotes/${q.id}`)}
             />
-          )}
-          <div className="border-t px-4">
-            <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-          </div>
-        </CardContent>
-      </Card>
+            {totalPages > 1 && (
+              <div className="border-t px-4">
+                <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </PageContainer>
   );
 }

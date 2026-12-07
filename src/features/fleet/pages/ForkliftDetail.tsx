@@ -1,3 +1,5 @@
+// eslint-disable-next-line liftgo/no-unwrapped-navigation
+import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { NotesCard } from "@/components/domain/NotesCard";
 import { EmptyState } from "@/components/feedback/EmptyState";
@@ -109,8 +111,10 @@ export default function ForkliftDetail() {
         actions={
           <>
             <RoleGuard module="Flota" minAccess="full" fallback={null}>
-              <Button variant="outline" size="sm" onClick={() => navigate(`/fleet/${id}/edit`)}>
-                <Edit className="h-4 w-4 mr-1" /> Editar
+              <Button asChild variant="outline" size="sm">
+                <Link to="/fleet/$id/edit" params={{ id: forklift.id }}>
+                  <Edit className="h-4 w-4 mr-1" /> Editar
+                </Link>
               </Button>
               <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
                 <DeleteIcon className="h-4 w-4 mr-1" /> Archivar

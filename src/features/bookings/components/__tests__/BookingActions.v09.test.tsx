@@ -74,8 +74,8 @@ beforeEach(() => {
 describe("V09 · acciones de reserva", () => {
   it("confirmada admin: Crear contrato y Extender visibles; resto dentro de Más", async () => {
     setup();
-    fireEvent.click(await screen.findByRole("button", { name: "Crear contrato" }));
-    expect(navigate).toHaveBeenCalledWith("/contracts/new?booking_id=bk-1");
+    const createContract = await screen.findByRole("link", { name: "Crear contrato" });
+    expect(createContract).toHaveAttribute("href", "/contracts/new?booking_id=bk-1");
     expect(screen.getByRole("button", { name: "Extender" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /devolución|eliminar|cancelar/i })).toBeNull();
     const menu = await openMenu();
@@ -123,7 +123,7 @@ describe("V09 · acciones de reserva", () => {
   it("rol de consulta: sin contrato/extender/admin; cancelar bloqueado con motivo", async () => {
     Object.assign(state, { isAdmin: false, level: "read" });
     setup();
-    expect(screen.queryByRole("button", { name: "Crear contrato" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Crear contrato" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Extender" })).toBeNull();
     const menu = await openMenu();
     expect(within(menu).queryByRole("menuitem", { name: /Cambiar estatus|Eliminar|devolución/i })).toBeNull();

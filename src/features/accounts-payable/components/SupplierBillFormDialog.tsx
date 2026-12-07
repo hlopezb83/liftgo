@@ -36,9 +36,17 @@ function revealSupplierBillControl(field: HTMLElement) {
   const visibleTop = (header?.getBoundingClientRect().bottom ?? bounds.top) + 8;
   const visibleBottom = (footer?.getBoundingClientRect().top ?? bounds.bottom) - 8;
   const control = field.getBoundingClientRect();
-  if (control.bottom > visibleBottom) dialog.scrollTop += control.bottom - visibleBottom;
-  const currentTop = field.getBoundingClientRect().top;
-  if (currentTop < visibleTop) dialog.scrollTop -= visibleTop - currentTop;
+  let delta = 0;
+  if (control.bottom > visibleBottom) {
+    delta = control.bottom - visibleBottom;
+  }
+  const projectedTop = control.top - delta;
+  if (projectedTop < visibleTop) {
+    delta -= visibleTop - projectedTop;
+  }
+  if (delta !== 0) {
+    dialog.scrollTop += delta;
+  }
 }
 
 

@@ -123,7 +123,7 @@ export function UploadSupplierRepDialog({
           />
           <FormDialogFooter>
             <FormDialogCancelButton onCancel={() => onOpenChange(false)} disabled={upload.isPending} />
-            <Button type="submit" disabled={!form.formState.isValid || upload.isPending}>
+            <Button type="submit" disabled={upload.isPending}>
               {upload.isPending ? (
                 <><SpinnerIcon className="h-4 w-4 mr-1 animate-spin" /> Validando…</>
               ) : (

@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type ComponentProps } from "react";
+import { KpiTile } from "@/components/domain/KpiTile";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
-import { DownloadIcon } from "@/components/icons";
+import { DownloadIcon, ExpenseIcon, InvoiceIcon, SuccessIcon } from "@/components/icons";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -45,20 +46,31 @@ function StatementSummaryCards({ totals }: { totals: StatementTotals }) {
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card><CardContent className="pt-4">
-          <p className="text-xs text-muted-foreground">Facturado total</p>
-          <p className="text-xl font-bold tabular-nums">{formatCurrency(totals.invoiced)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-4">
-          <p className="text-xs text-muted-foreground">Pagado total</p>
-          <p className="text-xl font-bold tabular-nums text-success">{formatCurrency(totals.paid)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-4">
-          <p className="text-xs text-muted-foreground">Saldo pendiente</p>
-          <p className={`text-xl font-bold tabular-nums ${totals.balance > 0 ? "text-destructive" : ""}`}>
-            {formatCurrency(totals.balance)}
-          </p>
-        </CardContent></Card>
+        <KpiTile
+          label="Facturado total"
+          value={formatCurrency(totals.invoiced)}
+          valueSize="lg"
+          icon={InvoiceIcon}
+          iconColor="text-info"
+        />
+        <KpiTile
+          label="Pagado total"
+          value={<span className="text-success">{formatCurrency(totals.paid)}</span>}
+          valueSize="lg"
+          icon={SuccessIcon}
+          iconColor="text-success"
+        />
+        <KpiTile
+          label="Saldo pendiente"
+          value={
+            <span className={totals.balance > 0 ? "text-destructive" : undefined}>
+              {formatCurrency(totals.balance)}
+            </span>
+          }
+          valueSize="lg"
+          icon={ExpenseIcon}
+          iconColor={totals.balance > 0 ? "text-destructive" : "text-success"}
+        />
       </div>
 
       {totals.fxMissingCount > 0 && (
@@ -140,13 +152,15 @@ function StatementInvoicesCard({
           onToggle={onToggleRow}
         />
       </CardContent>
-      <div className="border-t px-4">
-        <TablePagination
-          page={page}
-          totalPages={totalPages}
-          onPageChange={onPageChange}
-        />
-      </div>
+      {totalPages > 1 && (
+        <div className="border-t px-4">
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={onPageChange}
+          />
+        </div>
+      )}
     </Card>
   );
 }
@@ -207,7 +221,14 @@ export default function PortalStatement() {
   const isLoading = cl || il || sl;
   const isError = ce || ie || se;
 
-  if (isLoading) return <Skeleton className="h-96" />;
+  if (isLoading) {
+    return (
+      <PageContainer maxWidth="wide">
+        <PageHeader title="Estado de Cuenta" />
+        <Skeleton className="h-96" />
+      </PageContainer>
+    );
+  }
 
   if (isError) {
     return (

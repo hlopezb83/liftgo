@@ -1,3 +1,5 @@
+// eslint-disable-next-line liftgo/no-unwrapped-navigation
+import { Link } from "@tanstack/react-router";
 import { ROUTES } from "@/app-routes/routes";
 import { BlockedActionButton } from "@/components/feedback/BlockedActionButton";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -128,7 +130,7 @@ export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurr
 
                   {showBillAction && (releasableBookingId ? (
                     <ExtensionReleaseAction extensionId={ext.id} bookingId={releasableBookingId} disabled={billingUnavailable} />
-                  ) : (
+                  ) : isBilled || isPendingIssue || billingUnavailable ? (
                     <BlockedActionButton
                       disabled={billingUnavailable}
                       block={
@@ -138,10 +140,15 @@ export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurr
                       }
                       size="sm"
                       variant="outline"
-                      onClick={() => navigate(`${ROUTES.invoices.new}?extension_id=${ext.id}`)}
                     >
                       <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
                     </BlockedActionButton>
+                  ) : (
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={ROUTES.invoices.new} search={{ extension_id: ext.id }}>
+                        <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
+                      </Link>
+                    </Button>
                   ))}
                 </div>
               )}

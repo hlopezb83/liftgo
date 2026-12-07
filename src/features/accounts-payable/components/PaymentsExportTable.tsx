@@ -77,6 +77,7 @@ function PaymentAmountCell({ bill }: { bill: ExportablePayable }) {
     <div className="space-y-1">
       <Input
         type="number"
+        inputMode="decimal"
         step="0.01"
         min={0.01}
         max={bill.balance}

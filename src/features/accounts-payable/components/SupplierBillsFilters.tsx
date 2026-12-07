@@ -80,7 +80,11 @@ export function SupplierBillsFilters({ filters: f, suppliers }: Props) {
           ))}
         </SelectContent>
       </Select>
-      <FiltersToolbar.ClearAll visible={f.hasActive} onClick={f.reset} />
+      {f.hasActive && (
+        <div className="sm:col-span-2 xl:col-span-3 flex justify-end">
+          <FiltersToolbar.ClearAll visible={f.hasActive} onClick={f.reset} />
+        </div>
+      )}
     </div>
   );
 }

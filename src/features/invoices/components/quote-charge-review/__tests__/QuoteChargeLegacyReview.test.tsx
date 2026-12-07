@@ -81,17 +81,21 @@ describe("historical quote charge review", () => {
     mount();
     await openForm();
     const save = screen.getByRole("button", { name: "Guardar conciliación" });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(mocks.query.reconcile.mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Clasificación revisada")).toHaveValue("");
     completeForm();
     expect(save).toBeEnabled();
     fireEvent.change(screen.getByLabelText("Cantidad histórica a vincular"), { target: { value: "0" } });
-    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(mocks.query.reconcile.mutateAsync).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Cantidad histórica a vincular"), { target: { value: "-1" } });
-    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(mocks.query.reconcile.mutateAsync).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Cantidad histórica a vincular"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Motivo obligatorio"), { target: { value: "a" } });
-    expect(save).toBeDisabled();
+    fireEvent.click(save);
     expect(mocks.query.reconcile.mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -170,7 +174,9 @@ describe("historical quote charge review", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Revertir revisión" }));
     expect(screen.queryByLabelText("Clasificación revisada")).not.toBeInTheDocument();
     const save = screen.getByRole("button", { name: "Revertir con auditoría" });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(mocks.query.reverse.mutateAsync).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Motivo obligatorio"), { target: { value: "Corregir clasificación" } });
     fireEvent.change(screen.getByLabelText("Evidencia revisada obligatoria"), { target: { value: "Nueva evidencia QA" } });
     fireEvent.click(save);

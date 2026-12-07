@@ -60,6 +60,7 @@ export function SaleLineRow({ line, index, models, disableRemove, currency = "MX
         <Input
           id={`${fieldId}-quantity`}
           type="number"
+          inputMode="numeric"
           min="1"
           step="1"
           value={line.quantity}
@@ -72,6 +73,7 @@ export function SaleLineRow({ line, index, models, disableRemove, currency = "MX
         <Input
           id={`${fieldId}-price`}
           type="number"
+          inputMode="decimal"
           min="0"
           step="0.01"
           placeholder="0.00"
@@ -86,6 +88,7 @@ export function SaleLineRow({ line, index, models, disableRemove, currency = "MX
           <Input
             id={`${fieldId}-discount`}
             type="number"
+            inputMode="decimal"
             min="0"
             step="0.01"
             placeholder="0"

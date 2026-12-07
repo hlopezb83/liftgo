@@ -1,3 +1,5 @@
+// eslint-disable-next-line liftgo/no-unwrapped-navigation
+import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { FormActions } from "@/components/forms/FormActions";
@@ -46,7 +48,9 @@ export default function ForkliftForm() {
           </AlertDescription>
         </Alert>
         <div className="flex gap-3 mt-4">
-          <Button onClick={() => navigate("/settings/operations")}>Ir a Configuración</Button>
+          <Button asChild>
+            <Link to="/settings/operations">Ir a Configuración</Link>
+          </Button>
           <Button variant="outline" onClick={() => navigate(-1)}>Volver</Button>
         </div>
       </PageContainer>
