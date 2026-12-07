@@ -1,4 +1,4 @@
-import { Activity } from "react";
+import { Activity, useState } from "react";
 import { DetailRow } from "@/components/domain/DetailRow";
 import { CompanyIcon, UserIcon, EmailIcon, PhoneIcon, PaymentIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +39,19 @@ interface Props {
 
 
 export function ProspectDetailSheet({ prospect, open, onOpenChange, onEdit, quoteNumber }: Props) {
-  if (!prospect) return null;
+  const [lastProspect, setLastProspect] = useState<Prospect | null>(prospect);
+  const [lastQuoteNumber, setLastQuoteNumber] = useState<string | undefined>(quoteNumber);
+
+  if (prospect && prospect !== lastProspect) {
+    setLastProspect(prospect);
+  }
+  if (prospect && quoteNumber !== lastQuoteNumber) {
+    setLastQuoteNumber(quoteNumber);
+  }
+
+  const activeProspect = prospect ?? lastProspect;
+  const activeQuoteNumber = prospect ? quoteNumber : lastQuoteNumber;
+  if (!activeProspect) return null;
   const close = () => onOpenChange(false);
 
   return (
@@ -48,33 +60,33 @@ export function ProspectDetailSheet({ prospect, open, onOpenChange, onEdit, quot
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <CompanyIcon className="h-5 w-5" />
-            {prospect.companyName}
+            {activeProspect.companyName}
           </SheetTitle>
         </SheetHeader>
 
         <Activity mode={open ? "visible" : "hidden"}>
         <div className="mt-4 space-y-4">
-          <Badge variant={STAGE_COLORS[prospect.stage] || "outline"}>
-            {STAGE_LABELS[prospect.stage] || prospect.stage}
+          <Badge variant={STAGE_COLORS[activeProspect.stage] || "outline"}>
+            {STAGE_LABELS[activeProspect.stage] || activeProspect.stage}
           </Badge>
 
           <div className="space-y-1">
-            <DetailRow icon={UserIcon} label="Contacto" value={prospect.contactPerson} />
-            <DetailRow icon={EmailIcon} label="Correo" value={prospect.email} />
-            <DetailRow icon={PhoneIcon} label="Teléfono" value={prospect.phone} />
-            <DetailRow icon={PaymentIcon} label="Valor Estimado" value={prospect.dealValueLabel} />
+            <DetailRow icon={UserIcon} label="Contacto" value={activeProspect.contactPerson} />
+            <DetailRow icon={EmailIcon} label="Correo" value={activeProspect.email} />
+            <DetailRow icon={PhoneIcon} label="Teléfono" value={activeProspect.phone} />
+            <DetailRow icon={PaymentIcon} label="Valor Estimado" value={activeProspect.dealValueLabel} />
           </div>
 
-          <ProspectQuoteLink prospect={prospect} quoteNumber={quoteNumber} onNavigate={close} />
-          <ProspectNotes notes={prospect.notes} />
+          <ProspectQuoteLink prospect={activeProspect} quoteNumber={activeQuoteNumber} onNavigate={close} />
+          <ProspectNotes notes={activeProspect.notes} />
 
           <Separator />
-          <ProspectHistoryCard prospectId={prospect.id} />
+          <ProspectHistoryCard prospectId={activeProspect.id} />
 
-          <ProspectClosureInfo prospect={prospect} />
+          <ProspectClosureInfo prospect={activeProspect} />
 
           <Separator />
-          <ProspectActions prospect={prospect} onEdit={() => onEdit(prospect)} onClose={close} />
+          <ProspectActions prospect={activeProspect} onEdit={() => onEdit(activeProspect)} onClose={close} />
         </div>
         </Activity>
       </SheetContent>

@@ -271,7 +271,7 @@ export function EquipmentAssignmentDialog({
           </div>
           <FormDialogFooter>
             <FormDialogCancelButton onCancel={() => onOpenChange(false)} disabled={isLoading} />
-            <Button type="submit" disabled={!form.formState.isValid || isLoading || availabilityUnresolved}>
+            <Button type="submit" disabled={isLoading || availabilityUnresolved}>
               {isLoading ? "Creando reservas…" : "Confirmar y Crear reservas"}
             </Button>
           </FormDialogFooter>

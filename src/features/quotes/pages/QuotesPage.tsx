@@ -80,7 +80,9 @@ export default function QuotesPage() {
       subtitle="Crea y administra cotizaciones para clientes"
       actions={
         <RoleGuard module="Cotizaciones" minAccess="full" fallback={null}>
-          <Button onClick={() => navigate("/quotes/new")} size="sm"><AddIcon className="h-4 w-4 mr-1" />Nueva cotización</Button>
+          <Button asChild size="sm">
+            <Link to="/quotes/new"><AddIcon className="h-4 w-4 mr-1" />Nueva cotización</Link>
+          </Button>
         </RoleGuard>
       }
       rowCount={data?.totalCount}
@@ -116,6 +118,7 @@ export default function QuotesPage() {
       onRowClick={(q) => navigate(`/quotes/${q.id}`)}
       onRowPrefetch={(q) => quoteQueries.detail(q.id)}
       hasActiveFilters={hasActive}
+      activeFilterLabels={values.status !== "all" ? [`Estado: ${QUOTE_STATUS_TAB_LABELS[values.status] ?? values.status}`] : []}
       onClearFilters={reset}
       emptyIcon={DocumentIcon}
       emptyMessage="No hay cotizaciones aún"
@@ -138,20 +141,20 @@ export default function QuotesPage() {
           >
             <Card className="active:scale-[0.98] transition-transform">
               <CardContent className="p-4">
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1.5">
-                    <Untranslated className="font-mono font-semibold text-sm">{q.quote_number}</Untranslated>
-                    <Badge variant={q.quote_type === "sale" ? "default" : "secondary"} className="text-3xs px-1.5 py-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Untranslated className="font-mono font-semibold text-sm truncate">{q.quote_number}</Untranslated>
+                    <Badge variant={q.quote_type === "sale" ? "default" : "secondary"} className="text-3xs px-1.5 py-0 shrink-0">
                       {STATUS_LABELS[q.quote_type || "rental"] || "Renta"}
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <StatusBadge status={q.status} label={quoteLabel(q.status)} />
                     {/* R14-FE-02/06: mismo lenguaje de badge (punto) que el resto de estados. */}
-              {isExpired && <StatusBadge status="expired" label="Vencida" />}
+                    {isExpired && <StatusBadge status="expired" label="Vencida" />}
                   </div>
                 </div>
-                <p className={`text-sm ${q.customer_name && isPublicoGeneral(q.customer_name) ? "text-muted-foreground italic" : "text-muted-foreground"}`}>{q.customer_name ? <Untranslated>{q.customer_name}</Untranslated> : "Sin cliente"}</p>
+                <p className={`text-sm truncate ${q.customer_name && isPublicoGeneral(q.customer_name) ? "text-muted-foreground italic" : "text-muted-foreground"}`}>{q.customer_name ? <Untranslated>{q.customer_name}</Untranslated> : "Sin cliente"}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t">
                   <span className="text-xs text-muted-foreground">{formatDateRange(q.start_date, q.end_date)}</span>
                   <div className="flex items-center gap-1">

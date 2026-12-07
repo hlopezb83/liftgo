@@ -8,6 +8,16 @@ interface Props {
   metrics: CRMMetrics;
 }
 
+export function CRMHistoryLink({ className }: { className?: string }) {
+  return (
+    <Button asChild variant="ghost" size="sm" className={className}>
+      <Link to="/crm/cerrados">
+        Ver historial <ArrowRight className="h-3.5 w-3.5 ml-1" />
+      </Link>
+    </Button>
+  );
+}
+
 export function CRMHeaderKPIs({ metrics }: Props) {
   return (
     <div className="flex items-center gap-4 flex-wrap text-xs">
@@ -31,11 +41,7 @@ export function CRMHeaderKPIs({ metrics }: Props) {
           {metrics.wonCountMTD} · {formatCurrency(metrics.wonTotalMTD)}
         </span>
       </div>
-      <Button asChild variant="ghost" size="sm" className="h-7 text-xs ml-auto">
-        <Link to="/crm/cerrados">
-          Ver historial <ArrowRight className="h-3.5 w-3.5 ml-1" />
-        </Link>
-      </Button>
+      <CRMHistoryLink className="h-7 text-xs ml-auto" />
     </div>
   );
 }

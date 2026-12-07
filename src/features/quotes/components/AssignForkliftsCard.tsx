@@ -90,9 +90,9 @@ export function AssignForkliftsCard({ quoteId, lineItems }: Props) {
           const totalAssigned = linesData.reduce((sum, l) => sum + l.assignedCount, 0);
           if (totalAssigned >= totalRequired) return null;
           return (
-            <Alert variant="default" className="border-warning/30 bg-warning/10">
-              <WarnIcon className="h-4 w-4 text-warning" />
-              <AlertDescription className="text-warning">
+            <Alert variant="warning">
+              <WarnIcon className="h-4 w-4" />
+              <AlertDescription>
                 {totalRequired - totalAssigned === 1 ? "Falta 1 equipo" : `Faltan ${totalRequired - totalAssigned} equipos`} por asignar para poder facturar esta cotización.
               </AlertDescription>
             </Alert>

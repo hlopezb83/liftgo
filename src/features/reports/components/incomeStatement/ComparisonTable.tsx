@@ -18,7 +18,7 @@ export function ComparisonTable({ comparisonRows, yearTotals }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky left-0 bg-background z-10 min-w-[180px]">Concepto</TableHead>
+              <TableHead className="sticky left-0 bg-card z-20 min-w-[180px]">Concepto</TableHead>
               {yearTotals.map((yt) => (
                 <TableHead key={yt.year} className="text-right min-w-[120px]">{yt.year}</TableHead>
               ))}
@@ -29,7 +29,7 @@ export function ComparisonTable({ comparisonRows, yearTotals }: Props) {
           <TableBody>
             {comparisonRows.map((row) => (
               <TableRow key={row.label} className={row.isSubtotal ? "bg-muted/40 border-t border-border" : ""}>
-                <TableCell className={`sticky left-0 bg-background z-10 ${row.isSubtotal ? "font-semibold bg-muted/40" : ""}`}>
+                <TableCell className={`sticky left-0 bg-card z-10 ${row.isSubtotal ? "font-semibold bg-muted" : ""}`}>
                   {row.label}
                 </TableCell>
                 {row.yearValues.map((val, i) => (

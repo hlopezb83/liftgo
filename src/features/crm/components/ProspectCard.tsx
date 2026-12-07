@@ -43,6 +43,27 @@ export function ProspectCard({ prospect, quoteNumber, density, onClick, canWrite
     </button>
   ) : null;
 
+  const staleBadge = prospect.isStale ? (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={(e) => e.stopPropagation()}
+          aria-label={`Sin movimiento hace ${prospect.staleDays} días`}
+          className="relative shrink-0 inline-flex items-center justify-center rounded-full bg-warning/15 text-warning-text border border-warning/40 px-1.5 py-0.5 text-3xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch:before:absolute touch:before:-inset-2.5 touch:before:content-['']"
+        >
+          {prospect.staleDays}d
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left">
+        <span className="flex items-center gap-1.5 text-xs">
+          <InfoAlertIcon className="h-3 w-3" />
+          Sin movimiento hace {prospect.staleDays} días
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  ) : null;
+
   return (
     <div
       ref={setNodeRef}
@@ -51,33 +72,12 @@ export function ProspectCard({ prospect, quoteNumber, density, onClick, canWrite
     >
 
       <Card
-        className={`relative mb-2 ${isCompact ? "p-2" : "p-3"} cursor-pointer border hover:shadow-md transition-shadow`}
+        className={`relative mb-2 ${isCompact ? "p-2" : "p-3"} cursor-pointer border pointer-hover:hover:shadow-md transition-shadow`}
         onClick={openProspect}
       >
-        {prospect.isStale && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`Sin movimiento hace ${prospect.staleDays} días`}
-                className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full bg-warning/15 text-warning border border-warning/40 px-1.5 py-0.5 text-3xs font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {prospect.staleDays}d
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <span className="flex items-center gap-1.5 text-xs">
-                <InfoAlertIcon className="h-3 w-3" />
-                Sin movimiento hace {prospect.staleDays} días
-              </span>
-            </TooltipContent>
-          </Tooltip>
-        )}
-
         {isCompact
-          ? <ProspectCardCompact prospect={prospect} onOpen={openProspect} action={dragHandle} />
-          : <ProspectCardExpanded prospect={prospect} quoteNumber={quoteNumber} onOpen={openProspect} action={dragHandle} />}
+          ? <ProspectCardCompact prospect={prospect} onOpen={openProspect} staleBadge={staleBadge} action={dragHandle} />
+          : <ProspectCardExpanded prospect={prospect} quoteNumber={quoteNumber} onOpen={openProspect} staleBadge={staleBadge} action={dragHandle} />}
       </Card>
     </div>
   );

@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 interface CardPartsProps {
   prospect: Prospect;
   onOpen?: () => void;
+  staleBadge?: ReactNode;
   action?: ReactNode;
 }
 
@@ -19,9 +20,9 @@ function ProspectCompanyName({ prospect, onOpen, className }: Pick<CardPartsProp
     onClick={(event) => { event.stopPropagation(); onOpen(); }}>{prospect.companyName}</button>;
 }
 
-export function ProspectCardCompact({ prospect, onOpen, action }: CardPartsProps) {
+export function ProspectCardCompact({ prospect, onOpen, staleBadge, action }: CardPartsProps) {
   return (
-    <div className="flex items-center justify-between gap-2 pr-3">
+    <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-1.5 min-w-0">
         <CompanyIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
         <ProspectCompanyName prospect={prospect} onOpen={onOpen} className="text-xs font-semibold leading-tight truncate" />
@@ -29,6 +30,7 @@ export function ProspectCardCompact({ prospect, onOpen, action }: CardPartsProps
       <span className="text-xs font-semibold tabular-nums shrink-0">
         {prospect.dealValueLabel}
       </span>
+      {staleBadge}
       {action}
     </div>
   );
@@ -38,16 +40,17 @@ interface ExpandedProps extends CardPartsProps {
   quoteNumber?: string;
 }
 
-export function ProspectCardExpanded({ prospect, quoteNumber, onOpen, action }: ExpandedProps) {
+export function ProspectCardExpanded({ prospect, quoteNumber, onOpen, staleBadge, action }: ExpandedProps) {
   const navigate = useNavigateTransition();
   const showQuote = Boolean(prospect.quoteId);
   const showFooter = Boolean(prospect.createdByName || prospect.createdAtLabel);
 
   return (
     <>
-      <div className="flex items-start gap-2 pr-3">
+      <div className="flex items-start gap-2">
         <CompanyIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-        <ProspectCompanyName prospect={prospect} onOpen={onOpen} className="text-sm font-semibold leading-snug line-clamp-2" />
+        <ProspectCompanyName prospect={prospect} onOpen={onOpen} className="text-sm font-semibold leading-snug line-clamp-2 flex-1" />
+        {staleBadge}
         {action}
       </div>
       {prospect.contactPerson && (
