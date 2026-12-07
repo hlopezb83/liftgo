@@ -41,6 +41,9 @@ export function BrandMark({ size = "md", className }: BrandMarkProps) {
     <img
       src={GLOBAL_BRAND_LOGO_SRC}
       alt={GLOBAL_BRAND_NAME}
+      width={64}
+      height={64}
+      fetchPriority="high"
       className={cn(
         "rounded-md object-contain shrink-0",
         SIZE[size],
@@ -65,6 +68,9 @@ export function BrandLockup({ size = "md", className }: BrandMarkProps) {
     <img
       src={GLOBAL_BRAND_LOCKUP_SRC}
       alt={`${GLOBAL_BRAND_NAME} Montacargas`}
+      width={378}
+      height={112}
+      fetchPriority="high"
       className={cn(
         "w-auto max-w-full object-contain shrink-0",
         LOCKUP_SIZE[size],

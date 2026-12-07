@@ -111,10 +111,12 @@ export function SearchBar({
 
   return (
     <div className={`relative flex-1 ${className}`}>
-      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
       <Input
         ref={inputRef}
         type="search"
+        autoComplete="off"
+        spellCheck={false}
         placeholder={placeholder}
         aria-label={ariaLabel ?? placeholder}
         value={local}
@@ -135,7 +137,7 @@ export function SearchBar({
           aria-label="Limpiar búsqueda"
           title="Limpiar búsqueda"
         >
-          <CloseIcon className="h-3.5 w-3.5" />
+          <CloseIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
       ) : null}
       {captureCtrlK && (

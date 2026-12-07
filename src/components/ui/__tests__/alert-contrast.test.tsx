@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "../alert";
 
 describe("Alert — V01", () => {
   it.each([
+    ["destructive", "text-destructive-text", "[&>svg]:text-destructive-text"],
     ["warning", "text-warning-text", "[&>svg]:text-warning-text"],
     ["info", "text-info-text", "[&>svg]:text-info-text"],
   ] as const)("usa %s-text para texto e icono sin cambiar el borde ni el rol", (variant, textClass, iconClass) => {
@@ -24,7 +25,7 @@ describe("Alert — V01", () => {
     expect(title.parentElement).toBe(alert);
   });
 
-  it.each(["destructive", "success"] as const)("conserva la variante %s", (variant) => {
+  it.each(["success"] as const)("conserva la variante %s", (variant) => {
     render(<Alert variant={variant} />);
     expect(screen.getByRole("alert")).toHaveClass(`text-${variant}`, `[&>svg]:text-${variant}`, `border-${variant}/50`, `dark:border-${variant}`);
   });
