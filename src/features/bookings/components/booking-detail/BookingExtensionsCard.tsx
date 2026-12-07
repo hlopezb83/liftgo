@@ -40,6 +40,43 @@ interface Props {
   recurringBilling?: boolean | null;
 }
 
+function ExtensionBillAction({
+  extId,
+  releasableBookingId,
+  isBilled,
+  isPendingIssue,
+  billingUnavailable,
+}: {
+  extId: string;
+  releasableBookingId: string | null;
+  isBilled: boolean;
+  isPendingIssue: boolean;
+  billingUnavailable: boolean;
+}) {
+  if (releasableBookingId) {
+    return <ExtensionReleaseAction extensionId={extId} bookingId={releasableBookingId} disabled={billingUnavailable} />;
+  }
+  if (isBilled || isPendingIssue || billingUnavailable) {
+    return (
+      <BlockedActionButton
+        disabled={billingUnavailable}
+        block={isBilled || isPendingIssue ? describeBusinessBlock("extension_already_billed") : null}
+        size="sm"
+        variant="outline"
+      >
+        <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
+      </BlockedActionButton>
+    );
+  }
+  return (
+    <Button asChild size="sm" variant="outline">
+      <Link to={ROUTES.invoices.new} search={{ extension_id: extId }}>
+        <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
+      </Link>
+    </Button>
+  );
+}
+
 /** Estado de cobro de una extensión, derivado de sus vínculos con facturas. */
 function billingView(ext: Extension) {
   const invoiceId = ext.invoice_id ?? null;
@@ -128,28 +165,15 @@ export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurr
                   )}
 
 
-                  {showBillAction && (releasableBookingId ? (
-                    <ExtensionReleaseAction extensionId={ext.id} bookingId={releasableBookingId} disabled={billingUnavailable} />
-                  ) : isBilled || isPendingIssue || billingUnavailable ? (
-                    <BlockedActionButton
-                      disabled={billingUnavailable}
-                      block={
-                        isBilled || isPendingIssue
-                          ? describeBusinessBlock("extension_already_billed")
-                          : null
-                      }
-                      size="sm"
-                      variant="outline"
-                    >
-                      <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
-                    </BlockedActionButton>
-                  ) : (
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={ROUTES.invoices.new} search={{ extension_id: ext.id }}>
-                        <InvoiceIcon className="mr-2 h-4 w-4" /> Facturar extensión
-                      </Link>
-                    </Button>
-                  ))}
+                  {showBillAction && (
+                    <ExtensionBillAction
+                      extId={ext.id}
+                      releasableBookingId={releasableBookingId}
+                      isBilled={isBilled}
+                      isPendingIssue={isPendingIssue}
+                      billingUnavailable={billingUnavailable}
+                    />
+                  )}
                 </div>
               )}
             </div>

@@ -34,6 +34,19 @@ const FLEET_FACETS = {
   status: { type: "enum" as const, field: "status" as keyof Forklift, options: FORKLIFT_STATUSES },
 };
 
+function deriveForkliftsForFilter(forklifts: Forklift[], rentedIds: Set<string> | undefined): Forklift[] {
+  return forklifts.map((f) => {
+    if (!rentedIds || f.status !== "available") return f;
+    const derived = rentedIds.has(f.id) ? ("rented" as const) : ("available" as const);
+    return derived === f.status ? f : { ...f, status: derived };
+  });
+}
+
+function getActiveFilterLabels(status: string): string[] | undefined {
+  if (status === "all") return undefined;
+  return [`Estado: ${STATUS_LABELS[status] ?? status}`];
+}
+
 export default function FleetPage() {
   const forkliftPages = useForkliftsIncremental();
   const { isLoading, isError, refetch } = forkliftPages;
@@ -50,12 +63,7 @@ export default function FleetPage() {
   // v7.281.1 · memoizado: sin esto el arreglo era nuevo en cada render y la
   // tabla reiniciaba la paginación a la página 1.
   const forkliftsForFilter = useMemo(
-    () =>
-      forklifts.map((f) => {
-        if (!rentedIds || f.status !== "available") return f;
-        const derived = rentedIds.has(f.id) ? ("rented" as const) : ("available" as const);
-        return derived === f.status ? f : { ...f, status: derived };
-      }),
+    () => deriveForkliftsForFilter(forklifts, rentedIds),
     [forklifts, rentedIds],
   );
 
@@ -114,9 +122,7 @@ export default function FleetPage() {
     </div>
   );
 
-  const activeFilterLabels = values.status !== "all"
-    ? [`Estado: ${STATUS_LABELS[values.status] ?? values.status}`]
-    : undefined;
+  const activeFilterLabels = getActiveFilterLabels(values.status);
 
   const openCreate = () => navigate("/fleet/new");
   const exportFleet = () => exportToCsv(
