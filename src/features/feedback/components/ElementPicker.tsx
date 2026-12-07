@@ -54,20 +54,18 @@ export function ElementPicker({ onPick, onCancel }: Props) {
       {rect && (
         <>
           <div
-            className="absolute border-2 border-primary bg-primary/10 transition-all duration-75"
+            className="absolute top-0 left-0 border-2 border-primary bg-primary/10 transition-[transform,width,height] duration-75 will-change-transform"
             style={{
-              left: rect.left,
-              top: rect.top,
+              transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
               width: rect.width,
               height: rect.height,
             }}
           />
           {label && (
             <div
-              className="absolute bg-primary text-primary-foreground text-xs px-2 py-1 rounded font-mono whitespace-nowrap max-w-xs truncate"
+              className="absolute top-0 left-0 bg-primary text-primary-foreground text-xs px-2 py-1 rounded font-mono whitespace-nowrap max-w-xs truncate"
               style={{
-                left: rect.left,
-                top: Math.max(0, rect.top - 24),
+                transform: `translate3d(${rect.left}px, ${Math.max(0, rect.top - 24)}px, 0)`,
               }}
             >
               {label}

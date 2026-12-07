@@ -59,8 +59,8 @@ export function KanbanColumn({
         </p>
         <div className="mt-1.5 h-1 w-full rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full rounded-full transition-all"
-            style={{ width: `${pct}%`, backgroundColor: color }}
+            className="h-full w-full rounded-full origin-left transition-transform duration-200 ease-[var(--ease-out-ui)]"
+            style={{ transform: `scaleX(${pct / 100})`, backgroundColor: color }}
           />
         </div>
       </div>
@@ -79,10 +79,10 @@ export function KanbanColumn({
               <button
                 type="button"
                 onClick={onAdd}
-                className="w-full text-xs text-muted-foreground/70 hover:text-foreground border border-dashed border-border rounded-lg py-6 px-3 transition-colors hover:bg-accent/20"
+                className="w-full text-xs text-muted-foreground hover:text-foreground border border-dashed border-border rounded-lg py-6 px-3 transition-colors hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Sin prospectos<br />
-                <span className="text-xs opacity-70">Clic para agregar</span>
+                <span className="text-xs">Clic para agregar</span>
               </button>
             ) : items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">

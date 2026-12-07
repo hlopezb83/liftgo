@@ -127,7 +127,7 @@ export function ImageGalleryLightbox({ images, initialIndex = 0, open, onOpenCha
                 aria-label={`Ver imagen ${i + 1}: ${img.name}`}
                 aria-current={i === current ? "true" : undefined}
                 className={cn(
-                  "w-12 h-12 rounded-md overflow-hidden border-2 shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "w-12 h-12 rounded-md overflow-hidden border-2 shrink-0 transition-[border-color,opacity,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   i === current ? "border-primary ring-1 ring-primary/30" : "border-transparent opacity-60 hover:opacity-100"
                 )}
               >

@@ -43,7 +43,7 @@ function StatementMainRow({
       className={`${row.isSubtotal ? "bg-muted/40 border-t border-border" : ""}`}
     >
       <TableCell
-        className={`sticky left-0 bg-background z-10 ${row.isSubtotal ? "font-semibold bg-muted/40" : ""}`}
+        className={`sticky left-0 bg-card z-10 ${row.isSubtotal ? "font-semibold bg-muted" : ""}`}
       >
         <span className="flex items-center gap-1">
           {isExpandable ? (
@@ -138,7 +138,7 @@ function BreakdownRowGroup({
     <>
       {breakdownRows.map((bRow) => (
         <TableRow key={bRow.label} className="bg-muted/10">
-          <TableCell className="sticky left-0 bg-muted/10 z-10 text-muted-foreground text-xs">
+          <TableCell className="sticky left-0 bg-muted z-10 text-muted-foreground text-xs">
             {onOpenDocuments ? (
               <DocumentAmount
                 label={`Ver documentos de ${bRow.label.trim()}`}

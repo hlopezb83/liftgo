@@ -1,9 +1,9 @@
 import { useId } from "react";
-import { SearchIcon, X, LayoutGrid, Rows3, AddIcon, FilterIcon } from "@/components/icons";
+import { SearchBar } from "@/components/forms/SearchBar";
+import { X, LayoutGrid, Rows3, AddIcon, FilterIcon } from "@/components/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -11,7 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { VALUE_RANGE_OPTIONS, AGE_RANGE_OPTIONS } from "../lib/constants";
-import { CRMHeaderKPIs } from "./CRMHeaderKPIs";
+import { CRMHeaderKPIs, CRMHistoryLink } from "./CRMHeaderKPIs";
 import type { CRMFilters, ValueRange, AgeRange } from "../hooks/useCRMFilters";
 import type { CRMMetrics } from "../hooks/useCRMMetrics";
 
@@ -125,16 +125,13 @@ export function CRMToolbar({
 
 
       <div className="flex items-end gap-2 flex-wrap">
-        <div className="relative flex-1 sm:flex-none sm:w-64 min-w-[180px]">
-          <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            value={filters.search}
-            onChange={(e) => update("search", e.target.value)}
-            placeholder="Buscar…"
-            aria-label="Buscar prospectos por empresa, contacto o teléfono"
-            className="h-8 pl-8 text-sm"
-          />
-        </div>
+        <SearchBar
+          value={filters.search}
+          onChange={(v) => update("search", v)}
+          placeholder="Buscar…"
+          aria-label="Buscar prospectos por empresa, contacto o teléfono"
+          className="flex-1 sm:flex-none sm:w-64 min-w-[180px]"
+        />
 
         {isMobile ? (
           <Sheet>
@@ -164,11 +161,13 @@ export function CRMToolbar({
           </Button>
         )}
 
-        {metrics && !isMobile && (
+        {isMobile ? (
+          <CRMHistoryLink className="h-8 text-xs ml-auto" />
+        ) : metrics ? (
           <div className="ml-auto">
             <CRMHeaderKPIs metrics={metrics} />
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -90,7 +90,7 @@ export function AssignForkliftsLineRow({
       )}
 
       {needsMore && eligibleForklifts.length === 0 && (
-        <p className="text-xs text-warning flex items-center gap-1">
+        <p className="text-xs text-warning-text flex items-center gap-1">
           <WarnIcon className="h-3 w-3" />
           No quedan equipos disponibles para esta partida
         </p>
