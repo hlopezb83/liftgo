@@ -1,10 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DeliveryFormDialog, type DeliveryBookingContext } from "@/features/deliveries";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { todayKeyMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 import { bookingNextStep, type BookingNextAction, type BookingTransport } from "../../hooks/bookingDetail/bookingNextStep";
 import { useBookingTransportContext } from "../../hooks/bookingDetail/useBookingTransportContext";
 import { type BookingWithForklift } from "../../hooks/useBookings";
@@ -64,9 +64,9 @@ function NextAction({ action, bookingId, canWrite, onSchedule }: {
 }) {
   if (!action) return null;
   switch (action.kind) {
-    case "transport": return <Button asChild className="shrink-0"><Link to={`/deliveries/${action.id}`}>{action.label}</Link></Button>;
+    case "transport": return <Button asChild className="shrink-0"><Link to="/deliveries/$id" params={{ id: action.id }}>{action.label}</Link></Button>;
     case "review": return <Button asChild variant="outline" className="shrink-0"><a href="#booking-transports">{action.label}</a></Button>;
-    case "return": return canWrite && <Button asChild className="shrink-0"><Link to={`/returns?booking_id=${bookingId}${action.early ? "&early=1" : ""}`}>{action.label}</Link></Button>;
+    case "return": return canWrite && <Button asChild className="shrink-0"><Link to="/returns" search={action.early ? { booking_id: bookingId, early: "1" } : { booking_id: bookingId }}>{action.label}</Link></Button>;
     case "schedule": return canWrite && <Button className="shrink-0" onClick={() => onSchedule(action.type)}>{action.label}</Button>;
   }
 }

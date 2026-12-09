@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -11,7 +12,6 @@ import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { parseLineItems } from "@/lib/domain/lineItems";
 import { roundMoney, sumMoney } from "@/lib/money";
 import { type PaymentLike, sumPaymentsInInvoiceCurrency } from "@/lib/money/paymentCurrency";
-import { useParams } from "@/lib/router-compat";
 import { InvoiceDetailBody } from "../components/invoice-detail/InvoiceDetailBody";
 import { useCreditNotesForInvoice } from "../hooks/creditNotes/useCreditNotes";
 import { useInvoiceDetailActions } from "../hooks/invoiceDetail/useInvoiceDetailActions";
@@ -64,7 +64,7 @@ function deriveInvoiceData(
 }
 
 export default function InvoiceDetail() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const { data: invoice, isLoading, isError, refetch } = useInvoice(id);
   const paymentsQuery = usePayments(id);

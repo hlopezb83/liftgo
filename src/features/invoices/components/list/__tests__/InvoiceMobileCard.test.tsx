@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import { describe, expect, it } from "vitest";
 import { InvoiceMobileCard, type InvoiceCardItem } from "../InvoiceMobileCard";

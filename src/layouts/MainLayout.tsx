@@ -1,3 +1,4 @@
+import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { KeyboardShortcutsDialog } from "@/components/feedback/KeyboardShortcutsDialog";
@@ -13,8 +14,6 @@ import { useMainScrollRestoration } from "@/layouts/hooks/useMainScrollRestorati
 import { OfflineBanner } from "@/layouts/OfflineBanner";
 import { TopbarBreadcrumbs } from "@/layouts/TopbarBreadcrumbs";
 import { TopbarUserMenu } from "@/layouts/TopbarUserMenu";
-import { useLocation } from "@/lib/router-compat";
-import { Link, Outlet } from "@/lib/router-compat-ui";
 import { NAV_SHORTCUTS } from "@/lib/shortcuts/registry";
 
 function focusSearchInput() {
@@ -75,7 +74,9 @@ export default function MainLayout() {
       <PageActionsProvider>
         <div className="h-[100dvh] flex w-full">
           <Link
-            to={`${location.pathname}${location.search}#main-content`}
+            to={location.pathname}
+            search={location.search}
+            hash="main-content"
             state={location.state}
             onClick={(event) => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { ReadOnlyLineItemsTable } from "@/components/domain/ReadOnlyLineItemsTable";
 import { TotalsSummary } from "@/components/domain/TotalsSummary";
 import { WarnIcon } from "@/components/icons";
@@ -7,7 +8,6 @@ import type { BookingWithForklift } from "@/features/bookings";
 import type { useQuote } from "@/features/quotes";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { getInvoiceBackNavigation } from "@/lib/navigation/customerInvoiceOrigins";
-import { useLocation } from "@/lib/router-compat";
 import { StampErrorDialog } from "../StampErrorDialog";
 import { InvoiceCreditBalanceCard } from "./InvoiceCreditBalanceCard";
 import { InvoiceCreditNotesCard } from "./InvoiceCreditNotesCard";
@@ -71,8 +71,8 @@ function stampDialogData(error: Props["actions"]["stampError"]) {
 export function InvoiceDetailBody({
   invoice, id, derived, actions, userRole, sourceQuote, sourceBookings, refetch,
 }: Props) {
-  const location = useLocation();
-  const backNavigation = getInvoiceBackNavigation(location.state, invoice.customer_id);
+  const locationState = useLocation({ select: (loc) => loc.state });
+  const backNavigation = getInvoiceBackNavigation(locationState, invoice.customer_id);
   const { paymentList, lineItems, cfdiStatus, totalPaid, creditedAmount, total, balance,
     unconvertiblePayments, showCfdiError, showCollectionNotes, visibility, ppdStamped } = derived;
   const currency = invoice.moneda ?? "MXN";

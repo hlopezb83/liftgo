@@ -1,4 +1,4 @@
-import { useParams } from "@/lib/router-compat";
+import { useParams } from "@tanstack/react-router";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { CONTRACT_STATUS_LABELS } from "../../lib/contractStatusLabels";
 import { useContract, useSetSentContractSigner, useUpdateContract } from "../useContracts";
@@ -8,7 +8,7 @@ import { useContract, useSetSentContractSigner, useUpdateContract } from "../use
  * de Contrato para que el componente de página quede declarativo.
  */
 export function useContractDetailLogic() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const { data: contract, isLoading, isError, refetch } = useContract(id);
   const updateContract = useUpdateContract();
   const setSentSigner = useSetSentContractSigner();

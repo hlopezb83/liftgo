@@ -1,5 +1,25 @@
 import { isValidUuid } from "@/lib/isValidUuid";
 
+/**
+ * Contrato de escritura de `location.state`: destinos de retorno que una
+ * pantalla captura antes de navegar. La lectura sigue tratando el estado del
+ * historial como no confiable (`OriginState` + `isOriginFor`).
+ */
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    invoiceListBackTo?: string;
+    reportInvoiceBackTo?: string;
+    bookingInvoiceBackTo?: string;
+    /** Estado previo de la reserva; se valida campo por campo al volver. */
+    bookingReturnState?: unknown;
+    customerInvoiceBackTo?: string;
+    customerListBackTo?: string;
+    supplierListBackTo?: string;
+    quoteReturnTo?: string;
+    calendarReturnTo?: string;
+  }
+}
+
 type OriginState = {
   invoiceListBackTo?: unknown;
   reportInvoiceBackTo?: unknown;

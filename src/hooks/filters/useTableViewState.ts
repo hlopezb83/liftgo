@@ -1,5 +1,6 @@
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { APP_CONFIG } from "@/lib/config";
-import { useLocation, useSearchParams } from "@/lib/router-compat";
 import type {
   PaginationState,
   SortingState,
@@ -11,8 +12,10 @@ export function useTableViewState(
   rowCount?: number,
   initialSorting: SortingState = [],
 ) {
-  const [params, setParams] = useSearchParams();
   const location = useLocation();
+  const router = useRouter();
+  const navigate = useNavigateTransition();
+  const params = new URLSearchParams(location.searchStr);
   const integer = (key: string, fallback: number, max: number) => {
     const raw = params.get(key);
     const n = raw && /^\d+$/.test(raw) ? Number(raw) : NaN;
@@ -46,15 +49,18 @@ export function useTableViewState(
   } catch {
     /* Invalid or older links use the default order. */
   }
-  const update = (change: (next: URLSearchParams) => void) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        change(next);
-        return next;
-      },
-      { replace: true, expectedPathname: location.pathname },
-    );
+  const update = (change: (next: URLSearchParams) => void) => {
+    // Chained updates in one tick must see each other's writes, so read the
+    // router's live location instead of the render snapshot.
+    const live = router.state.location;
+    // A screen may remain mounted while a sibling loader is pending. Its
+    // queued view updates must not navigate or overwrite the new screen.
+    if (live.pathname !== location.pathname) return;
+    const next = new URLSearchParams(live.searchStr);
+    change(next);
+    const qs = next.toString();
+    navigate({ pathname: live.pathname, search: qs ? `?${qs}` : "" }, { replace: true });
+  };
   return {
     controlledPagination: pagination,
     onControlledPaginationChange: (updater: Updater<PaginationState>) => {

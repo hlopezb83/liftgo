@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useLocation } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceDetailBody } from "@/features/invoices/components/invoice-detail/InvoiceDetailBody";
-import { useLocation } from "@/lib/router-compat";
 import MainLayout from "@/layouts/MainLayout";
 import { parseSearch, stringifySearch } from "@/lib/navigation/searchSerialization";
 import CustomersPage from "../CustomersPage";
@@ -92,7 +91,7 @@ const invoiceProps = {
 function Flow() {
   const location = useLocation();
   return <>
-    <output data-testid="location">{`${location.pathname}${location.search}${location.hash}`}</output>
+    <output data-testid="location">{`${location.pathname}${location.searchStr}${location.hash ? `#${location.hash}` : ""}`}</output>
     {location.pathname === "/customers" ? (
       <CustomersPage />
     ) : location.pathname.startsWith("/customers/") ? (

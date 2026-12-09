@@ -30,8 +30,17 @@ vi.mock("@/features/platform", async () => {
     PlatformSessionProvider: ({ children }: { children: ReactNode }) => <section data-testid="platform-cache">{children}</section> };
 });
 vi.mock("@/lib/query/IdentityScopedPersistence", () => ({ IdentityScopedPersistence: ({ children }: { children: ReactNode }) => children }));
-vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ pathname: state.path, search: state.search }) }));
-vi.mock("@/lib/router-compat-ui", () => ({ Navigate: ({ to }: { to: string }) => <p>Destino: {to}</p> }));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tanstack/react-router")>();
+  const current = () => ({ pathname: state.path, searchStr: state.search, search: {}, hash: "", state: {} });
+  return {
+    ...actual,
+    useLocation: (options?: { select?: (location: ReturnType<typeof current>) => unknown }) =>
+      options?.select ? options.select(current()) : current(),
+    Navigate: ({ to, search }: { to: string; search?: Record<string, string> }) =>
+      <p>Destino: {to}{search ? `?${new URLSearchParams(search)}` : ""}</p>,
+  };
+});
 import { AuthGuard } from "../AuthGuard";
 import { WorkspaceProviders } from "../WorkspaceProviders";
 

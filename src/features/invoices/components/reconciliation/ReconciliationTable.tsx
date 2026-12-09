@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
   DataTableV2,
@@ -10,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { STATUS_LABELS } from "@/lib/constants";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithDisplayCode } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 
 interface Row {
@@ -64,7 +64,7 @@ export function ReconciliationTable({ rows, isLoading }: { rows: Row[]; isLoadin
         header: "Folio interno",
         accessorKey: "invoice_number",
         cell: ({ row }) => (
-          <Link to={`/invoices/${row.original.id}`} className="font-mono underline">
+          <Link to="/invoices/$id" params={{ id: row.original.id }} className="font-mono underline">
             {row.original.invoice_number}
           </Link>
         ),

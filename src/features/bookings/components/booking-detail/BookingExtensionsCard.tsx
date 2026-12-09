@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ROUTES } from "@/app-routes/routes";
 import { BlockedActionButton } from "@/components/feedback/BlockedActionButton";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useHasFinancialAccess, useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { useLocation } from "@/lib/router-compat";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { extensionBillableRange, extensionBillingBadgeLabel, linkedInvoiceDefinitivelyCancelled, type ExtensionLinkedInvoice } from "../../lib/extensionBilling";
 import { ExtensionReleaseAction } from "./ExtensionReleaseAction";
@@ -156,7 +155,7 @@ export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurr
                       size="sm"
                       variant="ghost"
                       onClick={() =>
-                        navigate(ROUTES.invoices.detail((invoiceId ?? pendingInvoiceId) as string), { state: { bookingInvoiceBackTo: `${location.pathname}${location.search}`, bookingReturnState: location.state } })
+                        navigate(ROUTES.invoices.detail((invoiceId ?? pendingInvoiceId) as string), { state: { bookingInvoiceBackTo: `${location.pathname}${location.searchStr}`, bookingReturnState: location.state } })
                       }
                     >
                       Ver factura

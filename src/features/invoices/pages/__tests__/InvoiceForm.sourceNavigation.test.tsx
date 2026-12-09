@@ -35,13 +35,13 @@ vi.mock("../../components/invoice-form/SaleAssignmentBlocked", () => ({ SaleAssi
 import InvoiceForm from "../InvoiceForm";
 import { ConfirmProvider } from "@/components/feedback/ConfirmProvider";
 import { TestRouter } from "@/test/router";
-import { useNavigate, useLocation } from "@/lib/router-compat";
+import { useLocation, useRouter } from "@tanstack/react-router";
 function Navigation({ from, to }: { from: string; to: string }) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  return <><span data-testid="location">{location.search}</span>
-    <button onClick={() => navigate(`/invoices/new?${from}&tab=notes`)}>Change tab</button>
-    <button onClick={() => navigate(`/invoices/new?${to}`)}>Source B</button>
+  const { history } = useRouter();
+  const searchStr = useLocation({ select: (location) => location.searchStr });
+  return <><span data-testid="location">{searchStr}</span>
+    <button onClick={() => history.push(`/invoices/new?${from}&tab=notes`)}>Change tab</button>
+    <button onClick={() => history.push(`/invoices/new?${to}`)}>Source B</button>
     <InvoiceForm />
   </>;
 }

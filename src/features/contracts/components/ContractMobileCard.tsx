@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ChevronRightIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Untranslated } from "@/components/ui/Untranslated";
-import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange } from "@/lib/utils";
 import { getContractExpiryLabel, getContractExpiryState } from "../lib/contractExpiry";
 import { CONTRACT_STATUS_LABELS } from "../lib/contractStatusLabels";
@@ -24,7 +24,8 @@ export function ContractMobileCard({ contract }: { contract: ContractCardItem })
   const expiryLabel = getContractExpiryLabel(expiry);
   return (
     <Link
-      to={`/contracts/${contract.id}`}
+      to="/contracts/$id"
+      params={{ id: contract.id }}
       aria-label={`Ver contrato ${contract.contract_number}${contract.customer_name ? ` de ${contract.customer_name}` : ""}`}
       className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >

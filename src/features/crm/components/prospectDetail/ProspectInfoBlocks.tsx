@@ -1,8 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { DocumentIcon, StickyNote } from "@/components/icons";
 import { badgeVariants } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { cn } from "@/lib/utils";
 import { LOST_REASON_LABELS } from "../../lib/constants";
 import type { Prospect } from "../../hooks/useProspects";
@@ -23,7 +23,8 @@ export function ProspectQuoteLink({ prospect, quoteNumber, onNavigate }: Props) 
         <div>
           <p className="text-xs text-muted-foreground">Cotización Vinculada</p>
           <Link
-            to={`/quotes/${prospect.quoteId}`}
+            to="/quotes/$id"
+            params={{ id: prospect.quoteId }}
             className={cn(badgeVariants({ variant: "secondary" }), "gap-1 mt-1 hover:bg-accent")}
             onClick={(event) => {
               if (event.button === 0 && !event.defaultPrevented && !event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey) onNavigate();

@@ -1,4 +1,5 @@
 import type { LiftgoTableFeatures } from "./features";
+import type { HistoryState } from "@tanstack/react-router";
 import type {
   ColumnDef as TanstackColumnDef,
   Header as TanstackHeader,
@@ -22,8 +23,9 @@ export type ColumnKind = "text" | "number" | "money" | "date" | "badge";
 export interface TableRowAction<T> {
   columnId: string;
   label: (item: T) => string;
+  /** Href interno (puede incluir `?query`/`#hash`); se separa con `hrefTarget`. */
   to?: (item: T) => string;
-  state?: (item: T) => unknown;
+  state?: (item: T) => HistoryState;
 }
 
 declare module "@tanstack/react-table" {

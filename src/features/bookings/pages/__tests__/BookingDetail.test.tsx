@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TestRouter } from "@/test/router";
-import { useLocation } from "@/lib/router-compat";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import BookingDetail from "../BookingDetail";
@@ -49,7 +49,7 @@ function BookingWithOrigin({ origin }: { origin?: string }) {
   const location = useLocation();
   const navigate = useNavigateTransition();
   return <>
-    <output data-testid="booking-url">{location.pathname}{location.search}</output>
+    <output data-testid="booking-url">{location.pathname}{location.searchStr}</output>
     {location.pathname === "/" ? <button onClick={() => navigate("/bookings/bk-1", { state: { calendarReturnTo: origin } })}>Abrir desde origen</button> : <BookingDetail />}
   </>;
 }

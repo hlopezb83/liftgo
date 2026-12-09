@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CustomersPage from "../CustomersPage";
 
-const state = vi.hoisted(() => ({ search: "", canWrite: true, create: vi.fn(), link: vi.fn(), navigate: vi.fn() }));
+const state = vi.hoisted(() => ({ search: "", canWrite: true, create: vi.fn(), link: vi.fn(),
+  navigate: vi.fn((to: unknown) => {
+    if (typeof to === "object" && to !== null && "search" in to) state.search = String(to.search ?? "").replace(/^\?/, "");
+  }) }));
 vi.mock("@/components/dataTable/v2", () => ({ useLiftgoTable: () => ({}) }));
 vi.mock("@/components/layout/ListPageLayout", () => ({
   ListPageLayout: ({ actions, onRowClick, mobileCardRender }: {
@@ -18,12 +21,14 @@ vi.mock("@/hooks/filters/useTableFilters", () => ({
 }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => state.navigate }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: () => null }));
-vi.mock("@/lib/router-compat", () => ({
-  useLocation: () => ({ pathname: "/customers", search: state.search ? `?${state.search}` : "", hash: "#results" }),
-  useSearchParams: () => [new URLSearchParams(state.search), (params: URLSearchParams | Record<string, string>) => {
-    state.search = new URLSearchParams(params).toString();
-  }],
-}));
+vi.mock("@tanstack/react-router", async (importOriginal) => {
+  const location = () => ({ pathname: "/customers", searchStr: state.search ? `?${state.search}` : "", hash: "results" });
+  return {
+    ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+    useLocation: (opts?: { select?: (loc: ReturnType<typeof location>) => unknown }) => opts?.select ? opts.select(location()) : location(),
+    useRouter: () => ({ state: { location: { pathname: "/customers" } } }),
+  };
+});
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn() }));
 vi.mock("../../hooks/useCustomersColumns", () => ({ useCustomersColumns: () => [] }));
 vi.mock("../../hooks/customerQueries", () => ({

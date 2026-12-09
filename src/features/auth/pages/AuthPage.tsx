@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent as ReactFormEvent } from "react";
 import { AuthBrandPanel } from "@/components/branding/AuthBrandPanel";
 import { UsersIcon } from "@/components/icons";
@@ -6,7 +7,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentVersion } from "@/features/changelog";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useLocation } from "@/lib/router-compat";
 import {
   dismissAuthError,
   notifyAuthError,
@@ -25,7 +25,7 @@ function recoveryNoticeStatus(recovery: RecoveryStatus, sessionMatches: boolean)
 
 export default function AuthPage({ platform = false, destination = "/platform" }: { platform?: boolean; destination?: string }) {
   const { user, signIn, signOut, resetPassword, updatePassword } = useAuth();
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const navigate = useNavigateTransition();
   const recovery = useRecoveryStatus();
   // El guard conserva la ruta protegida cuando se necesita iniciar sesión.

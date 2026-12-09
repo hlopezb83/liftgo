@@ -1,7 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { SuccessIcon, ErrorIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/lib/router-compat-ui";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import { formatRecurringFailure } from "../../lib/formatRecurringFailure";
 import type { GenerateRecurringResponse } from "../../hooks/recurring/useGenerateRecurringInvoices";
@@ -54,7 +54,7 @@ export function RecurringInvoicesResultDialog({ open, onOpenChange, result, book
                     <span className="text-muted-foreground">
                       {c.bookingIds.length} reserva{c.bookingIds.length === 1 ? "" : "s"}
                     </span>
-                    <Link to={`/invoices/${c.invoiceId}`} className="font-mono text-sm underline">
+                    <Link to="/invoices/$id" params={{ id: c.invoiceId }} className="font-mono text-sm underline">
                       {c.invoiceNumber ?? "Ver factura"}
                     </Link>
                   </div>
@@ -72,7 +72,7 @@ export function RecurringInvoicesResultDialog({ open, onOpenChange, result, book
                     <span className="text-muted-foreground">
                       {invoice.bookingIds.length} reserva{invoice.bookingIds.length === 1 ? "" : "s"}
                     </span>
-                    <Link to={`/invoices/${invoice.invoiceId}`} className="font-mono text-sm underline">
+                    <Link to="/invoices/$id" params={{ id: invoice.invoiceId }} className="font-mono text-sm underline">
                       {invoice.invoiceNumber ?? "Ver factura"}
                     </Link>
                   </div>

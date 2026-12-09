@@ -1,7 +1,7 @@
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { deriveFlow, sanitizeRoute } from "@/lib/observability/routeContext";
 import { Sentry } from "@/lib/observability/sentry";
-import { useLocation } from "@/lib/router-compat";
 
 /**
  * Emite un breadcrumb `navigation` y actualiza los tags `flow`/`route` en
@@ -32,7 +32,7 @@ export function SentryNavigationSync(): null {
       route: to,
       // `search` puede traer filtros con IDs — dejamos que scrubUrl lo redacte
       // más adelante si aparece en URLs anexadas por otros breadcrumbs.
-      hasQuery: location.search.length > 0,
+      hasQuery: location.searchStr.length > 0,
       hasHash: location.hash.length > 0,
     });
 
@@ -45,7 +45,7 @@ export function SentryNavigationSync(): null {
     });
 
     prevRef.current = to;
-  }, [location.pathname, location.search, location.hash]);
+  }, [location.pathname, location.searchStr, location.hash]);
 
   return null;
 }

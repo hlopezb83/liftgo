@@ -1,3 +1,4 @@
+import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useRef } from "react";
 import { BrandLockup } from "@/components/BrandMark";
 import { LogOut, Menu, DashboardIcon, CalendarDays, InvoiceIcon, DocumentIcon, MessageSquare, TrophyIcon, VerifiedDocIcon, ExpenseIcon } from "@/components/icons";
@@ -13,8 +14,6 @@ import { usePublicBranding } from "@/features/company-settings";
 import { FeedbackFab } from "@/features/feedback";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { OfflineBanner } from "@/layouts/OfflineBanner";
-import { useLocation } from "@/lib/router-compat";
-import { Link, Outlet } from "@/lib/router-compat-ui";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -43,7 +42,9 @@ export default function CustomerPortalLayout() {
   return (
     <div className="h-[100dvh] max-w-full overflow-x-clip bg-background flex flex-col">
       <Link
-        to={`${location.pathname}${location.search}#portal-main-content`}
+        to={location.pathname}
+        search={location.search}
+        hash="portal-main-content"
         state={location.state}
         onClick={(event) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

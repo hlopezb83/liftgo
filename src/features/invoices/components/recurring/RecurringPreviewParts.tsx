@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { memo } from "react";
 import { InfoAlertIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { recurringLineKey } from "../../lib/recurringSelection";
 import { recurringCurrency } from "./recurringPreviewPresentation";
 import type { RecurringPreviewLine } from "../../hooks/recurring/usePreviewRecurringInvoices";
@@ -51,20 +51,21 @@ const REASON_LABEL: Record<NonNullable<RecurringPreviewLine["reason"]>, string> 
 };
 
 function IneligibleBadge({ line }: { line: RecurringPreviewLine }) {
-  const isAlreadyInvoiced = line.reason === "already_invoiced" && line.existingInvoiceId;
+  const existingInvoiceId = line.reason === "already_invoiced" ? line.existingInvoiceId : undefined;
   return (
     <Badge variant="secondary" className="max-w-full whitespace-normal gap-1">
       <InfoAlertIcon className="h-3 w-3" />
-      {isAlreadyInvoiced ? (
+      {existingInvoiceId ? (
         <Link
-          to={`/invoices/${line.existingInvoiceId}`}
+          to="/invoices/$id"
+          params={{ id: existingInvoiceId }}
           className="underline"
           onClick={(e) => e.stopPropagation()}
         >
           {line.existingInvoiceNumber ?? "Ya facturada"}
         </Link>
       ) : line.reason === "quote_charge_review" && line.quoteId ? (
-        <Link to={`/quotes/${line.quoteId}`} className="underline" onClick={(event) => event.stopPropagation()}>
+        <Link to="/quotes/$id" params={{ id: line.quoteId }} className="underline" onClick={(event) => event.stopPropagation()}>
           Revisar historial de cargos en cotización
         </Link>
       ) : (

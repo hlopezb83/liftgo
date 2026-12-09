@@ -1,10 +1,10 @@
+import { useLocation } from "@tanstack/react-router";
 import { getDay, isSameDay, startOfWeek } from "date-fns";
 import { useState } from "react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import type { Tables } from "@/integrations/supabase/types";
 import { BOOKING_STATUS } from "@/lib/constants";
-import { useLocation } from "@/lib/router-compat";
 import { formatMtyDate } from "@/lib/utils";
 import type { BarSegment, MaintenanceSegment } from "../hooks/useGanttSegments";
 
@@ -57,7 +57,7 @@ export function GanttRow({ forklift, segments, days, maintenanceSegments = [], c
             onOpen={canOpenBookings ? () => {
               if (location.pathname !== "/calendar") return;
               navigate("/bookings/" + segment.booking.id, {
-                state: { calendarReturnTo: location.pathname + location.search },
+                state: { calendarReturnTo: location.pathname + location.searchStr },
               });
             } : undefined}
           />

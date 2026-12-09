@@ -19,6 +19,16 @@ vi.mock("@/features/platform/hooks/usePlatformAccess", async (original) => ({
 }));
 vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ pathname: "/platform" }) }));
 vi.mock("@/lib/router-compat-ui", () => ({ Navigate: () => null, Link: () => null }));
+// PlatformGuard may read routing through either API while router-compat is retired.
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useLocation: (options?: { select?: (location: { pathname: string; searchStr: string }) => unknown }) => {
+    const location = { pathname: "/platform", searchStr: "" };
+    return options?.select ? options.select(location) : location;
+  },
+  Navigate: () => null,
+  Link: () => null,
+}));
 
 afterEach(() => { clearSentryIdentity(); state.user = { id: "actor-a", email: "audit@example.com" }; vi.unstubAllGlobals(); });
 

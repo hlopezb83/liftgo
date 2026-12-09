@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { routeLoaders } from "@/app-routes/routes-config";
 import { ChevronRightIcon } from "@/components/icons";
@@ -8,7 +9,6 @@ import {
 } from "@/components/ui/sidebar";
 import { useCurrentVersion } from "@/features/changelog";
 import { NavLink } from "@/layouts/NavLink";
-import { useLocation } from "@/lib/router-compat";
 import { isNavItemActive } from "./isNavItemActive";
 import { useSidebarBadgeCounts } from "./useSidebarBadgeCounts";
 import type { NavGroup, NavItem } from "./navConfig";
@@ -68,7 +68,7 @@ function NavMenuItem({ item }: { item: NavItem }) {
   const timerRef = useRef<number | null>(null);
   const itemRef = useRef<HTMLLIElement>(null);
   const loader = routeLoaders[item.url];
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const isActive = isNavItemActive(pathname, item.url);
   // V27-03: en móvil el panel es un overlay; al navegar tapaba el destino.
   const { isMobile, setOpenMobile } = useSidebar();
@@ -162,7 +162,7 @@ function NavMenuItem({ item }: { item: NavItem }) {
 export function SidebarNavSection({ group }: { group: NavGroup }) {
   const { state } = useSidebar();
   const collapsedSidebar = state === "collapsed";
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const hasActive = group.items.some((i) => isNavItemActive(pathname, i.url));
   // Prioridad: lo que el usuario dejó guardado > defaultOpen del grupo > activo.
   const [open, setOpen] = useState(() => {

@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceDetailBody } from "../InvoiceDetailBody";
 
 const mocks = vi.hoisted(() => ({ state: null as unknown, navigate: vi.fn() }));
-vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ state: mocks.state }) }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useLocation: (opts?: { select?: (loc: { state: unknown }) => unknown }) => {
+    const loc = { state: mocks.state };
+    return opts?.select ? opts.select(loc) : loc;
+  },
+}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => mocks.navigate }));
 vi.mock("@/components/domain/ReadOnlyLineItemsTable", () => ({ ReadOnlyLineItemsTable: () => null }));
 vi.mock("@/components/domain/TotalsSummary", () => ({ TotalsSummary: () => null }));

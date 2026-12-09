@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { DocumentIcon, CalendarIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { BookingWithForklift } from "@/features/bookings";
 import type { Tables } from "@/integrations/supabase/types";
-import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange } from "@/lib/utils";
 
 interface Props {
@@ -26,7 +26,7 @@ export function InvoiceSourceLinks({ sourceQuote, sourceBooking, sourceBookings 
           <CardContent className="py-3 flex items-center gap-2">
             <DocumentIcon className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Generada desde cotización:</span>
-            <Link to={`/quotes/${sourceQuote.id}`}>
+            <Link to="/quotes/$id" params={{ id: sourceQuote.id }}>
               <Badge variant="outline" className="cursor-pointer hover:bg-accent">
                 {sourceQuote.quote_number}
               </Badge>
@@ -54,7 +54,8 @@ export function InvoiceSourceLinks({ sourceQuote, sourceBooking, sourceBookings 
                 return (
                   <li key={b.id} className="min-w-0 max-w-full">
                     <Link
-                      to={`/bookings/${b.id}`}
+                      to="/bookings/$id"
+                      params={{ id: b.id }}
                       className="block max-w-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Badge

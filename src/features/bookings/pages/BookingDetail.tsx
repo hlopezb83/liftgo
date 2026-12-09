@@ -1,3 +1,4 @@
+import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -8,8 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { isValidUuid } from "@/lib/isValidUuid";
-import { useLocation, useParams } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 import { BookingBillingCard } from "../components/booking-detail/BookingBillingCard";
 import { BookingCustomerCard } from "../components/booking-detail/BookingCustomerCard";
 import { BookingExtensionsCard } from "../components/booking-detail/BookingExtensionsCard";
@@ -33,10 +32,10 @@ function bookingBackTo(state: unknown): string {
 }
 
 export default function BookingDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
-  const location = useLocation();
-  const backTo = bookingBackTo(location.state);
+  const locationState = useLocation({ select: (location) => location.state });
+  const backTo = bookingBackTo(locationState);
   const { data: booking, isLoading, isError, refetch } = useBooking(id);
   const canReadTransports = useHasModuleAccess("Entregas", "read");
   const { data: deliveries, isLoading: transportsLoading, isError: transportsError, isFetching: transportsFetching, fetchStatus: transportsFetchStatus, refetch: refetchTransports } = useBookingDeliveries(id, canReadTransports);
@@ -156,6 +155,6 @@ function BookingQuoteLink({ quoteId }: { quoteId: string | null }) {
   const canRead = useHasModuleAccess("Cotizaciones", "read");
   if (!canRead || !quoteId) return null;
   return <Button asChild variant="outline" className="justify-self-start">
-    <Link to={`/quotes/${quoteId}`}>Ver cotización de origen</Link>
+    <Link to="/quotes/$id" params={{ id: quoteId }}>Ver cotización de origen</Link>
   </Button>;
 }

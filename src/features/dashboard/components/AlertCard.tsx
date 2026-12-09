@@ -1,7 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { type LucideIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "@/lib/router-compat-ui";
+import { hrefTarget } from "@/lib/navigation/hrefTarget";
 import { cn } from "@/lib/utils";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 
@@ -51,7 +52,7 @@ export function AlertRow({ primary, secondary, rightTop, rightBottom, to, action
   const ActionIcon = action?.icon;
   return (
     <div className="flex items-center gap-1.5 p-2 rounded-lg bg-background/80 text-sm">
-      <Link to={to} className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Link {...hrefTarget(to)} className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <div className="min-w-0 flex-1 pr-2">
           <div className="font-medium truncate">{primary}</div>
           {secondary && <div className="text-muted-foreground text-xs truncate">{secondary}</div>}

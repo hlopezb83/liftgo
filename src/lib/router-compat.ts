@@ -9,9 +9,8 @@ import {
   useLocation as tsLocation,
   useParams as tsParams,
   useRouter,
-  useBlocker as tsUseBlocker,
 } from "@tanstack/react-router";
-import { useMemo, useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback } from "react";
 import { normalizeSearchStr, parseTo } from "./router-compat-url";
 
 export { normalizeSearchStr } from "./router-compat-url";
@@ -114,55 +113,4 @@ export function useSearchParams(): [URLSearchParams, (init: URLSearchParams | Re
     [nav, router],
   );
   return [params, setParams];
-}
-
-// ---------- useNavigationType (react-router compat) ----------
-
-export type NavigationType = "POP" | "PUSH" | "REPLACE";
-
-export function useNavigationType(): NavigationType {
-  const router = useRouter();
-  const [navType, setNavType] = useState<NavigationType>("POP");
-  useEffect(() => {
-    return router.history.subscribe((event: { action?: { type?: string } }) => {
-      const t = event.action?.type;
-      if (t === "PUSH" || t === "REPLACE") setNavType(t);
-      else setNavType("POP");
-    });
-  }, [router]);
-  return navType;
-}
-
-// ---------- useBlocker (react-router v7 compat) ----------
-
-type BlockerFnArgs = {
-  currentLocation: { pathname: string; search: string };
-  nextLocation: { pathname: string; search: string };
-};
-
-export function useBlocker(shouldBlock: boolean | ((args: BlockerFnArgs) => boolean)): {
-  state: "blocked" | "unblocked";
-  proceed?: () => void;
-  reset?: () => void;
-} {
-  const router = useRouter();
-  const blocker = tsUseBlocker({
-    shouldBlockFn: ({ current, next }) => {
-      if (typeof shouldBlock === "function") {
-        return shouldBlock({
-          currentLocation: { pathname: current.pathname, search: router.options.stringifySearch(current.search) },
-          nextLocation: { pathname: next.pathname, search: router.options.stringifySearch(next.search) },
-        });
-      }
-      return shouldBlock;
-    },
-    withResolver: true,
-    enableBeforeUnload: false,
-  });
-  // Keep identity stable for the same attempt, not for every blocked state.
-  // A retry can replace its resolver before React observes an idle render.
-  // Capture these methods so an older prompt cannot settle a newer attempt.
-  const state: "blocked" | "unblocked" = blocker.status === "blocked" ? "blocked" : "unblocked";
-  const { proceed, reset } = blocker;
-  return useMemo(() => ({ state, proceed, reset }), [state, proceed, reset]);
 }

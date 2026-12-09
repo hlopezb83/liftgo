@@ -1,10 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { InfoRow } from "@/components/forms/InfoRow";
 import { CalendarDays, FleetIcon, LocationIcon, CalendarIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { formatDateMty, formatDateTimeMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange } from "@/lib/utils";
 
 interface DeliveryStatusCardProps {
@@ -108,7 +108,8 @@ export function DeliveryBookingCard({ bookingId, bookingNumber, customerName, st
       <CardContent className="space-y-3">
         <InfoRow label="Número" value={canOpen ? (
           <Link
-            to={`/bookings/${bookingId}`}
+            to="/bookings/$id"
+            params={{ id: bookingId }}
             aria-label={`Abrir reserva ${bookingNumber}`}
             className="rounded-sm text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >

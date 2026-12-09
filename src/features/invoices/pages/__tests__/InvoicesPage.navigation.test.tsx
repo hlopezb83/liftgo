@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import InvoicesPage from "../InvoicesPage";
 

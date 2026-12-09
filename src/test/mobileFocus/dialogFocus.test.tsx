@@ -27,9 +27,11 @@ vi.mock("@/lib/rbac", async (orig) => ({
 }));
 vi.mock("@/features/changelog", () => ({ useCurrentVersion: () => "test" }));
 vi.mock("@/layouts/sidebar/useSidebarBadgeCounts", () => ({ useSidebarBadgeCounts: () => ({ data: {} }) }));
-vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ pathname: "/" }) }));
-vi.mock("@/lib/router-compat-ui", () => ({
-  Link: ({ to, activeOptions: _activeOptions, onClick, children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; activeOptions?: unknown }) =>
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useLocation: (options?: { select?: (location: { pathname: string }) => unknown }) =>
+    options?.select ? options.select({ pathname: "/" }) : { pathname: "/" },
+  Link: ({ to, search: _search, hash: _hash, activeOptions: _activeOptions, onClick, children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; search?: unknown; hash?: unknown; activeOptions?: unknown }) =>
     <a href={to} {...props} onClick={(event) => {
       onClick?.(event);
       event.preventDefault();

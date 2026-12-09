@@ -1,8 +1,7 @@
-import { ROUTES } from "@/app-routes/routes";
+import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, DocumentIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 
 const VISIBLE_CONTRACT_LIMIT = 5;
 
@@ -34,7 +33,8 @@ export function ExpiringContractsAlert({ contracts }: ExpiringContractsAlertProp
         {visibleContracts.map((c) => (
           <Link
             key={c.id}
-            to={ROUTES.contracts.detail(c.id)}
+            to="/contracts/$id"
+            params={{ id: c.id }}
             className="flex items-center justify-between gap-2 rounded-lg bg-background/80 p-2 text-sm hover:bg-background focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div>

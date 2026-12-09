@@ -1,3 +1,4 @@
+import { useLocation, useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useBooking } from "@/features/bookings";
 import { useCustomer, useCustomers } from "@/features/customers";
@@ -5,7 +6,6 @@ import { useForklift, useForklifts } from "@/features/fleet";
 import { useInitialRecordVersion } from "@/hooks/useInitialRecordVersion";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { useParams, useSearchParams } from "@/lib/router-compat";
 import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { contractFormReturnTo } from "../lib/contractFormNavigation";
 import { buildContractPayload } from "../lib/contractPayload";
@@ -110,11 +110,10 @@ function submitContract(values: ContractFormValues, context: ContractSubmitConte
 }
 
 export function useContractFormLogic() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const isEdit = !!id;
   const navigate = useNavigateTransition();
-  const [searchParams] = useSearchParams();
-  const bookingId = searchParams.get("booking_id");
+  const bookingId = useLocation({ select: (location) => new URLSearchParams(location.searchStr).get("booking_id") });
   const readQuery = useContract(isEdit ? id : undefined);
   const { data: existing } = readQuery;
   const expectedUpdatedAt = useInitialRecordVersion(id, existing?.id, existing?.updated_at);

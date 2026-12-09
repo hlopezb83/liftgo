@@ -1,9 +1,9 @@
+import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTableFilters } from "@/hooks/filters/useTableFilters";
 import { useTableViewState } from "@/hooks/filters/useTableViewState";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { BOOKING_STATUSES } from "@/lib/constants";
-import { useLocation } from "@/lib/router-compat";
 import { useBookingPage, type BookingPageRow } from "./useBookingPage";
 
 type Booking = BookingPageRow;
@@ -37,7 +37,7 @@ export function useBookingListView() {
   const location = useLocation();
   const navigate = useNavigateTransition();
   const setView = (value: string) => {
-    const next = new URLSearchParams(location.search);
+    const next = new URLSearchParams(location.searchStr);
     if (value === "upcoming") {
       next.set("view", value);
       if (requestedStatus !== "all" && requestedStatus !== "confirmed") next.delete("status");

@@ -1,10 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { InsuranceAlertsData } from "@/features/fleet";
 import { countLabel } from "@/lib/format/countLabel";
 import { formatDateMty } from "@/lib/format/dateFormats";
-// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
-import { Link } from "@/lib/router-compat-ui";
 
 interface InsuranceAlertProps {
   data: InsuranceAlertsData | undefined;
@@ -27,7 +26,8 @@ export function InsuranceAlert({ data }: InsuranceAlertProps) {
         {expiring.map((f) => (
           <Link
             key={f.id}
-            to={`/fleet/${f.id}`}
+            to="/fleet/$id"
+            params={{ id: f.id }}
             className="flex items-center justify-between p-2 rounded-lg bg-background/80 text-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="font-medium">{f.name}</span>

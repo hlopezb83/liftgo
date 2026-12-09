@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { UserIcon, CalendarIcon, DuplicateIcon, SuccessIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import { formatStoredCfdiError } from "../../lib/formatStoredCfdiError";
 
@@ -64,7 +64,8 @@ export function InvoiceSummaryCards({
           <CardContent className="space-y-1 text-sm">
             {customerId && customerName ? (
               <Link
-                to={`/customers/${customerId}`}
+                to="/customers/$id"
+                params={{ id: customerId }}
                 className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:underline"
               >
                 {customerName}

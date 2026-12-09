@@ -1,8 +1,9 @@
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { isValid, parseISO } from "date-fns";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { readSessionParams, writeSessionParams } from "@/hooks/filters/sessionStorage";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { toYMD } from "@/lib/date/toYMD";
-import { useLocation, useSearchParams } from "@/lib/router-compat";
 import { nowMty } from "@/lib/utils";
 
 type ViewMode = "gantt" | "list";
@@ -17,8 +18,20 @@ function readDate(value: string | null, fallback: Date): Date {
 
 /** The URL owns the visible period. Session state only supplies a bare reentry. */
 export function useCalendarLocationState(isMobile: boolean) {
-  const [params, setParams] = useSearchParams();
-  const { pathname } = useLocation();
+  const { pathname, searchStr } = useLocation();
+  const params = useMemo(() => new URLSearchParams(searchStr), [searchStr]);
+  const router = useRouter();
+  const navigate = useNavigateTransition();
+  // Updaters read the router's live location, not the render snapshot, so
+  // chained updates in one tick see each other's writes. A screen retained
+  // while a sibling route is pending must not overwrite the destination URL.
+  const setParams = useCallback((updater: (current: URLSearchParams) => URLSearchParams) => {
+    const live = router.state.location;
+    if (live.pathname !== CALENDAR_PATH) return;
+    const next = updater(new URLSearchParams(live.searchStr));
+    const search = next.toString();
+    navigate({ pathname: live.pathname, search: search ? `?${search}` : "" }, { replace: true });
+  }, [router, navigate]);
   const [fallbackDate] = useState(nowMty);
   const [savedParams] = useState(() => readSessionParams(CALENDAR_PATH));
   const hasCalendarParams = ["date", "view", "range"].some((key) => params.has(key));
@@ -50,7 +63,7 @@ export function useCalendarLocationState(isMobile: boolean) {
       const next = new URLSearchParams(current);
       saved.forEach((value, key) => next.set(key, value));
       return next;
-    }, { replace: true, expectedPathname: CALENDAR_PATH });
+    });
   }, [date, viewMode, ganttRange, params, setParams, pathname]);
 
   const update = useCallback((patch: { date?: string; view?: ViewMode; range?: CalendarRange }) => {
@@ -61,7 +74,7 @@ export function useCalendarLocationState(isMobile: boolean) {
       next.set("view", patch.view ?? viewMode);
       next.set("range", patch.range ?? ganttRange);
       return next;
-    }, { replace: true, expectedPathname: CALENDAR_PATH });
+    });
   }, [setParams, date, viewMode, ganttRange, pathname]);
 
   return {

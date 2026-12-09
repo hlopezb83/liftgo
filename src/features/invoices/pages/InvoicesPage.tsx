@@ -1,4 +1,5 @@
 
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -12,7 +13,6 @@ import { useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { useLocation } from "@/lib/router-compat";
 // hasReachedListLimit ya no es necesario: paginación real vía useInvoicesInfinite.
 import { InvoiceFiscalBadge } from "../components/InvoiceStatusBadges";
 import { InvoiceMobileCard } from "../components/list/InvoiceMobileCard";
@@ -55,7 +55,7 @@ const invoiceColumns: ColumnDef<Invoice>[] = [
 ];
 
 export default function InvoicesPage() {
-  const location = useLocation();
+  const listBackTo = useLocation({ select: (loc) => `${loc.pathname}${loc.searchStr}${loc.hash ? `#${loc.hash}` : ""}` });
   const {
     search, setSearch, statusFilter, setStatusFilter, cfdiFilter, setCfdiFilter,
     dateRange, setDateRange, queryFilters, filterKey, hasActive, clearAll, activeFilterLabels,
@@ -149,9 +149,9 @@ export default function InvoicesPage() {
         error={invoicesQuery.error}
         onRetry={() => { void refetch(); }}
         table={table}
-        rowAction={{ columnId: "invoice_number", label: (inv) => `Ver factura ${inv.invoice_number}`, to: (inv) => `/invoices/${inv.id}`, state: () => ({ invoiceListBackTo: `${location.pathname}${location.search}${location.hash}` }) }}
+        rowAction={{ columnId: "invoice_number", label: (inv) => `Ver factura ${inv.invoice_number}`, to: (inv) => `/invoices/${inv.id}`, state: () => ({ invoiceListBackTo: listBackTo }) }}
         onRowClick={(inv) => navigate(`/invoices/${inv.id}`, {
-          state: { invoiceListBackTo: `${location.pathname}${location.search}${location.hash}` },
+          state: { invoiceListBackTo: listBackTo },
         })}
         onRowPrefetch={(inv) => invoiceQueries.detail(inv.id)}
         hasMoreRows={!!hasNextPage}

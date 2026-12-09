@@ -4,7 +4,8 @@ import { RecurringInvoicesResultDialog } from "../RecurringInvoicesResultDialog"
 
 const { copy } = vi.hoisted(() => ({ copy: vi.fn().mockResolvedValue(true) }));
 
-vi.mock("@/lib/router-compat-ui", () => ({
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   Link: ({ children }: { children: React.ReactNode }) => <a href="#invoice">{children}</a>,
 }));
 vi.mock("@/lib/ui/copyWithFeedback", () => ({ copyWithFeedback: copy }));

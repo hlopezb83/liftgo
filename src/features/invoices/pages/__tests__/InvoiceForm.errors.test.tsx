@@ -3,7 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import InvoiceForm from "../InvoiceForm";
 
 const fixture = vi.hoisted(() => ({ save: vi.fn(), customerId: "customer-1" }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({}), useSearchParams: () => [new URLSearchParams()] }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useParams: () => ({}),
+  useLocation: (opts?: { select?: (loc: { pathname: string; searchStr: string; hash: string }) => unknown }) => {
+    const loc = { pathname: "/invoices/new", searchStr: "", hash: "" };
+    return opts?.select ? opts.select(loc) : loc;
+  },
+}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: () => undefined }));
 vi.mock("@/features/customers", () => ({ CustomerSelector: ({ customerId, onCustomerIdChange }: { customerId: string; onCustomerIdChange: (value: string) => void }) =>

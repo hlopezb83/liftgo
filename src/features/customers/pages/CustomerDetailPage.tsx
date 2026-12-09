@@ -1,3 +1,4 @@
+import { useLocation, useParams } from "@tanstack/react-router";
 import { useId } from "react";
 import { NotesCard } from "@/components/domain/NotesCard";
 import { EmptyState } from "@/components/feedback/EmptyState";
@@ -12,7 +13,6 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { getCustomerListBackTo } from "@/lib/navigation/customerInvoiceOrigins";
 import type { AppRole } from "@/lib/rbac";
-import { useLocation, useParams } from "@/lib/router-compat";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 import { CustomerBookingsHistory } from "../components/customer-detail/CustomerBookingsHistory";
 import { CustomerContactCard } from "../components/customer-detail/CustomerContactCard";
@@ -106,11 +106,10 @@ function CustomerHeaderActions({ s, canSeeFinancials, onExportStatement }: {
 }
 
 export default function CustomerDetailPage() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const canSeeFinancials = useHasFinancialAccess();
   const navigate = useNavigateTransition();
-  const location = useLocation();
-  const listBackTo = getCustomerListBackTo(location.state);
+  const listBackTo = getCustomerListBackTo(useLocation({ select: (loc) => loc.state }));
   const s = useCustomerDetailPage(id);
 
   const handleExportStatement = async () => {

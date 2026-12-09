@@ -1,9 +1,11 @@
-import { useLocation } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
+import { Link, useLocation } from "@tanstack/react-router";
+import { hrefTarget } from "@/lib/navigation/hrefTarget";
 import { cn } from "@/lib/utils";
 import type { ComponentProps, Ref } from "react";
 
-interface NavLinkCompatProps extends Omit<ComponentProps<typeof Link>, "className"> {
+interface NavLinkCompatProps extends Omit<ComponentProps<typeof Link>, "className" | "to" | "search" | "hash" | "params"> {
+  /** Href interno del catálogo de navegación (puede incluir `?query`). */
+  to: string;
   className?: string;
   activeClassName?: string;
   /** Conservado por compatibilidad de llamada; TanStack no expone isPending aquí. */
@@ -22,8 +24,9 @@ const NavLink = ({
   ref,
   ...props
 }: NavLinkCompatProps) => {
-  const { pathname } = useLocation();
-  const path = to.split(/[?#]/)[0] || "/";
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const target = hrefTarget(to);
+  const path = target.to === "." ? "/" : target.to;
   const exact = path === "/" || !!end;
   const isActive = exact
     ? pathname === path
@@ -31,7 +34,7 @@ const NavLink = ({
   return (
     <Link
       ref={ref}
-      to={to}
+      {...target}
       // TS-05: el estado activo NATIVO de TanStack (aria-current="page") debe
       // seguir la misma regla que el estilo. Sin esto, en
       // /invoices/reconciliation tanto «Facturas» como «Conciliación CFDI»
