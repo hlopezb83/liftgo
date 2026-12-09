@@ -1,4 +1,4 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -33,28 +33,59 @@ interface Props {
   invoice: Tables<"invoices">;
 }
 
+type SessionDialogState = { isPending: boolean; isDirty: boolean };
+
 export function EditReceptorFiscalDialog({ open, onOpenChange, invoice }: Props) {
+  const [dialogState, setDialogState] = useState<SessionDialogState>({ isPending: false, isDirty: false });
+
+  return (
+    <FormDialog
+      isPending={open && dialogState.isPending}
+      isDirty={open && dialogState.isDirty}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Editar datos fiscales del receptor"
+      width="lg"
+      description={
+        <>
+          Estos valores se enviarán al PAC al timbrar CFDIs y notas de crédito de esta factura.
+          Deben coincidir <strong>exactamente</strong> con la Constancia de Situación Fiscal del cliente.
+        </>
+      }
+    >
+      {open ? (
+        <EditReceptorFiscalSession
+          key={invoice.id}
+          onOpenChange={onOpenChange}
+          invoice={invoice}
+          onDialogStateChange={setDialogState}
+        />
+      ) : null}
+    </FormDialog>
+  );
+}
+
+function EditReceptorFiscalSession({
+  onOpenChange,
+  invoice,
+  onDialogStateChange,
+}: Omit<Props, "open"> & { onDialogStateChange: (state: SessionDialogState) => void }) {
   const update = useUpdateReceptorFiscalInfo();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      razonSocial: "",
-      regimen: "",
-      cp: "",
+      razonSocial: invoice.receptor_razon_social ?? invoice.customer_name ?? "",
+      regimen: invoice.receptor_regimen_fiscal ?? "",
+      cp: invoice.receptor_domicilio_fiscal_cp ?? "",
       syncCustomer: true,
     },
   });
 
   useEffect(() => {
-    if (open) {
-      form.reset({
-        razonSocial: invoice.receptor_razon_social ?? invoice.customer_name ?? "",
-        regimen: invoice.receptor_regimen_fiscal ?? "",
-        cp: invoice.receptor_domicilio_fiscal_cp ?? "",
-        syncCustomer: true,
-      });
-    }
-  }, [open, invoice, form]);
+    onDialogStateChange({ isPending: update.isPending, isDirty: form.formState.isDirty });
+  }, [onDialogStateChange, update.isPending, form.formState.isDirty]);
+
+  useEffect(() => () => onDialogStateChange({ isPending: false, isDirty: false }), [onDialogStateChange]);
 
   const onSubmit = (values: FormValues) => {
     update.mutate(
@@ -80,22 +111,8 @@ export function EditReceptorFiscalDialog({ open, onOpenChange, invoice }: Props)
   const rfcId = useId();
 
   return (
-    <FormDialog
-      isPending={update.isPending}
-      isDirty={form.formState.isDirty}
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Editar datos fiscales del receptor"
-      width="lg"
-      description={
-        <>
-          Estos valores se enviarán al PAC al timbrar CFDIs y notas de crédito de esta factura.
-          Deben coincidir <strong>exactamente</strong> con la Constancia de Situación Fiscal del cliente.
-        </>
-      }
-    >
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor={rfcId}>RFC</Label>
             <Input id={rfcId} value={invoice.receptor_rfc ?? ""} disabled className="font-mono" />
@@ -148,6 +165,5 @@ export function EditReceptorFiscalDialog({ open, onOpenChange, invoice }: Props)
           </FormDialogFooter>
         </form>
       </Form>
-    </FormDialog>
   );
 }
