@@ -39,8 +39,13 @@ export function SidebarBranding({ razonSocial }: SidebarBrandingProps) {
         <div className="rounded-lg bg-white px-3 py-2 group-data-[collapsible=icon]:hidden">
           <BrandLockup size="lg" />
         </div>
-        {/* Colapsado: emblema compacto, el lockup no es legible a ese tamaño. */}
-        <BrandMark size="sm" className="hidden group-data-[collapsible=icon]:block" />
+        {/* Colapsado: emblema compacto oficial en tarjeta blanca para contraste. */}
+        <div
+          className="hidden group-data-[collapsible=icon]:flex items-center justify-center"
+          title={name}
+        >
+          <BrandMark size="sm" className="h-8 w-8 rounded-lg shadow-xs ring-1 ring-white/15" />
+        </div>
 
         <div className="min-w-0 group-data-[collapsible=icon]:hidden">
           <h2

@@ -20,7 +20,7 @@ describe("public smoke read-only network policy", () => {
     expect(allowReadOnlyRequest(request(path, "GET", "document"), ORIGIN)).toBe(true);
   });
 
-  it.each(["/assets/entry-ab12.js", "/assets/route-cd34.mjs", "/assets/app-123.css", "/favicon.png", "/brand/liftgo-montacargas.png", "/version.json"])("allows shipped asset %s", (path) => {
+  it.each(["/assets/entry-ab12.js", "/assets/route-cd34.mjs", "/assets/app-123.css", "/favicon.png", "/brand/liftgo-montacargas.png", "/brand/liftgo-mark.svg", "/version.json"])("allows shipped asset %s", (path) => {
     expect(allowReadOnlyRequest(request(path), ORIGIN)).toBe(true);
     expect(allowReadOnlyRequest(request(path, "HEAD"), ORIGIN)).toBe(true);
   });
@@ -52,6 +52,7 @@ describe("public smoke read-only network policy", () => {
     ["/assets/app.mjs", 200, "application/javascript"],
     ["/assets/app.css", 200, "text/css"],
     ["/favicon.png", 200, "image/png"],
+    ["/brand/liftgo-mark.svg", 200, "image/svg+xml"],
     ["/version.json", 200, "application/json"],
     ["/portal/login", 200, "text/html; charset=utf-8"],
   ] as const)("accepts valid response %s", (path, status, mime) => {

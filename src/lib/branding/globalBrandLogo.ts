@@ -16,7 +16,7 @@
 export const GLOBAL_BRAND_LOCKUP_PATH = "/brand/liftgo-montacargas.png";
 
 /** Emblema compacto, para contenedores donde el lockup no es legible. */
-export const GLOBAL_BRAND_MARK_PATH = "/favicon.png";
+export const GLOBAL_BRAND_MARK_PATH = "/brand/liftgo-mark.svg";
 
 /** Nombre global del producto. */
 export const GLOBAL_BRAND_NAME = "LiftGo";
