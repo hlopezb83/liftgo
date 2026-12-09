@@ -15,12 +15,15 @@ vi.mock("@/hooks/use-mobile", () => ({
   useIsTabletOrBelow: () => true,
   useIsCompactDesktop: () => false,
 }));
-vi.mock("@/features/users", () => ({
-  getNavigationAccessLevel: () => "full",
+vi.mock("@/hooks/rbac", () => ({
   useHasFinancialAccess: () => true,
   useHasModuleAccess: () => true,
   useUserRole: () => ({ data: "admin" }),
   useRolePermissions: () => ({ data: {} }),
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getNavigationAccessLevel: () => "full",
 }));
 vi.mock("@/features/changelog", () => ({ useCurrentVersion: () => "test" }));
 vi.mock("@/layouts/sidebar/useSidebarBadgeCounts", () => ({ useSidebarBadgeCounts: () => ({ data: {} }) }));

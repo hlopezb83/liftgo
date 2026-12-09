@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useToggleDialog } from "@/hooks/useDialogState";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { STAFF_ROLES } from "@/lib/constants";
+import type { AppRole } from "@/lib/rbac";
 import { CredentialsDialog } from "../components/CredentialsDialog";
 import { DeleteUserDialog } from "../components/DeleteUserDialog";
 import { EditNameDialog } from "../components/EditNameDialog";
@@ -18,12 +20,10 @@ import { RoleBadge } from "../components/RoleBadge";
 import { RoleChangeDialog } from "../components/RoleChangeDialog";
 import { SetPasswordDialog } from "../components/SetPasswordDialog";
 import { UserMobileCard } from "../components/UserMobileCard";
-import { useHasModuleAccess } from "../hooks/useHasModuleAccess";
 import { useUsersWithRoles, useToggleStatus, type UserRow } from "../hooks/useUserManagement";
 import { useUserManagementColumns } from "../hooks/useUserManagementColumns";
 import { useUserManagementDialogs } from "../hooks/useUserManagementDialogs";
 import { useUserManagementFilters, type UserAccountTab } from "../hooks/useUserManagementFilters";
-import type { AppRole } from "../hooks/useUserRole";
 
 
 type UserItem = UserRow & { id?: string };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOC_MAX_BYTES, isAllowedDocument, partitionFiles } from "../documentAttachmentRules";
+import { DOC_MAX_BYTES, isAllowedDocument, partitionFiles } from "@/lib/storage/documentAttachmentRules";
 
 describe("documentAttachmentRules", () => {
   it("accepts pdf and image types under 5MB", () => {

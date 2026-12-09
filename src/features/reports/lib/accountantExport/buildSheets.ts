@@ -1,4 +1,4 @@
-import { isFxMissing } from "@/features/cash-flow";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { roundMoney, sumMoney, toMxn } from "@/lib/money";
 import { assertOptions } from "./model";
 import { withAccountantColumns } from "./sheetColumns";

@@ -4,6 +4,17 @@ import { PageFallback } from "@/app-routes/RouteSkeletons";
 import { RoleGuard } from "@/layouts/RoleGuard";
 
 const QuoteDetail = lazy(() => import("@/features/quotes/pages/QuoteDetail"));
+const LazyQuoteChargeLegacyReview = lazy(() =>
+  import("@/features/invoices").then((m) => ({ default: m.QuoteChargeLegacyReview })),
+);
+
+function RouteQuoteChargeLegacyReview(props: { quoteId: string; quoteNumber: string }) {
+  return (
+    <Suspense fallback={null}>
+      <LazyQuoteChargeLegacyReview {...props} />
+    </Suspense>
+  );
+}
 
 // Guards declarativos preservados de la config de rutas Classic
 // (mismo patrón que wrapWithGuards en el router previo).
@@ -13,7 +24,7 @@ const minAccess: "read" | "full" | undefined = undefined;
 function GuardedRoute() {
   let element: ReactElement = (
     <Suspense fallback={<PageFallback />}>
-      <QuoteDetail />
+      <QuoteDetail LegacyReview={RouteQuoteChargeLegacyReview} />
     </Suspense>
   );
   if (module) element = <RoleGuard module={module} minAccess={minAccess ?? "read"}>{element}</RoleGuard>;

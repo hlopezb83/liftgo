@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
   user: "20000000-0000-4000-8000-000000000001",
   rpc: vi.fn(), signal: vi.fn(),
 }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => state.allowed }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.allowed }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user ? { id: state.user } : null }) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () => ({ status: "ready", memberType: "internal", organizationId: state.org }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: state.rpc } }));

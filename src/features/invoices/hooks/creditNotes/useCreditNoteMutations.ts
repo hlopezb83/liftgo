@@ -1,10 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
 import { satStatusLabel } from "@/features/feedback";
-import { incomeStatementKeys, reportKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
+import { cashFlowProjectionKeys, incomeStatementKeys, reportKeys } from "@/lib/query/entityKeys";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
@@ -20,7 +19,7 @@ const CREDIT_NOTE_INVALIDATIONS = [
   invoiceKeys.all,
   incomeStatementKeys.all,
   reportKeys.all,
-  cashFlowProjectionQueries.keys.all,
+  cashFlowProjectionKeys.all,
   operationSummaryKeys.dashboardFinancialKpis.all,
 ] as const;
 

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { useHasFinancialAccess, useHasModuleAccess } from "@/features/users";
+import { useHasFinancialAccess, useHasModuleAccess } from "@/hooks/rbac";
 import { toYMD } from "@/lib/format/dateFormats";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { buildAccountantSheets } from "../../lib/accountantExport/buildSheets";

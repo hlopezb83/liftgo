@@ -3,7 +3,7 @@ import { TestRouter } from "@/test/router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const access = vi.hoisted(() => ({ financial: true }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => true, useHasFinancialAccess: () => access.financial }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => true, useHasFinancialAccess: () => access.financial }));
 beforeEach(() => { access.financial = true; });
 const release = vi.hoisted(() => ({ mutate: vi.fn() }));
 vi.mock("../../../hooks/bookingActions/useBookingExtensions", () => ({

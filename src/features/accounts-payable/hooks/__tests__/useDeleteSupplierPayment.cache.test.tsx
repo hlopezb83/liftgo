@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
-import { cashFlowProjectionKeys } from "@/features/cash-flow";
+import { cashFlowProjectionKeys } from "@/lib/query/entityKeys";
 import { exportablePayableQueries } from "../useExportablePayables";
 import { useDeleteSupplierPayment } from "../useDeleteSupplierPayment";
 

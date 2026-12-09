@@ -7,7 +7,6 @@ import { DocumentIcon } from "@/components/icons";
 import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QuoteChargeLegacyReview } from "@/features/invoices";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useParams } from "@/lib/router-compat";
 import { AssignForkliftsCard } from "../components/AssignForkliftsCard";
@@ -18,8 +17,47 @@ import { QuoteDetailActions } from "../components/QuoteDetailActions";
 import { QuoteHeaderBadges } from "../components/QuoteHeaderBadges";
 import { useQuoteDetailLogic } from "../hooks/quoteDetail/useQuoteDetailLogic";
 import { useQuoteSaleAssignmentStatus } from "../hooks/quoteDetail/useQuoteSaleAssignmentStatus";
+import type { ComponentType } from "react";
 
-export default function QuoteDetail() {
+interface QuoteDetailProps {
+  LegacyReview?: ComponentType<{ quoteId: string; quoteNumber: string }>;
+}
+
+function QuoteDetailFallback({
+  isLoading,
+  isError,
+  onRetry,
+  onBack,
+}: {
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onBack: () => void;
+}) {
+  if (isLoading) return <PageContainer><Skeleton className="h-64" /></PageContainer>;
+  // GUI-FE-03 (G-ADM-02): un error de red NO es "cotización no encontrada".
+  // Mismo patrón que PortalQuoteDetail: QueryErrorState + Reintentar.
+  if (isError) {
+    return (
+      <PageContainer>
+        <QueryErrorState entity="la cotización" onRetry={onRetry} />
+      </PageContainer>
+    );
+  }
+  return (
+    <PageContainer>
+      <EmptyState
+        icon={DocumentIcon}
+        title="Cotización no encontrada"
+        subtitle="La cotización no está disponible en esta empresa."
+        actionLabel="Volver a cotizaciones"
+        onAction={onBack}
+      />
+    </PageContainer>
+  );
+}
+
+export default function QuoteDetail({ LegacyReview }: QuoteDetailProps) {
   const { id } = useParams();
   const navigate = useNavigateTransition();
   const logic = useQuoteDetailLogic(id);
@@ -33,27 +71,14 @@ export default function QuoteDetail() {
 
   const assignmentStatus = useQuoteSaleAssignmentStatus(isSale ? quote?.id : undefined, lineItems);
 
-  if (isLoading) return <PageContainer><Skeleton className="h-64" /></PageContainer>;
-  // GUI-FE-03 (G-ADM-02): un error de red NO es "cotización no encontrada".
-  // Mismo patrón que PortalQuoteDetail: QueryErrorState + Reintentar.
-  if (isError) {
+  if (isLoading || isError || !quote) {
     return (
-      <PageContainer>
-        <QueryErrorState entity="la cotización" onRetry={() => { void refetchQuote(); }} />
-      </PageContainer>
-    );
-  }
-  if (!quote) {
-    return (
-      <PageContainer>
-        <EmptyState
-          icon={DocumentIcon}
-          title="Cotización no encontrada"
-          subtitle="La cotización no está disponible en esta empresa."
-          actionLabel="Volver a cotizaciones"
-          onAction={() => navigate("/quotes")}
-        />
-      </PageContainer>
+      <QuoteDetailFallback
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => { void refetchQuote(); }}
+        onBack={() => navigate("/quotes")}
+      />
     );
   }
 
@@ -136,7 +161,7 @@ export default function QuoteDetail() {
         </aside>
       </div>
 
-      <QuoteChargeLegacyReview quoteId={quote.id} quoteNumber={quote.quote_number} />
+      {LegacyReview && <LegacyReview quoteId={quote.id} quoteNumber={quote.quote_number} />}
 
       {quote.notes && <NotesCard value={quote.notes} title="Notas para el cliente" readOnly />}
 

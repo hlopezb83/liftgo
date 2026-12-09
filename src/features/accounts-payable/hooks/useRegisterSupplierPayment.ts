@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
+import { cashFlowProjectionKeys } from "@/lib/query/entityKeys";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { callRpc } from "@/lib/rpc";
 import { resolveBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
@@ -30,7 +30,7 @@ const paymentInvalidationKeys = (billId: string) => [
   supplierBillKeys.all,
   supplierBillKeys.detail(billId),
   exportablePayableQueries.keys.all,
-  cashFlowProjectionQueries.keys.all,
+  cashFlowProjectionKeys.all,
   accountsPayableKpisKeys.all,
   operationSummaryKeys.dashboardFinancialKpis.all,
   operationSummaryKeys.cashFlow.all,

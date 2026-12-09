@@ -7,42 +7,7 @@
  * sin romper el patrón de invalidación por scope.
  */
 import { createEntityKeys } from "@/lib/query/createEntityKeys";
-
-const invoiceBase = createEntityKeys("invoices");
-
-export const invoiceKeys = {
-  ...invoiceBase,
-  byFilter: (filters: Record<string, unknown>) => invoiceBase.byFilter(filters),
-  /** Alias retro-compatible para consumidores que usan `invoiceKeys.list(...)`. */
-  list: (filters: Record<string, unknown>) => invoiceBase.byFilter(filters),
-  withBalance: (params: {
-    statuses?: readonly string[];
-    dueFrom?: string | null;
-    dueTo?: string | null;
-    withBalanceOnly?: boolean;
-    limit?: number | null;
-    offset?: number | null;
-  }) =>
-    [
-      ...invoiceBase.all,
-      "with-balance",
-      params.statuses ?? null,
-      params.dueFrom ?? null,
-      params.dueTo ?? null,
-      params.withBalanceOnly ?? null,
-      params.limit ?? null,
-      params.offset ?? null,
-    ] as const,
-  upcoming: () => [...invoiceBase.all, "upcoming"] as const,
-  nextNumber: () => [...invoiceBase.all, "next-number"] as const,
-  byQuote: (quoteId: string) => [...invoiceBase.all, "quote", quoteId] as const,
-  reconciliation: (filters: {
-    from: string;
-    to: string;
-    fiscalState: string;
-    env: string;
-  }) => [...invoiceBase.all, "reconciliation", filters] as const,
-} as const;
+export { invoiceKeys } from "@/lib/query/entityKeys";
 
 const paymentBase = createEntityKeys("payments");
 

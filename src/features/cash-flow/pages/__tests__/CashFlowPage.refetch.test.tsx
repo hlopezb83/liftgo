@@ -14,7 +14,7 @@ vi.mock("../../hooks/useCashFlowSettings", async () => {
   };
 });
 vi.mock("../../hooks/useCashFlowProjection", () => ({ useCashFlowProjection: mocks.projection }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }) }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: ({ children }: { children: ReactNode }) => children }));
 vi.mock("../../components/CashFlowWeekDetailSheet", () => ({ CashFlowWeekDetailSheet: () => null }));
 vi.mock("../../components/CashFlowSummaryCards", () => ({ CashFlowSummaryCards: () => <p>Resumen disponible</p> }));

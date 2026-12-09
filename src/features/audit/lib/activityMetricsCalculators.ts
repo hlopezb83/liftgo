@@ -1,4 +1,4 @@
-import type { AppRole } from "@/features/users";
+import type { AppRole } from "@/lib/rbac";
 import type { MemberStat, ModuleStat, HourStat } from "../hooks/activityMetricsTypes";
 
 interface Row {

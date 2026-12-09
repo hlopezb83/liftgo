@@ -1,30 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import type { AppRole } from "@/lib/domain/roles";
-import { createEntityKeys } from "@/lib/query/createEntityKeys";
+import { ROLE_PRIORITY, userRoleKeys, type AppRole } from "@/lib/rbac";
 
-// Re-export para compatibilidad con consumidores existentes. La fuente de
-// verdad del tipo vive en `@/lib/domain/roles`.
 export type { AppRole };
-
-const userRoleBaseKeys = createEntityKeys("user_role");
-
-const userRoleKeys = {
-  ...userRoleBaseKeys,
-  byUser: (userId: string | undefined) => [...userRoleBaseKeys.all, userId] as const,
-} as const;
-
-// Priority order when a user has multiple roles: highest privilege wins.
-const ROLE_PRIORITY: AppRole[] = [
-  "admin",
-  "administrativo",
-  "auditor",
-  "ventas",
-  "dispatcher",
-  "mechanic",
-  "customer",
-];
 
 export function useUserRole() {
   const { user } = useAuth();

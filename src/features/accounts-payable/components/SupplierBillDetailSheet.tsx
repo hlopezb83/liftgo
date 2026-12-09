@@ -2,7 +2,7 @@ import { Activity, useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { DocumentIcon, SpinnerIcon } from "@/components/icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { useSupplierBill } from "../hooks/useSupplierBill";
 import { useDeleteSupplierBill } from "../hooks/useSupplierBillMutations";
 import { computeBillPermissions } from "../lib/billPermissions";

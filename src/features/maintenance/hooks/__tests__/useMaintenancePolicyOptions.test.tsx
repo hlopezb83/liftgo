@@ -12,8 +12,6 @@ const state = vi.hoisted(() => ({
 vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () => state.organization }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => state.identity }));
 vi.mock("@/features/availability", async () => import("@/features/availability/lib/fleetAvailability"));
-vi.mock("@/features/bookings", async () => import("@/features/bookings/lib/queryKeys"));
-vi.mock("@/features/fleet", async () => import("@/features/fleet/lib/queryKeys"));
 vi.mock("@/integrations/supabase/client", async () => {
   const { createClient } = await import("@supabase/supabase-js");
   return { supabase: createClient("http://127.0.0.1:54321", "test-offline", {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { InfoAlertIcon, SuccessIcon, SpinnerIcon, EditIcon, SecurityIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useHasModuleAccess, useUserRole } from "@/features/users";
+import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import type { Tables } from "@/integrations/supabase/types";
 import { canExecuteFiscalInvoiceAction } from "@/lib/rules/invoices";
 import { notifySuccess } from "@/lib/ui/appFeedback";

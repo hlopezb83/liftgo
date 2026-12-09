@@ -1,4 +1,4 @@
-import { reportKeys } from "@/features/reports";
+import { reportKeys } from "@/lib/query/entityKeys";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { damagePhotoCountsKeys, damageRecordKeys } from "./queryKeys";
 

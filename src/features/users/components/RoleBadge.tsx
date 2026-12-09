@@ -1,5 +1,5 @@
 import { ROLE_LABELS, ROLE_COLORS } from "@/lib/constants";
-import type { AppRole } from "../hooks/useUserRole";
+import type { AppRole } from "@/lib/rbac";
 
 interface Props {
   role: AppRole | null;

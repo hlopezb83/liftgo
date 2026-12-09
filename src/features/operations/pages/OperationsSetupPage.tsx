@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { ContractTemplateTab } from "../components/ContractTemplateTab";
 import { CxpApprovalTab } from "../components/CxpApprovalTab";

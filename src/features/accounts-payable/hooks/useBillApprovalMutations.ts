@@ -1,6 +1,5 @@
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
-import { incomeStatementKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
+import { cashFlowProjectionKeys, incomeStatementKeys } from "@/lib/query/entityKeys";
 import { callRpc } from "@/lib/rpc";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { billApprovalQueries } from "./useBillApprovalHistory";
@@ -18,7 +17,7 @@ const invalidationKeys = (billId: string) => [
   ["dashboard-financial-kpis"] as const,
   // M-12: antes invalidaba la key muerta ["cash-flow"]; la proyección real
   // vive bajo la raíz "cash_flow_projection" (cash-flow/lib/queryKeys).
-  cashFlowProjectionQueries.keys.all,
+  cashFlowProjectionKeys.all,
   incomeStatementKeys.all,
   billApprovalQueries.list({ billId }).queryKey,
 ];

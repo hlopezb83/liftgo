@@ -1,7 +1,7 @@
 import { FormDialog } from "@/components/forms/FormDialog";
 import { Button } from "@/components/ui/button";
 import { PostBookingDeliveryDialog } from "@/features/bookings";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { isPublicoGeneral } from "../hooks/quoteDetail/useQuoteDetailData";
 import { ConvertQuoteDialog } from "./ConvertQuoteDialog";
 import { EquipmentAssignmentDialog } from "./EquipmentAssignmentDialog";

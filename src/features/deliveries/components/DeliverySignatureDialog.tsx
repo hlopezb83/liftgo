@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { FormDialog } from "@/components/forms/FormDialog";
+import { SignaturePad } from "@/components/forms/SignaturePad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SignaturePad } from "@/features/contracts";
 import { isMissingOperationalEvidence } from "../lib/deliveryDetailHelpers";
 
 type Props = {

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { bookingKeys } from "@/features/bookings";
 import { supabase } from "@/integrations/supabase/client";
+import { bookingKeys } from "@/lib/query/entityKeys";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { e2eVisibilityFilter, isE2eDataVisible } from "@/lib/supabase/constants";
 import { readInvoiceBookingCandidatePage } from "../lib/invoiceBookingReadRpc";

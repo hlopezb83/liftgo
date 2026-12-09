@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SupplierBillDetailSheet } from "@/features/accounts-payable";
 import { SupplierLinkedExpenses, type LinkedExpense } from "../SupplierLinkedExpenses";
 
 const mocks = vi.hoisted(() => ({ access: true, readBill: vi.fn(), mutate: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.access, useUserRole: () => ({ data: "ventas" }) }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.access, useUserRole: () => ({ data: "ventas" }) }));
 vi.mock("@/features/accounts-payable/hooks/useSupplierBill", () => ({ useSupplierBill: mocks.readBill }));
 vi.mock("@/features/accounts-payable/hooks/useSupplierBillMutations", () => ({ useDeleteSupplierBill: () => ({ mutate: mocks.mutate, isPending: false }) }));
 vi.mock("@/features/accounts-payable/components/SupplierBillDetailContent", () => ({ SupplierBillDetailContent: ({ bill }: { bill: { id: string } }) => <p>Detalle {bill.id}</p> }));
@@ -15,7 +16,12 @@ const action = () => screen.getByRole("button", { name: "Ver factura de proveedo
 function mount() {
   const client = new QueryClient();
   const ui = (expenses = [expense], supplierId = "supplier-a") => <QueryClientProvider client={client}>
-    <SupplierLinkedExpenses key={supplierId} expenses={expenses} {...props} />
+    <SupplierLinkedExpenses
+      key={supplierId}
+      expenses={expenses}
+      {...props}
+      BillDetailSheet={SupplierBillDetailSheet}
+    />
   </QueryClientProvider>;
   const view = render(ui());
   return { update: (expenses?: LinkedExpense[], supplierId?: string) => view.rerender(ui(expenses, supplierId)) };

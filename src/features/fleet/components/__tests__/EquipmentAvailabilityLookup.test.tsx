@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ allowed: true, hook: vi.fn(), refresh: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.allowed }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.allowed }));
 vi.mock("../../hooks/forklifts/useAvailabilityReasons", () => ({ useAvailabilityReasons: mocks.hook }));
 vi.mock("@/lib/router-compat-ui", () => ({ Link: ({ to, children, ...props }: { to: string; children: React.ReactNode }) => <a href={to} {...props}>{children}</a> }));
 import { EquipmentAvailabilityLookup } from "../EquipmentAvailabilityLookup";

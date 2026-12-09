@@ -18,8 +18,8 @@ vi.mock("../../hooks/useSupplierLinkedActivity", () => ({
   useSupplierLinkedBills: () => queries.bills,
   useSupplierLinkedMaintenance: () => queries.maintenance,
 }));
-vi.mock("@/features/fleet", () => ({ DocumentAttachments: () => null }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/components/domain/DocumentAttachments", () => ({ DocumentAttachments: () => null }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: () => null }));
 vi.mock("../../components/SupplierContactsSection", () => ({ SupplierContactsSection: () => null }));
 vi.mock("../../components/SupplierBankAccountsSection", () => ({ SupplierBankAccountsSection: () => null }));

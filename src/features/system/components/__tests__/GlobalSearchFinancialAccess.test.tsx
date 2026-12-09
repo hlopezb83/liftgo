@@ -2,14 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
+import { MODULES } from "@/lib/rbac";
+
 const state = vi.hoisted(() => ({ canSeeFinancials: false, role: undefined as string | undefined,
   permissions: undefined as Record<string, Record<string, "full" | "read" | "none">> | undefined,
   loading: false, roleError: false, permissionsError: false, navigate: vi.fn(), preload: vi.fn() }));
-vi.mock("@/features/users", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/users")>();
-  const full = Object.fromEntries(actual.MODULES.map((module) => [module, "full"]));
+vi.mock("@/hooks/rbac", () => {
+  const full = Object.fromEntries(MODULES.map((module) => [module, "full"]));
   return {
-    ...actual,
     useHasModuleAccess: () => false,
     useHasFinancialAccess: () => state.canSeeFinancials,
     useUserRole: () => ({ isError: state.roleError, data: state.loading ? undefined : state.role ?? (state.canSeeFinancials ? "admin" : "dispatcher") }),

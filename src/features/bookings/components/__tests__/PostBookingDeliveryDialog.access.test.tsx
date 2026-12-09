@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PostBookingDeliveryDialog } from "../PostBookingDeliveryDialog";
 
 const state = vi.hoisted(() => ({ full: false, mutate: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => state.full }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.full }));
 vi.mock("@/features/deliveries", () => ({
   useCreateDelivery: () => ({ mutate: state.mutate, isPending: false }),
   deliveryBookingDateError: () => null,

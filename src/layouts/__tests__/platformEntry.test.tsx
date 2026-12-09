@@ -9,8 +9,10 @@ const state = vi.hoisted(() => ({
   organizationMounted: vi.fn(),
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "user" }, isLoading: false }) }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.roleError ? undefined : state.role, isLoading: state.roleLoading, isError: state.roleError, refetch: state.refetchRole }),
+}));
+vi.mock("@/features/users", () => ({
   AuthSnapshotSync: () => null,
 }));
 vi.mock("@/contexts/OrganizationContext", () => ({

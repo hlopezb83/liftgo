@@ -1,4 +1,5 @@
-import { getAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
+import { getAccessLevel } from "@/lib/rbac";
 import { businessBlockSummary, describeBusinessBlock } from "@/lib/rules/businessBlocks";
 
 export interface DamagePermissions {

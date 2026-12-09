@@ -1,4 +1,4 @@
-import { useHasModuleAccess, useUserRole } from "@/features/users";
+import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 
 /** Mirrors the existing role and module guards on the bank mutation RPCs. */
 export function useBankWriteAccess() {

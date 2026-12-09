@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   statusApply: vi.fn(),
 }));
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasModuleAccess: (module: string, access: string) =>
     module === "Feedback" && access === "full" && state.canManage,
   useUserRole: () => ({ data: state.role }),

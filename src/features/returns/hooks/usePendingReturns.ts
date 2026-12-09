@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { bookingKeys } from "@/features/bookings";
 import { supabase } from "@/integrations/supabase/client";
 import { todayKeyMty } from "@/lib/format/dateFormats";
+import { bookingKeys } from "@/lib/query/entityKeys";
 import { e2eVisibilityFilter } from "@/lib/supabase/constants";
 import type { BookingWithForklift } from "@/types/rental";
 

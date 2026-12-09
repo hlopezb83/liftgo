@@ -8,7 +8,7 @@ vi.mock('@/components/icons', () => ({ ViewIcon: () => null, InvoiceIcon: () => 
 vi.mock('@/components/layout/ListPageLayout', () => ({ ListPageLayout: ({ actions }: { actions: unknown }) => <div>{actions as never}</div> }));
 vi.mock('@/components/ui/Untranslated', () => ({ Untranslated: () => null }));
 vi.mock('@/contexts/pageActions', () => ({ usePageActions: () => {} }));
-vi.mock('@/features/users', () => ({ useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => true }));
 vi.mock('@/hooks/useNavigateTransition', () => ({ useNavigateTransition: () => () => {} }));
 vi.mock('@/lib/exportCsv', () => ({ exportToCsvGuarded: state.save }));
 vi.mock('@/contexts/OrganizationContext', () => ({ useVerifiedOrganizationId: () => 'org-a' }));

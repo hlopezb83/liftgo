@@ -1,7 +1,6 @@
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
-import { reportKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
+import { cashFlowProjectionKeys, reportKeys } from "@/lib/query/entityKeys";
 import { adminPaymentIntentsKeys } from "../../lib/paymentIntentsQueryKeys";
 import { invoiceKeys, paymentKeys } from "../../lib/queryKeys";
 
@@ -49,7 +48,7 @@ export function useReviewPaymentIntent() {
       adminPaymentIntentsKeys.all,
       paymentKeys.all,
       invoiceKeys.all,
-      cashFlowProjectionQueries.keys.all,
+      cashFlowProjectionKeys.all,
       reportKeys.all,
       ["dashboard-financial-kpis"],
     ],

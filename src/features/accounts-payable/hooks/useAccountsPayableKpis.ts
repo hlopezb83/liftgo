@@ -1,7 +1,7 @@
 
 import { useMemo } from "react";
-import { isFxMissing } from "@/features/cash-flow";
 import { toYMD } from "@/lib/date/toYMD";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { toMxn } from "@/lib/money";
 import { nowMty } from "@/lib/utils";
 import { useSupplierBills, type SupplierBillListItem } from "./useSupplierBills";

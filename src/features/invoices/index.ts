@@ -11,8 +11,6 @@ export {
 export { useInvoicesWithBalance } from "./hooks/useInvoicesWithBalance";
 export { useUpcomingInvoices } from "./hooks/useUpcomingInvoices";
 
-// v7.218.0 · ARQ2-A5: exponer queryKeys y helpers cross-feature.
-export { invoiceKeys } from "./lib/queryKeys";
 export { downloadCfdiBlob } from "./lib/downloadCfdiBlob";
 export { getPaymentMethodLabel } from "./lib/paymentMethods";
 export {

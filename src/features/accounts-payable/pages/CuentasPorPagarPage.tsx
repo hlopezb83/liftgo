@@ -5,7 +5,7 @@ import { FileClock } from "@/components/icons";
 import { ListPageLayout } from "@/components/layout/ListPageLayout";
 import { usePageActions } from "@/contexts/pageActions";
 import { useSuppliers } from "@/features/suppliers";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useToggleDialog } from "@/hooks/useDialogState";
 import { capitalize, formatMtyDate } from "@/lib/utils";
 import { AccountsPayableActions } from "../components/AccountsPayableActions";

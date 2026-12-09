@@ -1,4 +1,5 @@
-import { getAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
+import { getAccessLevel } from "@/lib/rbac";
 
 /**
  * H-9: tarifas, costo de adquisición y costo de póliza son datos financieros

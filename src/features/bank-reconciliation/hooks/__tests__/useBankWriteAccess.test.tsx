@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { useBankWriteAccess } from "../useBankWriteAccess";
 
 const permission = vi.hoisted(() => ({ role: undefined as string | undefined, full: false }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: permission.role }),
   useHasModuleAccess: (module: string, access: string) => module === "Conciliación Bancaria" && access === "full" && permission.full,
 }));

@@ -21,7 +21,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () => ({ status: "ready", organizationId: "org-a" }) }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false, useIsTabletOrBelow: () => false }));
 vi.mock("@/contexts/pageActions", () => ({ usePageActions: () => undefined }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }), useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }), useHasModuleAccess: () => true }));
 
 beforeEach(() => {
   requests = [];

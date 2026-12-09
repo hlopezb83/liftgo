@@ -5,7 +5,7 @@ import type { AdminPaymentIntentRow } from "../../../lib/paymentIntentsQueryKeys
 import { PaymentIntentsSection } from "../PaymentIntentsSection";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), review: vi.fn(), canWrite: true }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
 vi.mock("../../../hooks/paymentIntents", () => ({
   useAdminPaymentIntents: (invoiceId: string) => useQuery<AdminPaymentIntentRow[]>({
     queryKey: ["payment-intents-test", invoiceId], queryFn: mocks.load, retry: false,

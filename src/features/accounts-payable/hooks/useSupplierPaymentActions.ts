@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useReconciliationStatus } from "@/features/bank-reconciliation";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { businessBlockSummary, describeBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
 import { useDeleteSupplierPayment } from "./useDeleteSupplierPayment";

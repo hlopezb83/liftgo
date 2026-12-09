@@ -7,7 +7,7 @@ import type { PartInventory } from "../../hooks/usePartsInventory";
 import InventoryPage from "../InventoryPage";
 
 const mocks = vi.hoisted(() => ({ mobile: false, present: true, detail: vi.fn(), list: vi.fn(), refresh: vi.fn(), retry: vi.fn(), mutate: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => true }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mocks.mobile, useIsTabletOrBelow: () => mocks.mobile }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("../../hooks/usePartsInventory", () => ({

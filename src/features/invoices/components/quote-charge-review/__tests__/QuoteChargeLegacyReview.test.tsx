@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   },
   useReview: vi.fn(),
 }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: mocks.role }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: mocks.role }) }));
 vi.mock("../../../hooks/useQuoteChargeLegacyReview", () => ({ useQuoteChargeLegacyReview: () => { mocks.useReview(); return mocks.query; } }));
 vi.mock("@/lib/router-compat-ui", () => ({ Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a> }));
 

@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { forkliftKeys, quoteAssignedForkliftKeys, statusLogKeys } from "@/features/fleet";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
+import { forkliftKeys, quoteAssignedForkliftKeys, quoteKeys, statusLogKeys } from "@/lib/query/entityKeys";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { callRpc } from "@/lib/rpc";
 import { LIST_FETCH_LIMIT } from "@/lib/supabase/constants";
@@ -67,12 +67,7 @@ export const quoteQueries = defineEntityQueries<"quotes", QuoteListItem[], Quote
   },
 );
 
-// Alias retro-compat + extensiones.
-export const quoteKeys = {
-  ...quoteQueries.keys,
-  /** Lote C · DIFF 9c: query key para el siguiente folio de cotización. */
-  nextNumber: () => [...quoteQueries.keys.all, "next-number"] as const,
-} as const;
+export { quoteKeys };
 
 export function useQuotes() {
   return useQuery(quoteQueries.list());

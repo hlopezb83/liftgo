@@ -5,7 +5,7 @@ import type { BookingExtensionPreview } from "../../hooks/bookingActions/useExte
 import { BookingExtendDialog } from "../BookingActionDialogs";
 
 const permissions = vi.hoisted(() => ({ financial: true }));
-vi.mock("@/features/users", () => ({ useHasFinancialAccess: () => permissions.financial }));
+vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => permissions.financial }));
 
 beforeEach(() => { permissions.financial = true; });
 

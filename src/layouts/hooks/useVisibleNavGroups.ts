@@ -1,14 +1,11 @@
 import { useMemo } from "react";
 import { ORGANIZATION_WORKSPACE, usePlatformOperatorStatus } from "@/features/platform";
-import {
-  getNavigationAccessLevel,
-  useRolePermissions,
-  useUserRole,
-} from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import {
   NAV_GROUPS,
   type NavGroup,
 } from "@/layouts/sidebar/navConfig";
+import { getNavigationAccessLevel } from "@/lib/rbac";
 
 export function useVisibleNavGroups(): NavGroup[] {
   const { data: role, isError: roleError } = useUserRole();

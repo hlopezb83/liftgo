@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Booking } from "@/features/bookings";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { APP_CONFIG } from "@/lib/config";

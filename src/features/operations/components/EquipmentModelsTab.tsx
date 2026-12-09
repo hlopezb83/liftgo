@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { EquipmentModel } from "@/features/fleet";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { FUEL_TYPE_LABELS } from "@/lib/constants";

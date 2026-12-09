@@ -1,8 +1,8 @@
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
+import type { AppRole } from "@/lib/rbac";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { userKeys } from "../lib/queryKeys";
-import type { AppRole } from "./useUserRole";
 
 export function useUpdateRole() {
   return useEntityMutation({

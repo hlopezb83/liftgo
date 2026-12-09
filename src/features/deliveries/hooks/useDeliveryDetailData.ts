@@ -1,5 +1,5 @@
-import { useBooking } from "@/features/bookings";
 import { useForkliftMap } from "@/features/fleet";
+import { useBooking } from "@/hooks/useBookingQueries";
 import { useDeliveries, useDelivery } from "./useDeliveries";
 
 /** Carga las relaciones del transporte sin depender de listados truncados. */

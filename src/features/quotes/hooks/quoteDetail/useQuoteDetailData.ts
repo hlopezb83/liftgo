@@ -1,14 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { differenceInDays } from "date-fns";
-import { bookingKeys } from "@/features/bookings";
 import { useCustomer, useCustomers } from "@/features/customers";
 import { useEquipmentModels, useForklifts } from "@/features/fleet";
-import { invoiceKeys } from "@/features/invoices";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { isIssuedInvoiceStatus } from "@/lib/domain/invoiceStatus";
 import { parseLineItems, parseRentalMeta } from "@/lib/domain/lineItems";
+import { bookingKeys, invoiceKeys } from "@/lib/query/entityKeys";
 import { parseDateLocal } from "@/lib/utils";
 import { useQuote } from "../useQuotes";
 import { resolveLegacyForkliftIds } from "./quoteBookingBuilders";

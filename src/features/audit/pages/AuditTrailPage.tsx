@@ -4,8 +4,8 @@ import { ListTruncationNotice } from "@/components/feedback/ListTruncationNotice
 import { FiltersToolbar } from "@/components/filters/FiltersToolbar";
 import { ListPageLayout } from "@/components/layout/ListPageLayout";
 import { Button } from "@/components/ui/button";
-import { useUserRole } from "@/features/users";
 import { useTableFilters } from "@/hooks/filters/useTableFilters";
+import { useUserRole } from "@/hooks/rbac";
 import { visibleListRows } from "@/lib/supabase/constants";
 import { AuditLogDetailDialog } from "../components/auditTrail/AuditLogDetailDialog";
 import { AuditLogMobileCard } from "../components/auditTrail/AuditLogMobileCard";

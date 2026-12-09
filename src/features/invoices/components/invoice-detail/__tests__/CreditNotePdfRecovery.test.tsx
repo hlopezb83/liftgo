@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   stamp: vi.fn(),
 }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/components/feedback/useConfirm", () => ({
   useConfirm: () => vi.fn(),
 }));

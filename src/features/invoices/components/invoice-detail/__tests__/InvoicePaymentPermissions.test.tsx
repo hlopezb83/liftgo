@@ -5,7 +5,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { InvoicePaymentSummary } from "../InvoicePaymentSummary";
 
 const mocks = vi.hoisted(() => ({ canWrite: false, stamp: vi.fn(), refresh: vi.fn(), editDialogProps: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
 vi.mock("@/features/bank-reconciliation", () => ({ ReconciliationBadge: () => null }));
 vi.mock("../../../hooks/cfdi/usePaymentComplement", () => ({
   useStampPaymentComplement: () => ({ mutate: mocks.stamp, isPending: false }),

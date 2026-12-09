@@ -9,7 +9,7 @@ import { PaymentIntentsSection } from "../PaymentIntentsSection";
 import { ValidateReceptorButton } from "../ValidateReceptorButton";
 
 const mocks = vi.hoisted(() => ({ canWrite: false, role: "auditor", createNote: vi.fn(), review: vi.fn(), validate: vi.fn() }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasModuleAccess: () => mocks.canWrite, useUserRole: () => ({ data: mocks.role }),
 }));
 vi.mock("../../../hooks/collections/useCollectionNotes", () => ({

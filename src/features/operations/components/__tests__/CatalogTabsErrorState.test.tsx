@@ -20,8 +20,7 @@ const useEquipmentModelCatalogMock = vi.fn();
 const useMaintenancePoliciesMock = vi.fn();
 const useForkliftsMock = vi.fn();
 const access = vi.hoisted(() => ({ full: false, mobile: true }));
-vi.mock("@/features/users", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/users")>(),
+vi.mock("@/hooks/rbac", () => ({
   useHasModuleAccess: () => access.full,
   useUserRole: () => ({ data: "auditor", isLoading: false, isError: false }),
   useRolePermissions: () => ({ data: { auditor: { Configuración: access.full ? "full" : "read" } }, isLoading: false, isError: false }),

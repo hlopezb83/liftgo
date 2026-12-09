@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reportKeys } from "@/features/reports";
+import { reportKeys } from "@/lib/query/entityKeys";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyError, notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";

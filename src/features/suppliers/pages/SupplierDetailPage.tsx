@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
+import { DocumentAttachments } from "@/components/domain/DocumentAttachments";
 import { NotesCard } from "@/components/domain/NotesCard";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { MaintenanceIcon, ExpenseIcon, EditIcon } from "@/components/icons";
@@ -9,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DocumentAttachments } from "@/features/fleet";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { serviceTypeLabel } from "@/lib/constants";
 import { countLabel } from "@/lib/format/countLabel";
@@ -22,7 +22,7 @@ import { SupplierBankAccountsSection } from "../components/SupplierBankAccountsS
 import { SupplierContactCard } from "../components/SupplierContactCard";
 import { SupplierContactsSection } from "../components/SupplierContactsSection";
 import { SupplierFormDialog } from "../components/SupplierFormDialog";
-import { SupplierLinkedExpenses, type LinkedExpense } from "../components/SupplierLinkedExpenses";
+import { SupplierLinkedExpenses, type BillDetailSheetProps, type LinkedExpense } from "../components/SupplierLinkedExpenses";
 import { useSupplierLinkedBills, useSupplierLinkedMaintenance, type SupplierLinkedMaintenance } from "../hooks/useSupplierLinkedActivity";
 import { useSupplier, SUPPLIER_CATEGORIES } from "../hooks/useSuppliers";
 
@@ -55,7 +55,11 @@ function useSupplierListReturn() {
   return { backTo: listBackTo ?? "/suppliers", restoreListFilters: !listBackTo };
 }
 
-export default function SupplierDetailPage() {
+interface SupplierDetailPageProps {
+  BillDetailSheet?: ComponentType<BillDetailSheetProps>;
+}
+
+export default function SupplierDetailPage({ BillDetailSheet }: SupplierDetailPageProps = {}) {
   const { id } = useParams();
   const backNavigation = useSupplierListReturn();
   const { data: supplier, isLoading, isError, refetch } = useSupplier(id);
@@ -175,7 +179,8 @@ export default function SupplierDetailPage() {
 
       <SupplierLinkedExpenses key={supplier.id} expenses={linkedExpenses} isLoading={expensesLoading}
         isError={billsQuery.isError} error={billsQuery.error} isFetching={billsQuery.isFetching}
-        onRetry={() => { void billsQuery.refetch(); }} />
+        onRetry={() => { void billsQuery.refetch(); }}
+        BillDetailSheet={BillDetailSheet} />
 
       <Card>
         <CardHeader><CardTitle className="text-base flex items-center gap-2"><MaintenanceIcon className="h-4 w-4" />Mantenimiento Vinculado</CardTitle></CardHeader>

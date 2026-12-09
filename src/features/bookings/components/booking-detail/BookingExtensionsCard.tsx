@@ -6,7 +6,7 @@ import { HistoryIcon, InvoiceIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useHasFinancialAccess, useHasModuleAccess } from "@/features/users";
+import { useHasFinancialAccess, useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { useLocation } from "@/lib/router-compat";

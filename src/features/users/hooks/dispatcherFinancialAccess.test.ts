@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DISPATCHER_FINANCIAL_MODULES, getAccessLevel, getRouteAccessLevel,
-  hasFinancialAccess, type PermissionsMap,
-} from "./useRolePermissions";
+import { DISPATCHER_FINANCIAL_MODULES, getAccessLevel, getRouteAccessLevel, hasFinancialAccess, type PermissionsMap } from "@/lib/rbac";
 
 const modules = [...DISPATCHER_FINANCIAL_MODULES, "Reportes", "Reservas", "Entregas", "Calendario"];
 const legacyFull = Object.fromEntries(modules.map((module) => [module, "full" as const]));

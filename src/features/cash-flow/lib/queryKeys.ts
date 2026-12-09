@@ -1,4 +1,3 @@
-import { createEntityKeys } from "@/lib/query/createEntityKeys";
 import type { CashFlowBucket } from "./cashFlowUtils";
 
 export interface CashFlowSettings {
@@ -27,4 +26,3 @@ export interface CashFlowProjectionResult {
   excludedRecurringCoverage: number;
 }
 
-export const cashFlowProjectionKeys = createEntityKeys("cash_flow_projection");

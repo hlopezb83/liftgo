@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({ empty: false, includeCustomer: false }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: ReactNode }) => children }));
-vi.mock("../../hooks/useHasModuleAccess", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("../../hooks/useUserManagement", () => ({
   useUsersWithRoles: () => ({
     data: state.empty

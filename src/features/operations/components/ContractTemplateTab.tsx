@@ -4,7 +4,7 @@ import { InfoIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDefaultContractTemplate } from "@/features/contracts";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { LegalTemplateOverridesForm } from "./contractTemplate/LegalTemplateOverridesForm";
 import { SettingsSectionLinks } from "./SettingsSectionLinks";
 

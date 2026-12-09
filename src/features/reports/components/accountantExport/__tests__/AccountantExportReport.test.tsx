@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   financial: true, organization: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", identity: "user:A", permissions: new Set(["Reportes", "Facturas"]),
   package: vi.fn(), savePackage: vi.fn(), fetch: vi.fn(), save: vi.fn(), branding: vi.fn(), success: vi.fn(),
 }));
-vi.mock("@/features/users", () => ({ useHasFinancialAccess: () => state.financial, useHasModuleAccess: (module: string) => state.permissions.has(module) }));
+vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => state.financial, useHasModuleAccess: (module: string) => state.permissions.has(module) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useVerifiedOrganizationId: () => state.organization }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => state.identity }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: state.success }));

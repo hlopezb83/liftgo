@@ -6,7 +6,7 @@ import type { InventoryPageFilters } from "../../hooks/useInventoryPage";
 import InventoryPage from "../InventoryPage";
 const state = vi.hoisted(() => ({ mobile: false, error: false, loading: false, retry: vi.fn() }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile, useIsTabletOrBelow: () => state.mobile }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("../../hooks/useInventoryPart", () => ({ useInventoryPart: () => ({ data: null }) }));
 vi.mock("../../components/PartDetailSheet", () => ({ PartDetailSheet: () => null }));
 vi.mock("../../components/PartFormDialog", () => ({ PartFormDialog: () => null }));

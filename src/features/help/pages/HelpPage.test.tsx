@@ -9,7 +9,7 @@ vi.mock("../hooks/useUserManual", () => ({
   useUserManual: useUserManualMock,
 }));
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "customer" }),
 }));
 

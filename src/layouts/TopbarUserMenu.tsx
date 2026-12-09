@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { ChangePasswordDialog } from "@/layouts/sidebar/ChangePasswordDialog";
 import { getUserInitials } from "@/layouts/sidebar/userIdentity";
 import { ROLE_LABELS } from "@/lib/constants";

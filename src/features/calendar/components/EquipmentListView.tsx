@@ -9,7 +9,7 @@ import { computeFleetAvailability } from "@/features/availability";
 import type { BookingWithForklift } from "@/features/bookings";
 import { RecurringBillingBadge } from "@/features/bookings";
 import { rentalDaysInclusive } from "@/features/bookings";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useServerTodayMty } from "@/hooks/useServerTodayMty";
 import type { Tables } from "@/integrations/supabase/types";
 import { BOOKING_STATUS } from "@/lib/constants";

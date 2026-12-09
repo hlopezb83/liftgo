@@ -31,7 +31,7 @@ vi.mock("@/features/deliveries", async (importOriginal) => ({
     }),
   },
 }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: (module: string) => module === "Cotizaciones" ? access.quotes : access.allowed, useHasFinancialAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: (module: string) => module === "Cotizaciones" ? access.quotes : access.allowed, useHasFinancialAccess: () => true }));
 vi.mock("../../components/BookingActions", () => ({ BookingActions: () => null }));
 vi.mock("../../components/BookingStatusHistory", () => ({ BookingStatusHistory: () => null }));
 vi.mock("../../components/booking-detail/BookingBillingCard", () => ({ BookingBillingCard: () => null }));

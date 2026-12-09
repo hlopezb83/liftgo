@@ -44,9 +44,6 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 vi.mock("@/features/deliveries", () => ({ deliveryKeys: { all: ["deliveries"] } }));
-vi.mock("@/features/quotes", () => ({ quoteKeys: { all: ["quotes"] } }));
-vi.mock("@/features/fleet", () => ({ fleetKeys: { all: ["fleet"] }, forkliftKeys: { all: ["forklifts"], lists: () => ["forklifts", "list"] } }));
-vi.mock("@/features/reports", () => ({ reportKeys: { all: ["reports"] } }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn(), notifyWarning: vi.fn() }));
 
 const disposals: (() => void)[] = [];

@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawSignature, mockSignatureCanvas } from "@/test/signatureCanvas";
-import { SignaturePad } from "../SignaturePad";
+import { SignaturePad } from "@/components/forms/SignaturePad";
 
 let browser: ReturnType<typeof mockSignatureCanvas>;
 beforeEach(() => { browser = mockSignatureCanvas(); });

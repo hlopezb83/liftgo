@@ -1,5 +1,5 @@
-import type { AppRole } from "@/features/users";
 import { ROLE_COLORS, ROLE_LABELS } from "@/lib/constants";
+import type { AppRole } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
 const PALETTE = [

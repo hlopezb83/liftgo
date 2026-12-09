@@ -2,11 +2,12 @@
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { InvoiceIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { getCustomerListBackTo } from "@/lib/navigation/customerInvoiceOrigins";
+import { getAccessLevel } from "@/lib/rbac";
 import { useLocation } from "@/lib/router-compat";
 
 interface InvoiceRow {

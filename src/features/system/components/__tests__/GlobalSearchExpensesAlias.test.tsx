@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ROUTES } from "@/app-routes/routes";
-import type { AccessLevel, PermissionsMap } from "@/features/users/hooks/useRolePermissions";
-import type { AppRole } from "@/features/users/hooks/useUserRole";
+import { MODULES, type AccessLevel, type AppRole, type PermissionsMap } from "@/lib/rbac";
 
 const state = vi.hoisted(() => ({
   role: "auditor" as AppRole,
@@ -10,25 +9,21 @@ const state = vi.hoisted(() => ({
   payable: "read" as AccessLevel,
   navigate: vi.fn(),
 }));
-vi.mock("@/features/users", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/users")>();
-  return {
-    ...actual,
-    useHasModuleAccess: () => false,
-    useHasFinancialAccess: () => state.role !== "dispatcher",
-    useUserRole: () => ({ data: state.role, isError: false }),
-    useRolePermissions: () => ({
-      data: {
-        [state.role]: {
-          ...Object.fromEntries(actual.MODULES.map((module) => [module, "none"])),
-          Gastos: state.expenses,
-          "Facturas de Proveedor": state.payable,
-        },
-      } satisfies PermissionsMap,
-      isError: false,
-    }),
-  };
-});
+vi.mock("@/hooks/rbac", () => ({
+  useHasModuleAccess: () => false,
+  useHasFinancialAccess: () => state.role !== "dispatcher",
+  useUserRole: () => ({ data: state.role, isError: false }),
+  useRolePermissions: () => ({
+    data: {
+      [state.role]: {
+        ...Object.fromEntries(MODULES.map((module) => [module, "none"])),
+        Gastos: state.expenses,
+        "Facturas de Proveedor": state.payable,
+      },
+    } satisfies PermissionsMap,
+    isError: false,
+  }),
+}));
 vi.mock("@/app-routes/routes-config", () => ({ routeLoaders: {} }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => state.navigate }));
 vi.mock("@/hooks/useDebouncedValue", () => ({ useDebouncedValue: (value: string) => value }));

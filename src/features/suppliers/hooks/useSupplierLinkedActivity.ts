@@ -1,9 +1,8 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
-import { supplierBillKeys } from "@/features/accounts-payable";
-import { maintenanceLogQueries } from "@/features/maintenance";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { maintenanceLogKeys, supplierBillKeys } from "@/lib/query/entityKeys";
 import { e2eVisibilityFilter, LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
 
 export type SupplierLinkedBill = Pick<Tables<"supplier_bills">,
@@ -60,7 +59,7 @@ export function supplierLinkedBillsOptions(supplierId: string | undefined, organ
 
 export function supplierLinkedMaintenanceOptions(supplierId: string | undefined, organizationId: string | undefined) {
   return queryOptions({
-    queryKey: maintenanceLogQueries.keys.byFilter({ scope: "supplier-detail", supplierId, organizationId }),
+    queryKey: maintenanceLogKeys.byFilter({ scope: "supplier-detail", supplierId, organizationId }),
     enabled: Boolean(supplierId && organizationId),
     staleTime: 60_000,
     queryFn: ({ signal }) => readSupplierPages<SupplierLinkedMaintenance>(supplierId, organizationId, signal, (from, supplier, organization) => supabase

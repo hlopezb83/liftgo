@@ -11,7 +11,7 @@ vi.mock("../../hooks/useCashFlowSettings", () => ({
   useCashFlowSettings: () => ({ data: state.settings, isLoading: false }),
   useUpdateCashFlowSettings: () => ({ mutate: state.mutate, isPending: false }),
 }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }) }));
 
 beforeEach(() => {
   state.settings = { id: "company-1", initialBalance: 1_000, safetyBuffer: 100 };

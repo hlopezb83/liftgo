@@ -30,13 +30,7 @@ export {
   useBooking,
   useBookings,
   useBookingsRange,
-  useConfirmedBookingsForDelivery,
 } from "./hooks/useBookings";
-export {
-  computeHourometer,
-} from "./hooks/bookingDetail/useBookingHourometer";
-// v7.218.0 · ARQ2-A5: exponer queryKeys y helper de días al público.
-export { bookingKeys } from "./lib/queryKeys";
 export { rentalDaysInclusive } from "./lib/rentalDays";
 export { allowsRecurringBilling } from "./lib/recurringBillingEligibility";
 // v7.307.0: facturación de extensiones (consumido por la feature invoices).

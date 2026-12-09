@@ -18,7 +18,7 @@ const {
   deleteMutateMock: vi.fn(),
 }));
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: useUserRoleMock,
 }));
 

@@ -28,7 +28,7 @@ vi.mock("../../hooks/useSuppliers", () => ({
 }));
 vi.mock("@/lib/exportCsv", () => ({ exportToCsv: fixture.exportCsv }));
 vi.mock("@/contexts/pageActions", () => ({ usePageActions: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => fixture.mobile,
   useIsTabletOrBelow: () => fixture.mobile,
@@ -38,7 +38,7 @@ vi.mock("../../hooks/useSupplierLinkedActivity", () => ({
   useSupplierLinkedBills: () => ({ data: [], isLoading: false, isError: false }),
   useSupplierLinkedMaintenance: () => ({ data: [], isLoading: false, isError: false }),
 }));
-vi.mock("@/features/fleet", () => ({ DocumentAttachments: () => null }));
+vi.mock("@/components/domain/DocumentAttachments", () => ({ DocumentAttachments: () => null }));
 vi.mock("../../components/SupplierContactsSection", () => ({ SupplierContactsSection: () => null }));
 vi.mock("../../components/SupplierBankAccountsSection", () => ({ SupplierBankAccountsSection: () => null }));
 vi.mock("../../components/SupplierFormDialog", () => ({ SupplierFormDialog: () => null }));

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useHasFinancialAccess } from "@/features/users";
+import { useHasFinancialAccess } from "@/hooks/rbac";
 import { formatDateMty, toYMD } from "@/lib/format/dateFormats";
 import { formatDateRange } from "@/lib/utils";
 import { BOOKING_STATUS_LABELS, getValidTransitions } from "../hooks/bookingActions/useBookingActionsLogic";

@@ -3,7 +3,6 @@
 // Generado automáticamente; ampliar manualmente si hace falta.
 export { useQuoteSaleAssignmentStatus } from "./hooks/quoteDetail/useQuoteSaleAssignmentStatus";
 export {
-  quoteKeys,
   type QuoteListItem,
   useQuote,
   useQuotes,

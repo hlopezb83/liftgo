@@ -1,24 +1,8 @@
-export const LOST_REASONS = [
-  { value: "precio", label: "Precio" },
-  { value: "competencia", label: "Competencia" },
-  { value: "timing", label: "Timing" },
-  { value: "sin_presupuesto", label: "Sin presupuesto" },
-  { value: "no_responde", label: "No responde" },
-  { value: "otro", label: "Otro" },
-] as const;
-
-export const LOST_REASON_LABELS: Record<string, string> = Object.fromEntries(
-  LOST_REASONS.map((r) => [r.value, r.label])
-);
-
-export const STAGE_LABELS: Record<string, string> = {
-  nuevo_prospecto: "Nuevo Prospecto",
-  contactado: "Contactado",
-  cotizacion_enviada: "Cotización Enviada",
-  negociacion: "Negociación",
-  cerrado_ganado: "Cerrado Ganado",
-  cerrado_perdido: "Cerrado Perdido",
-};
+export {
+  LOST_REASON_LABELS,
+  LOST_REASONS,
+  STAGE_LABELS,
+} from "@/lib/constants";
 
 export const ACTIVE_STAGES = [
   { key: "nuevo_prospecto", label: "Nuevo Prospecto", color: "hsl(var(--crm-stage-new))" },

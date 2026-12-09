@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
-import { getNavigationAccessLevel, useHasFinancialAccess, useHasModuleAccess, useRolePermissions, useUserRole } from "@/features/users";
+import { useHasFinancialAccess, useHasModuleAccess, useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { SEARCH_NAVIGATION_ITEMS, type SearchNavigationItem } from "@/lib/navigation/navigationCatalog";
+import { getNavigationAccessLevel } from "@/lib/rbac";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { restoreModalFocus } from "@/lib/ui/restoreModalFocus";
 import { useEntitySearch, type EntityResults } from "../hooks/useEntitySearch";

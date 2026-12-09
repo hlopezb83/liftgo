@@ -9,7 +9,7 @@ vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => m
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { email: "auditor@liftgo.com", user_metadata: { full_name: "Auditor" } } }),
 }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "auditor" }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "auditor" }) }));
 vi.mock("@/lib/router-compat", () => ({
   useSearchParams: () => [new URLSearchParams("booking_id=bk-1&early=1&keep=1"), mocks.setSearchParams],
 }));

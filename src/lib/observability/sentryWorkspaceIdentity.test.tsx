@@ -11,7 +11,7 @@ import { clearSentryIdentity } from "./identity";
 const state = vi.hoisted(() => ({ user: { id: "actor-a", email: "audit@example.com" } as { id: string; email: string } | null }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user, isLoading: false, signOut: vi.fn() }) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useVerifiedOrganizationId: () => state.user ? "org-a" : undefined }));
-vi.mock("@/features/users/hooks/useUserRole", () => ({ useUserRole: () => ({ data: state.user ? "admin" : null }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: state.user ? "admin" : null }) }));
 vi.mock("@/features/auth", () => ({ useRecoveryStatus: () => "idle" }));
 vi.mock("@/features/platform/hooks/usePlatformAccess", async (original) => ({
   ...await original<typeof import("@/features/platform/hooks/usePlatformAccess")>(),

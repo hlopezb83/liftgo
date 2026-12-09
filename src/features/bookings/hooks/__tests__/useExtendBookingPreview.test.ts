@@ -24,7 +24,7 @@ const customerState = vi.hoisted(() => ({
   data: { tax_rate: 16 as number | string | null | undefined } as { tax_rate: number | string | null | undefined } | null,
   isPending: false, isFetching: false, isError: false,
 }));
-vi.mock("@/features/users", () => ({ useHasFinancialAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => true }));
 const customerRead = vi.hoisted(() => vi.fn());
 vi.mock("@/features/customers", async () => ({
   ...await vi.importActual("@/features/customers/lib/customerTaxRate"),

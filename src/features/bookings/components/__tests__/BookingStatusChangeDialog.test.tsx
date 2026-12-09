@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BookingStatusChangeDialog } from "../BookingActionDialogs";
 
-vi.mock("@/features/users", () => ({ useHasFinancialAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => true }));
 
 describe("BookingStatusChangeDialog", () => {
   it("vincula la etiqueta Nuevo estatus al selector mediante htmlFor/id", () => {

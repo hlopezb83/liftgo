@@ -13,7 +13,7 @@ const rpcMock = vi.fn((_args?: unknown) => Promise.resolve({
 // R8-FE-02 (BL-R8-06): get_forklift_financials solo debe invocarse para
 // admin/administrativo/auditor/dispatcher. Otros roles (mechanic, ventas,
 // customer) no deben ni disparar el RPC.
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: currentRole, isLoading: false, isError: false }),
 }));
 

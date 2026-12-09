@@ -6,8 +6,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getAccessLevel, useRolePermissions, useUserRole, type AppRole, type PermissionsMap } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { todayKeyMty } from "@/lib/format/dateFormats";
+import { getAccessLevel, type AppRole, type PermissionsMap } from "@/lib/rbac";
 import { businessBlockSummary, describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { cn } from "@/lib/utils";
 import { returnActionAvailability, type DeliveryState } from "../hooks/bookingActions/returnActionAvailability";

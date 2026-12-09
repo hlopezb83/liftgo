@@ -1,6 +1,6 @@
 // R-Perf P2-8: import dinámico para no cargar 106 KB gz al montar la ruta.
-import { isFxMissing } from "@/features/cash-flow";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { sumMoney, toMxn } from "@/lib/money";
 import { formatMtyDate } from "@/lib/utils";
 import type { ReconciliationRow } from "../hooks/reconciliation/useReconciliationData";

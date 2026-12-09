@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawSignature, mockSignatureCanvas } from "@/test/signatureCanvas";
 import { DeliverySignatureDialog } from "../DeliverySignatureDialog";
 
-vi.mock("@/features/contracts", () => import("@/features/contracts/components/SignaturePad"));
+vi.mock("@/components/forms/SignaturePad", () => import("@/components/forms/SignaturePad"));
 
 beforeEach(() => { mockSignatureCanvas(); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });

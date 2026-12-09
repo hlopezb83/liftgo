@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
-import { reportKeys } from "@/features/reports";
+import { cashFlowProjectionKeys, reportKeys } from "@/lib/query/entityKeys";
 import { adminPaymentIntentsKeys } from "../../../lib/paymentIntentsQueryKeys";
 import { invoiceKeys, paymentKeys } from "../../../lib/queryKeys";
 
@@ -29,7 +28,7 @@ describe("useReviewPaymentIntent", () => {
         adminPaymentIntentsKeys.all,
         paymentKeys.all,
         invoiceKeys.all,
-        cashFlowProjectionQueries.keys.all,
+        cashFlowProjectionKeys.all,
         reportKeys.all,
         ["dashboard-financial-kpis"],
       ]),

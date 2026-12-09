@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ActivityFilters } from "@/features/dashboard";
 import { ActivityByMember } from "../components/activity/ActivityByMember";
 import { ActivityByModule } from "../components/activity/ActivityByModule";
 import { ActivityKPIs } from "../components/activity/ActivityKPIs";
@@ -13,6 +12,7 @@ import { ActivityTimeline } from "../components/activity/ActivityTimeline";
 import { useActivityMetrics } from "../hooks/useActivityMetrics";
 import { getRange, type RangeKey } from "../lib/activityConstants";
 import type { ActivityMetrics } from "../hooks/activityMetricsTypes";
+import type { ActivityFilters } from "../hooks/useActivityFeed";
 
 export default function ActivityPage() {
   const [rangeKey, setRangeKey] = useState<RangeKey>("7d");

@@ -3,9 +3,9 @@ import { Lock, RefreshIcon, UserX, WarnIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserRole } from "@/features/users";
-import type { AccessLevel } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { ROLE_LABELS } from "@/lib/constants";
+import type { AccessLevel } from "@/lib/rbac";
 
 type NoAccessReason = "forbidden" | "role-forbidden" | "no-role" | "error";
 

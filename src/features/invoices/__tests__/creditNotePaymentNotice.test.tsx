@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tables } from "@/integrations/supabase/types";
 import { computeCreditNoteLimits } from "../lib/creditNoteLimits";
 
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 import { CreditNoteNotices } from "../components/invoice-detail/InvoiceCreditNotesParts";
 
 afterEach(cleanup);

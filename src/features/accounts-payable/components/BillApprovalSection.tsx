@@ -3,7 +3,7 @@ import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { SuccessIcon, X, ResetIcon, SecurityIcon, ShieldAlert, SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { useSupplierBillApprovals } from "../hooks/useBillApprovalHistory";
 import { useRequestBillReapproval } from "../hooks/useBillApprovalMutations";

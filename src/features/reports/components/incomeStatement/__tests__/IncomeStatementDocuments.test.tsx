@@ -4,7 +4,7 @@ import {
   getAccessLevel,
   MODULES,
   type PermissionsMap,
-} from "@/features/users/hooks/useRolePermissions";
+} from "@/lib/rbac";
 import { IncomeStatementDocuments } from "../IncomeStatementDocuments";
 import { IncomeStatementTable } from "../../IncomeStatementTable";
 import {
@@ -32,7 +32,7 @@ const state = vi.hoisted(() => ({
 const permissions: PermissionsMap = {
   auditor: Object.fromEntries(MODULES.map((module) => [module, "read"])),
 };
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasFinancialAccess: () => state.financial,
   useHasModuleAccess: (module: string) =>
     getAccessLevel(permissions, "auditor", module) !== "none" &&

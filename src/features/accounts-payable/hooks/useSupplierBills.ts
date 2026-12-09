@@ -157,7 +157,7 @@ export const supplierBillQueries = defineEntityQueries<
   detail: (id) => () => fetchDetail(id),
 });
 
-export const supplierBillKeys = supplierBillQueries.keys;
+export { supplierBillKeys } from "@/lib/query/entityKeys";
 
 export function useSupplierBills() {
   return useQuery(supplierBillQueries.list());

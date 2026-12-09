@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "inv-usd" }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }) }));
 vi.mock("@/features/company-settings", () => ({ useCompanySettings: () => ({ data: undefined }) }));
 vi.mock("@/features/quotes", () => ({ useQuote: () => ({ data: undefined }) }));
 vi.mock("../../hooks/useInvoiceBookings", () => ({ useInvoiceBookings: () => ({ data: [] }) }));

@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { Driver } from "@/features/fleet";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { restoreModalFocus } from "@/lib/ui/restoreModalFocus";
 import { useDriversTab, type DriverFormState } from "../hooks/useDriversTab";

@@ -4,7 +4,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { InvoiceCreditNotesCard } from "../InvoiceCreditNotesCard";
 
 const mocks = vi.hoisted(() => ({ canWrite: false, credits: vi.fn(), stamp: vi.fn(), remove: vi.fn(), refresh: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("../../../hooks/creditNotes/useCreditNotes", () => ({
   useCreditNotesForInvoice: mocks.credits,

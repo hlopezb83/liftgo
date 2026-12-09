@@ -52,9 +52,9 @@ function readExtension(calls: ChainCall[]) {
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: createSupabaseChainMock({ tableResolvers: { booking_extensions: readExtension } }),
 }));
-vi.mock("@/features/users", () => ({ useHasFinancialAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => true }));
 vi.mock("@/features/fleet", () => ({
-  forkliftKeys: { all: ["forklifts"] }, useForklifts: () => ({ data: [forklift] }),
+  useForklifts: () => ({ data: [forklift] }),
 }));
 vi.mock("@/features/customers", async () => ({
   ...await vi.importActual("@/features/customers/lib/customerTaxRate"), useCustomer: () => ({ data: state.customerLoaded && !state.customerUnavailable ? customer : null, isPending: !state.customerLoaded, isFetching: !state.customerLoaded, isError: state.customerError, refetch: vi.fn() }) }));

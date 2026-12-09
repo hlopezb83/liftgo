@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DeliverySignatureDialog } from "../DeliverySignatureDialog";
 
-vi.mock("@/features/contracts", () => ({ SignaturePad: () => <div>Firma</div> }));
+vi.mock("@/components/forms/SignaturePad", () => ({ SignaturePad: () => <div>Firma</div> }));
 const base = {
   open: true, onOpenChange: vi.fn(), hoursReading: "1251",
   onHoursReadingChange: vi.fn(), onComplete: vi.fn(), minHours: 1250,

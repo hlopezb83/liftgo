@@ -1,6 +1,6 @@
 import { useState } from "react";
+import type { AppRole } from "@/lib/rbac";
 import type { UserRow } from "./useUserManagement";
-import type { AppRole } from "./useUserRole";
 
 export function useUserManagementDialogs() {
   const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);

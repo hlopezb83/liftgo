@@ -6,7 +6,7 @@ import type { AppRole } from "@/lib/domain/roles";
 import type { ForkliftFinancials } from "../useForkliftFinancials";
 
 const state = vi.hoisted(() => ({ role: "admin" as AppRole | null, rpc: vi.fn() }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: state.role }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: state.role }) }));
 vi.mock("@/lib/rpc", () => ({ callRpc: state.rpc }));
 
 import { useForkliftFinancials } from "../useForkliftFinancials";

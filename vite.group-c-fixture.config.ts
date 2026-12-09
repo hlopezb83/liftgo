@@ -18,6 +18,8 @@ export default defineConfig({
       { find: "@/features/accounts-payable/hooks/useUploadSupplierReceipt", replacement: fixture("paymentHooks.ts") },
       { find: "@/lib/ui/appFeedback", replacement: fixture("feedback.ts") },
       { find: "@/features/users", replacement: fixture("users.ts") },
+      { find: "@/hooks/rbac", replacement: fixture("users.ts") },
+      { find: "@/lib/rbac", replacement: fixture("users.ts") },
       { find: "@/hooks/useNavigateTransition", replacement: fixture("navigation.ts") },
       { find: "@/lib/router-compat", replacement: fixture("navigation.ts") },
       { find: "@", replacement: resolve("src") },

@@ -3,11 +3,11 @@ import { LogOut, KeyIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { SidebarFooter, useSidebar } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { AppRole } from "@/features/users";
 import { NavLink } from "@/layouts/NavLink";
 import { ChangePasswordDialog } from "@/layouts/sidebar/ChangePasswordDialog";
 import { getUserInitials } from "@/layouts/sidebar/userIdentity";
 import { ROLE_LABELS } from "@/lib/constants";
+import type { AppRole } from "@/lib/rbac";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface SidebarUserFooterProps {

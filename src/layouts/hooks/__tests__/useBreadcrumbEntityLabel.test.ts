@@ -34,14 +34,10 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: (table: string) => from(table) },
 }));
 
-vi.mock("@/features/users", async () => {
-  const actual = await vi.importActual<typeof import("@/features/users")>("@/features/users");
-  return {
-    ...actual,
-    useUserRole: () => useUserRoleMock(),
-    useRolePermissions: () => useRolePermissionsMock(),
-  };
-});
+vi.mock("@/hooks/rbac", () => ({
+  useUserRole: () => useUserRoleMock(),
+  useRolePermissions: () => useRolePermissionsMock(),
+}));
 
 import { useBreadcrumbEntityLabel } from "../useBreadcrumbEntityLabel";
 

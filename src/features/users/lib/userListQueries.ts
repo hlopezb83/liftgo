@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
+import type { AppRole } from "@/lib/rbac";
 import type { UserRow, UsersFilter } from "./queryKeys";
-import type { AppRole } from "../hooks/useUserRole";
 
 async function fetchUsers(filter?: Readonly<UsersFilter>): Promise<UserRow[]> {
   // Paralelizar — antes era secuencial (~2x latencia innecesaria).

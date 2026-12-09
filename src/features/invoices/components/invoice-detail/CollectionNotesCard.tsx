@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty, formatDateTimeMty } from "@/lib/format/dateFormats";
 import { useCollectionNotes, useCreateCollectionNote } from "../../hooks/collections/useCollectionNotes";

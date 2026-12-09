@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { fetchSidebarBadgeCounts } from "@/lib/navigation/sidebarBadgeQueries";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import type { SidebarBadgeKey } from "./navConfig";

@@ -15,7 +15,7 @@ vi.mock("@/components/layout/ListPageLayout", () => ({
   ListPageLayout: ({ mobileCardRender }: { mobileCardRender: (supplier: Supplier) => React.ReactNode }) => mobileCardRender(supplier as Supplier),
 }));
 vi.mock("@/contexts/pageActions", () => ({ usePageActions: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/hooks/filters/useTableFilters", () => ({
   useTableFilters: () => ({ values: { q: "Capacitación" }, set: vi.fn(), reset: vi.fn(), hasActive: true, filtered: [supplier] }),
 }));

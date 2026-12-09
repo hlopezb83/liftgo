@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
   items: [] as StatementDocument[],
   fetching: false,
 }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "auditor" }),
 }));
 vi.mock("@/features/accounts-payable/hooks/useSupplierBill", () => ({

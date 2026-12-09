@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { DashboardAlertsSection } from "../components/DashboardAlertsSection";
 import { DashboardChartsSection } from "../components/DashboardChartsSection";
 import { DemoTour } from "../components/demo/DemoTour";

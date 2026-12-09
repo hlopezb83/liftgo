@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { isFxMissing as isFxMissingCanonical } from "@/features/cash-flow";
+import { isFxMissing as isFxMissingCanonical } from "@/lib/fx/isFxMissing";
 import { amountInMxn, countFxMissing, isInvoiceFxMissing } from "../collectionForecast";
 
 describe("H-2 · facturas en divisa sin tipo de cambio", () => {

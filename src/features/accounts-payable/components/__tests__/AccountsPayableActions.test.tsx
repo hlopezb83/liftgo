@@ -4,9 +4,12 @@ import { TestRouter } from "@/test/router";
 import { AccountsPayableActions } from "../AccountsPayableActions";
 
 const access = vi.hoisted(() => ({ level: "full" }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "admin" }),
   useRolePermissions: () => ({ data: [] }),
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
   getAccessLevel: () => access.level,
 }));
 

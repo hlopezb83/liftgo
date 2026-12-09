@@ -2,14 +2,14 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
 import { createSupabaseChainMock, type SupabaseMockResponse } from "@/test/helpers/supabaseChain";
-import { DocumentAttachments } from "../DocumentAttachments";
+import { DocumentAttachments } from "@/components/domain/DocumentAttachments";
 
 const state = vi.hoisted(() => ({ response: { data: [], error: null } as SupabaseMockResponse, sign: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   ...createSupabaseChainMock({ fromResolver: () => state.response }),
   storage: { from: () => ({ createSignedUrls: state.sign }) },
 } }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => "user:org:internal" }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));
 

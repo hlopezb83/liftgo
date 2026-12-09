@@ -1,4 +1,4 @@
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { useBookingActions } from "./useBookingActions";
 import { useBookingDialogsState } from "./useBookingDialogsState";
 import { useExtendBookingPreview } from "./useExtendBookingPreview";

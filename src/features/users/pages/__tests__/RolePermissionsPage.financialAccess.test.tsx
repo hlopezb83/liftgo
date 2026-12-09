@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 const mutate = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("../../hooks/useUserRole", () => ({ useUserRole: () => ({ data: "admin" }) }));
-vi.mock("../../hooks/useRolePermissions", async (original) => ({
-  ...await original<typeof import("../../hooks/useRolePermissions")>(),
+vi.mock("@/hooks/rbac", () => ({
+  useUserRole: () => ({ data: "admin" }),
   useRolePermissions: () => ({ data: { dispatcher: { Facturas: "full", Reservas: "full" }, administrativo: { Facturas: "full" } } }),
+}));
+vi.mock("../../hooks/useRolePermissions", () => ({
   useUpdatePermission: () => ({ mutate }),
 }));
 import RolePermissionsPage from "../RolePermissionsPage";

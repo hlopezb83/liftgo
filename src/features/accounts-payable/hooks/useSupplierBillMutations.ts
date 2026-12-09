@@ -1,8 +1,7 @@
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
-import { incomeStatementKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { cashFlowProjectionKeys, incomeStatementKeys } from "@/lib/query/entityKeys";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { callRpc } from "@/lib/rpc";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
@@ -26,7 +25,7 @@ const SUPPLIER_BILL_FINANCIAL_KEYS = [
   supplierBillKeys.all,
   exportablePayableQueries.keys.all,
   incomeStatementKeys.all,
-  cashFlowProjectionQueries.keys.all,
+  cashFlowProjectionKeys.all,
   operationSummaryKeys.dashboardFinancialKpis.all,
   operationSummaryKeys.cashFlow.all,
 ] as const;
