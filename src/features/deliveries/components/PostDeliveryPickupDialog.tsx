@@ -8,10 +8,11 @@ import { FleetIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { toYMD } from "@/lib/date/toYMD";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { useCreateDelivery } from "../hooks/useDeliveries";
 import { createPickupSchema, defaultPickupDate, isPastPickupDate, type PickupFormValues } from "../lib/postDeliveryPickupForm";
+import type { z } from "zod";
 
 interface DeliverySource {
   forklift_id: string;
@@ -34,11 +35,13 @@ interface BodyProps extends Omit<PostDeliveryPickupDialogProps, "open"> {
   createDelivery: ReturnType<typeof useCreateDelivery>;
 }
 
+type PickupFormInput = z.input<ReturnType<typeof createPickupSchema>>;
+
 /** Se monta al abrir para renovar fecha, borrador y confirmación de descarte. */
 function PickupDialogBody({ delivery, bookingEndDate, forkliftName, onOpenChange, createDelivery }: BodyProps) {
   const [showForm, setShowForm] = useState(false);
-  const form = useForm<PickupFormValues>({
-    resolver: zodResolver(createPickupSchema(delivery.hours_reading)),
+  const form = useForm<PickupFormInput, unknown, PickupFormValues>({
+    resolver: typedZodResolver(createPickupSchema(delivery.hours_reading)),
     defaultValues: {
       scheduledDate: defaultPickupDate(bookingEndDate),
       address: delivery.address || "",
@@ -108,7 +111,7 @@ function PickupDialogBody({ delivery, bookingEndDate, forkliftName, onOpenChange
 }
 
 function PickupFields({ form, minHours }: {
-  form: ReturnType<typeof useForm<PickupFormValues>>;
+  form: ReturnType<typeof useForm<PickupFormInput, unknown, PickupFormValues>>;
   minHours: number | null;
 }) {
   return (

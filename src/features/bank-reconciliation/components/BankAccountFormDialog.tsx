@@ -13,7 +13,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { FormSection } from "@/components/forms/FormSection";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useUpsertBankAccount, type BankAccount } from "../hooks/useBankAccounts";
 import { useBankAccountHasLines } from "../hooks/useBankStatementLines";
 
@@ -98,8 +98,8 @@ function BankAccountFormSession({
   onDialogStateChange,
 }: Omit<Props, "open"> & { onDialogStateChange: (state: SessionDialogState) => void }) {
   const upsert = useUpsertBankAccount();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: valuesFor(initial),
     mode: "onChange",
   });

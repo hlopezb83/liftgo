@@ -53,14 +53,14 @@ export const cfdiSchema = z.object({
   receptorRazonSocial: z.string(),
   receptorRegimenFiscal: z.string(),
   receptorDomicilioFiscalCp: z.string(),
-  globalPeriodicity: z.string().default(""),
-  globalMonths: z.string().default(""),
+  globalPeriodicity: z.string(),
+  globalMonths: z.string(),
   globalYear: z.number().int().optional(),
 });
 
 const baseInvoiceSchema = z.object({
   bookingId: z.string(),
-  bookingIds: z.array(z.string()).default([]),
+  bookingIds: z.array(z.string()),
   customerId: z.string().min(1, "El cliente es requerido"),
   customerName: z.string(),
   lineItems: z.array(lineItemSchema).min(1, "Agrega al menos una partida"),
@@ -68,8 +68,8 @@ const baseInvoiceSchema = z.object({
   issueDate: z.date(),
   dueDate: z.date().optional(),
   /** H-6: periodo de facturación obligatorio cuando la factura tiene reserva. */
-  billingPeriodStart: z.string().default(""),
-  billingPeriodEnd: z.string().default(""),
+  billingPeriodStart: z.string(),
+  billingPeriodEnd: z.string(),
   notes: z.string(),
   cfdi: cfdiSchema,
 });

@@ -10,7 +10,7 @@ import { deliveryBookingDateError, useCreateDelivery } from "@/features/deliveri
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { formatMtyCalendarDate } from "@/lib/date/mtyCalendarDate";
 import { toYMD } from "@/lib/date/toYMD";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { nowMty, parseDateLocal } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ const schema = z.object({
     });
   }
 });
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 export function PostBookingDeliveryDialog({
   open, onOpenChange, bookingId, forkliftId, forkliftName, startDate, endDate, customerAddress, onSkip,
@@ -141,8 +141,8 @@ function PostBookingDeliveryDialogBody({
     return start;
   }, [startDate]);
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: {
       scheduledDate: defaultDate, alreadyCompleted: false,
       address: customerAddress || "", driverName: "", driverPhone: "",

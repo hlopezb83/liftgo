@@ -4,7 +4,7 @@ import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import type { Tables } from "@/integrations/supabase/types";
 import { toStr, toNumStr } from "@/lib/coerce";
 import { notifyError } from "@/lib/ui/appFeedback";
-import type { ForkliftFormData } from "../../lib/forkliftFormSchema";
+import type { ForkliftFormData, ForkliftFormInput } from "../../lib/forkliftFormSchema";
 import type { UseFormReturn } from "react-hook-form";
 
 type ExistingForklift = Tables<"forklifts"> | null | undefined;
@@ -42,7 +42,7 @@ function mapForkliftToForm(f: Tables<"forklifts">): ForkliftFormData {
 export function useForkliftPrefill(
   id: string | undefined,
   existing: ExistingForklift,
-  form: UseFormReturn<ForkliftFormData>,
+  form: UseFormReturn<ForkliftFormInput, unknown, ForkliftFormData>,
   catalogsReady: boolean,
   refetch: () => Promise<ReloadResult>,
 ) {

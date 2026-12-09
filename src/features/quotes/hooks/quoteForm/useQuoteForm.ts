@@ -1,8 +1,8 @@
 import { addDays, startOfDay } from "date-fns";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { nowMty } from "@/lib/utils";
-import { createQuoteFormSchema, type QuoteFormValues, type RentalLineValues, type SaleLineValues } from "../../lib/quoteFormSchema";
+import { createQuoteFormSchema, type QuoteFormInput, type QuoteFormValues, type RentalLineValues, type SaleLineValues } from "../../lib/quoteFormSchema";
 
 export const EMPTY_SALE_LINE: SaleLineValues = {
   modelId: "", quantity: 1, unitPrice: 0, discount: 0, discountType: "%",
@@ -13,15 +13,15 @@ export const EMPTY_RENTAL_LINE: RentalLineValues = {
 };
 
 /** Only fields reset by a type change require confirmation; customer/notes stay. */
-export function hasQuoteTypeData(values: QuoteFormValues): boolean {
-  return values.rentalLines.some((line) =>
+export function hasQuoteTypeData(values: QuoteFormInput): boolean {
+  return (values.rentalLines ?? []).some((line) =>
     Object.entries(EMPTY_RENTAL_LINE).some(([key, initial]) => line[key as keyof RentalLineValues] !== initial)
     || line.legacyTotal !== undefined || !!line.legacyDescription)
-    || values.saleLines.some((line) =>
+    || (values.saleLines ?? []).some((line) =>
       Object.entries(EMPTY_SALE_LINE).some(([key, initial]) => line[key as keyof SaleLineValues] !== initial))
     || !!(values.dateRange?.from || values.dateRange?.to)
-    || values.includeLogistics || values.logisticsCost !== 0
-    || values.includeInsurance || values.insuranceCost !== 0;
+    || values.includeLogistics || (values.logisticsCost ?? 0) !== 0
+    || values.includeInsurance || (values.insuranceCost ?? 0) !== 0;
 }
 
 function defaultQuoteFormValues(): QuoteFormValues {
@@ -58,8 +58,8 @@ function defaultQuoteFormValues(): QuoteFormValues {
  * memoizado que evita resets espurios y pérdida de ediciones del usuario.
  */
 export function useQuoteForm(values?: QuoteFormValues, isEdit = false) {
-  return useForm<QuoteFormValues>({
-    resolver: zodResolver(createQuoteFormSchema(isEdit ? values?.taxRate : undefined)),
+  return useForm<QuoteFormInput, unknown, QuoteFormValues>({
+    resolver: typedZodResolver(createQuoteFormSchema(isEdit ? values?.taxRate : undefined)),
     defaultValues: defaultQuoteFormValues(),
     values,
     mode: "onSubmit",

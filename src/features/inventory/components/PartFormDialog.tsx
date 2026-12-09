@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useUpdatePart, type PartInventory } from "../hooks/usePartsInventory";
 import { partFormSchema, type PartFormData } from "../lib/partFormSchema";
+import type { z } from "zod";
 
 interface PartFormDialogProps {
   open: boolean;
@@ -28,8 +29,8 @@ const empty: PartFormData = {
 export function PartFormDialog({ open, onOpenChange, part }: PartFormDialogProps) {
   const updatePart = useUpdatePart();
 
-  const form = useForm<PartFormData>({
-    resolver: zodResolver(partFormSchema),
+  const form = useForm<z.input<typeof partFormSchema>, unknown, PartFormData>({
+    resolver: typedZodResolver(partFormSchema),
     defaultValues: empty,
   });
 

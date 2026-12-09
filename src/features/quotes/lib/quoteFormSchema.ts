@@ -221,6 +221,7 @@ export function createQuoteFormSchema(previousTaxRate?: string) {
 }
 export const quoteFormSchema = createQuoteFormSchema();
 
+export type QuoteFormInput = z.input<typeof quoteFormSchema>;
 export type QuoteFormValues = z.infer<typeof quoteFormSchema>;
 export type RentalLineValues = z.infer<typeof rentalLineSchema>;
 export type SaleLineValues = z.infer<typeof saleLineSchema>;

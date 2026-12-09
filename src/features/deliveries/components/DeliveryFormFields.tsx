@@ -10,6 +10,7 @@ import { toYMD } from "@/lib/format/dateFormats";
 import { formatDateRange, nowMty, parseDateLocal } from "@/lib/utils";
 import { suggestedDateAfterTransportTypeChange, suggestedScheduledTransportDate } from "../lib/deliveryBookingDate";
 import { selectableBookings, type SelectableBooking } from "./selectableBookings";
+import type { DeliveryFormInput } from "../lib/deliveryFormSchema";
 import type { UseFormReturn } from "react-hook-form";
 
 export type DeliveryFormValues = {
@@ -26,7 +27,7 @@ type Booking = SelectableBooking;
 type Driver = { id: string; name: string; phone?: string | null };
 
 interface Props {
-  form: UseFormReturn<DeliveryFormValues>;
+  form: UseFormReturn<DeliveryFormInput, unknown, DeliveryFormValues>;
   forklifts: Forklift[] | undefined;
   bookings: Booking[] | undefined;
   activeDrivers: Driver[] | undefined;
@@ -181,7 +182,7 @@ export function DeliveryFormFields({
 }
 
 function useTransportDateSuggestion(
-  form: UseFormReturn<DeliveryFormValues>,
+  form: UseFormReturn<DeliveryFormInput, unknown, DeliveryFormValues>,
   bookings: Booking[] | undefined,
   bookingId: string,
   transportType: string,
@@ -207,7 +208,7 @@ function useTransportDateSuggestion(
       toYMD(form.getValues("scheduledDate")),
       booking,
       toYMD(nowMty()),
-      form.getValues("alreadyCompleted"),
+      form.getValues("alreadyCompleted") ?? false,
     );
     lastSuggestedDate.current = suggestedDate;
     if (suggestedDate) {
@@ -232,7 +233,7 @@ function useTransportDateSuggestion(
       lastSuggestedDate.current,
       booking,
       toYMD(nowMty()),
-      form.getValues("alreadyCompleted"),
+      form.getValues("alreadyCompleted") ?? false,
     );
     if (currentDate !== lastSuggestedDate.current) lastSuggestedDate.current = null;
     if (suggestedDate) {

@@ -6,7 +6,7 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { EditIcon, DocumentIcon } from "@/components/icons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { sanitizeCsfName } from "../lib/csfSanitize";
 import { customerFormSchema, type CustomerFormData } from "../lib/customerFormSchema";
 import { preserveUntouched } from "../lib/preserveUntouched";
@@ -17,6 +17,7 @@ import {
   ContactSection,
   AddressNotesSection,
 } from "./CustomerFormSections";
+import type { z } from "zod";
 
 const emptyCustomer: CustomerFormData = {
   name: "", email: "", phone: "", address: "", notes: "",
@@ -41,8 +42,8 @@ export function CustomerFormDialog(props: CustomerFormDialogProps) {
 function CustomerFormSession({ open, onOpenChange, initialData, isEdit, isPending, onSubmit }: CustomerFormDialogProps) {
   // El borrador y su base pertenecen a esta apertura. Un refetch no los reemplaza.
   const [initialValues] = useState(() => ({ ...emptyCustomer, ...initialData }));
-  const form = useForm<CustomerFormData>({
-    resolver: zodResolver(customerFormSchema),
+  const form = useForm<z.input<typeof customerFormSchema>, unknown, CustomerFormData>({
+    resolver: typedZodResolver(customerFormSchema),
     defaultValues: initialValues,
   });
   const [tab, setTab] = useState("manual");

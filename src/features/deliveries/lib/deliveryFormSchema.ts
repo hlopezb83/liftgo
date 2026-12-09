@@ -47,3 +47,5 @@ export const deliverySchema = z.object({
     });
   }
 });
+
+export type DeliveryFormInput = z.input<typeof deliverySchema>;

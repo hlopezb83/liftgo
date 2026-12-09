@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { nowMty } from "@/lib/utils";
 import { useSubmitSupplierPayment } from "../hooks/useSubmitSupplierPayment";
 import { PAYMENT_METHODS } from "../lib/supplierBillConstants";
 import { supplierPaymentSchema, type SupplierPaymentFormData } from "../lib/supplierPaymentSchema";
+import type { z } from "zod";
 
 interface Props {
   open: boolean;
@@ -90,8 +91,8 @@ function SupplierPaymentSession({
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const receiptInputId = useId();
 
-  const form = useForm<SupplierPaymentFormData>({
-    resolver: zodResolver(
+  const form = useForm<z.input<typeof supplierPaymentSchema>, unknown, SupplierPaymentFormData>({
+    resolver: typedZodResolver(
       supplierPaymentSchema.refine((d) => d.amount <= balance + 0.0001, {
         message: "El monto no puede ser mayor al saldo",
         path: ["amount"],

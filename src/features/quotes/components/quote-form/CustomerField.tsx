@@ -1,9 +1,9 @@
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { CustomerSelector, type Customer, type CustomerListQuery } from "@/features/customers";
-import type { QuoteFormValues } from "../../lib/quoteFormSchema";
+import type { QuoteFormInput, QuoteFormValues } from "../../lib/quoteFormSchema";
 import type { UseFormReturn } from "react-hook-form";
 
-type QuoteForm = UseFormReturn<QuoteFormValues>;
+type QuoteForm = UseFormReturn<QuoteFormInput, unknown, QuoteFormValues>;
 
 interface Props {
   form: QuoteForm;
@@ -23,7 +23,7 @@ export function CustomerField({ form, customers, customerListQuery }: Props) {
               customers={customers}
               customerListQuery={customerListQuery}
               customerId={field.value}
-              customerName={form.getValues("customerName")}
+              customerName={form.getValues("customerName") ?? ""}
               onCustomerIdChange={field.onChange}
               onCustomerNameChange={(name) => form.setValue("customerName", name, { shouldDirty: true })}
               required

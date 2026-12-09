@@ -230,9 +230,9 @@ describe("useQuoteFormLogic — submit + guard", () => {
     expect(v.quoteType).toBe(nextType);
     expect(v.dateRange).toBeUndefined();
     expect(v.rentalLines).toHaveLength(1);
-    expect(v.rentalLines[0].modelId).toBe("");
+    expect(v.rentalLines?.[0].modelId).toBe("");
     expect(v.saleLines).toHaveLength(1);
-    expect(v.saleLines[0].modelId).toBe("");
+    expect(v.saleLines?.[0].modelId).toBe("");
     expect(v.includeLogistics).toBe(false);
     expect(v.logisticsCost).toBe(0);
     expect(v.includeInsurance).toBe(false);

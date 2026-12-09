@@ -69,7 +69,7 @@ export default function QuoteForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <SaleLineItems lines={field.value} onChange={field.onChange} models={f.equipmentModels || []} modelsLoading={f.equipmentModelsLoading} currency={f.currency} />
+                        <SaleLineItems lines={field.value ?? []} onChange={field.onChange} models={f.equipmentModels || []} modelsLoading={f.equipmentModelsLoading} currency={f.currency} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -85,7 +85,7 @@ export default function QuoteForm() {
                     <FormItem>
                       <FormControl>
                         <RentalLineItems
-                          lines={field.value}
+                          lines={field.value ?? []}
                           onChange={field.onChange}
                           models={f.equipmentModels || []}
                           modelsLoading={f.equipmentModelsLoading}
@@ -111,7 +111,7 @@ export default function QuoteForm() {
                   <FormItem>
                     <FormControl>
                       <NotesCard
-                        value={field.value}
+                        value={field.value ?? ""}
                         onChange={field.onChange}
                         title="Notas para el cliente"
                         placeholder="Estas notas aparecerán en la cotización que recibe el cliente…"

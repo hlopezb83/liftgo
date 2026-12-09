@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CompanyFiscalForm, PacConfigForm, useBillingSecrets, useCompanySettings, useUpsertBillingSecrets, useUpsertCompanySettings } from "@/features/company-settings";
 import { useUserRole } from "@/hooks/rbac";
 import type { ParsedCsfData } from "@/lib/fiscal/useParseCsf";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { fiscalSchema, type FiscalDataValues } from "../lib/operationsSchemas";
 import { SettingsSectionLinks } from "./SettingsSectionLinks";
@@ -35,7 +35,7 @@ export function FiscalDataTab() {
   const upsert = useUpsertCompanySettings();
   const upsertSecrets = useUpsertBillingSecrets();
   const form = useForm<FiscalDataValues>({
-    resolver: zodResolver(fiscalSchema),
+    resolver: typedZodResolver(fiscalSchema),
     defaultValues,
   });
 

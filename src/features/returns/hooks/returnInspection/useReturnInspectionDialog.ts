@@ -8,7 +8,7 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { APP_CONFIG } from "@/lib/config";
 import { translateDbError } from "@/lib/errors/dbErrors";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useSearchParams } from "@/lib/router-compat";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty, parseDateLocal } from "@/lib/utils";
@@ -38,7 +38,7 @@ export function useReturnInspectionDialog(activeBookings: Booking[] | undefined,
     inspectedBy: currentInspectorName,
   });
   const form = useForm<ReturnInspectionFormValues>({
-    resolver: zodResolver(returnInspectionSchema),
+    resolver: typedZodResolver(returnInspectionSchema),
     defaultValues: getDefaultValues(),
   });
   const createInspection = useCreateReturnInspection();

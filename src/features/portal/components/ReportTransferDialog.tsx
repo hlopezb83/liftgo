@@ -9,10 +9,11 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDes
 import { Input } from "@/components/ui/input";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { nowMty } from "@/lib/utils";
 import { useCreatePaymentIntent } from "../hooks/usePortalExtras";
 import { makeSchema, transferDateError, TRANSFER_DATE_MAX_AGE_DAYS, TRANSFER_PROOF_MAX_MB, type ReportTransferFormValues } from "./reportTransferSchema";
+import type { z } from "zod";
 
 interface Props {
   open: boolean;
@@ -26,6 +27,7 @@ interface Props {
 }
 
 type FormValues = ReportTransferFormValues;
+type FormOutput = z.output<ReturnType<typeof makeSchema>>;
 
 function transferDefaults(balance: number): FormValues {
   return { transferDate: nowMty(), amount: Number(balance.toFixed(2)), senderBank: "", senderLast4: "", trackingKey: "", proofFile: null };
@@ -35,7 +37,7 @@ function transferDraftKey(values: FormValues) {
   return JSON.stringify([values.transferDate?.getTime(), Number(values.amount), values.senderBank ?? "", values.senderLast4 ?? "", values.trackingKey ?? ""]);
 }
 
-function useTransferDraftSession(form: ReturnType<typeof useForm<FormValues>>, open: boolean, invoiceId: string, customerId: string, balance: number) {
+function useTransferDraftSession(form: ReturnType<typeof useForm<FormValues, unknown, FormOutput>>, open: boolean, invoiceId: string, customerId: string, balance: number) {
   const previous = useRef({ open: false, invoiceId, customerId, balance, defaults: transferDefaults(balance) });
   const dirty = form.formState.isDirty;
   const baseAmount = Number(form.formState.defaultValues?.amount);
@@ -60,8 +62,8 @@ function useTransferDraftSession(form: ReturnType<typeof useForm<FormValues>>, o
 export function ReportTransferDialog({ open, onOpenChange, invoiceId, customerId, balance, pendingInReview = 0 }: Props) {
   const { mutate, isPending } = useCreatePaymentIntent();
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(makeSchema(balance, pendingInReview)),
+  const form = useForm<FormValues, unknown, FormOutput>({
+    resolver: typedZodResolver(makeSchema(balance, pendingInReview)),
     defaultValues: transferDefaults(balance),
     mode: "onChange",
   });

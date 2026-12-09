@@ -12,7 +12,7 @@ import { FormActions } from "@/components/forms/FormActions";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormSection } from "@/components/forms/FormSection";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { clabeOptional } from "@/lib/schemas";
 import {
   useCreateSupplierBankAccount,
@@ -54,8 +54,8 @@ export function SupplierBankAccountFormDialog({ open, onOpenChange, supplierId, 
   const create = useCreateSupplierBankAccount();
   const update = useUpdateSupplierBankAccount();
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: empty,
   });
 

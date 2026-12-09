@@ -8,12 +8,12 @@ import { useActiveDrivers, useForklift, useForkliftMap } from "@/features/fleet"
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useConfirmedBookingsForDelivery } from "@/hooks/useBookingQueries";
 import { toYMD } from "@/lib/format/dateFormats";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { nowMty, parseDateLocal } from "@/lib/utils";
 import { useCreateDelivery } from "../hooks/useDeliveries";
 import { deliveryBookingDateError } from "../lib/deliveryBookingDate";
-import { deliverySchema } from "../lib/deliveryFormSchema";
+import { deliverySchema, type DeliveryFormInput } from "../lib/deliveryFormSchema";
 import { DeliveryFormFields, type DeliveryFormValues } from "./DeliveryFormFields";
 import type { SelectableBooking } from "./selectableBookings";
 
@@ -132,8 +132,8 @@ export function DeliveryFormDialog({ open: openProp, onOpenChange, context, hide
     setInternalOpen(v);
     onOpenChange?.(v);
   };
-  const form = useForm<DeliveryFormValues>({
-    resolver: zodResolver(deliverySchema),
+  const form = useForm<DeliveryFormInput, unknown, DeliveryFormValues>({
+    resolver: typedZodResolver(deliverySchema),
     defaultValues: getInitialForm(context),
   });
   const selectedBookingId = useWatch({ control: form.control, name: "bookingId" });

@@ -11,11 +11,11 @@ import { APP_CONFIG } from "@/lib/config";
 import { useFormErrorTarget } from "@/lib/forms/formErrorTargets";
 import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { resolveValidUntil } from "../../hooks/quoteForm/quoteFormPayload";
-import type { QuoteFormValues } from "../../lib/quoteFormSchema";
+import type { QuoteFormInput, QuoteFormValues } from "../../lib/quoteFormSchema";
 import type { DateRange } from "react-day-picker";
 import type { UseFormReturn } from "react-hook-form";
 
-type QuoteForm = UseFormReturn<QuoteFormValues>;
+type QuoteForm = UseFormReturn<QuoteFormInput, unknown, QuoteFormValues>;
 
 interface Props {
   form: QuoteForm;

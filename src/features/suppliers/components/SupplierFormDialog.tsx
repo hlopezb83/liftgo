@@ -7,7 +7,7 @@ import { EditIcon, DocumentIcon } from "@/components/icons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUploadDocument } from "@/hooks/useDocuments";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useCreateSupplier, useUpdateSupplier } from "../hooks/useSuppliers";
 import { applySupplierCsfPatch, mapSupplierCsfData } from "../lib/applySupplierCsfPatch";
 import {
@@ -21,6 +21,7 @@ import {
 } from "../lib/supplierFormSchema";
 import { SupplierFormFields } from "./SupplierFormFields";
 import type { Supplier } from "../hooks/useSuppliers";
+import type { z } from "zod";
 
 interface SupplierFormDialogProps {
   open: boolean;
@@ -39,8 +40,8 @@ function SupplierFormSession({ onOpenChange, supplier }: Omit<SupplierFormDialog
   const updateSupplier = useUpdateSupplier();
   const uploadDoc = useUploadDocument();
 
-  const form = useForm<SupplierFormData>({
-    resolver: zodResolver(supplierFormSchema),
+  const form = useForm<z.input<typeof supplierFormSchema>, unknown, SupplierFormData>({
+    resolver: typedZodResolver(supplierFormSchema),
     defaultValues: supplier ? supplierToFormData(supplier) : emptySupplierFormData,
   });
   const [tab, setTab] = useState("manual");

@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formDraftKey, FORM_DRAFT_IDENTITY_KEY, FORM_DRAFT_TTL_MS, openFormDraftStore, syncFormDraftIdentity } from "@/lib/storage/formDraftStorage";
 import { bookingDraftSchema, emptyBookingForm } from "../../../lib/bookingDraft";
-import type { BookingFormData } from "../../../lib/bookingFormSchema";
+import type { BookingFormData, BookingFormInput } from "../../../lib/bookingFormSchema";
 import { useBookingDraft } from "../useBookingDraft";
 
 const h = vi.hoisted(() => ({ scope: "user-a:org-a:internal" as string | null, guard: vi.fn() }));
@@ -14,7 +14,7 @@ const equipment = "00000000-0000-4000-8000-000000000001";
 const customer = "00000000-0000-4000-8000-000000000002";
 const open = () => openFormDraftStore(scope, (v) => bookingDraftSchema.parse(v));
 const mount = () => renderHook(() => {
-  const form = useForm<BookingFormData>({ defaultValues: emptyBookingForm() });
+  const form = useForm<BookingFormInput, unknown, BookingFormData>({ defaultValues: emptyBookingForm() });
   return { form, draft: useBookingDraft(form) };
 });
 const guard = () => h.guard.mock.lastCall?.[0]() as boolean;

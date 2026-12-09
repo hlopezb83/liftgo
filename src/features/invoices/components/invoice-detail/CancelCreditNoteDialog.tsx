@@ -7,7 +7,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { CANCELLATION_REASONS } from "@/lib/domain/satCatalogs";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useCancelCreditNote, type CreditNote } from "../../hooks/creditNotes/useCreditNotes";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,7 +22,7 @@ const schema = z
     message: "UUID inválido",
   });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 interface Props {
   open: boolean;
@@ -32,8 +32,8 @@ interface Props {
 
 export function CancelCreditNoteDialog({ open, onOpenChange, creditNote }: Props) {
   const cancelMutation = useCancelCreditNote();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { motive: "02", substitutionUuid: "" },
   });
 
@@ -43,7 +43,7 @@ export function CancelCreditNoteDialog({ open, onOpenChange, creditNote }: Props
 
   const needsSub = useWatch({ control: form.control, name: "motive" }) === "01";
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = (values: z.output<typeof schema>) => {
     cancelMutation.mutate(
       {
         creditNoteId: creditNote.id,

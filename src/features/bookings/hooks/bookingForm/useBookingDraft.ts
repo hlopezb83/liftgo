@@ -3,7 +3,7 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { DraftStorageError, FORM_DRAFT_PREFIX, openFormDraftStore, type LocalFormDraft } from "@/lib/storage/formDraftStorage";
 import { bookingDraftSchema, bookingFormHasChanges, emptyBookingForm, hasRecoverableBookingFields, restoreBookingDraft, toBookingDraft, type BookingDraftValues } from "../../lib/bookingDraft";
-import type { BookingFormData } from "../../lib/bookingFormSchema";
+import type { BookingFormData, BookingFormInput } from "../../lib/bookingFormSchema";
 import type { UseFormReturn } from "react-hook-form";
 
 type Draft = LocalFormDraft<BookingDraftValues>;
@@ -11,7 +11,7 @@ type Status = "created-unavailable" | "loading" | "ready" | "saved" | "unavailab
 type Store = ReturnType<typeof openFormDraftStore<BookingDraftValues>>;
 interface Session { scope: string; store: Store; draft: Draft | null; paused: boolean; completed: boolean }
 
-export function useBookingDraft(form: UseFormReturn<BookingFormData>) {
+export function useBookingDraft(form: UseFormReturn<BookingFormInput, unknown, BookingFormData>) {
   const scope = useVerifiedIdentityScope();
   const session = useRef<Session | null>(null);
   const suppress = useRef(false);
@@ -190,7 +190,7 @@ function useDraftExpiry(
   }, [expiresAt, status, session, setCandidate, setStatus]);
 
 }
-function useDraftExitGuard(form: UseFormReturn<BookingFormData>, session: RefObject<Session | null>, candidate: Draft | null) {
+function useDraftExitGuard(form: UseFormReturn<BookingFormInput, unknown, BookingFormData>, session: RefObject<Session | null>, candidate: Draft | null) {
   useUnsavedChangesGuard(() => {
     const active = session.current;
     return Boolean(active && !active.completed && !candidate && bookingFormHasChanges(form.getValues()));

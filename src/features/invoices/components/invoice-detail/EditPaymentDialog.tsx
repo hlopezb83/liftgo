@@ -18,7 +18,7 @@ import { Form } from "@/components/ui/form";
 import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { toYMD } from "@/lib/date/toYMD";
 import { FORMA_PAGO } from "@/lib/domain/satCatalogs";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { positiveAmount, positiveAmountCoerced } from "@/lib/schemas";
@@ -42,7 +42,7 @@ const schema = z.object({
 });
 
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 interface Props {
   open: boolean;
@@ -94,8 +94,8 @@ function EditPaymentSession({
   const updatePayment = useUpdatePayment();
   const isRepStamped = (payment.rep_cfdi_status as string | null) === "stamped";
   const paymentCurrency = (payment.currency ?? invoiceCurrency ?? "MXN").toUpperCase();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: buildPaymentResetValues(payment, paymentCurrency),
   });
 
@@ -116,7 +116,7 @@ function EditPaymentSession({
   });
   const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = (values: z.output<typeof schema>) => {
     const result = validateAndBuildPaymentPatch(
       values, payment, balance, isRepStamped, paymentCurrency, invoiceCurrency, invoiceExchangeRate,
     );

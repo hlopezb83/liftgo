@@ -7,7 +7,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { CANCELLATION_REASONS } from "@/lib/domain/satCatalogs";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useCancelPaymentComplement } from "../../hooks/cfdi/usePaymentComplement";
 
 // Motivos válidos para REP. Omitimos "01" porque exigiría un REP sustituto ya
@@ -30,7 +30,7 @@ interface CancelRepDialogProps {
 export function CancelRepDialog({ open, onOpenChange, paymentId, paymentLabel, onSuccess }: CancelRepDialogProps) {
   const cancelRep = useCancelPaymentComplement();
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: { motive: "02" },
   });
 

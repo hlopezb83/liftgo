@@ -1,6 +1,6 @@
 import type { ParsedCsfData } from "@/lib/fiscal/useParseCsf";
-import type { SupplierFormData } from "./supplierFormSchema";
-import type { UseFormReturn } from "react-hook-form";
+import type { supplierFormSchema, SupplierFormData } from "./supplierFormSchema";
+import type { z } from "zod";
 
 /** Maps raw SAT CSF parser fields onto supplier form fields. */
 export function mapSupplierCsfData(data: ParsedCsfData): Partial<SupplierFormData> {
@@ -14,9 +14,14 @@ export function mapSupplierCsfData(data: ParsedCsfData): Partial<SupplierFormDat
   return patch;
 }
 
+export type SupplierFormPatchTarget = {
+  getValues: () => z.input<typeof supplierFormSchema>;
+  setValue: (name: keyof SupplierFormData, value: string, options?: { shouldDirty?: boolean }) => void;
+};
+
 /** Parser input is a user edit, even though it did not come from a keystroke. */
 export function applySupplierCsfPatch(
-  form: Pick<UseFormReturn<SupplierFormData>, "getValues" | "setValue">,
+  form: SupplierFormPatchTarget,
   patch: Partial<SupplierFormData>,
 ) {
   const current = form.getValues();

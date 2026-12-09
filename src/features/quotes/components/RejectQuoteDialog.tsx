@@ -7,7 +7,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { ErrorIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 
 interface Props {
   quoteNumber: string;
@@ -26,7 +26,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function RejectQuoteDialog({ quoteNumber, open, onOpenChange, onConfirm, isPending }: Props) {
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: { reason: "" },
   });
 

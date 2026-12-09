@@ -7,7 +7,7 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { useApproveSupplierBill } from "../hooks/useBillApprovalMutations";
 
@@ -21,14 +21,14 @@ interface Props {
 const schema = z.object({
   notes: z.string().default(""),
 });
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 export function ApproveBillDialog({ open, onOpenChange, billId, billNumber }: Props) {
   // Segregación de funciones: el backend rechaza aprobar tu propia factura.
   const [block, setBlock] = useState<BusinessBlock | null>(null);
   const approve = useApproveSupplierBill({ onBusinessBlock: setBlock });
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { notes: "" },
   });
 
@@ -36,7 +36,7 @@ export function ApproveBillDialog({ open, onOpenChange, billId, billNumber }: Pr
     if (open) form.reset({ notes: "" });
   }, [open, form]);
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = (values: z.output<typeof schema>) => {
     setBlock(null);
     approve.mutate(
       { billId, notes: values.notes.trim() || undefined },

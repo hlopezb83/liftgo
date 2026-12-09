@@ -7,7 +7,7 @@ import { Form } from "@/components/ui/form";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatMtyCalendarDate } from "@/lib/date/mtyCalendarDate";
 import { toYMD } from "@/lib/date/toYMD";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { nowMty, parseDateLocal } from "@/lib/utils";
 import { useUpdateDelivery } from "../hooks/useDeliveries";
@@ -39,7 +39,7 @@ export function RescheduleDeliveryDialog({ delivery, linkedBooking, open, onOpen
     : delivery.type === "return" ? "devolución" : "entrega";
   const operationTitle = `${operationLabel.charAt(0).toUpperCase()}${operationLabel.slice(1)}`;
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: {
       scheduledDate: parseDateLocal(delivery.scheduled_date) ?? nowMty(),
       scheduledTime: delivery.scheduled_time ?? "",

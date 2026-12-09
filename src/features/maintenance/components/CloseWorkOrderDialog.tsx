@@ -8,7 +8,7 @@ import { FormSection } from "@/components/forms/FormSection";
 import { Form } from "@/components/ui/form";
 import { serviceTypeLabel } from "@/lib/constants";
 import { toYMD } from "@/lib/date/toYMD";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { businessBlockSummary, describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { nowMty } from "@/lib/utils";
 import { useCloseWorkOrder, useOpenDamageForLog } from "../hooks/useWorkOrderClose";
@@ -18,7 +18,7 @@ import type { MaintenanceLog } from "../hooks/useMaintenanceLogs";
 import type { z } from "zod";
 
 const schema = workOrderCloseSchema;
-type FormData = z.infer<typeof schema>;
+type FormData = z.input<typeof schema>;
 
 interface Props {
   open: boolean;
@@ -42,8 +42,8 @@ function CloseWorkOrderSession({ open, onOpenChange, log, onClosed, onCancel }: 
   const { data: openDamage } = useOpenDamageForLog(open ? log?.id : null);
   const damageBlock = openDamage ? describeBusinessBlock("maintenance_open_damage") : null;
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormData, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { closed_at: nowMty(), closing_notes: "" },
   });
 

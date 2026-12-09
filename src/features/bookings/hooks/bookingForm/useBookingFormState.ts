@@ -1,14 +1,14 @@
 import { useEffect } from "react";
 import { useForm, useFormState, useWatch } from "react-hook-form";
 import { useAvailableForklifts } from "@/features/fleet";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { emptyBookingForm } from "../../lib/bookingDraft";
-import { bookingFormSchema, type BookingFormData } from "../../lib/bookingFormSchema";
+import { bookingFormSchema, type BookingFormData, type BookingFormInput } from "../../lib/bookingFormSchema";
 import type { DateRange } from "react-day-picker";
 
 export function useBookingFormState() {
-  const form = useForm<BookingFormData>({
-    resolver: zodResolver(bookingFormSchema),
+  const form = useForm<BookingFormInput, unknown, BookingFormData>({
+    resolver: typedZodResolver(bookingFormSchema),
     defaultValues: emptyBookingForm(),
     shouldFocusError: false,
   });

@@ -5,7 +5,7 @@ import { useSuppliers } from "@/features/suppliers";
 import { useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { toYMD } from "@/lib/date/toYMD";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { nonNegativeAmountCoerced, positiveAmountCoerced } from "@/lib/schemas";
 import { nowMty } from "@/lib/utils";
@@ -72,6 +72,7 @@ export const supplierBillFormSchema = z.object({
   }
 });
 
+export type SupplierBillFormInput = z.input<typeof supplierBillFormSchema>;
 export type SupplierBillFormData = z.infer<typeof supplierBillFormSchema>;
 
 function parseYMD(value: string | null | undefined): Date | undefined {
@@ -105,6 +106,97 @@ function billToFormDefaults(bill: SupplierBillDetail): SupplierBillFormData {
   };
 }
 
+function computeSuggestedDueDate(
+  days: number | null | undefined,
+  issueDate: Date | undefined,
+): Date | null {
+  if (!days || !issueDate) return null;
+  const d = new Date(issueDate);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function buildSupplierBillSubmitPayload(
+  data: SupplierBillFormData,
+  initialBill: SupplierBillDetail | null | undefined,
+  overrides: SupplierBillFormOverrides | undefined,
+) {
+  const basePayload = {
+    supplier_id: data.supplier_id,
+    category: data.category as ExpenseCategory,
+    description: data.description || null,
+    issue_date: toYMD(data.issue_date) ?? "",
+    due_date: toYMD(data.due_date) ?? null,
+    coverage_start: toYMD(data.coverage_start) ?? null,
+    coverage_end: toYMD(data.coverage_end) ?? null,
+    currency: data.currency,
+    exchange_rate: data.currency === "MXN" ? 1 : data.exchange_rate,
+    subtotal: data.subtotal,
+    discount: data.discount,
+    tax_amount: data.tax_amount,
+    retention_iva: data.retention_iva,
+    retention_isr: data.retention_isr,
+    total: supplierBillFormTotal(data, initialBill),
+    cfdi_uuid: data.cfdi_uuid || null,
+    payment_method_sat: data.payment_method_sat ?? null,
+  };
+  return overrides?.cfdiXmlUrl !== undefined
+    ? { ...basePayload, cfdi_xml_url: overrides.cfdiXmlUrl }
+    : basePayload;
+}
+
+function isSavedCustomRate(exchangeRate: unknown): boolean {
+  const rate = Number(exchangeRate);
+  return Number.isFinite(rate) && rate > 0 && rate !== 1;
+}
+
+function buildEmptyBillDefaults(): SupplierBillFormData {
+  return {
+    supplier_id: "",
+    category: "",
+    description: "",
+    issue_date: nowMty(),
+    currency: "MXN",
+    exchange_rate: 1,
+    subtotal: 0,
+    discount: 0,
+    tax_amount: 0,
+    retention_iva: 0,
+    retention_isr: 0,
+    cfdi_uuid: "",
+  };
+}
+
+function computeSupplierBillTotals(
+  values: {
+    subtotalRaw: unknown;
+    discountRaw: unknown;
+    taxRaw: unknown;
+    retIvaRaw: unknown;
+    retIsrRaw: unknown;
+    currency: string;
+    exchangeRate: unknown;
+  },
+  initialBill: SupplierBillDetail | null | undefined,
+): number {
+  const exchangeRate =
+    typeof values.exchangeRate === "number" || typeof values.exchangeRate === "string"
+      ? values.exchangeRate
+      : undefined;
+  return supplierBillFormTotal(
+    {
+      subtotal: Number(values.subtotalRaw || 0),
+      discount: Number(values.discountRaw || 0),
+      tax_amount: Number(values.taxRaw || 0),
+      retention_iva: Number(values.retIvaRaw || 0),
+      retention_isr: Number(values.retIsrRaw || 0),
+      currency: values.currency,
+      exchange_rate: exchangeRate,
+    },
+    initialBill,
+  );
+}
+
 export interface SupplierBillFormOverrides {
   initialValues?: Partial<SupplierBillFormData>;
   cfdiXmlUrl?: string | null;
@@ -120,20 +212,13 @@ export function useSupplierBillForm(
   const update = useUpdateSupplierBill();
   const isEdit = !!initialBill;
 
-  const emptyDefaults: SupplierBillFormData = {
-    supplier_id: "", category: "", description: "",
-    issue_date: nowMty(), currency: "MXN", exchange_rate: 1,
-    subtotal: 0, discount: 0, tax_amount: 0, retention_iva: 0, retention_isr: 0,
-    cfdi_uuid: "",
-  };
-
   const buildDefaults = (): SupplierBillFormData => {
     if (initialBill) return billToFormDefaults(initialBill);
-    return { ...emptyDefaults, ...(overrides?.initialValues ?? {}) };
+    return { ...buildEmptyBillDefaults(), ...(overrides?.initialValues ?? {}) };
   };
 
-  const form = useForm<SupplierBillFormData>({
-    resolver: zodResolver(supplierBillFormSchema),
+  const form = useForm<SupplierBillFormInput, unknown, SupplierBillFormData>({
+    resolver: typedZodResolver(supplierBillFormSchema),
     defaultValues: buildDefaults(),
   });
 
@@ -153,13 +238,7 @@ export function useSupplierBillForm(
   });
 
   const selectedSupplier = suppliersList?.find((s) => s.id === supplierId);
-  const suggestedDueDate = (() => {
-    const days = selectedSupplier?.default_payment_terms_days;
-    if (!days || !issueDate) return null;
-    const d = new Date(issueDate);
-    d.setDate(d.getDate() + days);
-    return d;
-  })();
+  const suggestedDueDate = computeSuggestedDueDate(selectedSupplier?.default_payment_terms_days, issueDate);
 
   const applySuggestedDueDate = useEffectEvent(() => {
     if (suggestedDueDate && !dueDate && !isEdit) {
@@ -170,8 +249,7 @@ export function useSupplierBillForm(
     applySuggestedDueDate();
   }, [supplierId, issueDate]);
 
-  const currentRate = Number(exchangeRate);
-  const hasSavedValidRate = Number.isFinite(currentRate) && currentRate > 0 && currentRate !== 1;
+  const hasSavedValidRate = isSavedCustomRate(exchangeRate);
   const banxicoFx = useEffectiveExchangeRate({
     currency,
     date: issueDate,
@@ -186,46 +264,13 @@ export function useSupplierBillForm(
     form.setValue("exchange_rate", banxicoFx.rate, { shouldDirty: false, shouldValidate: true });
   }, [open, currency, hasSavedValidRate, banxicoFx.rate, form]);
 
-
-  const subtotal = Number(subtotalRaw || 0);
-  const discount = Number(discountRaw || 0);
-  const tax = Number(taxRaw || 0);
-  const retIva = Number(retIvaRaw || 0);
-  const retIsr = Number(retIsrRaw || 0);
-  // El descuento reduce la base antes de impuestos, como en el CFDI:
-  // total = subtotal - descuento + traslados - retenciones.
-  // Piso defensivo: el total nunca debe ser negativo (la guarda del schema
-  // ya bloquea retenciones excesivas, pero esto protege contra datos
-  // importados o editados directamente en BD).
-  const total = supplierBillFormTotal({
-    subtotal, discount, tax_amount: tax, retention_iva: retIva, retention_isr: retIsr,
-    currency, exchange_rate: exchangeRate,
-  }, initialBill);
+  const total = computeSupplierBillTotals(
+    { subtotalRaw, discountRaw, taxRaw, retIvaRaw, retIsrRaw, currency, exchangeRate },
+    initialBill,
+  );
 
   const onSubmit = (data: SupplierBillFormData) => {
-    const basePayload = {
-      supplier_id: data.supplier_id,
-      category: data.category as ExpenseCategory,
-      description: data.description || null,
-      issue_date: toYMD(data.issue_date) ?? "",
-      due_date: toYMD(data.due_date) ?? null,
-      coverage_start: toYMD(data.coverage_start) ?? null,
-      coverage_end: toYMD(data.coverage_end) ?? null,
-      currency: data.currency,
-      exchange_rate: data.currency === "MXN" ? 1 : data.exchange_rate,
-      subtotal: data.subtotal,
-      discount: data.discount,
-      tax_amount: data.tax_amount,
-      retention_iva: data.retention_iva,
-      retention_isr: data.retention_isr,
-      total: supplierBillFormTotal(data, initialBill),
-      cfdi_uuid: data.cfdi_uuid || null,
-      payment_method_sat: data.payment_method_sat ?? null,
-    };
-    const payload =
-      overrides?.cfdiXmlUrl !== undefined
-        ? { ...basePayload, cfdi_xml_url: overrides.cfdiXmlUrl }
-        : basePayload;
+    const payload = buildSupplierBillSubmitPayload(data, initialBill, overrides);
 
     if (isEdit && initialBill) {
       update.mutate(
