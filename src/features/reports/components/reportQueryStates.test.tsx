@@ -64,7 +64,7 @@ vi.mock("../hooks/useUtilizationReportData", () => ({
 vi.mock("../hooks/useMaintenanceCostByUnitReport", () => ({
   useMaintenanceCostByUnitReport: () => state.maintenance,
 }));
-vi.mock("@/lib/charts/useChartSizing", () => ({
+vi.mock("../hooks/useChartSizing", () => ({
   useChartSizing: () => ({
     tick: {},
     rotatedXAxis: {},

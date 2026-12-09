@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useParams } from "@/lib/router-compat";
+import { InvoiceNotFound, PaymentBody, PaymentQueryError } from "../components/PortalInvoicePaymentParts";
 import {
   usePortalInvoice,
   usePortalInvoicePayments,
   usePortalCustomer,
 } from "../hooks/useCustomerPortal";
 import { usePortalPaymentIntents } from "../hooks/usePortalExtras";
-import { InvoiceNotFound, PaymentBody, PaymentQueryError } from "./PortalInvoicePaymentParts";
 
 export default function PortalInvoicePayment() {
   const { id } = useParams();

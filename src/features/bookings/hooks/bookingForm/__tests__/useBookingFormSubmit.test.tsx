@@ -13,7 +13,7 @@ vi.mock("@/features/customers", () => ({
   customerQueries: { detail: (id: string) => ({ queryKey: ["customers", "detail", id], staleTime: 60_000 }) },
 }));
 vi.mock("@/features/maintenance", () => ({ useMaintenancePolicies: () => ({ data: [] }) }));
-vi.mock("@/hooks/useIsMounted", () => ({ useIsMounted: () => () => h.mounted }));
+vi.mock("../../useIsMounted", () => ({ useIsMounted: () => () => h.mounted }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("../../useBookings", () => ({ useCreateBooking: () => ({ mutateAsync: h.mutateAsync }) }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn() }));

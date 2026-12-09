@@ -15,7 +15,7 @@ const GLOBAL_BRAND_CALLSITES = [
   "src/components/branding/AuthBrandPanel.tsx",
   // El lockup de la pantalla de acceso vive en el módulo presentacional
   // extraído (Paquete 14); AuthPage.tsx sólo lo compone como orquestador.
-  "src/features/auth/pages/AuthPageParts.tsx",
+  "src/features/auth/components/AuthPageParts.tsx",
   "src/features/portal/pages/PortalLogin.tsx",
   "src/layouts/CustomerPortalLayout.tsx",
   "src/layouts/sidebar/SidebarBranding.tsx",

@@ -1,7 +1,7 @@
-import { SwipeableCard } from "@/components/feedback/SwipeableCard";
 import { ChevronRightIcon, PhoneIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Untranslated } from "@/components/ui/Untranslated";
+import { SwipeableCard } from "./SwipeableCard";
 
 interface CustomerCardData {
   id: string;

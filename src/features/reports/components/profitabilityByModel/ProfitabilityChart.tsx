@@ -2,8 +2,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { chartGridProps, formatCompactMxn } from "@/lib/charts/chartTheme";
-import { truncateAxisLabel, useChartSizing } from "@/lib/charts/useChartSizing";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { truncateAxisLabel, useChartSizing } from "../../hooks/useChartSizing";
 import type { ModelRow } from "../../hooks/useProfitByModelReport";
 
 const chartConfig = { profit: { label: "Ganancia Neta" } };

@@ -18,12 +18,12 @@ import { STATUS_LABELS } from "@/lib/constants";
 import { toYMD } from "@/lib/date/toYMD";
 import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange, nowMty, parseDateLocal } from "@/lib/utils";
+import { buildQuotesColumns } from "../components/quotesColumns";
 import { QUOTE_STATUS_TAB_LABELS, quoteStatusLabel as quoteLabel } from "../constants";
 import { isPublicoGeneral } from "../hooks/quoteDetail/useQuoteDetailData";
 import { quoteQueries, type QuoteListItem } from "../hooks/useQuotes";
 import { useQuotesPage } from "../hooks/useQuotesPage";
 import { formatQuoteTotal } from "../lib/quoteDisplay";
-import { buildQuotesColumns } from "./quotesColumns";
 
 const QUOTE_STATUSES = ["draft", "sent", "accepted", "converted", "rejected", "expired", "cancelled"] as const;
 type QuoteStatus = (typeof QUOTE_STATUSES)[number];
