@@ -16,6 +16,11 @@ import {
  */
 describe("BrandMark — marca global gráfica y fija", () => {
   it("usa el asset gráfico local del repositorio", () => {
+    expect(
+      existsSync(resolve(process.cwd(), "public/brand/liftgo-mark.svg")),
+    ).toBe(true);
+    expect(GLOBAL_BRAND_LOGO_SRC).toBe("/brand/liftgo-mark.svg");
+
     render(<BrandMark />);
     const img = screen.getByAltText("LiftGo") as HTMLImageElement;
 

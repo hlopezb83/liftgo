@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * Marca global de LiftGo: distintivo gráfico del producto usado en el shell del
  * ERP, el portal y la vista de impresión.
  *
- * Fuente **fija y local**: el asset del repositorio (`public/favicon.png`),
+ * Fuente **fija y local**: el asset del repositorio (`public/brand/liftgo-mark.svg`),
  * idéntico para cualquier empresa. NO consume `company_settings.logo_url` ni
  * ninguna URL remota: una URL libre permitiría renderizar un origen externo
  * arbitrario. Ninguna organización tiene logo propio: los documentos usan el

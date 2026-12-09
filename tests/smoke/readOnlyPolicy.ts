@@ -1,7 +1,7 @@
 /** Shared, fail-closed policy for the local build and public deployment smoke. */
 export const PUBLISHED_APP_ORIGIN = "https://liftgo.lovable.app";
 const DOCUMENTS = new Set(["/", "/auth", "/portal/login"]);
-const PUBLIC_ASSETS = new Set(["/favicon.png", "/favicon.ico", "/brand/liftgo-montacargas.png"]);
+const PUBLIC_ASSETS = new Set(["/favicon.png", "/favicon.ico", "/brand/liftgo-montacargas.png", "/brand/liftgo-mark.svg"]);
 const BUNDLE_ASSET = /^\/assets\/[a-zA-Z0-9_.-]+\.(?:m?js|css|png|jpe?g|webp|svg|ico|woff2?|ttf|otf)$/;
 
 export interface SmokeRequest {
