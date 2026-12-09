@@ -6,6 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import { zodValidator } from "@/lib/server/zodValidator";
 
 const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 const MODULES = [
@@ -128,9 +129,14 @@ function buildUpdatePayload(
   return payload;
 }
 
+const classifyFeedbackInputSchema = z.object({
+  report_id: z.uuid(),
+  force: z.boolean().optional().default(false),
+});
+
 export const classifyFeedbackReportFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { report_id: string; force?: boolean }) => data)
+  .validator(zodValidator(classifyFeedbackInputSchema, "Invalid body"))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin } = await g.requireRole(context.supabase, context.userId, [

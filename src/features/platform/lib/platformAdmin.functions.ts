@@ -14,6 +14,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
 import {
   platformOnboardingInputSchema,
@@ -104,7 +105,7 @@ export const listOrganizationsFn = createServerFn({ method: "GET" })
 
 export const createOrganizationFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: CreateOrganizationInput) => data)
+  .validator(zodValidator(platformOnboardingInputSchema, "Datos de incorporación inválidos"))
   .handler(async ({ data, context }): Promise<PlatformOnboardingResult> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "organizations.create");
@@ -139,7 +140,12 @@ export const createOrganizationFn = createServerFn({ method: "POST" })
 
 export const setOrganizationActiveFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: SetOrganizationActiveInput) => data)
+  .validator(
+    zodValidator(
+      platformOrganizationStatusInputSchema,
+      "Indica una empresa válida, su estado y un motivo operativo de 5 a 500 caracteres, sin llaves ni tokens",
+    ),
+  )
   .handler(async ({ data, context }): Promise<{ success: true }> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId: actorId } = await g.requirePlatformOperator(context.supabase, context.userId, data?.active === true ? "organizations.resume" : "organizations.suspend");

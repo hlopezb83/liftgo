@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { fiscalJobDetailInputSchema, fiscalJobDetailSchema, fiscalJobsInputSchema, fiscalJobsSchema,
-  type FiscalJobDetailInput, type FiscalJobsInput } from "./platformFiscalJobs.types";
+import { zodValidator } from "@/lib/server/zodValidator";
+import { fiscalJobDetailInputSchema, fiscalJobDetailSchema, fiscalJobsInputSchema, fiscalJobsSchema } from "./platformFiscalJobs.types";
 
 export const listPlatformFiscalJobsFn = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
-  .validator((data: FiscalJobsInput) => data).handler(async ({ data, context }) => {
+  .validator(zodValidator(fiscalJobsInputSchema, "Filtros fiscales inválidos.")).handler(async ({ data, context }) => {
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = fiscalJobsInputSchema.safeParse(data);
     if (!input.success) throw new HttpError(400, "Filtros fiscales inválidos.");
@@ -16,7 +16,7 @@ export const listPlatformFiscalJobsFn = createServerFn({ method: "GET" }).middle
     return parsed.data;
   });
 export const getPlatformFiscalJobFn = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
-  .validator((data: FiscalJobDetailInput) => data).handler(async ({ data, context }) => {
+  .validator(zodValidator(fiscalJobDetailInputSchema, "Trabajo o cursor inválido.")).handler(async ({ data, context }) => {
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = fiscalJobDetailInputSchema.safeParse(data);
     if (!input.success) throw new HttpError(400, "Trabajo o cursor inválido.");

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
 import {
   platformOnboardingPageInputSchema,
@@ -11,7 +12,7 @@ import {
 
 export const listPendingOnboardingFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { offset: number }) => data)
+  .validator(zodValidator(platformOnboardingPageInputSchema, "Paginación inválida"))
   .handler(async ({ data, context }): Promise<PlatformOnboardingPage> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(
@@ -40,7 +41,7 @@ export const listPendingOnboardingFn = createServerFn({ method: "GET" })
 
 export const resumePlatformOnboardingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { request_id: string }) => data)
+  .validator(zodValidator(platformOnboardingRequestSchema, "Solicitud inválida"))
   .handler(async ({ data, context }): Promise<PlatformOnboardingResult> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "organizations.create");

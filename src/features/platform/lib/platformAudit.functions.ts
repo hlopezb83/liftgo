@@ -1,15 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
 import {
   platformAuditInputSchema,
   platformAuditPageSchema,
-  type PlatformAuditInput,
 } from "./platformAudit.types";
 
 export const listPlatformAuditEventsFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: PlatformAuditInput) => data)
+  .validator(zodValidator(platformAuditInputSchema, "Filtros o paginación inválidos"))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "audit.read");

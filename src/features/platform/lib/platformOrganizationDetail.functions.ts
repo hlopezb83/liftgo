@@ -1,15 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
 import {
   platformOrganizationDetailInputSchema,
   platformOrganizationDetailSchema,
-  type PlatformOrganizationDetailInput,
 } from "./platformOrganizationDetail.types";
 
 export const getPlatformOrganizationDetailFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: PlatformOrganizationDetailInput) => data)
+  .validator(zodValidator(platformOrganizationDetailInputSchema, "Identificador de empresa inválido"))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "organizations.details");

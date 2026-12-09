@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ChecklistSection, ContractClause } from "@/lib/domain/contractTypes";
 import type { SerializableValue } from "./platformCatalog.types";
 
@@ -73,3 +74,39 @@ export interface AssignLegalTemplateVersionInput {
   definition_id: string;
   version_id: string;
 }
+
+export const legalTemplateIdInputSchema = z.object({
+  id: z.uuid("Plantilla inválida"),
+});
+
+export const legalTemplateDefinitionIdInputSchema = z.object({
+  definition_id: z.uuid("Plantilla inválida"),
+});
+
+const legalTemplateContentSchema = z.object({
+  body_text: z.string().nullable().optional(),
+  intro_text: z.string().nullable().default(null),
+  declarations_landlord: z.array(z.string()).default([]),
+  declarations_tenant: z.array(z.string()).default([]),
+  clauses: z.array(z.object({ title: z.string(), body: z.string() })).default([]),
+  checklist_sections: z.array(z.object({ title: z.string(), items: z.array(z.string()) })).default([]),
+  pagare_text: z.string().nullable().default(null),
+});
+
+export const publishLegalTemplateVersionInputSchema = z.object({
+  definition_id: z.uuid("Plantilla inválida"),
+  expected_version_id: z.uuid("Versión base inválida").nullable().optional(),
+  content: legalTemplateContentSchema,
+  change_summary: z
+    .string()
+    .trim()
+    .min(1, "El resumen del cambio debe tener entre 1 y 500 caracteres")
+    .max(500, "El resumen del cambio debe tener entre 1 y 500 caracteres"),
+  assign_all_active: z.boolean(),
+});
+
+export const assignLegalTemplateVersionInputSchema = z.object({
+  organization_id: z.uuid("Asignación legal inválida"),
+  definition_id: z.uuid("Asignación legal inválida"),
+  version_id: z.uuid("Asignación legal inválida"),
+});

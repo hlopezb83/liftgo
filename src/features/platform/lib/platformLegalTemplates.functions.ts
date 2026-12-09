@@ -1,15 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
-import type {
-  AssignLegalTemplateVersionInput,
-  LegalTemplateContent,
-  PlatformLegalTemplateAssignment,
-  PlatformLegalTemplateRow,
-  PlatformLegalTemplateVersion,
-  PublishLegalTemplateVersionInput,
-  PublishLegalTemplateVersionResult,
+import {
+  assignLegalTemplateVersionInputSchema,
+  legalTemplateDefinitionIdInputSchema,
+  legalTemplateIdInputSchema,
+  publishLegalTemplateVersionInputSchema,
+  type AssignLegalTemplateVersionInput,
+  type LegalTemplateContent,
+  type PlatformLegalTemplateAssignment,
+  type PlatformLegalTemplateRow,
+  type PlatformLegalTemplateVersion,
+  type PublishLegalTemplateVersionInput,
+  type PublishLegalTemplateVersionResult,
 } from "./platformLegalTemplates.types";
 
 export type {
@@ -101,7 +106,7 @@ export const listPlatformLegalTemplatesFn = createServerFn({ method: "GET" })
 
 export const getPlatformLegalTemplateFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { id: string }) => data)
+  .validator(zodValidator(legalTemplateIdInputSchema, "Plantilla inválida"))
   .handler(async ({ data, context }): Promise<PlatformLegalTemplateRow | null> => {
     const g = await import("@/lib/server/adminGuards.server");
     if (!g.isUUID(data?.id)) throw new g.HttpError(400, "Plantilla inválida");
@@ -133,7 +138,7 @@ export const getPlatformLegalTemplateFn = createServerFn({ method: "GET" })
 
 export const listPlatformLegalTemplateVersionsFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { definition_id: string }) => data)
+  .validator(zodValidator(legalTemplateDefinitionIdInputSchema, "Plantilla inválida"))
   .handler(async ({ data, context }): Promise<PlatformLegalTemplateVersion[]> => {
     const g = await import("@/lib/server/adminGuards.server");
     if (!g.isUUID(data.definition_id)) throw new g.HttpError(400, "Plantilla inválida");
@@ -158,7 +163,7 @@ export const listPlatformLegalTemplateVersionsFn = createServerFn({ method: "GET
 
 export const listPlatformLegalTemplateAssignmentsFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { definition_id: string }) => data)
+  .validator(zodValidator(legalTemplateDefinitionIdInputSchema, "Plantilla inválida"))
   .handler(async ({ data, context }): Promise<PlatformLegalTemplateAssignment[]> => {
     const g = await import("@/lib/server/adminGuards.server");
     if (!g.isUUID(data.definition_id)) throw new g.HttpError(400, "Plantilla inválida");
@@ -184,7 +189,7 @@ export const listPlatformLegalTemplateAssignmentsFn = createServerFn({ method: "
 
 export const publishPlatformLegalTemplateVersionFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: PublishLegalTemplateVersionInput) => data)
+  .validator(zodValidator(publishLegalTemplateVersionInputSchema))
   .handler(async ({ data, context }): Promise<PublishLegalTemplateVersionResult> => {
     const g = await import("@/lib/server/adminGuards.server");
     validatePublish(g, data);
@@ -210,7 +215,7 @@ export const publishPlatformLegalTemplateVersionFn = createServerFn({ method: "P
 
 export const assignPlatformLegalTemplateVersionFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: AssignLegalTemplateVersionInput) => data)
+  .validator(zodValidator(assignLegalTemplateVersionInputSchema, "Asignación legal inválida"))
   .handler(async ({ data, context }): Promise<{ success: true }> => {
     const g = await import("@/lib/server/adminGuards.server");
     if (![data.organization_id, data.definition_id, data.version_id].every(g.isUUID)) {
