@@ -7,7 +7,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { usePublicBranding } from "@/features/company-settings";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import { buildPortalInviteMessage } from "../../lib/portalInviteMessage";
 
@@ -40,7 +40,7 @@ export function CustomerInviteDialog({
   const empresa = branding?.razon_social ?? "LiftGo";
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: { email: "" },
     mode: "onChange",
   });

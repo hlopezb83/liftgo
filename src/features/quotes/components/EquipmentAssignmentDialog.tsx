@@ -17,7 +17,7 @@ import { useServerTodayMty } from "@/hooks/useServerTodayMty";
 import type { Tables } from "@/integrations/supabase/types";
 import type { RentalLineMeta } from "@/lib/domain/lineItems";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { isForkliftSelectableForAssignment } from "../lib/equipmentAssignmentAvailability";
 
 type Forklift = Tables<"forklifts">;
@@ -150,7 +150,7 @@ function EquipmentAssignmentDialogContent({
 
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: { assignments: slots },
     mode: "onChange",
   });

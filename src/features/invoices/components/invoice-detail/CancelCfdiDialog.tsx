@@ -6,12 +6,13 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { CANCELLATION_REASONS } from "@/lib/domain/satCatalogs";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useCancelCfdi } from "../../hooks/cfdi/useCancelCfdi";
 import { useInvoiceHasLinkedExtension } from "../../hooks/cfdi/useInvoiceLinkedExtensions";
 import { cancelCfdiSchema, defaultRebillAuthorization, type CancelCfdiFormValues } from "../../lib/cancelCfdiSchema";
+import type { z } from "zod";
 
-type FormValues = CancelCfdiFormValues;
+type FormValues = z.input<typeof cancelCfdiSchema>;
 
 const INITIAL_MOTIVE = "02";
 
@@ -19,7 +20,7 @@ function motiveLabel(code: string): string {
   return CANCELLATION_REASONS.find((r) => r.code === code)?.label ?? code;
 }
 
-function initialValues(): FormValues {
+function initialValues(): CancelCfdiFormValues {
   return {
     motive: INITIAL_MOTIVE,
     substitutionUuid: "",
@@ -41,8 +42,8 @@ export function CancelCfdiDialog({
   open, onOpenChange, invoiceId, invoiceNumber, invoiceTotal, onSuccess,
 }: CancelCfdiDialogProps) {
   const cancelCfdi = useCancelCfdi();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(cancelCfdiSchema),
+  const form = useForm<FormValues, unknown, CancelCfdiFormValues>({
+    resolver: typedZodResolver(cancelCfdiSchema),
     defaultValues: initialValues(),
   });
   const linkedExtension = useInvoiceHasLinkedExtension(invoiceId, open);
@@ -69,7 +70,7 @@ export function CancelCfdiDialog({
     }
   }, [form, hasExtension, motive, rebillTouched, reasonTouched]);
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = (values: CancelCfdiFormValues) => {
     cancelCfdi.mutate(
       {
         invoiceId,

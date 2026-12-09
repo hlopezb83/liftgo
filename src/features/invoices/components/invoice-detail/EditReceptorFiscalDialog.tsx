@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Tables } from "@/integrations/supabase/types";
 import { REGIMEN_FISCAL } from "@/lib/domain/satCatalogs";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { useUpdateReceptorFiscalInfo } from "../../hooks/invoiceDetail/useReceptorTaxInfo";
 
@@ -25,7 +25,7 @@ const schema = z.object({
   syncCustomer: z.boolean().default(true),
 });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 interface Props {
   open: boolean;
@@ -71,8 +71,8 @@ function EditReceptorFiscalSession({
   onDialogStateChange,
 }: Omit<Props, "open"> & { onDialogStateChange: (state: SessionDialogState) => void }) {
   const update = useUpdateReceptorFiscalInfo();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: {
       razonSocial: invoice.receptor_razon_social ?? invoice.customer_name ?? "",
       regimen: invoice.receptor_regimen_fiscal ?? "",
@@ -87,7 +87,7 @@ function EditReceptorFiscalSession({
 
   useEffect(() => () => onDialogStateChange({ isPending: false, isDirty: false }), [onDialogStateChange]);
 
-  const onSubmit = (values: FormValues) => {
+  const onSubmit = (values: z.output<typeof schema>) => {
     update.mutate(
       {
         invoiceId: invoice.id,

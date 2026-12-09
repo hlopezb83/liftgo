@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useParams } from "@/lib/router-compat";
-import { forkliftFormSchema, type ForkliftFormData } from "../lib/forkliftFormSchema";
+import { forkliftFormSchema, type ForkliftFormData, type ForkliftFormInput } from "../lib/forkliftFormSchema";
 import { useForkliftFormState } from "./forkliftForm/useForkliftFormState";
 import { useForkliftFormSubmit } from "./forkliftForm/useForkliftFormSubmit";
 import { useForkliftPrefill } from "./forkliftForm/useForkliftPrefill";
@@ -25,8 +25,8 @@ export function useForkliftFormLogic() {
   const { data: existing, refetch } = recordQuery;
   const { data: equipmentModels } = modelsQuery;
 
-  const form = useForm<ForkliftFormData>({
-    resolver: zodResolver(forkliftFormSchema),
+  const form = useForm<ForkliftFormInput, unknown, ForkliftFormData>({
+    resolver: typedZodResolver(forkliftFormSchema),
     defaultValues: emptyForm,
   });
   const justSavedRef = useRef(false);

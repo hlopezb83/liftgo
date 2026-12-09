@@ -5,7 +5,7 @@ import { useCustomers } from "@/features/customers";
 import { useQuoteAssignments } from "@/features/fleet";
 import { useQuote, useQuoteSaleAssignmentStatus, useQuotesByIds } from "@/features/quotes";
 import { useInitialRecordVersion } from "@/hooks/useInitialRecordVersion";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { notifyWarning } from "@/lib/ui/appFeedback";
 import { buildEmptyInvoiceValues, type InvoiceFormValues } from "../lib/invoiceFormSchema";
@@ -106,7 +106,7 @@ export function useInvoiceFormLogic({
   const existingBookingIds = (invoiceBookingsRows ?? []).map((r) => r.booking_id);
   const form = useForm<InvoiceFormValues>({
     shouldFocusError: false,
-    resolver: zodResolver(invoiceSchemaForEdit(isEdit, existing)),
+    resolver: typedZodResolver(invoiceSchemaForEdit(isEdit, existing)),
     defaultValues: buildEmptyInvoiceValues(),
   });
   const { selectedBookingIds, bookingsQuery, bookingPicker } = useInvoiceBookingPicker(

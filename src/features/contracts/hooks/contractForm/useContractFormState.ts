@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { Database } from "@/integrations/supabase/types";
 import { toStr, toNumStr } from "@/lib/coerce";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { contractFormSchema, type ContractFormValues } from "../../lib/contractFormSchema";
 import { defaultContractForm } from "./contractFormDefaults";
 
@@ -38,7 +38,7 @@ function mapContractToForm(c: ContractRow): ContractFormValues {
  */
 export function useContractFormState(existing: ContractRow | null | undefined, isEdit: boolean, recordId = existing?.id) {
   const form = useForm<ContractFormValues>({
-    resolver: zodResolver(contractFormSchema),
+    resolver: typedZodResolver(contractFormSchema),
     defaultValues: defaultContractForm,
     mode: "onBlur",
     shouldFocusError: false,

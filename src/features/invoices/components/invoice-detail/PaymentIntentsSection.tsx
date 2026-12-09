@@ -13,7 +13,7 @@ import { Form } from "@/components/ui/form";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { openStorageFile } from "@/lib/storage/openStorageFile";
 import { useAdminPaymentIntents, useReviewPaymentIntent } from "../../hooks/paymentIntents";
 import {
@@ -87,8 +87,8 @@ export function PaymentIntentsSection({ invoiceId }: Props) {
   const { approval, setSection, requestApproval, restoreFocus, clear } =
     usePaymentApproval(invoiceId, intents, canWrite && isSuccess && !isError, review.isPending);
   const [rejectId, setRejectId] = useState<string | null>(null);
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { notes: "" },
     mode: "onChange",
   });

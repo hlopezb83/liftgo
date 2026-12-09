@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { Tables } from "@/integrations/supabase/types";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { canModifyMaintenance } from "../lib/maintenanceAccess";
 import {
@@ -21,7 +21,7 @@ export function useMaintenanceForm(forkliftMap: ForkliftMap) {
   const createLog = useCreateMaintenanceLog();
   const updateLog = useUpdateMaintenanceLog();
   const form = useForm<MaintenanceFormValues>({
-    resolver: zodResolver(maintenanceFormSchema),
+    resolver: typedZodResolver(maintenanceFormSchema),
     defaultValues: buildInitialMaintenanceForm(),
   });
   const [dialogOpen, setDialogOpen] = useState(false);

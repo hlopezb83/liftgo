@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useForm } from "react-hook-form";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeliveryFormFields, type DeliveryFormValues } from "../DeliveryFormFields";
+import type { DeliveryFormInput } from "../../lib/deliveryFormSchema";
 
 const forklifts = [
   { id: "f1", name: "MTY-FD50-01", model: "FD50" },
@@ -21,7 +22,7 @@ const drivers: Driver[] = [
 function Harness({
   activeDrivers = drivers, rows = bookings, driversError = false, driversCached = false,
 }: { activeDrivers?: Driver[]; rows?: typeof bookings; driversError?: boolean; driversCached?: boolean }) {
-  const form = useForm<DeliveryFormValues>({
+  const form = useForm<DeliveryFormInput, unknown, DeliveryFormValues>({
     defaultValues: {
       forkliftId: "", bookingId: "", type: "delivery", alreadyCompleted: false,
       scheduledDate: new Date(2026, 8, 24), scheduledTime: "",

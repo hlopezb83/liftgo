@@ -11,7 +11,7 @@ import { Form } from "@/components/ui/form";
 import { APP_CONFIG } from "@/lib/config";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { positiveAmount } from "@/lib/schemas";
 import { nowMty } from "@/lib/utils";
 import type { Prospect } from "../hooks/useProspects";
@@ -32,11 +32,11 @@ const schema = z.object({
   extraNote: z.string().default(""),
 });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 export function CloseWonDialog({ prospect, open, onOpenChange, onConfirm, isPending }: Props) {
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { finalAmount: 0, closedAt: nowMty(), extraNote: "" },
   });
 

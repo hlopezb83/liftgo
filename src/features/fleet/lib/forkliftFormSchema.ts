@@ -82,4 +82,5 @@ export const forkliftFormSchema = z
     });
   });
 
+export type ForkliftFormInput = z.input<typeof forkliftFormSchema>;
 export type ForkliftFormData = z.infer<typeof forkliftFormSchema>;

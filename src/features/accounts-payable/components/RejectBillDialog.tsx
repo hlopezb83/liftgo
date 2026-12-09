@@ -6,7 +6,7 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useRejectSupplierBill } from "../hooks/useBillApprovalMutations";
 
 interface Props {
@@ -26,8 +26,8 @@ type FormValues = z.input<typeof schema>;
 
 export function RejectBillDialog({ open, onOpenChange, billId, billNumber }: Props) {
   const reject = useRejectSupplierBill();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { notes: "" },
     mode: "onChange",
   });

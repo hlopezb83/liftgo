@@ -6,7 +6,7 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 
 interface Props {
   open: boolean;
@@ -25,8 +25,8 @@ const schema = z.object({
 type FormValues = z.input<typeof schema>;
 
 export function SupplierPaymentRejectDialog({ open, onOpenChange, onConfirm, pending }: Props) {
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { notes: "" },
     mode: "onChange",
   });

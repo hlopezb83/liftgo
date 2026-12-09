@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useCreateMaintenancePolicy } from "@/features/maintenance";
 import { SERVICE_TYPES } from "@/lib/constants";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 
 interface PostBookingPolicyDialogProps {
@@ -25,7 +25,7 @@ const schema = z.object({
   serviceType: z.string().min(1),
   description: z.string().default(""),
 });
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 const DEFAULTS: FormValues = {
   providerName: "",
@@ -73,7 +73,7 @@ function PostBookingPolicyDialogBody({ forkliftId, onSkip, onPendingChange }: Po
   const createPolicy = useCreateMaintenancePolicy();
   const [showForm, setShowForm] = useState(false);
 
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: DEFAULTS });
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({ resolver: typedZodResolver(schema), defaultValues: DEFAULTS });
 
   const handleCreate = form.handleSubmit((values) => {
     onPendingChange(true);

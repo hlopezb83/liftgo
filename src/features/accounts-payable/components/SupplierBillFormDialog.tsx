@@ -9,7 +9,7 @@ import { useCxpApprovalThreshold } from "@/features/company-settings";
 import { SupplierField } from "@/features/suppliers";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { useImportSupplierBillCfdi } from "../hooks/useImportSupplierBillCfdi";
-import { useSupplierBillForm, type SupplierBillFormOverrides, type SupplierBillFormData } from "../hooks/useSupplierBillForm";
+import { useSupplierBillForm, type SupplierBillFormOverrides, type SupplierBillFormData, type SupplierBillFormInput } from "../hooks/useSupplierBillForm";
 import { discardImportedCfdiXml } from "../hooks/useUploadSupplierBillXml";
 import { CURRENCIES } from "../lib/supplierBillConstants";
 import { SupplierBillCfdiDropzone } from "./SupplierBillCfdiDropzone";
@@ -62,7 +62,7 @@ function SupplierBillFormSession({ open, onOpenChange, bill, overrides, titleOve
   const allowImport = canImport && open && !isEdit && !overrides;
 
   const cfdi = useImportSupplierBillCfdi();
-  const importSnapshot = useRef<{ before: SupplierBillFormData; imported: Partial<SupplierBillFormData> } | null>(null);
+  const importSnapshot = useRef<{ before: SupplierBillFormInput; imported: Partial<SupplierBillFormData> } | null>(null);
   const pendingXmlPathRef = useRef<string | null>(null);
   const [importedValues, setImportedValues] = useState<SupplierBillFormOverrides | undefined>(undefined);
 

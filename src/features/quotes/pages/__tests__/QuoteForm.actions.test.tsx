@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import type { QuoteFormValues } from "../../lib/quoteFormSchema";
+import type { QuoteFormInput, QuoteFormValues } from "../../lib/quoteFormSchema";
 import QuoteForm from "../QuoteForm";
 
 const fixture = vi.hoisted(() => ({
@@ -68,7 +68,7 @@ vi.mock("../../hooks/quoteForm/useQuoteFormLogic", () => ({
 }));
 
 vi.mock("../../components/quote-form/CustomerField", () => ({
-  CustomerField: ({ form }: { form: UseFormReturn<QuoteFormValues> }) => (
+  CustomerField: ({ form }: { form: UseFormReturn<QuoteFormInput, unknown, QuoteFormValues> }) => (
     <FormField
       control={form.control}
       name="customerId"

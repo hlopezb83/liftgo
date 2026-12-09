@@ -26,4 +26,5 @@ export const bookingFormSchema = z
     path: ["date_range", "to"],
   });
 
+export type BookingFormInput = z.input<typeof bookingFormSchema>;
 export type BookingFormData = z.infer<typeof bookingFormSchema>;

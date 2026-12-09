@@ -17,9 +17,9 @@ import { buildSaleItems, buildRentalItems } from "./quoteFormBuilders";
 import { buildQuotePayload } from "./quoteFormPayload";
 import { EMPTY_RENTAL_LINE, EMPTY_SALE_LINE, hasQuoteTypeData, useQuoteForm } from "./useQuoteForm";
 import { useQuotePrefillValues } from "./useQuotePrefill";
-import type { QuoteFormValues } from "../../lib/quoteFormSchema";
+import type { QuoteFormInput, QuoteFormValues } from "../../lib/quoteFormSchema";
 
-function useQuoteTypeChange(form: UseFormReturn<QuoteFormValues>) {
+function useQuoteTypeChange(form: UseFormReturn<QuoteFormInput, unknown, QuoteFormValues>) {
   const confirm = useConfirm();
   return async (type: string) => {
     const t = (type === "sale" ? "sale" : "rental") as "rental" | "sale";
@@ -110,11 +110,13 @@ export function useQuoteFormLogic() {
       if (!startDate || !endDate) return { items: [], chargeIdentityError: null };
       items = buildRentalItems(rentalLines ?? [], equipmentModels, startDate, endDate);
     }
-    if (includeLogistics && (logisticsCost ?? 0) > 0) {
-      items.push({ line_kind: "charge", charge_kind: "logistics", description: "Servicio de Logística", quantity: 1, unit_price: logisticsCost, total: logisticsCost });
+    const logisticsAmount = logisticsCost ?? 0;
+    const insuranceAmount = insuranceCost ?? 0;
+    if (includeLogistics && logisticsAmount > 0) {
+      items.push({ line_kind: "charge", charge_kind: "logistics", description: "Servicio de Logística", quantity: 1, unit_price: logisticsAmount, total: logisticsAmount });
     }
-    if (includeInsurance && (insuranceCost ?? 0) > 0) {
-      items.push({ line_kind: "charge", charge_kind: "insurance", description: "Seguro", quantity: 1, unit_price: insuranceCost, total: insuranceCost });
+    if (includeInsurance && insuranceAmount > 0) {
+      items.push({ line_kind: "charge", charge_kind: "insurance", description: "Seguro", quantity: 1, unit_price: insuranceAmount, total: insuranceAmount });
     }
     return quoteChargePreview(items, existingLineItems);
   }, [existingLineItems, quoteType, saleLines, rentalLines, equipmentModels, startDate, endDate,
@@ -210,10 +212,10 @@ export function useQuoteFormLogic() {
     currency,
     taxRate,
     dateRange,
-    includeLogistics,
-    logisticsCost,
-    includeInsurance,
-    insuranceCost,
+    includeLogistics: Boolean(includeLogistics),
+    logisticsCost: logisticsCost ?? 0,
+    includeInsurance: Boolean(includeInsurance),
+    insuranceCost: insuranceCost ?? 0,
     customers, customerListQuery,
     equipmentModels,
     equipmentModelsLoading,

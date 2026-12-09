@@ -1,7 +1,7 @@
 
 import { useWatch } from "react-hook-form";
 import type { Tables } from "@/integrations/supabase/types";
-import type { ForkliftFormData } from "../../lib/forkliftFormSchema";
+import type { ForkliftFormData, ForkliftFormInput } from "../../lib/forkliftFormSchema";
 import type { EquipmentModel } from "../useEquipmentModels";
 import type { UseFormReturn } from "react-hook-form";
 
@@ -12,7 +12,7 @@ type ExistingForklift = Tables<"forklifts"> | null | undefined;
  * Sin useState: depende de los valores reactivos de react-hook-form.
  */
 export function useForkliftFormState(
-  form: UseFormReturn<ForkliftFormData>,
+  form: UseFormReturn<ForkliftFormInput, unknown, ForkliftFormData>,
   existing: ExistingForklift,
   equipmentModels: EquipmentModel[] | undefined,
 ) {

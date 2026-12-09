@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/rbac";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useLocation } from "@/lib/router-compat";
 import { useCreateFeedback } from "../hooks/useCreateFeedback";
 import { useFeedbackContext } from "../hooks/useFeedbackContext";
@@ -36,7 +36,7 @@ export function FeedbackFormDialog({ open, onOpenChange }: Props) {
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
 
   const form = useForm<FeedbackFormValues>({
-    resolver: zodResolver(feedbackFormSchema),
+    resolver: typedZodResolver(feedbackFormSchema),
     defaultValues: { type: "bug", title: "", description: "" },
   });
 

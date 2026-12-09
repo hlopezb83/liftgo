@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useUploadDocumentsBatch } from "@/hooks/useDocuments";
 import { countLabel } from "@/lib/format/countLabel";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { useSaveManualDamageReport } from "./useDamageRecords";
 
@@ -16,6 +16,7 @@ const reportDamageSchema = z.object({
   estimatedCost: z.number().min(0).nullable().default(null),
 });
 
+type ReportDamageInput = z.input<typeof reportDamageSchema>;
 export type ReportDamageValues = z.infer<typeof reportDamageSchema>;
 
 const DEFAULTS: ReportDamageValues = {
@@ -26,8 +27,8 @@ const DEFAULTS: ReportDamageValues = {
 };
 
 export function useReportDamageForm(onClose: () => void) {
-  const form = useForm<ReportDamageValues>({
-    resolver: zodResolver(reportDamageSchema),
+  const form = useForm<ReportDamageInput, unknown, ReportDamageValues>({
+    resolver: typedZodResolver(reportDamageSchema),
     defaultValues: DEFAULTS,
   });
   const [previews, setPreviews] = useState<DamagePreview[]>([]);

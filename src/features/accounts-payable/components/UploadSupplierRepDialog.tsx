@@ -16,7 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useUploadSupplierRep } from "../hooks/useSupplierRepMutations";
 import { REP_MAX_FILE_BYTES } from "../lib/supplierRepConstants";
 
@@ -47,8 +47,8 @@ export function UploadSupplierRepDialog({
   open, onOpenChange, paymentId, billId, paymentAmountLabel,
 }: Props) {
   const upload = useUploadSupplierRep();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { xml: null, pdf: null },
     mode: "onChange",
   });

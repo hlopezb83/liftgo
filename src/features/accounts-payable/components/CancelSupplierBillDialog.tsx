@@ -6,7 +6,7 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useCancelSupplierBill } from "../hooks/useSupplierBillMutations";
 
 interface Props {
@@ -20,14 +20,14 @@ interface Props {
 const schema = z.object({
   reason: z.string().default(""),
 });
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
 
 export function CancelSupplierBillDialog({
   open, onOpenChange, billId, billNumber, onCancelled,
 }: Props) {
   const cancel = useCancelSupplierBill();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues, unknown, z.output<typeof schema>>({
+    resolver: typedZodResolver(schema),
     defaultValues: { reason: "" },
   });
 

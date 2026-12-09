@@ -6,7 +6,7 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormSection } from "@/components/forms/FormSection";
 import { Form } from "@/components/ui/form";
 import { serviceTypeLabel } from "@/lib/constants";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { useReopenWorkOrder } from "../hooks/useReopenWorkOrder";
 import type { MaintenanceLog } from "../hooks/useMaintenanceLogs";
 
@@ -29,7 +29,7 @@ interface Props {
 export function ReopenWorkOrderDialog({ open, onOpenChange, log, onReopened }: Props) {
   const reopen = useReopenWorkOrder();
   const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: { reason: "" },
   });
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmProvider } from "@/components/feedback/ConfirmProvider";
 import type { Tables } from "@/integrations/supabase/types";
 import { useForkliftPrefill } from "../forkliftForm/useForkliftPrefill";
-import type { ForkliftFormData } from "../../lib/forkliftFormSchema";
+import type { ForkliftFormData, ForkliftFormInput } from "../../lib/forkliftFormSchema";
 import type { ReactNode } from "react";
 
 const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }));
@@ -17,7 +17,7 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 function setup(refetch = vi.fn().mockResolvedValue({ data: newer, error: null })) {
   const hook = renderHook(({ record, id, ready }) => {
-    const form = useForm<ForkliftFormData>();
+    const form = useForm<ForkliftFormInput, unknown, ForkliftFormData>();
     const dirty = form.formState.isDirty;
     const session = useForkliftPrefill(id, record, form, ready, refetch);
     return { form, dirty, ...session };
