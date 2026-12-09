@@ -1,8 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, InfoIcon, WarnIcon } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
-import { Link } from "@/lib/router-compat-ui";
+import { hrefTarget } from "@/lib/navigation/hrefTarget";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import type { ReactNode } from "react";
 
@@ -51,7 +51,7 @@ export function BlockedActionNotice({ block, details, link, className }: Blocked
             variant="outline"
             className="mt-2 focus-visible:ring-2"
           >
-            <Link to={link.to}>
+            <Link {...hrefTarget(link.to)}>
               {link.label}
               <ChevronRightIcon className="h-4 w-4 ml-1" />
             </Link>

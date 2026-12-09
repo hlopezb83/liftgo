@@ -1,6 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { STATUS_LABELS } from "@/lib/constants";
-import { Link } from "@/lib/router-compat-ui";
 import type { useAvailabilityReasons } from "../hooks/forklifts/useAvailabilityReasons";
 import type { AvailabilityUnit } from "../lib/availabilityReasons";
 
@@ -52,7 +52,7 @@ export function AvailabilityReasonsContent({ query, singleUnit = false }: { quer
                 <p className="font-medium">{reason.label}</p>
                 <p>{reason.detail}</p>
                 <p className="text-xs text-muted-foreground">Siguiente paso: {reason.nextAction}</p>
-                {bookingId && <Link className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" to={`/bookings/${bookingId}`}>Ver reserva que explica el bloqueo</Link>}
+                {bookingId && <Link className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" to="/bookings/$id" params={{ id: bookingId }}>Ver reserva que explica el bloqueo</Link>}
               </li>
             ))}
           </ul>

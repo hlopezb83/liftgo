@@ -55,25 +55,19 @@ nuevo entra en ellas.
 
 | Lista | Exime de | Archivos |
 | --- | --- | --- |
-| `LEGACY_ROUTER_COMPAT_ONLY_BASELINE` | imports de `@/lib/router-compat*` | 102 |
-| `LEGACY_ZOD_RESOLVER_ONLY_BASELINE` | `zodResolver` sin tipar de `@/lib/forms/zodResolver` | 37 |
-| `LEGACY_ROUTER_AND_ZOD_BASELINE` | ambas restricciones | 3 |
 | `LEGACY_EDGE_FUNCTIONS_NO_EXPLICIT_ANY` | `no-explicit-any` en Edge | 2 |
 | `LEGACY_EDGE_FUNCTIONS_NO_NON_NULL` | `no-non-null-assertion` en Edge | 9 |
 | `LEGACY_EDGE_FUNCTIONS_COMPLEXITY` | `complexity` en Edge | 15 |
 | `LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN` | `max-lines-per-function` en Edge | 3 |
 | `LEGACY_EDGE_FUNCTIONS_NO_USELESS_ASSIGNMENT` | `no-useless-assignment` en Edge | 1 |
 
-Revisión de la ola 4 (base `c361e2cf2`): cada entrada de las tres listas de
-shims se volvió a analizar con ESLint restaurando la restricción completa por
-encima de la configuración real. Las 142 entradas siguen importando el shim
-que las exime (102 `router-compat*`, 37 `zodResolver`, 3 ambos), así que no
-había ninguna entrada limpia que retirar; la salida es migrar cada archivo a
-`@tanstack/react-router` / `useNavigateTransition` o a `typedZodResolver` y
-retirar su entrada en el mismo cambio. Además, cuatro archivos fuera de las
-listas (`BlockedActionNotice.tsx`, `AlertsRow.tsx`, `InsuranceAlert.tsx` y
-`PortalLogin.tsx`) usan `Link` de `@/lib/router-compat-ui` con un
-`eslint-disable-next-line no-restricted-imports` justificado en línea.
+Cierre de la ola 5 (`fix/wave5-final-burndown`): los 142 archivos de las tres
+listas legacy (`LEGACY_ROUTER_COMPAT_ONLY_BASELINE`,
+`LEGACY_ZOD_RESOLVER_ONLY_BASELINE` y `LEGACY_ROUTER_AND_ZOD_BASELINE`), junto
+con las excepciones en línea de `router-compat-ui`, fueron migrados por completo
+a `@tanstack/react-router`, `useNavigateTransition` y `typedZodResolver`,
+retirando las tres listas y sus overrides de `eslint.config.js` (`0` archivos
+en producción). Solo permanecen las listas de deuda legacy en Edge Functions.
 
 Comandos locales:
 

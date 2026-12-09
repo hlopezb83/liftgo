@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ allowed: true, hook: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.allowed }));
 vi.mock("../../hooks/forklifts/useAvailabilityReasons", () => ({ useAvailabilityReasons: mocks.hook }));
-vi.mock("@/lib/router-compat-ui", () => ({ Link: ({ to, children, ...props }: { to: string; children: React.ReactNode }) => <a href={to} {...props}>{children}</a> }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ to, params, children, ...props }: { to: string; params?: { id?: string }; children: React.ReactNode }) => <a href={params?.id ? to.replace("$id", params.id) : to} {...props}>{children}</a> }));
 import { EquipmentAvailabilityLookup } from "../EquipmentAvailabilityLookup";
 
 const equipment = [{ id: "f1", name: "Unidad A" }];

@@ -4,14 +4,14 @@ import { nowMty } from "@/lib/utils";
 import type { Booking } from "@/features/bookings";
 import { useReturnInspectionDialog } from "../useReturnInspectionDialog";
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn(), setSearchParams: vi.fn(), navigate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ mutate: vi.fn(), navigate: vi.fn() }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => mocks.navigate }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { email: "auditor@liftgo.com", user_metadata: { full_name: "Auditor" } } }),
 }));
 vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "auditor" }) }));
-vi.mock("@/lib/router-compat", () => ({
-  useSearchParams: () => [new URLSearchParams("booking_id=bk-1&early=1&keep=1"), mocks.setSearchParams],
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => ({ pathname: "/returns", searchStr: "?booking_id=bk-1&early=1&keep=1" }),
 }));
 vi.mock("../../useReturnInspections", () => ({
   useCreateReturnInspection: () => ({ mutate: mocks.mutate, isPending: false }),
@@ -86,10 +86,8 @@ describe("useReturnInspectionDialog", () => {
     );
     act(() => mocks.mutate.mock.calls[0][1].onSuccess("ins-1"));
     expect(result.current.dialogOpen).toBe(false);
-    expect(mocks.navigate).toHaveBeenCalledWith("/returns/ins-1");
-    const [params, options] = mocks.setSearchParams.mock.calls[0];
-    expect(params.toString()).toBe("keep=1");
-    expect(options).toEqual({ replace: true });
+    expect(mocks.navigate).toHaveBeenNthCalledWith(1, { pathname: "/returns", search: "?keep=1" }, { replace: true });
+    expect(mocks.navigate).toHaveBeenNthCalledWith(2, "/returns/ins-1");
   });
 
   it("refresca la fecha al abrir y conserva el borrador cuando llegan reservas", () => {

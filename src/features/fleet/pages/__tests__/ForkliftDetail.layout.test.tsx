@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ForkliftDetail from "../ForkliftDetail";
 
 const state = vi.hoisted(() => ({ costs: true, financials: true, financialAccess: true, notes: "Notas del equipo", logsLoading: false, logsError: false, logsFetching: false, retryLogs: vi.fn() }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "equipment-demo" }) }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ to, children }: { to?: string; children?: React.ReactNode }) => <a href={to ?? "#"}>{children}</a>, useParams: () => ({ id: "equipment-demo" }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/hooks/useServerTodayMty", () => ({

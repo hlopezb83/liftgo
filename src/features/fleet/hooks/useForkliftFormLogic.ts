@@ -1,8 +1,8 @@
+import { useParams } from "@tanstack/react-router";
 import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { typedZodResolver } from "@/lib/forms/zodResolver";
-import { useParams } from "@/lib/router-compat";
 import { forkliftFormSchema, type ForkliftFormData, type ForkliftFormInput } from "../lib/forkliftFormSchema";
 import { useForkliftFormState } from "./forkliftForm/useForkliftFormState";
 import { useForkliftFormSubmit } from "./forkliftForm/useForkliftFormSubmit";
@@ -18,7 +18,7 @@ const emptyForm: ForkliftFormData = {
 };
 
 export function useForkliftFormLogic() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const isEdit = !!id;
   const recordQuery = useForklift(id);
   const modelsQuery = useEquipmentModels();

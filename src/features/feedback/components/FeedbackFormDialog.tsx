@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
@@ -7,7 +8,6 @@ import { Form } from "@/components/ui/form";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/rbac";
 import { typedZodResolver } from "@/lib/forms/zodResolver";
-import { useLocation } from "@/lib/router-compat";
 import { useCreateFeedback } from "../hooks/useCreateFeedback";
 import { useFeedbackContext } from "../hooks/useFeedbackContext";
 import { captureScreenshotFile } from "../lib/captureScreenshot";
@@ -112,7 +112,7 @@ export function FeedbackFormDialog({ open, onOpenChange }: Props) {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FeedbackFormFields
               form={form}
-              route={location.pathname + location.search}
+              route={location.pathname + location.searchStr}
               selectedElement={selectedElement}
               screenshotPreview={screenshotPreview}
               isCapturing={isCapturing}
