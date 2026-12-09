@@ -24,6 +24,9 @@ function makeStubClient(rows: MaintenancePolicyRow[]): StubClient {
         eq: () => ({
           eq: () => ({
             limit: () => Promise.resolve({ data: [], error: null }),
+            then: <T>(
+              resolve: (v: { data: MaintenancePolicyRow[]; error: null }) => T,
+            ) => Promise.resolve({ data: rows, error: null }).then(resolve),
           }),
           then: <T>(
             resolve: (v: { data: MaintenancePolicyRow[]; error: null }) => T,

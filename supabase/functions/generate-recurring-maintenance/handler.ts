@@ -19,7 +19,7 @@ import { resolveMaintenanceScope } from "./scope.ts";
 type AdminClient = ReturnType<typeof getAdminClient>;
 
 type AuthorizedMaintenance<
-  TClient extends OrgQueryClient & MaintenanceClientLike,
+  TClient extends OrgQueryClient,
 > =
   | { ok: false; response: Response }
   | {
@@ -31,7 +31,7 @@ type AuthorizedMaintenance<
   };
 
 export interface RecurringMaintenanceDeps<
-  TClient extends OrgQueryClient & MaintenanceClientLike = AdminClient,
+  TClient extends OrgQueryClient = AdminClient,
 > {
   authenticateCron?: typeof authenticateCronRequest;
   requireServiceOrRole?: (
@@ -49,7 +49,7 @@ export interface RecurringMaintenanceDeps<
 }
 
 async function authorizeMaintenanceRun<
-  TClient extends OrgQueryClient & MaintenanceClientLike,
+  TClient extends OrgQueryClient,
 >(
   req: Request,
   deps: RecurringMaintenanceDeps<TClient>,
@@ -128,7 +128,7 @@ function groupPoliciesByOrg(
 }
 
 export async function handleRecurringMaintenance<
-  TClient extends OrgQueryClient & MaintenanceClientLike = AdminClient,
+  TClient extends OrgQueryClient = AdminClient,
 >(
   req: Request,
   deps: RecurringMaintenanceDeps<TClient> = {},
