@@ -1,13 +1,10 @@
 /**
- * Router-compat shim — bridges react-router-dom v6 call sites to
- * @tanstack/react-router without hand-rewriting every component.
- * Sólo hooks: los componentes (Link/Navigate/Outlet) viven en
- * `router-compat-ui.tsx` para no romper Fast Refresh.
+ * Router-compat test shim — kept only for unit tests verifying URL/search
+ * compat behavior while production code uses `@tanstack/react-router`.
  */
 import {
   useNavigate as tsNavigate,
   useLocation as tsLocation,
-  useParams as tsParams,
   useRouter,
 } from "@tanstack/react-router";
 import { useMemo, useCallback } from "react";
@@ -72,12 +69,6 @@ export function useLocation() {
       key,
     };
   }, [loc.pathname, loc.searchStr, loc.hash, loc.state]);
-}
-
-// ---------- useParams ----------
-
-export function useParams<T extends Record<string, string | undefined> = Record<string, string | undefined>>(): T {
-  return tsParams({ strict: false } as never) as T;
 }
 
 // ---------- useSearchParams (react-router-dom compat) ----------

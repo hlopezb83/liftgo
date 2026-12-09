@@ -1,5 +1,6 @@
+import { useLocation } from "@tanstack/react-router";
 import { fromZonedTime } from "date-fns-tz";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Booking } from "@/features/bookings";
@@ -9,7 +10,6 @@ import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { APP_CONFIG } from "@/lib/config";
 import { translateDbError } from "@/lib/errors/dbErrors";
 import { typedZodResolver } from "@/lib/forms/zodResolver";
-import { useSearchParams } from "@/lib/router-compat";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty, parseDateLocal } from "@/lib/utils";
 import { pickInspectorName, resolveInspectorName } from "../../lib/inspectorIdentity";
@@ -43,7 +43,8 @@ export function useReturnInspectionDialog(activeBookings: Booking[] | undefined,
   });
   const createInspection = useCreateReturnInspection();
   const navigate = useNavigateTransition();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
 
   const requestedBookingId = searchParams.get("booking_id");
   // Open even when the requested reservation is unavailable so the dialog
@@ -61,7 +62,8 @@ export function useReturnInspectionDialog(activeBookings: Booking[] | undefined,
       const next = new URLSearchParams(searchParams);
       next.delete("booking_id");
       next.delete("early");
-      setSearchParams(next, { replace: true });
+      const q = next.toString();
+      navigate({ pathname: location.pathname, search: q ? `?${q}` : "" }, { replace: true });
     }
   };
 

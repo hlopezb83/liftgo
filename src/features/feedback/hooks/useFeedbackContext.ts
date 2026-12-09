@@ -1,4 +1,4 @@
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
 
 export interface FeedbackContext {
   route: string;
@@ -22,7 +22,7 @@ export function useFeedbackContext(): () => FeedbackContext {
   const appVersion = (import.meta.env.VITE_APP_VERSION as string | undefined) ?? null;
 
   return () => ({
-    route: location.pathname + location.search,
+    route: location.pathname + location.searchStr,
     viewport: `${window.innerWidth}x${window.innerHeight}`,
     user_agent: navigator.userAgent.slice(0, 300),
     app_version: appVersion === "unknown" ? null : appVersion,

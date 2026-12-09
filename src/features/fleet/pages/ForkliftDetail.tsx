@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { DamagePhotosSection } from "@/components/domain/DamagePhotosSection";
 import { DocumentAttachments } from "@/components/domain/DocumentAttachments";
@@ -20,7 +20,6 @@ import { useMaintenanceLogs } from "@/hooks/useMaintenanceQueries";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useServerTodayMty } from "@/hooks/useServerTodayMty";
 import { RoleGuard } from "@/layouts/RoleGuard";
-import { useParams } from "@/lib/router-compat";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { cn } from "@/lib/utils";
 import { EquipmentAvailabilityLookup } from "../components/EquipmentAvailabilityLookup";
@@ -54,7 +53,7 @@ function hasUnverifiedBookings(query: { data: unknown; isPending: boolean; isErr
 export default function ForkliftDetail() {
   const canUploadDamagePhotos = useHasModuleAccess("Daños", "full");
   const canSeeCosts = useCanSeeFinancialCosts();
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const { data: forklift, isLoading, isError, refetch } = useForklift(id);
   const { data: logs, isLoading: logsLoading, isError: logsError, isFetching: logsFetching, refetch: refetchLogs } = useStatusLogs(id);
