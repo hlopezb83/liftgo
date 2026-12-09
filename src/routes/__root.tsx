@@ -1,45 +1,19 @@
 import "@/lib/forms/zodConfig";
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { lazy, Suspense, type ReactNode } from "react";
 import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
+import { RootErrorComponent } from "@/components/layout/RootErrorComponent";
 import { AppProviders } from "@/layouts/AppProviders";
 import { ErrorBoundary } from "@/layouts/ErrorBoundary";
-import { captureOperationalError } from "@/lib/observability/captureOperationalError";
-import { reportLovableError } from "@/lib/observability/lovable-error-reporting";
+import { installIntlLocaleShim } from "@/lib/format/installIntlLocaleShim";
+import { installStaleChunkRecovery } from "@/lib/observability/installStaleChunkRecovery";
 import { SentryNavigationSync } from "@/lib/observability/SentryNavigationSync";
-import { clearStaleChunkReloadGuard, handleStaleChunkPreloadError, isStaleChunkMessage, recoverFromStaleChunk } from "@/lib/observability/staleChunkReload";
 import appCss from "../styles.css?url";
 import type { QueryClient } from "@tanstack/react-query";
 
-// ported from main.tsx — Shim: react-day-picker v10 llama
-// `new Intl.Locale(defaultLocale.code)` al cargar su chunk. El `code`
-// bundleado no es BCP-47 válido en Chromium estricto y lanza RangeError.
-// Envolvemos el constructor para fallback silencioso a `en`.
-const OrigLocale = Intl.Locale;
-const LocaleShim = new Proxy(OrigLocale, {
-  construct(target, args: ConstructorParameters<typeof Intl.Locale>) {
-    try {
-      return new target(...args);
-    } catch {
-      return new target("en");
-    }
-  },
-}) as typeof Intl.Locale;
-(Intl as { Locale: typeof Intl.Locale }).Locale = LocaleShim;
-
-// ported from main.tsx — recarga controlada ante chunks stale (máx. 2 por 30s,
-// la guarda vive en staleChunkReload.ts).
-if (typeof window !== "undefined") {
-  window.addEventListener("vite:preloadError", handleStaleChunkPreloadError);
-  window.addEventListener("error", (event) => {
-    recoverFromStaleChunk(event.message);
-  });
-  window.addEventListener("unhandledrejection", (event) => {
-    const message = event.reason instanceof Error ? event.reason.message : String(event.reason ?? "");
-    recoverFromStaleChunk(message);
-  });
-}
+// Efectos globales de arranque: deben correr antes de cargar cualquier chunk.
+installIntlLocaleShim();
+installStaleChunkRecovery();
 
 const NotFoundLazy = lazy(() => import("@/features/system/pages/NotFound"));
 
@@ -118,53 +92,5 @@ function RootNotFound() {
     <Suspense fallback={<PageFallback />}>
       <NotFoundLazy />
     </Suspense>
-  );
-}
-
-function RootErrorComponent({ error, reset }: ErrorComponentProps) {
-  const router = useRouter();
-  const isChunkError = isStaleChunkMessage(error instanceof Error ? error.message : String(error ?? ""));
-  console.error(error);
-  useEffect(() => {
-    // Versión obsoleta tras publicar: la app se recarga sola y no se reporta.
-    if (recoverFromStaleChunk(error instanceof Error ? error.message : String(error ?? ""))) return;
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-    captureOperationalError(error, { phase: "route", errorCode: "INTERNAL_ERROR" });
-  }, [error]);
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-4 max-w-sm text-center px-4">
-        <h1 className="text-lg font-medium text-foreground">Esta página no cargó</h1>
-        <p className="text-sm text-muted-foreground">
-          {isChunkError
-            ? "No se pudo cargar una parte de la app. La recarga automática se detuvo; puedes recargar manualmente. La captura sin guardar podría perderse."
-            : "Ocurrió un error inesperado. Puedes reintentar o volver al inicio."}
-        </p>
-        <ErrorDiagnostic error={error} title="Esta página no cargó" phase="route" />
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground min-h-11 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            onClick={() => {
-              if (isChunkError) {
-                clearStaleChunkReloadGuard();
-                window.location.reload();
-                return;
-              }
-              void router.invalidate();
-              reset();
-            }}
-          >
-            {isChunkError ? "Recargar app" : "Reintentar"}
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input px-4 py-2 text-sm font-medium text-foreground min-h-11 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            Ir al inicio
-          </a>
-        </div>
-      </div>
-    </div>
   );
 }
