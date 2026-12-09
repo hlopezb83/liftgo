@@ -5,13 +5,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { captureServerError } from "@/lib/observability/serverSentry.server";
-import {
-  OrganizationContextError,
-  resolveOrganizationContext,
-  type OrganizationContextClient,
-  type OrganizationContextResult,
-} from "@/lib/organization/resolveOrganizationContext";
+import type { OrganizationContextResult } from "@/lib/organization/resolveOrganizationContext";
 
 export interface OrganizationContextPayload {
   context: OrganizationContextResult | null;
@@ -19,18 +13,38 @@ export interface OrganizationContextPayload {
   errorCode: string | null;
 }
 
+function readOrganizationContextErrorCode(error: unknown): string {
+  if (error && typeof error === "object") {
+    const candidate = error as { name?: unknown; code?: unknown };
+    if (
+      candidate.name === "OrganizationContextError" &&
+      typeof candidate.code === "string" &&
+      candidate.code
+    ) {
+      return candidate.code;
+    }
+  }
+  return "unexpected_error";
+}
+
 export const getOrganizationContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<OrganizationContextPayload> => {
     try {
+      const { resolveOrganizationContext } = await import(
+        "@/lib/organization/resolveOrganizationContext"
+      );
       const result = await resolveOrganizationContext(
-        context.supabase as unknown as OrganizationContextClient,
+        context.supabase as unknown as Parameters<typeof resolveOrganizationContext>[0],
         context.userId,
       );
       return { context: result, errorCode: null };
     } catch (error) {
+      const { captureServerError } = await import(
+        "@/lib/observability/serverSentry.server"
+      );
       captureServerError(error);
-      const code = error instanceof OrganizationContextError ? error.code : "unexpected_error";
+      const code = readOrganizationContextErrorCode(error);
       console.error("[organization-context]", code);
       return { context: null, errorCode: code };
     }

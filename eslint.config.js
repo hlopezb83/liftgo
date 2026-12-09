@@ -231,6 +231,12 @@ const UNTYPED_ZOD_RESOLVER_RESTRICTION = {
   message: "Usa `typedZodResolver` desde '@/lib/forms/zodResolver' en código nuevo.",
 };
 
+const SERVER_ONLY_IMPORT_RESTRICTION = {
+  group: ["**/*.server", "**/*.server.ts", "**/*.server.tsx", "*.server", "*.server.ts", "*.server.tsx"],
+  allowTypeImports: true,
+  message: "No importes módulos `.server` estáticamente en `*.functions.ts`; usa `await import(...)` dentro de `.handler()` o `import type`.",
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -659,6 +665,16 @@ export default tseslint.config(
     files: LEGACY_ROUTER_AND_ZOD_BASELINE,
     rules: {
       "no-restricted-imports": "off",
+    },
+  },
+  {
+    // Guardrail: `*.functions.ts` se incluye en el grafo cliente; los módulos `.server` deben cargarse dinámicamente dentro de `.handler()`.
+    files: ["src/**/*.functions.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [ROUTER_COMPAT_RESTRICTION, SERVER_ONLY_IMPORT_RESTRICTION],
+        paths: [UNTYPED_ZOD_RESOLVER_RESTRICTION],
+      }],
     },
   },
 );
