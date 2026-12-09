@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   enforceRateLimit: vi.fn(),
   assertTargetInOrganization: vi.fn(),
   setUserStatus: vi.fn(),
+  rpc: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -80,7 +81,9 @@ const context = { userId: CALLER_ID, supabase: {} };
 describe("userAdmin.functions runtime Zod validation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    state.rpc.mockResolvedValue({ data: null, error: null });
     const admin = {
+      rpc: state.rpc,
       from: () => ({
         select: () => ({
           eq: () => ({
@@ -148,8 +151,12 @@ describe("userAdmin.functions runtime Zod validation", () => {
 
     expect(res).toEqual({ status: "synchronized", is_active: false });
     expect(state.requireAdmin).toHaveBeenCalledTimes(1);
+    expect(state.rpc).toHaveBeenCalledWith("assert_not_last_active_admin", {
+      _target_user_id: TARGET_ID,
+      _organization_id: "33333333-3333-4333-8333-333333333333",
+    });
     expect(state.setUserStatus).toHaveBeenCalledWith(
-      expect.objectContaining({ from: expect.any(Function) }),
+      expect.objectContaining({ rpc: expect.any(Function) }),
       TARGET_ID,
       false,
       "2026-10-01T00:00:00Z",
