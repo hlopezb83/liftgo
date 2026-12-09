@@ -1,7 +1,6 @@
+import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRightIcon, HomeIcon } from "@/components/icons";
 import { useBreadcrumbEntityLabel } from "@/layouts/hooks/useBreadcrumbEntityLabel";
-import { useLocation } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 
 // Etiquetas de segmentos comunes (es-MX). Si no está en el mapa se capitaliza el slug.
 const SEGMENT_LABELS: Record<string, string> = {
@@ -63,7 +62,7 @@ function labelFor(seg: string): string {
 }
 
 export function TopbarBreadcrumbs() {
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const segments = pathname.split("/").filter(Boolean);
   const { targetSegment, label: entityLabel, isLoading: loadingLabel } = useBreadcrumbEntityLabel(pathname);
 

@@ -1,14 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TestRouter } from "@/test/router";
 import type { Prospect } from "../../lib/prospectTypes";
 import { ProspectCardExpanded } from "../ProspectCardParts";
 import { ProspectQuoteLink } from "../prospectDetail/ProspectInfoBlocks";
 
 const navigateMock = vi.fn();
-vi.mock("@/lib/router-compat-ui", () => ({
-  Link: ({ to, children, ...props }: ComponentProps<"a"> & { to: string }) => <a href={to} {...props}>{children}</a>,
-}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => navigateMock }));
 
 afterEach(cleanup);
@@ -23,10 +20,10 @@ describe("CRM relation labels independent of a retrieved quote number", () => {
     expect(screen.getByText("COT-1102")).toBeInTheDocument();
   });
 
-  it("keeps the detail reference navigable through the ordinary authorized detail route", () => {
+  it("keeps the detail reference navigable through the ordinary authorized detail route", async () => {
     const onNavigate = vi.fn();
-    render(<ProspectQuoteLink prospect={prospect} onNavigate={onNavigate} />);
-    const link = screen.getByRole("link", { name: "Ver cotización vinculada" });
+    render(<TestRouter><ProspectQuoteLink prospect={prospect} onNavigate={onNavigate} /></TestRouter>);
+    const link = await screen.findByRole("link", { name: "Ver cotización vinculada" });
     expect(link).toHaveAttribute("href", "/quotes/old-quote-id");
     fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledOnce();

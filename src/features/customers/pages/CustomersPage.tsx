@@ -1,3 +1,4 @@
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useLiftgoTable } from "@/components/dataTable/v2";
 import { AddIcon, UsersIcon } from "@/components/icons";
@@ -9,7 +10,6 @@ import { useTableViewState } from "@/hooks/filters/useTableViewState";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
-import { useLocation, useSearchParams } from "@/lib/router-compat";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { CustomerFormDialog } from "../components/CustomerFormDialog";
@@ -34,7 +34,8 @@ function renderCustomerMobileCard(customer: Customer, open: (id: string) => void
 function useCustomerNavigation() {
   const navigate = useNavigateTransition();
   const location = useLocation();
-  const state = { customerListBackTo: `${location.pathname}${location.search}${location.hash}` };
+  const hash = location.hash ? `#${location.hash}` : "";
+  const state = { customerListBackTo: `${location.pathname}${location.searchStr}${hash}` };
   const open = (id: string) => navigate(`/customers/${id}`, { state });
   return { open, table: {
     onRowClick: (customer: Customer) => open(customer.id),
@@ -48,8 +49,15 @@ function useCustomerUrlPrefill(
   onOpenFromProspect: (prospectId: string | null, data: Partial<CustomerFormData>) => void,
   onOpenQuickCreate: () => void,
 ) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigateTransition();
+  const router = useRouter();
+  const searchStr = useLocation({ select: (loc) => loc.searchStr });
+  const searchParams = useMemo(() => new URLSearchParams(searchStr), [searchStr]);
   const searchKey = searchParams.toString();
+  // Reemplaza la query sobre la ruta viva (no la del render) sin dejar entrada en el historial.
+  const setSearchParams = (next: URLSearchParams) => {
+    navigate({ pathname: router.state.location.pathname, search: next.toString() }, { replace: true });
+  };
   // Auto-open dialog with pre-filled data from prospect conversion.
   // `runProspectPrefill` es useEffectEvent → lee siempre los searchParams frescos
   // y llama a los setters estables sin necesidad de listarlos en las deps.
@@ -61,14 +69,14 @@ function useCustomerUrlPrefill(
       email: searchParams.get("email") || "",
       phone: searchParams.get("phone") || "",
     });
-    setSearchParams({}, { replace: true });
+    setSearchParams(new URLSearchParams());
   });
   // Oleada 1 sidebar: `+ Nuevo` navega a /customers?new=1 y aquí lo consumimos.
   const runQuickCreatePrefill = useEffectEvent(() => {
     if (!canWrite || searchParams.get("new") !== "1") return;
     onOpenQuickCreate();
     searchParams.delete("new");
-    setSearchParams(searchParams, { replace: true });
+    setSearchParams(searchParams);
   });
   useEffect(() => {
     runProspectPrefill();

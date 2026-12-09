@@ -1,7 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import { TrendingUpIcon, ArrowRight, CalendarIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { computeCollectionForecast } from "../lib/collectionForecast";
 
 interface OverdueInvoice {
@@ -52,7 +52,8 @@ export function CollectionForecast({
             <h3 className="text-sm font-semibold">Cobranza por vencimiento</h3>
           </div>
           <Link
-            to="/invoices?status=overdue"
+            to="/invoices"
+            search={{ status: "overdue" }}
             className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1 touch:min-h-11 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Ver facturas <ArrowRight className="h-3 w-3" />
@@ -66,7 +67,8 @@ export function CollectionForecast({
               {formatCurrency(forecast.overdueTotal)}
             </p>
             <Link
-              to="/invoices?status=overdue"
+              to="/invoices"
+              search={{ status: "overdue" }}
               className="text-2xs text-destructive hover:underline mt-1 inline-flex items-center gap-1 touch:min-h-11 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {forecast.overdueCount} factura{forecast.overdueCount === 1 ? "" : "s"} vencida{forecast.overdueCount === 1 ? "" : "s"}

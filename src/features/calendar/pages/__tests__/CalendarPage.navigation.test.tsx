@@ -1,6 +1,6 @@
+import { useLocation } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLocation } from "@/lib/router-compat";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { TestRouter } from "@/test/router";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -61,12 +61,12 @@ vi.mock("../../components/GanttChart", async () => {
 function Harness() {
   const location = useLocation();
   const navigate = useNavigateTransition();
-  const state = location.state as { calendarReturnTo?: string } | null;
+  const state = location.state;
   return <>
-    <output data-testid="url">{location.pathname}{location.search}</output>
+    <output data-testid="url">{location.pathname}{location.searchStr}</output>
     {location.pathname === "/calendar" ? <CalendarPage /> : <>
-      <output data-testid="origin">{state?.calendarReturnTo ?? "sin origen"}</output>
-      <button onClick={() => navigate(state?.calendarReturnTo ?? "/calendar")}>Regresar al calendario</button>
+      <output data-testid="origin">{state.calendarReturnTo ?? "sin origen"}</output>
+      <button onClick={() => navigate(state.calendarReturnTo ?? "/calendar")}>Regresar al calendario</button>
     </>}
   </>;
 }

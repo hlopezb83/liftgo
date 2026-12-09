@@ -1,7 +1,7 @@
 
+import { Link, useLocation } from "@tanstack/react-router";
 import { parseISO } from "date-fns";
 import { useMemo } from "react";
-import { ROUTES } from "@/app-routes/routes";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ChevronRightIcon } from "@/components/icons";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
@@ -13,8 +13,6 @@ import { useHasModuleAccess } from "@/hooks/rbac";
 import { useServerTodayMty } from "@/hooks/useServerTodayMty";
 import type { Tables } from "@/integrations/supabase/types";
 import { BOOKING_STATUS } from "@/lib/constants";
-import { useLocation } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 import { formatMtyDate } from "@/lib/utils";
 
 type Forklift = Tables<"forklifts">;
@@ -51,8 +49,8 @@ function enrichBookings(bookings: BookingWithForklift[] | undefined): Map<string
 
 export function EquipmentListView({ forklifts, bookings, currentBookings }: EquipmentListViewProps) {
   const canOpenBookings = useHasModuleAccess("Reservas", "read");
-  const { pathname, search } = useLocation();
-  const calendarReturnTo = canOpenBookings ? pathname + search : undefined;
+  const { pathname, searchStr } = useLocation();
+  const calendarReturnTo = canOpenBookings ? pathname + searchStr : undefined;
   const bookingsByForklift = useMemo(() => enrichBookings(bookings), [bookings]);
   // M12: día calendario MTY (YYYY-MM-DD) — los timestamps perdían el último
   // día de la renta (end_date a medianoche < ahora) y el badge "Activa".
@@ -142,7 +140,7 @@ function BookingRow({ booking, label, calendarReturnTo }: { booking: BookingWith
           {label}
         </span>
         {booking.booking_number && (calendarReturnTo ? (
-          <Link to={ROUTES.bookings.detail(booking.id)} state={{ calendarReturnTo }}
+          <Link to="/bookings/$id" params={{ id: booking.id }} state={{ calendarReturnTo }}
             className="font-medium text-primary underline-offset-4 hover:underline">
             {booking.booking_number}
           </Link>

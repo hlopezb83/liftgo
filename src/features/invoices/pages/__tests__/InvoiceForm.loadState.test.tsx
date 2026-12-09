@@ -10,7 +10,15 @@ const state = vi.hoisted(() => ({
   read: vi.fn(), save: vi.fn(), navigate: vi.fn(),
   empty: [] as never[], unavailable: new Set<string>(), refetch: vi.fn(),
 }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: state.id }), useSearchParams: () => [state.params] }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useParams: () => ({ id: state.id }),
+  useLocation: (opts?: { select?: (loc: { pathname: string; searchStr: string; hash: string }) => unknown }) => {
+    const query = state.params.toString();
+    const loc = { pathname: "/invoices/new", searchStr: query ? `?${query}` : "", hash: "" };
+    return opts?.select ? opts.select(loc) : loc;
+  },
+}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => state.navigate }));
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: () => undefined }));
 vi.mock("@/features/customers", async () => ({

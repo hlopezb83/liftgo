@@ -4,7 +4,12 @@ import type { ContractViewModel } from "@/types/rental";
 import { useContractFormLogic } from "../useContractFormLogic";
 
 const state = vi.hoisted(() => ({ id: "contract-a", data: null as ContractViewModel | null, error: false, update: vi.fn() }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: state.id }), useSearchParams: () => [new URLSearchParams()] }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useParams: () => ({ id: state.id }),
+  useLocation: (opts?: { select?: (location: { searchStr: string }) => unknown }) =>
+    opts?.select ? opts.select({ searchStr: "" }) : { searchStr: "" },
+}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: () => {} }));
 vi.mock("@/features/bookings", () => ({ useBooking: () => ({ data: null }) }));

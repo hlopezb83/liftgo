@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { useLiftgoTable } from "@/components/dataTable/v2";
 import { FiltersToolbar } from "@/components/filters/FiltersToolbar";
@@ -10,7 +11,6 @@ import { useTableViewState } from "@/hooks/filters/useTableViewState";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useToggleDialog } from "@/hooks/useDialogState";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useSearchParams } from "@/lib/router-compat";
 import { buildDeliveryColumns } from "../components/deliveryColumns";
 import { DeliveryFormDialog } from "../components/DeliveryFormDialog";
 import { DeliveryMobileCard } from "../components/DeliveryMobileCard";
@@ -69,8 +69,8 @@ function DeliveryOverdueNotice({ count }: { count: number }) {
 }
 
 export default function DeliveriesPage() {
-  const [params] = useSearchParams();
-  return params.get("view") === "overdue" ? <OverdueDeliveriesPage /> : <DeliveriesList />;
+  const view = useLocation({ select: (loc) => new URLSearchParams(loc.searchStr).get("view") });
+  return view === "overdue" ? <OverdueDeliveriesPage /> : <DeliveriesList />;
 }
 
 function DeliveriesList() {

@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useParams } from "@/lib/router-compat";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { DeliveryActions } from "../components/DeliveryActions";
 import { DeliveryAdminCorrections } from "../components/DeliveryAdminCorrections";
@@ -22,7 +22,7 @@ import { buildDeliverySubtitle, canDeleteDeliveryFor, computeHoursUsed } from ".
 import { canCorrectHistoricalDelivery, isHistoricallyReconciled } from "../lib/historicalReconciliation";
 
 export default function DeliveryDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const { deliveryQuery, bookingQuery, hasLinkedBooking, linkedBooking, siblingDeliveries, forklift } = useDeliveryDetailData(id);
   const { data: delivery, isLoading, isError, refetch } = deliveryQuery;

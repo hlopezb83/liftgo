@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ListTruncationNotice } from "@/components/feedback/ListTruncationNotice";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -9,7 +10,6 @@ import { isHistoricallyReconciled, type HistoricalDeliveryLike } from "@/feature
 import { useHasModuleAccess } from "@/hooks/rbac";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 import { visibleListRows } from "@/lib/supabase/constants";
 
 type Transport = HistoricalDeliveryLike & Pick<Tables<"deliveries">,
@@ -83,7 +83,8 @@ export function BookingTransportsCard({
                   <li key={delivery.id} className="min-w-0">
                     {canOpen ? (
                       <Link
-                        to={`/deliveries/${delivery.id}`}
+                        to="/deliveries/$id"
+                        params={{ id: delivery.id }}
                         aria-label={`Abrir ${delivery.delivery_number}`}
                         className="block h-full space-y-3 rounded-lg border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >

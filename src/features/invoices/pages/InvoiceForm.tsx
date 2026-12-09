@@ -1,3 +1,4 @@
+import { useLocation, useParams } from "@tanstack/react-router";
 import { useRef } from "react";
 import { useFormContext, useFormState } from "react-hook-form";
 import { EmptyState } from "@/components/feedback/EmptyState";
@@ -13,7 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { useParams, useSearchParams } from "@/lib/router-compat";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { CfdiFieldsCard } from "../components/invoice-form/CfdiFieldsCard";
 import { EditableLineItemsTable } from "../components/invoice-form/EditableLineItemsTable";
@@ -128,9 +128,9 @@ function InvoiceNotesCard() {
 }
 
 export default function InvoiceForm() {
-  const { id } = useParams();
-  const [searchParams] = useSearchParams();
-  const sources = readInvoiceSources(id ? new URLSearchParams() : searchParams);
+  const { id } = useParams({ strict: false });
+  const searchStr = useLocation({ select: (loc) => loc.searchStr });
+  const sources = readInvoiceSources(new URLSearchParams(id ? "" : searchStr));
   const sourceKey = id ? `invoice:${id}` : invoiceSourceKey(sources);
   return <InvoiceFormSession key={sourceKey} id={id} sources={sources} />;
 }

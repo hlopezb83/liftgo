@@ -19,7 +19,12 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: mocks.role }) }));
 vi.mock("../../../hooks/useQuoteChargeLegacyReview", () => ({ useQuoteChargeLegacyReview: () => { mocks.useReview(); return mocks.query; } }));
-vi.mock("@/lib/router-compat-ui", () => ({ Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a> }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  Link: ({ to, params, children }: { to: string; params?: Record<string, string>; children: ReactNode }) => (
+    <a href={to.replace(/\$(\w+)/g, (_match, key: string) => params?.[key] ?? "")}>{children}</a>
+  ),
+}));
 
 const quoteId = "10700000-0000-4000-8000-000000000001";
 const lineId = "10700000-0000-4000-8000-000000000002";

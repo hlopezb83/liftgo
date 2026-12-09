@@ -1,5 +1,5 @@
+import { Link } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Link } from "@/lib/router-compat-ui";
 
 interface Props {
   customerId: string;
@@ -18,7 +18,7 @@ export function MissingLegalRepAlert({ customerId, customerName }: Props) {
       <AlertDescription>
         {customerName ? `${customerName} es una persona moral y no tiene` : "La persona moral no tiene"} capturado su
         representante legal. Captúralo antes de generar el contrato y el pagaré.{" "}
-        <Link to={`/customers/${customerId}`} className="underline font-medium">
+        <Link to="/customers/$id" params={{ id: customerId }} className="underline font-medium">
           Capturarlo en la ficha del cliente
         </Link>
         .

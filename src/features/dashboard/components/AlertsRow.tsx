@@ -1,10 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { MaintenanceIcon, ViewIcon, ClipboardList, OverdueIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
-import { Link } from "@/lib/router-compat-ui";
 import { AlertCard, AlertRow } from "./AlertCard";
 
 interface OverdueInvoice {
@@ -91,7 +90,7 @@ export function AlertsRow({
                   size="sm"
                   className="h-auto p-0 text-xs text-destructive font-medium focus-visible:ring-2"
                 >
-                  <Link to="/invoices?status=overdue">
+                  <Link to="/invoices" search={{ status: "overdue" }}>
                     Ver las {overdueInvoices.length} facturas vencidas →
                   </Link>
                 </Button>
@@ -199,7 +198,8 @@ function AgingBucketsBar({ agingBuckets }: { agingBuckets: AgingBucket[] }) {
           return (
             <Link
               key={b.range}
-              to={`/invoices?status=overdue&aging=${b.range}`}
+              to="/invoices"
+              search={{ status: "overdue", aging: b.range }}
               // BL-R8-17: segmento visual de 8px; pseudo-elemento
               // expande el área táctil a 44px de alto sin cambiar
               // la geometría de la barra.
@@ -235,7 +235,7 @@ function PendingDeliveriesCard({ count }: { count: number }) {
           size="sm"
           className="w-full h-auto p-0 pt-1 text-xs font-medium text-warning-text focus-visible:ring-2"
         >
-          <Link to="/deliveries?view=overdue">
+          <Link to="/deliveries" search={{ view: "overdue" }}>
             Ver transportes atrasados →
           </Link>
         </Button>

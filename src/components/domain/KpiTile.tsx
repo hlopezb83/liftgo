@@ -1,7 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { type ElementType, type ReactNode } from "react";
 import { ArrowRight } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
-import { Link } from "@/lib/router-compat-ui";
+import { hrefTarget } from "@/lib/navigation/hrefTarget";
 import { cn } from "@/lib/utils";
 
 /**
@@ -85,7 +86,7 @@ function KpiInteractiveWrapper({
   // V26-06: `h-full` en el enlace/botón para que la tarjeta ocupe toda la
   // celda del grid y todas las tarjetas de una fila midan lo mismo.
   const focusCls = "rounded-lg ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-  if (href) return <Link to={href} className={cn("group block h-full", focusCls)}>{children}</Link>;
+  if (href) return <Link {...hrefTarget(href)} className={cn("group block h-full", focusCls)}>{children}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cn("group text-left w-full h-full", focusCls)}>{children}</button>;
   return <>{children}</>;
 }

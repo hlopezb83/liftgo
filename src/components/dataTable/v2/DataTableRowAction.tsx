@@ -1,5 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { ViewIcon } from "@/components/icons";
-import { Link } from "@/lib/router-compat-ui";
+import { hrefTarget } from "@/lib/navigation/hrefTarget";
 import type { TableRowAction } from "./types";
 import type { ReactNode } from "react";
 
@@ -14,7 +15,7 @@ export function DataTableRowAction<T>({ item, columnId, action, onActivate, chil
   const label = action.label(item);
   const focusClass = "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
   if (action.to) {
-    return <Link to={action.to(item)} state={action.state?.(item)} aria-label={label}
+    return <Link {...hrefTarget(action.to(item))} state={action.state?.(item)} aria-label={label}
       data-table-row-action className={`${focusClass} text-primary underline-offset-4 hover:underline`}>{children}</Link>;
   }
   if (!onActivate) return children;

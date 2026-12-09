@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { isValid, parseISO } from "date-fns";
 import { useCallback, useEffect, useMemo } from "react";
 import { writeSessionParams } from "@/hooks/filters/sessionStorage";
@@ -5,7 +6,6 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { STATUS_LABELS } from "@/lib/constants";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { useLocation } from "@/lib/router-compat";
 import {
   INVOICE_CFDI_LABELS,
   createInvoiceListFilters,
@@ -24,12 +24,13 @@ import {
  * - Query filters consumed by useInvoices so filtering happens before limit()
  */
 export function useInvoicesFilters() {
-  const location = useLocation();
+  const pathname = useLocation({ select: (loc) => loc.pathname });
+  const searchStr = useLocation({ select: (loc) => loc.searchStr });
   const navigate = useNavigateTransition();
-  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const searchParams = useMemo(() => new URLSearchParams(searchStr), [searchStr]);
   useEffect(() => {
-    writeSessionParams(location.pathname, new URLSearchParams(location.search));
-  }, [location.pathname, location.search]);
+    writeSessionParams(pathname, new URLSearchParams(searchStr));
+  }, [pathname, searchStr]);
   const search = normalizeInvoiceSearch(searchParams.get("q"));
   const statusFilter = normalizeInvoiceStatusFilter(searchParams.get("status"));
   const cfdiFilter = normalizeInvoiceCfdiFilter(searchParams.get("cfdi"));
@@ -38,16 +39,16 @@ export function useInvoicesFilters() {
 
   const replaceParams = useCallback(
     (mutate: (params: URLSearchParams) => void) => {
-      const next = new URLSearchParams(location.search);
+      const next = new URLSearchParams(searchStr);
       mutate(next);
       next.delete("tablePage");
       const nextSearch = next.toString();
       navigate(
-        { pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : "" },
+        { pathname, search: nextSearch ? `?${nextSearch}` : "" },
         { replace: true },
       );
     },
-    [location.pathname, location.search, navigate],
+    [pathname, searchStr, navigate],
   );
 
   const setSearch = useCallback(

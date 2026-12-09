@@ -3,6 +3,7 @@ import { BackIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { readSessionParams } from "@/hooks/filters/sessionStorage";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
+import type { HistoryState } from "@tanstack/react-router";
 
 interface DetailPageHeaderProps {
   title: string;
@@ -10,7 +11,7 @@ interface DetailPageHeaderProps {
   badges?: ReactNode;
   backTo: string;
   /** Carry only the caller's validated return context to the destination. */
-  backState?: unknown;
+  backState?: HistoryState;
   /** Disable cached filters when backTo is the exact captured origin. */
   restoreListFilters?: boolean;
   actions?: ReactNode;

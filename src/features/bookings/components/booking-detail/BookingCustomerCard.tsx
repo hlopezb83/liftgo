@@ -1,7 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import { InfoRow } from "@/components/forms/InfoRow";
 import { UserIcon, PhoneIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "@/lib/router-compat-ui";
 
 interface Props {
   customerId?: string | null;
@@ -33,7 +33,8 @@ export function BookingCustomerCard({
           value={
             customerId && canViewCustomer && customerName ? (
               <Link
-                to={`/customers/${customerId}`}
+                to="/customers/$id"
+                params={{ id: customerId }}
                 className="text-primary hover:underline focus-visible:outline-none focus-visible:underline"
               >
                 {customerName}

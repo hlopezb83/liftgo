@@ -6,7 +6,10 @@ const mocks = vi.hoisted(() => ({
   invoice: vi.fn(), payments: vi.fn(), credits: vi.fn(),
   retryInvoice: vi.fn(), retryPayments: vi.fn(), retryCredits: vi.fn(),
 }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "inv-usd" }) }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useParams: () => ({ id: "inv-usd" }),
+}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }) }));
 vi.mock("@/features/company-settings", () => ({ useCompanySettings: () => ({ data: undefined }) }));

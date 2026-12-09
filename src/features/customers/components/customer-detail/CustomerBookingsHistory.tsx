@@ -1,9 +1,8 @@
-import { ROUTES } from "@/app-routes/routes";
+import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { CalendarDays } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useHasModuleAccess } from "@/hooks/rbac";
-import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange } from "@/lib/utils";
 
 interface BookingRow {
@@ -31,7 +30,7 @@ export function CustomerBookingsHistory({ bookings }: { bookings: BookingRow[] }
               <div key={b.id} className="flex flex-col items-start gap-3 rounded-lg bg-muted/40 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   {b.booking_number && (canReadBookings ? (
-                    <Link to={ROUTES.bookings.detail(b.id)} className="font-medium text-primary underline-offset-4 hover:underline">
+                    <Link to="/bookings/$id" params={{ id: b.id }} className="font-medium text-primary underline-offset-4 hover:underline">
                       {b.booking_number}
                     </Link>
                   ) : <p className="font-medium">{b.booking_number}</p>)}

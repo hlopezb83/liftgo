@@ -1,9 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useLocation } from "@/lib/router-compat";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
 import { createSupabaseChainMock, type ChainCall } from "@/test/helpers/supabaseChain";
 import { TestRouter } from "@/test/router";
@@ -47,7 +47,7 @@ function Probe() {
 function setup(origin: string, showPage = false) {
   function Screen() {
     const location = useLocation();
-    return <><output data-testid="url">{location.pathname + location.search}</output>
+    return <><output data-testid="url">{location.pathname + location.searchStr}</output>
       {location.pathname === "/bookings" ? showPage ? <BookingsPage /> : <Probe /> : <DetailPageHeader title="Reserva QA" backTo="/bookings" />}
     </>;
   }

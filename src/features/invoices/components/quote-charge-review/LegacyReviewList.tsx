@@ -1,7 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTimeMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 import { legacyClassifications, originalLineField, type LegacyChargeReview, type LegacyReviewInvoice, type LegacyReviewLine, type LegacyReviewSelection } from "../../lib/quoteChargeLegacyReview";
 
 function ReviewHistory({ line }: { line: LegacyReviewLine }) {
@@ -77,7 +77,7 @@ export function LegacyReviewList({ data, canWrite, onSelect }: {
       {data.invoices.map((invoice) => (
         <section key={invoice.invoice_id} className="rounded-md border p-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Link to={`/invoices/${invoice.invoice_id}`} className="font-medium underline">{invoice.invoice_number ?? invoice.invoice_id}</Link>
+            <Link to="/invoices/$id" params={{ id: invoice.invoice_id }} className="font-medium underline">{invoice.invoice_number ?? invoice.invoice_id}</Link>
             <Badge variant="secondary">{invoice.active ? "Reserva consumo" : "Sin consumo vigente"}</Badge>
           </div>
           <p className="text-xs text-muted-foreground">Estado: {invoice.status ?? "Sin estado"} · CFDI: {invoice.cfdi_status ?? "Sin timbrar"} · Cancelación: {invoice.cancellation_status ?? "Sin solicitud"}</p>

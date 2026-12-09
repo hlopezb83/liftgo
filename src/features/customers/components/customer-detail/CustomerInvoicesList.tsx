@@ -1,4 +1,4 @@
-
+import { useLocation } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { InvoiceIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,6 @@ import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { getCustomerListBackTo } from "@/lib/navigation/customerInvoiceOrigins";
 import { getAccessLevel } from "@/lib/rbac";
-import { useLocation } from "@/lib/router-compat";
 
 interface InvoiceRow {
   id: string;
@@ -25,9 +24,10 @@ export function CustomerInvoicesList({ invoices }: { invoices: InvoiceRow[] }) {
   const location = useLocation();
   const openInvoice = (id: string) => {
     const customerListBackTo = getCustomerListBackTo(location.state);
+    const hash = location.hash ? `#${location.hash}` : "";
     navigate(`/invoices/${id}`, {
       state: {
-        customerInvoiceBackTo: `${location.pathname}${location.search}${location.hash}`,
+        customerInvoiceBackTo: `${location.pathname}${location.searchStr}${hash}`,
         ...(customerListBackTo ? { customerListBackTo } : {}),
       },
     });

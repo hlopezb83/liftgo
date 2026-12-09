@@ -1,6 +1,6 @@
+import { useLocation } from "@tanstack/react-router";
 import { useCallback, useDeferredValue, useEffect, useMemo } from "react";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useLocation } from "@/lib/router-compat";
 import { applyFacetFilters } from "./applyFacetFilters";
 import { defaultForFacet, normalizeValue } from "./normalizeValue";
 import { readSessionParams, writeSessionParams } from "./sessionStorage";
@@ -61,8 +61,8 @@ export function useTableFilters<T, F extends Record<string, Facet<T>>>(
   const rawParams = useMemo(() => {
     if (storage === "memory") return new URLSearchParams();
     if (storage === "session") return readSessionParams(location.pathname);
-    return new URLSearchParams(location.search);
-  }, [storage, location.pathname, location.search]);
+    return new URLSearchParams(location.searchStr);
+  }, [storage, location.pathname, location.searchStr]);
 
   const values = useMemo(() => {
     const out = {} as FacetValues<F>;
@@ -76,8 +76,8 @@ export function useTableFilters<T, F extends Record<string, Facet<T>>>(
 
   useEffect(() => {
     if (storage !== "url") return;
-    writeSessionParams(location.pathname, new URLSearchParams(location.search));
-  }, [storage, location.pathname, location.search]);
+    writeSessionParams(location.pathname, new URLSearchParams(location.searchStr));
+  }, [storage, location.pathname, location.searchStr]);
 
   const setRaw = useCallback(
     (mutate: (next: URLSearchParams) => void) => {
@@ -86,15 +86,15 @@ export function useTableFilters<T, F extends Record<string, Facet<T>>>(
         const next = readSessionParams(location.pathname);
         mutate(next);
         writeSessionParams(location.pathname, next);
-        navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+        navigate({ pathname: location.pathname, search: location.searchStr }, { replace: true });
         return;
       }
-      const next = new URLSearchParams(location.search);
+      const next = new URLSearchParams(location.searchStr);
       mutate(next);
       const qs = next.toString();
       navigate({ pathname: location.pathname, search: qs ? `?${qs}` : "" }, { replace: true });
     },
-    [storage, location.pathname, location.search, navigate],
+    [storage, location.pathname, location.searchStr, navigate],
   );
 
   const set = useCallback(

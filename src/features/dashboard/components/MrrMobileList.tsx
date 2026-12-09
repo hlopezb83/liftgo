@@ -1,8 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { OpenLinkIcon } from "@/components/icons";
 import { MobileCardList } from "@/components/layout/MobileCardList";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { formatMrrDate as fmt, type MrrItem } from "../hooks/useMrrColumns";
 
 interface Props {
@@ -22,7 +22,8 @@ export function MrrMobileList({ items, totalMrr }: Props) {
             <CardContent className="p-4 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <Link
-                  to={`/fleet/${item.forklift_id}`}
+                  to="/fleet/$id"
+                  params={{ id: item.forklift_id }}
                   title={item.forklift_name}
                   className="font-medium text-primary hover:underline inline-flex items-center gap-1 truncate"
                 >
@@ -42,7 +43,8 @@ export function MrrMobileList({ items, totalMrr }: Props) {
               <p className="text-xs">
                 {item.customer_id ? (
                   <Link
-                    to={`/customers/${item.customer_id}`}
+                    to="/customers/$id"
+                    params={{ id: item.customer_id }}
                     className="text-primary hover:underline"
                   >
                     {item.customer_name}

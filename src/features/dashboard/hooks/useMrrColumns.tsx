@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ColumnDef } from "@/components/dataTable/v2";
 import { OpenLinkIcon } from "@/components/icons";
 import { APP_LOCALE } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { formatMtyDate } from "@/lib/utils";
 import type { useMrrDetail } from "./useMrrDetail";
 
@@ -21,7 +21,8 @@ export function useMrrColumns(): ColumnDef<MrrItem>[] {
         accessorKey: "forklift_name",
         cell: ({ row }) => (
           <Link
-            to={`/fleet/${row.original.forklift_id}`}
+            to="/fleet/$id"
+            params={{ id: row.original.forklift_id }}
             className="font-medium text-primary hover:underline inline-flex items-center gap-1"
           >
             {row.original.forklift_name}
@@ -43,7 +44,8 @@ export function useMrrColumns(): ColumnDef<MrrItem>[] {
         cell: ({ row }) =>
           row.original.customer_id ? (
             <Link
-              to={`/customers/${row.original.customer_id}`}
+              to="/customers/$id"
+              params={{ id: row.original.customer_id }}
               className="text-primary hover:underline"
             >
               {row.original.customer_name}

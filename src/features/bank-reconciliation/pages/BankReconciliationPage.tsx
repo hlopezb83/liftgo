@@ -1,4 +1,4 @@
-import { useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useId, useMemo } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
@@ -15,7 +15,6 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { buildUpdatedSearchHref, parseBankReconciliationSearch } from "@/lib/navigation/pageSearchSchemas";
-import { Link } from "@/lib/router-compat-ui";
 import { BankReconciliationWorkspace } from "../components/BankReconciliationWorkspace";
 import { BankStatementUploader } from "../components/BankStatementUploader";
 import { ReconciliationKpiCards } from "../components/ReconciliationKpiCards";

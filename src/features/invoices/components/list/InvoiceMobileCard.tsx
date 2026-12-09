@@ -1,22 +1,22 @@
+import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRightIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Untranslated } from "@/components/ui/Untranslated";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { useLocation } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 import { InvoiceStatusBadges } from "../InvoiceStatusBadges";
 
 export type InvoiceCardItem = Pick<Tables<"invoices">, "id" | "invoice_number" | "customer_name" | "status" | "cfdi_status" | "cancellation_status" | "issued_at" | "due_date" | "total" | "moneda">;
 
 export function InvoiceMobileCard({ inv }: { inv: InvoiceCardItem }) {
-  const location = useLocation();
+  const backTo = useLocation({ select: (loc) => `${loc.pathname}${loc.searchStr}${loc.hash ? `#${loc.hash}` : ""}` });
   const moneda = inv.moneda ?? "MXN";
   return (
     <Link
-      to={`/invoices/${inv.id}`}
-      state={{ invoiceListBackTo: `${location.pathname}${location.search}${location.hash}` }}
+      to="/invoices/$id"
+      params={{ id: inv.id }}
+      state={{ invoiceListBackTo: backTo }}
       aria-label={`Ver factura ${inv.invoice_number}${inv.customer_name ? ` de ${inv.customer_name}` : ""}`}
       className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >

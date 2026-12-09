@@ -1,8 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { CalendarDays, FleetIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 import { parseDateLocal } from "@/lib/utils";
 import { rentalDaysInclusive } from "../../lib/rentalDays";
 
@@ -37,7 +37,8 @@ export function BookingSummaryCard({ forkliftId, canViewForklift = false, name, 
             </p>
             {forkliftId && canViewForklift && name ? (
               <Link
-                to={`/fleet/${forkliftId}`}
+                to="/fleet/$id"
+                params={{ id: forkliftId }}
                 className="break-words text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:underline"
               >
                 {name}

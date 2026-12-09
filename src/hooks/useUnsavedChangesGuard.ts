@@ -1,7 +1,7 @@
+import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { ConfirmOptions } from "@/components/feedback/confirmContext";
 import { useConfirm } from "@/components/feedback/useConfirm";
-import { useBlocker } from "@/lib/router-compat";
 
 /**
  * UX-A4 + R16 F-03: bloquea la navegación cuando el formulario tiene cambios sin guardar.
@@ -37,16 +37,26 @@ export function useUnsavedChangesGuard(isDirty: boolean | (() => boolean), optio
   }, [shouldSubscribe]);
 
   // Navegación interna: bloquea y pide confirmación async.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      getterRef.current() && (currentLocation.pathname !== nextLocation.pathname
-        || (typeof blockSearchChanges === "function"
-          ? blockSearchChanges(currentLocation.search) !== blockSearchChanges(nextLocation.search)
-          : blockSearchChanges && currentLocation.search !== nextLocation.search)),
-  );
+  const router = useRouter();
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => {
+      if (!getterRef.current()) return false;
+      if (current.pathname !== next.pathname) return true;
+      const currentSearch = router.options.stringifySearch(current.search);
+      const nextSearch = router.options.stringifySearch(next.search);
+      return typeof blockSearchChanges === "function"
+        ? blockSearchChanges(currentSearch) !== blockSearchChanges(nextSearch)
+        : blockSearchChanges && currentSearch !== nextSearch;
+    },
+    withResolver: true,
+    enableBeforeUnload: false,
+  });
+  // Capturar los métodos del intento actual: un aviso viejo no debe resolver
+  // un intento más nuevo que reemplazó su resolver.
+  const { status, proceed, reset } = blocker;
 
   useEffect(() => {
-    if (blocker.state !== "blocked") return;
+    if (status !== "blocked") return;
     void (async () => {
       const ok = await confirm({
         title: "¿Descartar cambios?",
@@ -56,8 +66,8 @@ export function useUnsavedChangesGuard(isDirty: boolean | (() => boolean), optio
         destructive: true,
         ...optionsRef.current,
       });
-      if (ok) blocker.proceed?.();
-      else blocker.reset?.();
+      if (ok) proceed?.();
+      else reset?.();
     })();
-  }, [blocker, confirm]);
+  }, [status, proceed, reset, confirm]);
 }

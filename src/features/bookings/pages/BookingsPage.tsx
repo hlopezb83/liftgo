@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { parseISO } from "date-fns";
 import { useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -11,7 +12,6 @@ import { usePageActions } from "@/contexts/pageActions";
 import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { BOOKING_STATUSES, STATUS_LABELS } from "@/lib/constants";
-import { Link } from "@/lib/router-compat-ui";
 import { formatMtyDate } from "@/lib/utils";
 import { RecurringBillingBadge } from "../components/RecurringBillingBadge";
 import { useBookingListView } from "../hooks/useBookingListView";
@@ -171,7 +171,8 @@ export default function BookingsPage() {
         // V27-04: la tarjeta es un Link real (Tab/Enter y foco visible),
         // no un div con onClick. Sin controles interactivos anidados.
         <Link
-          to={`/bookings/${b.id}`}
+          to="/bookings/$id"
+          params={{ id: b.id }}
           aria-label={`Reserva ${b.booking_number}`}
           className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >

@@ -16,9 +16,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/layouts/RoleGuard", () => ({
   RoleGuard: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/lib/router-compat-ui", () => ({
-  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
-}));
 vi.mock("../hooks/useBankWriteAccess", () => ({ useBankWriteAccess: () => false }));
 vi.mock("../hooks/useBankAccounts", () => ({
   useBankAccounts: () => ({

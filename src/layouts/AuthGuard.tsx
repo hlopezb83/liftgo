@@ -1,4 +1,5 @@
 import { useIsRestoring } from "@tanstack/react-query";
+import { Navigate, useLocation } from "@tanstack/react-router";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
@@ -7,8 +8,7 @@ import { platformEntryDestination, usePlatformOperatorStatus } from "@/features/
 import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { OfflineBanner } from "@/layouts/OfflineBanner";
 import { OrganizationGate } from "@/layouts/OrganizationGate";
-import { useLocation } from "@/lib/router-compat";
-import { Navigate } from "@/lib/router-compat-ui";
+import { hrefTarget } from "@/lib/navigation/hrefTarget";
 
 // R6-FE-10 (offline): sin red la carga de auth/rol nunca resuelve y el splash
 // era infinito. Tras ~8s se muestra pantalla de error con Reintentar.
@@ -60,7 +60,7 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const inPortal = location.pathname === "/portal" || location.pathname.startsWith("/portal/");
   const recovery = useRecoveryStatus();
   const platform = usePlatformOperatorStatus();
-  const platformDestination = platformEntryDestination(location.pathname, location.search);
+  const platformDestination = platformEntryDestination(location.pathname, location.searchStr);
   // Warm permissions in parallel with organization verification and user role so
   // RoleGuard/HomeRedirect avoid a serial waterfall after OrganizationGate resolves.
   useRolePermissions({
@@ -178,7 +178,7 @@ function platformCheckFailed(platform: PlatformStatus): boolean {
 function PlatformEntry({ destination, platform, children }: { destination: string | null; platform: PlatformStatus; children: ReactNode }) {
   if (!destination) return children;
   if (platformCheckFailed(platform)) return <LoadingError onRetry={() => void platform.refetch()} />;
-  if (platform.data === true) return <Navigate to={destination} replace />;
+  if (platform.data === true) return <Navigate {...hrefTarget(destination)} replace />;
   return children;
 }
 

@@ -1,5 +1,5 @@
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "@/lib/router-compat";
 
 // ---------------------------------------------------------------------------
 // Skeletons semánticos por tipo de ruta.
@@ -111,7 +111,7 @@ function pickSkeleton(pathname: string) {
  * un mensaje de recarga si la carga excede 10s (chunk atascado / red caída).
  */
 export const PageFallback = () => {
-  const location = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
@@ -119,7 +119,7 @@ export const PageFallback = () => {
     return () => window.clearTimeout(t);
   }, []);
 
-  const Skeleton = useMemo(() => pickSkeleton(location.pathname), [location.pathname]);
+  const Skeleton = useMemo(() => pickSkeleton(pathname), [pathname]);
 
   return (
     <div className="relative">

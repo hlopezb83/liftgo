@@ -5,7 +5,15 @@ const state = vi.hoisted(() => ({
   params: new URLSearchParams("extension_id=ext-1&from_quote=quote-1"),
   save: vi.fn(), navigate: vi.fn(), success: vi.fn(), legacyQuote: vi.fn(),
 }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: state.isEdit ? "inv-1" : undefined }), useSearchParams: () => [state.params] }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useParams: () => ({ id: state.isEdit ? "inv-1" : undefined }),
+  useLocation: (opts?: { select?: (loc: { pathname: string; searchStr: string; hash: string }) => unknown }) => {
+    const query = state.params.toString();
+    const loc = { pathname: "/invoices/new", searchStr: query ? `?${query}` : "", hash: "" };
+    return opts?.select ? opts.select(loc) : loc;
+  },
+}));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => state.navigate }));
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: () => undefined }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: state.success }));

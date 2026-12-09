@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -14,7 +15,6 @@ import {
   RECOVERY_PENDING_TIMEOUT_MS,
 } from "../lib/recoverySession";
 import { AuthGuard } from "@/layouts/AuthGuard";
-import { useLocation } from "@/lib/router-compat";
 import { TestRouter } from "@/test/router";
 import AuthPage from "../pages/AuthPage";
 
@@ -96,7 +96,7 @@ function emit(event: string, session: unknown) {
 
 /** Réplica de la composición de rutas de producción. */
 function Composition() {
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   if (pathname === "/auth") return <AuthPage />;
   return (
     <AuthGuard>
