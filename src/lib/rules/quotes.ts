@@ -1,5 +1,7 @@
 import type { Tables } from "@/integrations/supabase/types";
+import { toYMD } from "@/lib/date/toYMD";
 import type { AppRole } from "@/lib/domain/roles";
+import { nowMty, parseDateLocal } from "@/lib/utils";
 
 /**
  * Reglas de dominio para cotizaciones. Fuente única de verdad para
@@ -41,4 +43,17 @@ export function canCancelAcceptedQuote(
 
 export function canActOnPortalQuote(quote: Pick<Tables<"quotes">, "status">): boolean {
   return quote.status === "sent";
+}
+
+/**
+ * True cuando `valid_until` es estrictamente anterior al día operativo en Monterrey.
+ * FIX B4: usa `nowMty()` para fijar el "hoy" del negocio (America/Monterrey).
+ */
+export function isQuoteExpired(
+  quote: Pick<Tables<"quotes">, "valid_until"> | { valid_until?: string | null },
+  now: Date = nowMty(),
+): boolean {
+  const validUntil = quote.valid_until ? parseDateLocal(quote.valid_until) : null;
+  const today = parseDateLocal(toYMD(now));
+  return Boolean(validUntil && today && validUntil.getTime() < today.getTime());
 }

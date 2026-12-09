@@ -7,6 +7,7 @@ import { usePageActions } from "@/contexts/pageActions";
 import { useCrmQuoteNumbers } from "@/features/quotes";
 import { useHasModuleAccess } from "@/features/users";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { sumMoney } from "@/lib/money";
 import { CRMKanbanGrid } from "../components/CRMKanbanGrid";
 import { CRMPageDialogs } from "../components/CRMPageDialogs";
 import { CRMToolbar } from "../components/CRMToolbar";
@@ -57,10 +58,10 @@ export default function CRMPage() {
         const items = filtered
           .filter((p) => p.stage === s.key)
           .sort((a, b) => a.stageOrder - b.stageOrder);
-        return { ...s, items, total: items.reduce((sum, p) => sum + (p.dealValue ?? 0), 0) };
+        return { ...s, items, total: sumMoney(items.map((p) => p.dealValue ?? 0)) };
       });
 
-  const pipelineTotal = stagesData.reduce((s, c) => s + c.total, 0);
+  const pipelineTotal = sumMoney(stagesData.map((c) => c.total));
 
   const openCreate = (stage: string) => {
     if (!canWrite) return;

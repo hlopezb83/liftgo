@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { sumMoney } from "@/lib/money";
 import type { CashFlowBucket } from "../lib/cashFlowUtils";
 
 interface Props {
@@ -8,10 +9,10 @@ interface Props {
 }
 
 export function CashFlowSummaryCards({ buckets, initialBalance }: Props) {
-  const totalIn = buckets.reduce((s, b) => s + b.inflow, 0);
-  const totalOut = buckets.reduce((s, b) => s + b.outflow, 0);
-  const net = totalIn - totalOut;
-  const finalAcc = initialBalance + net;
+  const totalIn = sumMoney(buckets.map((b) => b.inflow));
+  const totalOut = sumMoney(buckets.map((b) => b.outflow));
+  const net = sumMoney([totalIn, -totalOut]);
+  const finalAcc = sumMoney([initialBalance, net]);
 
   const cards = [
     { label: "Saldo inicial", value: initialBalance, tone: "default" as const },

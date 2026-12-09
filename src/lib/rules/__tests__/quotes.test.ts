@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isQuoteEditable, isQuoteAccepted, canConvertQuote, canActOnPortalQuote } from "../quotes";
+import { isQuoteEditable, isQuoteAccepted, canConvertQuote, canActOnPortalQuote, isQuoteExpired } from "../quotes";
 
 const q = (status: string, extra: Record<string, unknown> = {}) =>
   ({ status, ...extra } as Parameters<typeof isQuoteEditable>[0]);
@@ -31,5 +31,13 @@ describe("rules/quotes", () => {
     expect(canActOnPortalQuote(q("sent"))).toBe(true);
     expect(canActOnPortalQuote(q("accepted"))).toBe(false);
     expect(canActOnPortalQuote(q("draft"))).toBe(false);
+  });
+
+  it("isQuoteExpired: compara valid_until contra el día de negocio", () => {
+    const today = new Date(2026, 8, 10, 14, 0);
+    expect(isQuoteExpired({ valid_until: "2026-09-09" }, today)).toBe(true);
+    expect(isQuoteExpired({ valid_until: "2026-09-10" }, today)).toBe(false);
+    expect(isQuoteExpired({ valid_until: "2026-09-11" }, today)).toBe(false);
+    expect(isQuoteExpired({ valid_until: null }, today)).toBe(false);
   });
 });

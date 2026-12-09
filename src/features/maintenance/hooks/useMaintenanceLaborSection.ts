@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/components/feedback/useConfirm";
+import { sumMoney } from "@/lib/money";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import {
   useMaintenanceLabor,
@@ -45,7 +46,7 @@ export function useMaintenanceLaborSection(
   }, [dirty, addLabor.isPending, onDraftChange]);
 
   const labor = laborQuery.data ?? [];
-  const laborTotal = labor.reduce((sum, l) => sum + Number(l.total_cost ?? 0), 0);
+  const laborTotal = sumMoney(labor.map((l) => Number(l.total_cost ?? 0)));
   const { empty: mechanicsEmpty, unavailable: mechanicsUnavailable } = mechanicsAvailability(mechanicsQuery);
   const captureBlocked = captureQueriesUnavailable(laborQuery, mechanicsUnavailable);
 

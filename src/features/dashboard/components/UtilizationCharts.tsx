@@ -4,12 +4,12 @@ import { EmptyState } from "@/components/feedback/EmptyState";
 import { TrendingUpIcon, TrendingDownIcon, RemoveIcon, ChartIcon } from "@/components/icons";
 // Oleada 3 (C-7): grid y ticks unificados.
 import { chartGridProps, chartTick } from "@/lib/charts/chartTheme";
+import {
+  computeUtilizationTrend,
+  type MonthlyUtilizationItem,
+  type UtilizationTrendDirection,
+} from "../lib/utilizationTrend";
 import { ReportChartCard } from "./ReportChartCard";
-
-interface MonthlyUtilizationItem {
-  month_label: string;
-  utilization: number;
-}
 
 interface RevenueItem {
   name: string;
@@ -21,41 +21,16 @@ interface UtilizationChartsProps {
   revenuePerUnit?: RevenueItem[];
 }
 
-interface TrendPoint extends MonthlyUtilizationItem {
-  trend: number;
-}
-
-function computeTrend(data: MonthlyUtilizationItem[]): { points: TrendPoint[]; delta: number } {
-  const n = data.length;
-  if (n < 2) return { points: data.map((d) => ({ ...d, trend: d.utilization })), delta: 0 };
-  const xs = data.map((_, i) => i);
-  const ys = data.map((d) => d.utilization);
-  const meanX = xs.reduce((a, b) => a + b, 0) / n;
-  const meanY = ys.reduce((a, b) => a + b, 0) / n;
-  let num = 0;
-  let den = 0;
-  for (let i = 0; i < n; i++) {
-    num += (xs[i] - meanX) * (ys[i] - meanY);
-    den += (xs[i] - meanX) ** 2;
-  }
-  const slope = den === 0 ? 0 : num / den;
-  const intercept = meanY - slope * meanX;
-  const points = data.map((d, i) => ({
-    ...d,
-    trend: Math.max(0, Math.min(100, Math.round(slope * i + intercept))),
-  }));
-  const delta = points[n - 1].trend - points[0].trend;
-  return { points, delta };
-}
+const TREND_STYLE: Record<UtilizationTrendDirection, { icon: typeof TrendingUpIcon; cls: string }> = {
+  up: { icon: TrendingUpIcon, cls: "text-success" },
+  down: { icon: TrendingDownIcon, cls: "text-destructive" },
+  flat: { icon: RemoveIcon, cls: "text-muted-foreground" },
+};
 
 export function UtilizationCharts({ monthlyUtilization }: UtilizationChartsProps) {
-  const { points, delta } = computeTrend(monthlyUtilization);
-  const trendLabel = delta > 1
-    ? { icon: TrendingUpIcon, text: `Subiendo ${Math.abs(delta)} p.p.`, cls: "text-success" }
-    : delta < -1
-    ? { icon: TrendingDownIcon, text: `Bajando ${Math.abs(delta)} p.p.`, cls: "text-destructive" }
-    : { icon: RemoveIcon, text: "Estable", cls: "text-muted-foreground" };
-  const TrendIcon = trendLabel.icon;
+  const { points, direction, labelText } = computeUtilizationTrend(monthlyUtilization);
+  const trendStyle = TREND_STYLE[direction];
+  const TrendIcon = trendStyle.icon;
 
   return (
     <ReportChartCard
@@ -66,9 +41,9 @@ export function UtilizationCharts({ monthlyUtilization }: UtilizationChartsProps
       footer={<p className="text-xs text-muted-foreground">Incluye reservas confirmadas. Si aún no hay entrega cerrada, cuenta desde la fecha prevista; por ello puede diferir del uso físico en la ficha del equipo. La variación de la tendencia se expresa en puntos porcentuales (p.p.).</p>}
       action={
         monthlyUtilization.length >= 2 ? (
-          <div className={`flex items-center gap-1.5 text-xs font-medium ${trendLabel.cls}`}>
+          <div className={`flex items-center gap-1.5 text-xs font-medium ${trendStyle.cls}`}>
             <TrendIcon className="h-3.5 w-3.5" />
-            <span>Tendencia: {trendLabel.text}</span>
+            <span>Tendencia: {labelText}</span>
           </div>
         ) : null
       }

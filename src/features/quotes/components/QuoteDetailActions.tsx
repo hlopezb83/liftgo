@@ -9,10 +9,8 @@ import { useHasModuleAccess, useUserRole } from "@/features/users";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import type { Tables } from "@/integrations/supabase/types";
 import { RoleGuard } from "@/layouts/RoleGuard";
-import { toYMD } from "@/lib/date/toYMD";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
-import { canCancelAcceptedQuote, canConvertQuote, isQuoteEditable } from "@/lib/rules/quotes";
-import { nowMty, parseDateLocal } from "@/lib/utils";
+import { canCancelAcceptedQuote, canConvertQuote, isQuoteEditable, isQuoteExpired } from "@/lib/rules/quotes";
 import { QuotePDFButton } from "./QuotePDFButton";
 import { RejectQuoteDialog } from "./RejectQuoteDialog";
 import type { QuoteLinkStatus } from "../hooks/quoteDetail/useQuoteDetailData";
@@ -224,21 +222,13 @@ export function QuoteDetailActions({
         canInvoice={canInvoice} invoiceBlockedReason={invoiceBlockedReason}
         status={invoiceLinksStatus} retry={retryInvoiceLinks}
       />}
-      {canWrite && quote.status === "sent" && (() => {
-        // R7 Bloque 7: bloquear "Aceptar" si la cotización ya venció.
-        const validUntil = quote.valid_until ? parseDateLocal(quote.valid_until) : null;
-        // FIX B4: `new Date()` usaba el reloj/TZ del navegador; con un equipo mal
-        // configurado la cotización se veía vencida un día antes. `nowMty()` fija
-        // el "hoy" del negocio (America/Monterrey).
-        const today = parseDateLocal(toYMD(nowMty()));
-        const isExpired = !!validUntil && !!today && validUntil.getTime() < today.getTime();
-        return (
+      {canWrite && quote.status === "sent" && (
           <>
             <BlockedActionButton
               size="sm"
               variant="default"
               disabled={isUpdatingStatus}
-              block={isExpired ? describeBusinessBlock("quote_expired") : null}
+              block={isQuoteExpired(quote) ? describeBusinessBlock("quote_expired") : null}
               onClick={() => onSetStatus("accepted")}
             >
               <SuccessIcon className="h-4 w-4 mr-1" />Aceptar
@@ -260,8 +250,7 @@ export function QuoteDetailActions({
               }}
             />
           </>
-        );
-      })()}
+      )}
       {canWrite && canCancelAcceptedQuote(quote, role) && (
         <CancelQuoteButton quoteNumber={quote.quote_number} isPending={isUpdatingStatus} onCancel={() => onSetStatus("cancelled")} />
       )}

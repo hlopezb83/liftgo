@@ -1,9 +1,10 @@
-import { differenceInDays, parseISO } from "date-fns";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { CalendarDays, FleetIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { Link } from "@/lib/router-compat-ui";
+import { parseDateLocal } from "@/lib/utils";
+import { rentalDaysInclusive } from "../../lib/rentalDays";
 
 interface Props {
   forkliftId?: string | null;
@@ -17,8 +18,10 @@ interface Props {
 
 /** Keep the operational essentials together before contacts and billing. */
 export function BookingSummaryCard({ forkliftId, canViewForklift = false, name, model, startDate, endDate, status }: Props) {
+  const start = parseDateLocal(startDate);
+  const end = parseDateLocal(endDate);
   // Both dates count as rental days, including a one-day reservation.
-  const duration = Math.max(1, differenceInDays(parseISO(endDate), parseISO(startDate)) + 1);
+  const duration = start && end ? Math.max(1, rentalDaysInclusive(start, end)) : 1;
 
   return (
     <Card role="region" aria-label="Resumen de la reserva">

@@ -81,5 +81,6 @@ describe("paridad de catálogos cliente/servidor", () => {
         edgeIsValidRegimenFiscalCode(sample),
       );
     }
+    expect(isValidRegimenFiscalCode).toBe(edgeIsValidRegimenFiscalCode);
   });
 });
