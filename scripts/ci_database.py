@@ -171,10 +171,15 @@ START_EXCLUDES = {
 # checking active admins and writing profiles.is_active CAS) and scopes
 # guard_profiles_last_active_admin() by organization. No business DML, HTTP or
 # cron operations. See docs/qa/migration-0163-ci-source-review.md.
+# Official activation appends portable assertion receipt 0164 and generated
+# metadata only; it asserts the three 0163 functions exist, anon and
+# authenticated lack EXECUTE on them, and service_role keeps EXECUTE on both
+# RPCs. No DDL, DML, ACL changes or ledger binding.
+# See docs/qa/migration-0164-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "671b6ed5f5806483ea164f795f69ea3a0bdae984",
+    "drizzle/migrations": "955f814b077a4817588982b165a7cdedd98979d4",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

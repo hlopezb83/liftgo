@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "671b6ed5f5806483ea164f795f69ea3a0bdae984",
+            "drizzle/migrations": "955f814b077a4817588982b165a7cdedd98979d4",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -276,13 +276,15 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "3f47866d3418d512fcb01bbe53b52f435274de74e1fd0ed4f7befee9b39f1fc6"),
             (163, 1796370000000, "0163_atomic_user_status_last_admin_lock",
              "65263f170a85c44d1cb4f87b48fdefea22a998a56f942cafaf589857d89da893"),
+            (164, 1796840146107, "0164_atomic_user_status_last_admin_lock_receipt",
+             "2cb96a9ec0156f9c775e8436c4eaa0c6cf01da344d3d3168fbb671d09c33069f"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 164)
+        self.assertEqual(len(journal["entries"]), 165)
 
     def test_receipt158_is_utf8_lf_and_links_to_previous_snapshot(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
@@ -334,10 +336,28 @@ class LocalCiDatabaseTests(unittest.TestCase):
         for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
             self.assertEqual(snapshot[field], {})
 
+    def test_receipt164_is_utf8_lf_assertion_only_and_links_to_previous_snapshot(self):
+        migrations = Path(__file__).parents[2] / "drizzle/migrations"
+        data = (migrations / "0164_atomic_user_status_last_admin_lock_receipt.sql").read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+        sql = data.decode("utf-8")
+        self.assertIn("DO $receipt$", sql)
+        self.assertIn("$receipt$;", sql)
+        for forbidden in ["CREATE ", "ALTER ", "DROP ", "GRANT ", "REVOKE ",
+                          "INSERT ", "UPDATE ", "DELETE ", "__drizzle_migrations", "PUBLIC"]:
+            self.assertNotIn(forbidden, sql)
+        snapshot = json.loads((migrations / "meta/0164_snapshot.json").read_text())
+        self.assertEqual(snapshot["prevId"],
+                         json.loads((migrations / "meta/0162_snapshot.json").read_text())["id"])
+        for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
+            self.assertEqual(snapshot[field], {})
+
     def test_previous_reviewed_tree_fails_before_sql_inspection(self):
         for old_drizzle_tree in (
             "a820fe1f976c4e863656ea0be508db3ee101f7e4",
             "97b78d9c35afa9f984423059c17fd421a028926d",
+            "671b6ed5f5806483ea164f795f69ea3a0bdae984",
         ):
             old_trees = [
                 "040000 tree 3e3575f5ff6d509ecdd624ae7fc1772508b5dce6\tsupabase/migrations",
@@ -579,6 +599,7 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0161_user_delete_set_null_fks.sql",
             "drizzle/migrations/0162_user_delete_set_null_fks_receipt.sql",
             "drizzle/migrations/0163_atomic_user_status_last_admin_lock.sql",
+            "drizzle/migrations/0164_atomic_user_status_last_admin_lock_receipt.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:

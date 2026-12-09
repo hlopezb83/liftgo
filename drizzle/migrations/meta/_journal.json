@@ -1149,6 +1149,13 @@
       "when": 1796370000000,
       "tag": "0163_atomic_user_status_last_admin_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1796840146107,
+      "tag": "0164_atomic_user_status_last_admin_lock_receipt",
+      "breakpoints": true
     }
   ]
 }
