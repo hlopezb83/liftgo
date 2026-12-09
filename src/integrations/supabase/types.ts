@@ -6866,9 +6866,22 @@ export type Database = {
         Args: { p_bill_id: string; p_notes?: string }
         Returns: undefined
       }
+      assert_and_toggle_user_status: {
+        Args: {
+          _expected_updated_at?: string
+          _is_active: boolean
+          _organization_id: string
+          _target_user_id: string
+        }
+        Returns: Json
+      }
       assert_invoice_cancellable: {
         Args: { p_invoice_id: string }
         Returns: string
+      }
+      assert_not_last_active_admin: {
+        Args: { _organization_id?: string; _target_user_id: string }
+        Returns: undefined
       }
       assert_not_last_admin: {
         Args: { _target_user_id: string }
