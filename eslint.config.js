@@ -35,38 +35,49 @@ const UNUSED_VARS_OPTIONS = {
   ignoreRestSiblings: true,
 };
 
-const LEGACY_EDGE_FUNCTIONS_COMPLEXITY_BASELINE = [
-  "supabase/functions/_shared/ai.ts",
-  "supabase/functions/_shared/authWithDeps.ts",
-  "supabase/functions/_shared/creditNoteSourceValidation.ts",
+const LEGACY_EDGE_FUNCTIONS_NO_EXPLICIT_ANY = [
+  "supabase/functions/_shared/orgContext.ts",
+  "supabase/functions/generate-manual/manual.ts",
+];
+
+const LEGACY_EDGE_FUNCTIONS_NO_NON_NULL = [
   "supabase/functions/_shared/edgeSentry.ts",
   "supabase/functions/_shared/edgeSentryError.ts",
   "supabase/functions/_shared/edgeSentryPrivacy.ts",
   "supabase/functions/_shared/facturapi/invoiceRecovery.ts",
-  "supabase/functions/_shared/facturapi/retryContext.ts",
+  "supabase/functions/_shared/supabaseClients.ts",
+  "supabase/functions/_shared/supplierRepXmlCore.ts",
+  "supabase/functions/generate-recurring-invoices/coverage.ts",
+  "supabase/functions/generate-recurring-invoices/invoiceHistory.ts",
+  "supabase/functions/generate-recurring-invoices/performance.ts",
+];
+
+const LEGACY_EDGE_FUNCTIONS_COMPLEXITY = [
+  "supabase/functions/_shared/ai.ts",
+  "supabase/functions/_shared/edgeSentry.ts",
+  "supabase/functions/_shared/edgeSentryPrivacy.ts",
+  "supabase/functions/_shared/facturapi/reconciliation/recoverCreditNotePdf.ts",
   "supabase/functions/_shared/facturapi/validateTaxId.ts",
   "supabase/functions/_shared/orgContext.ts",
   "supabase/functions/_shared/stampOutcome.ts",
   "supabase/functions/_shared/storageMigrationPlan.ts",
   "supabase/functions/_shared/storageOrphanReconciliation.ts",
   "supabase/functions/_shared/storageQuarantine.ts",
-  "supabase/functions/_shared/supabaseClients.ts",
   "supabase/functions/_shared/supplierRepXmlCore.ts",
   "supabase/functions/classify-feedback-report/handler.ts",
-  "supabase/functions/generate-manual/manual.ts",
-  "supabase/functions/generate-recurring-invoices/coverage.ts",
-  "supabase/functions/generate-recurring-invoices/invoiceHistory.ts",
-  "supabase/functions/generate-recurring-invoices/optimizationFixtures.ts",
-  "supabase/functions/generate-recurring-invoices/performance.ts",
-  "supabase/functions/generate-recurring-invoices/planner.ts",
-  "supabase/functions/generate-recurring-invoices/planningData.ts",
-  "supabase/functions/generate-recurring-invoices/quoteCharges.ts",
   "supabase/functions/generate-recurring-maintenance/logic.ts",
-  "supabase/functions/_shared/facturapi/reconciliation/recoverCreditNotePdf.ts",
-  "supabase/functions/refresh-cancellation-status/handler.ts",
   "supabase/functions/validate-customers-tax-info/handler.ts",
   "supabase/functions/validate-receptor-tax-info/handler.ts",
-  "supabase/functions/validate-supplier-rep/handler.ts",
+];
+
+const LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN = [
+  "supabase/functions/_shared/edgeSentry.ts",
+  "supabase/functions/validate-customers-tax-info/handler.ts",
+  "supabase/functions/validate-receptor-tax-info/handler.ts",
+];
+
+const LEGACY_EDGE_FUNCTIONS_NO_USELESS_ASSIGNMENT = [
+  "supabase/functions/_shared/facturapi/validateTaxId.ts",
 ];
 
 const LEGACY_ROUTER_COMPAT_ONLY_BASELINE = [
@@ -594,17 +605,26 @@ export default tseslint.config(
       complexity: ["error", 15],
     },
   },
+  // Línea base explícita por regla para módulos legacy de Edge Functions.
   {
-    // Línea base explícita para módulos legacy o fijados por hash en Fase 3/4.
-    files: LEGACY_EDGE_FUNCTIONS_COMPLEXITY_BASELINE,
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-non-null-assertion": "off",
-      "no-useless-assignment": "off",
-      "max-lines": "off",
-      "max-lines-per-function": "off",
-      complexity: "off",
-    },
+    files: LEGACY_EDGE_FUNCTIONS_NO_EXPLICIT_ANY,
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
+  {
+    files: LEGACY_EDGE_FUNCTIONS_NO_NON_NULL,
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
+  },
+  {
+    files: LEGACY_EDGE_FUNCTIONS_COMPLEXITY,
+    rules: { complexity: "off" },
+  },
+  {
+    files: LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN,
+    rules: { "max-lines-per-function": "off" },
+  },
+  {
+    files: LEGACY_EDGE_FUNCTIONS_NO_USELESS_ASSIGNMENT,
+    rules: { "no-useless-assignment": "off" },
   },
   {
     files: ["tests/inventory-design/**/*.{ts,tsx}", "tests/e2e/**/*.{ts,tsx}", "tests/multi-tenant-ab/**/*.{ts,tsx}", "tests/mobile/**/*.{ts,tsx}"],

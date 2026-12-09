@@ -16,7 +16,10 @@ import { resolveCallerOrganization } from "../_shared/orgContext.ts";
 import { groupPlanItems } from "./grouping.ts";
 import { buildPlan, executePlan } from "./handler.ts";
 import { dateOnlyToMty } from "./periods.ts";
-import { bookingFixture, planningFixture } from "./testFixtures.ts";
+import {
+  bookingFixture,
+  planningFixture,
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 const shared = {
   organizationId: "org-A",

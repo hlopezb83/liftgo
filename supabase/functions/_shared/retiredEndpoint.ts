@@ -30,7 +30,7 @@ export const RETIRED_ENDPOINT_REPLACEMENTS: Record<string, string> = {
   "invite-customer": "src/lib/customerPortal.functions.ts#inviteCustomerFn",
 };
 
-export function retiredEndpointResponse(req: Request, name: string): Response {
+function retiredEndpointResponse(req: Request, name: string): Response {
   return jsonResponse(
     req,
     {

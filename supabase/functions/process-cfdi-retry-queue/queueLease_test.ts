@@ -17,7 +17,7 @@ import {
   ORG_B,
   testDatabase,
   VERSION,
-} from "./testDatabase.ts";
+} from "../_shared/test/cfdiRetryQueueTestDatabase.ts";
 
 Deno.test("queue lease: un solo consumidor obtiene una fila huérfana y usa el token real del trigger", async () => {
   const f = testDatabase();

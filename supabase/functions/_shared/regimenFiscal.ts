@@ -207,9 +207,6 @@ export function normalizeRegimenFiscal(
   return BY_CODE.has(match[1]) ? match[1] : null;
 }
 
-/** RFC genérico del CFDI global (público en general). */
-export const RFC_GENERICO_NACIONAL = "XAXX010101000";
-
 /**
  * R8-06: resuelve el régimen fiscal del receptor antes de armar el payload
  * del PAC. Para el receptor global (XAXX010101000) el SAT exige exactamente

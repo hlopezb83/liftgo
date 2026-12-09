@@ -9,15 +9,19 @@ import type { SupabaseLike } from "../_shared/types.ts";
 
 export interface DownloadSupabaseLike extends Omit<SupabaseLike, "storage"> {
   storage: {
-    from: (bucket: string) => {
-      upload: (
+    from(bucket: string): {
+      upload(
         path: string,
         body: Blob | Uint8Array,
-        opts?: Record<string, unknown>,
-      ) => Promise<{ error: unknown }>;
-      download: (
+        opts?: {
+          contentType?: string;
+          upsert?: boolean;
+          cacheControl?: string;
+        },
+      ): PromiseLike<{ error: unknown }>;
+      download(
         path: string,
-      ) => Promise<{ data: Blob | null; error: unknown }>;
+      ): PromiseLike<{ data: Blob | null; error: unknown }>;
     };
   };
 }

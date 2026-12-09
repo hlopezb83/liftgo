@@ -24,7 +24,7 @@ function asOrgQueryClient(admin: SupabaseAdminClient): OrgQueryClient {
   return admin as unknown as OrgQueryClient;
 }
 
-export interface ResolveKeyInput {
+interface ResolveKeyInput {
   mode: FacturapiMode;
   dbTestKey?: string | null;
   dbLiveKey?: string | null;
@@ -36,7 +36,7 @@ export interface ResolveKeyInput {
  * Resuelve la API key según modo, priorizando BD sobre env (mantiene
  * el comportamiento previo a la migración al SDK).
  */
-export function resolveFacturapiKey(input: ResolveKeyInput): string | null {
+function resolveFacturapiKey(input: ResolveKeyInput): string | null {
   const { mode, dbTestKey, dbLiveKey, envTestKey, envLiveKey } = input;
   const key = mode === "live"
     ? (dbLiveKey || envLiveKey || null)
@@ -44,7 +44,7 @@ export function resolveFacturapiKey(input: ResolveKeyInput): string | null {
   return key && key.length > 0 ? key : null;
 }
 
-export interface FacturapiConfig {
+interface FacturapiConfig {
   mode: FacturapiMode;
   apiKey: string | null;
 }
@@ -317,7 +317,7 @@ export async function isSoleLegacyOrganization(
 /**
  * 8.8.8: variante ESTRICTA usada por el resolver de configuración fiscal.
  */
-export async function readSoleLegacyOrganizationStrict(
+async function readSoleLegacyOrganizationStrict(
   admin: SupabaseAdminClient,
   organizationId: string,
 ): Promise<boolean> {

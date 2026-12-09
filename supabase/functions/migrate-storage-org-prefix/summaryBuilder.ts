@@ -22,9 +22,11 @@ export function buildSummaryPayload(params: {
   inventory: StorageInventoryCollection;
   inventoryComplete: boolean;
   orphans: ReturnType<typeof collectOrphanCandidates>;
+  env?: (key: string) => string | undefined;
 }) {
   const { input, plan, inventory, inventoryComplete, orphans } = params;
   const orphanState = !inventoryComplete ? "inventory_incomplete" : "ready";
+  const envGet = params.env ?? ((key: string) => Deno.env.get(key));
   return {
     mode: input.mode,
     truncated: !inventoryComplete,
@@ -82,7 +84,7 @@ export function buildSummaryPayload(params: {
     },
     source_deletion: {
       phase: "separate",
-      enabled: Deno.env.get(DELETE_ENV_FLAG) === "true",
+      enabled: envGet(DELETE_ENV_FLAG) === "true",
     },
   };
 }
@@ -94,6 +96,7 @@ export async function runApplyOrphansMode(params: {
   orphanCandidates: OrphanCandidate[];
   summary: ReturnType<typeof buildSummaryPayload>;
   respond: Responder;
+  env?: (key: string) => string | undefined;
 }): Promise<Response> {
   const {
     admin,
@@ -103,7 +106,8 @@ export async function runApplyOrphansMode(params: {
     summary,
     respond,
   } = params;
-  if (Deno.env.get(APPLY_ENV_FLAG) !== "true") {
+  const envGet = params.env ?? ((key: string) => Deno.env.get(key));
+  if (envGet(APPLY_ENV_FLAG) !== "true") {
     return respond(
       {
         ...summary,

@@ -1,3 +1,5 @@
+import { sha256Bytes } from "./sha256.ts";
+
 // Comparador de integridad fuente/copia para la migración de Storage.
 //
 // Sólo trabaja con tamaño y SHA-256 de los bytes: no recibe ni devuelve rutas,
@@ -18,16 +20,7 @@ export interface ObjectDigest {
 
 /** SHA-256 hexadecimal de un contenido binario. */
 export async function digestBytes(bytes: Uint8Array): Promise<ObjectDigest> {
-  const buffer = await crypto.subtle.digest(
-    "SHA-256",
-    bytes.buffer.slice(
-      bytes.byteOffset,
-      bytes.byteOffset + bytes.byteLength,
-    ) as ArrayBuffer,
-  );
-  const sha256 = Array.from(new Uint8Array(buffer))
-    .map((part) => part.toString(16).padStart(2, "0"))
-    .join("");
+  const sha256 = await sha256Bytes(bytes);
   return { size: bytes.byteLength, sha256 };
 }
 

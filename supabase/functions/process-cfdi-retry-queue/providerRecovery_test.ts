@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { handleRequest } from "./index.ts";
-import { INVOICE_ID, testDatabase } from "./testDatabase.ts";
+import {
+  INVOICE_ID,
+  testDatabase,
+} from "../_shared/test/cfdiRetryQueueTestDatabase.ts";
 import { handleStampCfdi } from "../stamp-cfdi/handler.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 

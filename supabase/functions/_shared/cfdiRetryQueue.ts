@@ -4,7 +4,7 @@
 import type { SupabaseLike } from "./types.ts";
 import { fiscalConfigFingerprint } from "./facturapi/retryContext.ts";
 
-export type CfdiRetryOperation =
+type CfdiRetryOperation =
   | "stamp"
   | "cancel"
   | "cancel_nc"

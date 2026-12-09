@@ -18,7 +18,7 @@ export interface OrgQueryClient {
   from: (table: string) => any;
 }
 
-export interface OrgContextOk {
+interface OrgContextOk {
   ok: true;
   /** Organización efectiva para la operación. */
   organizationId: string;
@@ -26,7 +26,7 @@ export interface OrgContextOk {
   callerOrganizationId: string | null;
 }
 
-export interface OrgContextFail {
+interface OrgContextFail {
   ok: false;
   status: number;
   message: string;
@@ -37,7 +37,7 @@ export type OrgContextResult = OrgContextOk | OrgContextFail;
 export const ORG_MISSING_MEMBERSHIP =
   "Tu cuenta no está asociada a ninguna empresa. Contacta al administrador.";
 export const ORG_DOCUMENT_MISMATCH = "El documento pertenece a otra empresa.";
-export const ORG_DOCUMENT_WITHOUT_ORG =
+const ORG_DOCUMENT_WITHOUT_ORG =
   "El documento no tiene empresa asignada; no se puede operar sobre él.";
 export const ORG_LOOKUP_UNAVAILABLE =
   "No se pudo verificar la empresa de tu cuenta. Reintenta en unos segundos.";
@@ -144,12 +144,12 @@ export async function resolveDocumentOrganization(input: {
   });
 }
 
-export const PORTAL_ACCOUNT_INVALID =
+const PORTAL_ACCOUNT_INVALID =
   "Tu acceso al portal no está activo para ninguna empresa. Contacta a tu proveedor.";
-export const PORTAL_LOOKUP_UNAVAILABLE =
+const PORTAL_LOOKUP_UNAVAILABLE =
   "No se pudo verificar tu acceso al portal. Reintenta en unos segundos.";
 
-export interface PortalAccessOk {
+interface PortalAccessOk {
   ok: true;
   organizationId: string;
   customerId: string;

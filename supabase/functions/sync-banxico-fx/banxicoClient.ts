@@ -1,7 +1,8 @@
+import { formatMonterreyYmd } from "../_shared/dateMty.ts";
+
 export const BANXICO_DOF_SERIES_ID = "SF60653";
 export const BANXICO_CURRENCY = "USD";
 export const BANXICO_SOURCE = "banxico";
-const MONTERREY_TZ = "America/Monterrey";
 const DEFAULT_LOOKBACK_DAYS = 7;
 const DEFAULT_LOOKAHEAD_DAYS = 3;
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -12,18 +13,6 @@ export interface BanxicoRateRow {
   rate_date: string;
   rate: number;
   source: string;
-}
-
-function formatMonterreyYmd(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: MONTERREY_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const get = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 export function lookbackRangeMonterrey(

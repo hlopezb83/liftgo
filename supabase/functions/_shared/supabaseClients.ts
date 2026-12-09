@@ -7,7 +7,7 @@ import {
   type SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 
-export function getSupabaseEnv(): {
+function getSupabaseEnv(): {
   url: string;
   anonKey: string;
   serviceKey: string;

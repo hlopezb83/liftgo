@@ -5,12 +5,12 @@
 const AI_ENDPOINT = Deno.env.get("AI_GATEWAY_ENDPOINT") ??
   "https://ai.gateway.lovable.dev/v1/chat/completions";
 
-export interface AiMessage {
+interface AiMessage {
   role: "system" | "user" | "assistant";
   content: string | Array<Record<string, unknown>>;
 }
 
-export interface AiTool {
+interface AiTool {
   type: "function";
   function: {
     name: string;

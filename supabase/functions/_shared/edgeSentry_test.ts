@@ -6,7 +6,7 @@ import {
   memoryObserver,
   ORG_A,
   ORG_B,
-} from "./edgeSentryTestHelpers.ts";
+} from "./test/edgeSentryTestHelpers.ts";
 
 const request = () =>
   new Request("https://example.invalid/private?token=private-query", {

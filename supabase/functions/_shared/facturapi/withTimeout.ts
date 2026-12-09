@@ -8,7 +8,7 @@
  *
  * Extraído del patrón probado en `stamp-cfdi/handler.ts` (EC-A2).
  */
-export const DEFAULT_FACTURAPI_TIMEOUT_MS = 30_000;
+const DEFAULT_FACTURAPI_TIMEOUT_MS = 30_000;
 
 export class FacturapiTimeoutError extends Error {
   readonly timeoutMs: number;

@@ -9,22 +9,6 @@
 // Ampliar esta tabla es responsabilidad de otro ingeniero si se detectan
 // más incompatibilidades — mantenerla mínima evita falsos rechazos.
 
-const USOS_GENERALES = [
-  "G01",
-  "G02",
-  "G03",
-  "I01",
-  "I02",
-  "I03",
-  "I04",
-  "I05",
-  "I06",
-  "I07",
-  "I08",
-  "S01",
-  "CP01",
-];
-
 const USOS_DEDUCCIONES_PERSONALES = [
   "D01",
   "D02",
@@ -42,7 +26,7 @@ const USOS_DEDUCCIONES_PERSONALES = [
 ];
 
 // Regímenes con matriz de usos restringida conocida.
-export const USOS_POR_REGIMEN: Record<string, ReadonlyArray<string>> = {
+const USOS_POR_REGIMEN: Record<string, ReadonlyArray<string>> = {
   // 605: Sueldos y Salarios — sólo deducciones personales / nómina.
   "605": USOS_DEDUCCIONES_PERSONALES,
   // 616: Sin obligaciones fiscales — el SAT SÓLO admite S01 y CP01.
@@ -66,5 +50,3 @@ export function isUsoCfdiCompatible(
   if (!allowed) return true; // régimen sin regla conocida → permisivo
   return allowed.includes(uso);
 }
-
-export { USOS_GENERALES };

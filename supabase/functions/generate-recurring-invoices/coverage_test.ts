@@ -11,7 +11,7 @@ import {
   bookingFixture,
   invoiceFixture,
   planningFixture,
-} from "./testFixtures.ts";
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 Deno.test("coverage budget: 35 partial overlaps produce only 24 review rows", async () => {
   const direct = Array.from({ length: 35 }, (_, index) =>

@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { handleRequest, type HandleRequestDeps } from "./index.ts";
-import { ORG_B, testDatabase } from "./testDatabase.ts";
+import {
+  ORG_B,
+  testDatabase,
+} from "../_shared/test/cfdiRetryQueueTestDatabase.ts";
 
 function fixture() {
   const database = testDatabase();

@@ -1,7 +1,10 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { planRecurringInvoices } from "./planner.ts";
 import { anniversaryCycleEnd } from "./periods.ts";
-import { bookingFixture, invoiceFixture } from "./testFixtures.ts";
+import {
+  bookingFixture,
+  invoiceFixture,
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 import type { PlanningContext } from "./planTypes.ts";
 
 const fiscal = { tax_rate: 16 };

@@ -1,4 +1,4 @@
-import type { OrgQueryClient } from "../_shared/orgContext.ts";
+import type { OrgQueryClient } from "../orgContext.ts";
 
 type Row = Record<string, unknown>;
 type Query = {

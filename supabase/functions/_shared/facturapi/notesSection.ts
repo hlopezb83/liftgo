@@ -3,7 +3,7 @@
  * Facturapi (HTML impreso en el PDF; no altera el XML fiscal).
  * Escapa HTML, conserva saltos de línea y recorta a un largo razonable.
  */
-export const NOTES_SECTION_MAX = 2000;
+const NOTES_SECTION_MAX = 2000;
 
 export function buildNotesSection(notes: unknown): string | undefined {
   if (typeof notes !== "string") return undefined;

@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { AiGatewayError } from "../_shared/ai.ts";
-import { ACTOR_A, memoryObserver } from "../_shared/edgeSentryTestHelpers.ts";
+import {
+  ACTOR_A,
+  memoryObserver,
+} from "../_shared/test/edgeSentryTestHelpers.ts";
 import { handleParseCsf, type ParseCsfDependencies } from "./handler.ts";
 
 function fixture() {

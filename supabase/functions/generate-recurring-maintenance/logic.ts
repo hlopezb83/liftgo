@@ -44,22 +44,22 @@ interface MaintenanceRowsResult {
 
 /** Filtro encadenado que además puede devolver las filas afectadas. */
 type MaintenanceUpdateFilter =
-  & Promise<{ error: PostgrestErrorLike | null }>
-  & { select(columns?: string): Promise<MaintenanceRowsResult> };
+  & PromiseLike<{ error: PostgrestErrorLike | null }>
+  & { select(columns?: string): PromiseLike<MaintenanceRowsResult> };
 
 export interface MaintenanceClientLike {
   rpc(
     fn: string,
     args: Record<string, unknown>,
-  ): Promise<{ data: boolean | null; error: PostgrestErrorLike | null }>;
+  ): PromiseLike<{ data: boolean | null; error: PostgrestErrorLike | null }>;
   from(table: string): {
     insert(
       row: Record<string, unknown>,
-    ): Promise<{ error: PostgrestErrorLike | null }>;
+    ): PromiseLike<{ error: PostgrestErrorLike | null }>;
     select(columns: string): {
       eq(column: string, value: unknown): {
         eq(column: string, value: unknown): {
-          limit(n: number): Promise<MaintenanceRowsResult>;
+          limit(n: number): PromiseLike<MaintenanceRowsResult>;
         };
       };
     };

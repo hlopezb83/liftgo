@@ -5,7 +5,7 @@ import { buildSupabaseMock } from "../_shared/test/supabaseClientMock.ts";
 import { PLANNING_BATCH_SIZE } from "./planningData.ts";
 import { buildPlan } from "./handler.ts";
 import { dateOnlyToMty } from "./periods.ts";
-import { bookingFixture } from "./testFixtures.ts";
+import { bookingFixture } from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 const quoteId = (index: number) =>
   `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;

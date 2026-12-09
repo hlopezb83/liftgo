@@ -26,7 +26,7 @@
  * No hace E/S y no expone rutas: el consumidor sólo propaga conteos.
  */
 
-export interface UnreferencedUnscopedObject {
+interface UnreferencedUnscopedObject {
   bucketId: string;
   sourcePath: string;
 }
@@ -49,7 +49,7 @@ export interface ApprovedOrphanOwner {
   destinationPath: string;
 }
 
-export type OrphanReconciliationBlockReason =
+type OrphanReconciliationBlockReason =
   | "no_ledger_record"
   | "unexpected_record_kind"
   | "status_not_terminal"

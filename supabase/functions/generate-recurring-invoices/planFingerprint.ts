@@ -1,4 +1,5 @@
 import { resolveVatRatePercent } from "../_shared/money.ts";
+import { sha256 } from "../_shared/sha256.ts";
 
 export function fiscalSnapshot(value: unknown) {
   const row = (value ?? {}) as Record<string, unknown>;
@@ -17,13 +18,6 @@ export function fiscalSnapshot(value: unknown) {
 }
 
 /** Hash server-owned commercial data. No customer fiscal data is exposed. */
-export async function previewFingerprint(snapshot: unknown): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(JSON.stringify(snapshot)),
-  );
-  return Array.from(
-    new Uint8Array(digest),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
+export function previewFingerprint(snapshot: unknown): Promise<string> {
+  return sha256(JSON.stringify(snapshot));
 }
