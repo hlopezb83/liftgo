@@ -1,5 +1,5 @@
 import { parseISO } from "date-fns";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { BlockedActionNotice } from "@/components/feedback/BlockedActionNotice";
@@ -138,7 +138,43 @@ function validateAndBuildPaymentPatch(
   };
 }
 
+type SessionDialogState = { isPending: boolean; isDirty: boolean };
+
 export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoiceCurrency, invoiceExchangeRate }: Props) {
+  const [dialogState, setDialogState] = useState<SessionDialogState>({ isPending: false, isDirty: false });
+
+  return (
+    <FormDialog
+      isPending={open && dialogState.isPending}
+      isDirty={open && dialogState.isDirty}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Editar pago"
+      width="md"
+    >
+      {open ? (
+        <EditPaymentSession
+          key={payment.id}
+          onOpenChange={onOpenChange}
+          payment={payment}
+          balance={balance}
+          invoiceCurrency={invoiceCurrency}
+          invoiceExchangeRate={invoiceExchangeRate}
+          onDialogStateChange={setDialogState}
+        />
+      ) : null}
+    </FormDialog>
+  );
+}
+
+function EditPaymentSession({
+  onOpenChange,
+  payment,
+  balance,
+  invoiceCurrency,
+  invoiceExchangeRate,
+  onDialogStateChange,
+}: Omit<Props, "open"> & { onDialogStateChange: (state: SessionDialogState) => void }) {
   const updatePayment = useUpdatePayment();
   const isRepStamped = (payment.rep_cfdi_status as string | null) === "stamped";
   const paymentCurrency = (payment.currency ?? invoiceCurrency ?? "MXN").toUpperCase();
@@ -148,10 +184,10 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
   });
 
   useEffect(() => {
-    if (open && payment) {
-      form.reset(buildPaymentResetValues(payment, paymentCurrency));
-    }
-  }, [open, payment, form, paymentCurrency]);
+    onDialogStateChange({ isPending: updatePayment.isPending, isDirty: form.formState.isDirty });
+  }, [onDialogStateChange, updatePayment.isPending, form.formState.isDirty]);
+
+  useEffect(() => () => onDialogStateChange({ isPending: false, isDirty: false }), [onDialogStateChange]);
 
   const selectedMethod = useWatch({ control: form.control, name: "method" });
   const watchedDate = useWatch({ control: form.control, name: "date" });
@@ -160,7 +196,7 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
     currency: paymentCurrency,
     date: watchedDate ?? payment.payment_date,
     seriesId: BANXICO_DOF_SERIES_ID,
-    enabled: open && paymentCurrency !== "MXN" && !isRepStamped,
+    enabled: paymentCurrency !== "MXN" && !isRepStamped,
   });
   const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
@@ -178,12 +214,8 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
   };
 
   return (
-    <FormDialog
-      isPending={updatePayment.isPending}
-      isDirty={form.formState.isDirty}
-      open={open} onOpenChange={onOpenChange} title="Editar pago" width="md">
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
           {isRepStamped ? (
             <BlockedActionNotice block={describeBusinessBlock("payment_rep_stamped_locked")} />
           ) : null}
@@ -251,6 +283,5 @@ export function EditPaymentDialog({ open, onOpenChange, payment, balance, invoic
           </FormDialogFooter>
         </form>
       </Form>
-    </FormDialog>
   );
 }

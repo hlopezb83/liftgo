@@ -22,7 +22,7 @@
  *   });
  */
 import { useMutation, useQueryClient, type QueryKey, type UseMutationResult } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { translateDbError } from "@/lib/errors/dbErrors";
 import { captureOperationalError } from "@/lib/observability/captureOperationalError";
 import { resolveBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
@@ -147,23 +147,25 @@ export function useEntityMutation<TVar, TData>(
   // devolver un valor falso.
   const inFlightRef = useRef(false);
   const originalMutate = result.mutate;
-  return new Proxy(result, {
-    get(target, prop, receiver) {
-      if (prop === "mutate") {
-        return ((...args: Parameters<typeof originalMutate>) => {
-          if (inFlightRef.current || target.isPending) return;
-          inFlightRef.current = true;
-          const [vars, opts] = args as [TVar, Parameters<typeof originalMutate>[1]?];
-          return originalMutate(vars, {
-            ...(opts ?? {}),
-            onSettled: (data, error, v, ctx, mctx) => {
-              inFlightRef.current = false;
-              opts?.onSettled?.(data, error, v, ctx, mctx);
-            },
-          });
-        }) as typeof originalMutate;
-      }
-      return Reflect.get(target, prop, receiver);
+  const { isPending } = result;
+  const guardedMutate = useCallback(
+    (...args: Parameters<typeof originalMutate>) => {
+      if (inFlightRef.current || isPending) return;
+      inFlightRef.current = true;
+      const [vars, opts] = args as [TVar, Parameters<typeof originalMutate>[1]?];
+      return originalMutate(vars, {
+        ...(opts ?? {}),
+        onSettled: (data, error, v, ctx, mctx) => {
+          inFlightRef.current = false;
+          opts?.onSettled?.(data, error, v, ctx, mctx);
+        },
+      });
     },
-  });
+    [originalMutate, isPending],
+  ) as typeof originalMutate;
+
+  return useMemo(
+    () => ({ ...result, mutate: guardedMutate }),
+    [result, guardedMutate],
+  );
 }
