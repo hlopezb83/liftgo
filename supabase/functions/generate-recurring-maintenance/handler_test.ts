@@ -40,7 +40,8 @@ function makeDeps(
 ): RecurringMaintenanceDeps<StubClient> {
   const client = makeStubClient(rows);
   return {
-    authenticateCron: () => Promise.resolve({ ok: true, via: "cron" as const }),
+    authenticateCron: () =>
+      Promise.resolve({ ok: true, via: "cron_secret" as const }),
     createAdminClient: () => client,
     currentMonth: () => "2026-12",
     resolveScope: () =>
@@ -63,23 +64,35 @@ Deno.test("generate-recurring-maintenance handler: clasifica omitidas por estado
       id: "pol-1",
       organization_id: ORG_ID,
       forklift_id: "fk-1",
+      service_type: "preventive",
+      description: null,
+      provider_name: null,
+      monthly_cost: 1500,
       last_generated_month: "2026-11",
-      forklifts: { id: "fk-1", name: "Montacargas A", status: "rented" },
-    } as MaintenancePolicyRow,
+      forklifts: { name: "Montacargas A", status: "rented" },
+    },
     {
       id: "pol-2",
       organization_id: ORG_ID,
       forklift_id: "fk-2",
+      service_type: "preventive",
+      description: null,
+      provider_name: null,
+      monthly_cost: 1500,
       last_generated_month: "2026-11",
-      forklifts: { id: "fk-2", name: "Montacargas B", status: "available" },
-    } as MaintenancePolicyRow,
+      forklifts: { name: "Montacargas B", status: "available" },
+    },
     {
       id: "pol-3",
       organization_id: ORG_ID,
       forklift_id: "fk-3",
+      service_type: "preventive",
+      description: null,
+      provider_name: null,
+      monthly_cost: 1500,
       last_generated_month: "2026-12",
-      forklifts: { id: "fk-3", name: "Montacargas C", status: "rented" },
-    } as MaintenancePolicyRow,
+      forklifts: { name: "Montacargas C", status: "rented" },
+    },
   ];
 
   const req = new Request(

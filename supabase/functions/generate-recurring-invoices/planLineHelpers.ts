@@ -117,7 +117,7 @@ export function resolvePeriodBounds(
 export function resolveIneligibilityReason(
   context: PlanningContext,
   meta: BookingBillingMeta,
-  coverage: ReturnType<typeof periodCoverageFromIntervals>,
+  coverage: Exclude<ReturnType<typeof periodCoverageFromIntervals>, "covered">,
 ): { reason: PreviewLine["reason"]; stopBooking: boolean } | null {
   if (coverage !== "uncovered") {
     return {
@@ -201,7 +201,7 @@ export function buildPlanItem(
     endStr: bounds.endStr,
     currency: meta.currency,
     tipoCambio: meta.currency === "MXN" ? 1 : meta.tipoCambio,
-    rateWarning: baseLine.rateWarning,
+    rateWarning: baseLine.rateWarning ?? false,
     quoteId: (booking.quote_id as string | null) ?? null,
   };
 }

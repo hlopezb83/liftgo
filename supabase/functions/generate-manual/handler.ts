@@ -70,7 +70,7 @@ SECCIONES:
 (d) **Flujo de mantenimiento preventivo**: Registro de servicio con próxima fecha → Alerta en dashboard → Equipo pasa a mantenimiento → Se completa → Vuelve a disponible`;
 
 const MANUAL_TOOL = {
-  type: "function",
+  type: "function" as const,
   function: {
     name: "save_manual",
     description: "Guarda las secciones del manual de usuario generado",
@@ -212,7 +212,7 @@ export async function handleGenerateManual<
     // SEC: la generación del manual consume muchos créditos de AI; mismo
     // límite que parse-csf (5 req / 60s por usuario).
     const rateFn = deps.enforceRateLimit ??
-      (enforceRateLimit as NonNullable<
+      (enforceRateLimit as unknown as NonNullable<
         GenerateManualDeps<TClient>["enforceRateLimit"]
       >);
     const limited = await rateFn(

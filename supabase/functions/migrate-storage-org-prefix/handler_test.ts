@@ -69,7 +69,8 @@ function baseDeps(
   overrides: Partial<StorageMigrationHandlerDeps> = {},
 ): StorageMigrationHandlerDeps {
   return {
-    authenticateCron: () => Promise.resolve({ ok: true, via: "cron" as const }),
+    authenticateCron: () =>
+      Promise.resolve({ ok: true, via: "cron_secret" as const }),
     createAdminClient: () => makeMigrationAdminMock(),
     env: () => undefined,
     ...overrides,
@@ -172,7 +173,7 @@ Deno.test("migrate-storage-org-prefix: delete_sources falla cerrado cuando gate 
 });
 
 Deno.test("migrate-storage-org-prefix: captura errores inesperados y responde 500", async () => {
-  const captured: Array<{ status: number; stage: string }> = [];
+  const captured: Array<{ status?: number; stage?: string }> = [];
   const res = await handleStorageMigration(
     makeReq("POST", { mode: "plan" }),
     baseDeps({

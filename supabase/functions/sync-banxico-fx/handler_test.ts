@@ -29,7 +29,8 @@ function makeDeps(
     }),
   };
   const deps: SyncBanxicoFxDeps = {
-    authenticateCron: () => Promise.resolve({ ok: true, via: "cron" as const }),
+    authenticateCron: () =>
+      Promise.resolve({ ok: true, via: "cron_secret" as const }),
     env: (key) => (key === "BANXICO_API_TOKEN" ? "secret-token" : undefined),
     fetchRates: () =>
       Promise.resolve([

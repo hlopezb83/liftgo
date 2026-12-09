@@ -10,6 +10,7 @@ import {
   unique,
 } from "./keysetReader.ts";
 import { recurringQuoteCharges } from "./quoteCharges.ts";
+import type { RecurringPerformance } from "./performance.ts";
 
 // History only needs coverage/cancellation metadata. Keep quote line_items and
 // charge-availability RPCs intact: their source quantities are fiscal evidence.

@@ -34,6 +34,7 @@ function makeDeps(
       }),
     aiChatCompletion: () =>
       Promise.resolve({
+        text: null,
         toolArguments: {
           sections: [{ title: "Intro", icon: "Book", content: "Contenido" }],
         },

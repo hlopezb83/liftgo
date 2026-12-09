@@ -51,7 +51,7 @@ export interface MaintenanceClientLike {
   rpc(
     fn: string,
     args: Record<string, unknown>,
-  ): Promise<{ data: boolean | null; error: PostgrestErrorLike | null }>;
+  ): PromiseLike<{ data: boolean | null; error: PostgrestErrorLike | null }>;
   from(table: string): {
     insert(
       row: Record<string, unknown>,
