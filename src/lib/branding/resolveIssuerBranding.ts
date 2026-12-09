@@ -19,22 +19,17 @@
 import type { OrganizationContextResult } from "@/lib/organization/resolveOrganizationContext";
 import {
   ISSUER_DOCUMENT_TABLES,
-  type IssuerBranding,
   type IssuerBrandingClient,
   type IssuerBrandingResult,
   type IssuerBrandingUnavailableReason,
   type IssuerDocumentRef,
-  type IssuerDocumentType,
 } from "./issuerBranding.types";
 
-export {
-  ISSUER_DOCUMENT_TABLES,
-  type IssuerBranding,
-  type IssuerBrandingClient,
-  type IssuerBrandingResult,
-  type IssuerBrandingUnavailableReason,
-  type IssuerDocumentRef,
-  type IssuerDocumentType,
+export type {
+  IssuerBrandingClient,
+  IssuerBrandingResult,
+  IssuerBrandingUnavailableReason,
+  IssuerDocumentRef,
 };
 
 /** Error de lectura (no confundir con configuración ausente). */

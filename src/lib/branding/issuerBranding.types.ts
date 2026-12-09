@@ -21,7 +21,7 @@ export interface IssuerDocumentRef {
   id: string;
 }
 
-export interface IssuerBranding {
+interface IssuerBranding {
   organizationId: string;
   razon_social: string;
   rfc: string;
