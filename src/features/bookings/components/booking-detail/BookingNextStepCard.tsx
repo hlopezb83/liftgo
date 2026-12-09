@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DeliveryFormDialog, type DeliveryBookingContext } from "@/features/deliveries";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { todayKeyMty } from "@/lib/format/dateFormats";
 import { Link } from "@/lib/router-compat-ui";
 import { bookingNextStep, type BookingNextAction, type BookingTransport } from "../../hooks/bookingDetail/bookingNextStep";

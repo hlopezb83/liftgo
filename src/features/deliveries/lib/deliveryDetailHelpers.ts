@@ -1,4 +1,4 @@
-import { computeHourometer } from "@/features/bookings";
+import { computeHourometer } from "@/lib/deliveries/hourometer";
 import { deliveryTypeLabel } from "./deliveryTypeLabel";
 
 export { deliveryTypeLabel };

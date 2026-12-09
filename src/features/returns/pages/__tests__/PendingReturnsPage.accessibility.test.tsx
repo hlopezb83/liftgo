@@ -12,7 +12,7 @@ let queryState: {
   isLoading: boolean;
   isError: boolean;
 } = { data: [booking], isLoading: false, isError: false };
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => canWrite }));
 vi.mock("../../hooks/usePendingReturns", () => ({ usePendingReturns: () => queryState }));
 vi.mock("@/components/dataTable/v2", () => ({ useLiftgoTable: () => ({}) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));

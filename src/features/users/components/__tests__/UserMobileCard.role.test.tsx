@@ -2,7 +2,7 @@ import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserRow } from "../../hooks/useUserManagement";
-import type { AppRole } from "../../hooks/useUserRole";
+import type { AppRole } from "@/lib/rbac";
 import { RoleChangeDialog } from "../RoleChangeDialog";
 import { UserMobileCard } from "../UserMobileCard";
 

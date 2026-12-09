@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { visibleListRows } from "@/lib/supabase/constants";
 import { useBankImportsColumns, type ImportRow } from "../hooks/useBankImportsColumns";

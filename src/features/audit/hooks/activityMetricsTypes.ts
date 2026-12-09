@@ -1,4 +1,4 @@
-import type { AppRole } from "@/features/users";
+import type { AppRole } from "@/lib/rbac";
 
 export interface ActivityRange {
   from: Date;

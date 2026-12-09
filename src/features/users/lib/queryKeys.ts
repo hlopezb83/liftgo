@@ -1,5 +1,5 @@
 import { createEntityKeys } from "@/lib/query/createEntityKeys";
-import type { AppRole } from "../hooks/useUserRole";
+import type { AppRole } from "@/lib/rbac";
 
 export interface UserRow {
   user_id: string;

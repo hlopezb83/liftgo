@@ -17,7 +17,7 @@ const fixture = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/useServerTodayMty", () => ({ useServerTodayMty: () => "2026-10-18" }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasModuleAccess: (module: string, minAccess: string) =>
     module === "Reservas" && minAccess === "read" && fixture.canReadBookings,
 }));

@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { reportKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { stripOrganizationId } from "@/lib/organization/writeContext";
 import { createEntityKeys } from "@/lib/query/createEntityKeys";
+import { reportKeys } from "@/lib/query/entityKeys";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { maintenanceLogKeys } from "../lib/queryKeys";
 

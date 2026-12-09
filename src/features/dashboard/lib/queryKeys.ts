@@ -3,7 +3,6 @@
  *
  * Las query definitions con I/O viven en `./dashboardQueries`.
  */
-import type { Database } from "@/integrations/supabase/types";
 import { todayKeyMty } from "@/lib/format/dateFormats";
 
 interface MrrItem {
@@ -112,17 +111,6 @@ export interface DashboardStats {
     created_at: string;
   }>;
 }
-
-export interface ActivityFilters {
-  from?: Date;
-  to?: Date;
-  actorId?: string;
-  entityType?: string;
-  eventType?: string;
-  search?: string;
-}
-
-export type ActivityFeedRow = Database["public"]["Tables"]["activity_feed"]["Row"];
 
 export function dateKeyToday(): string {
   return todayKeyMty();

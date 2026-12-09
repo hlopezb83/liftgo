@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within, waitFor } from "@testing-library/rea
 import { TestRouter } from "@/test/router";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Tables } from "@/integrations/supabase/types";
-import type { AppRole } from "@/features/users";
+import type { AppRole } from "@/lib/rbac";
 import { QuoteDetailActions } from "../QuoteDetailActions";
 
 const useUserRoleMock = vi.fn<() => { data: AppRole | null }>();

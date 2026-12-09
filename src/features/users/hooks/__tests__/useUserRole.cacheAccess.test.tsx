@@ -24,7 +24,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { useUserRole } from "../useUserRole";
+import { useUserRole } from "@/hooks/rbac";
 
 function setup() {
   const queryClient = new QueryClient({

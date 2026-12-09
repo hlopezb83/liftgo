@@ -1,6 +1,6 @@
 import { customerTaxRate, useCustomer } from "@/features/customers";
 import { useForklifts } from "@/features/fleet";
-import { useHasFinancialAccess } from "@/features/users";
+import { useHasFinancialAccess } from "@/hooks/rbac";
 import { computeTotals } from "@/lib/domain/invoiceHelpers";
 import { toYMD } from "@/lib/format/dateFormats";
 import { DEFAULT_VAT_RATE } from "@/lib/money";

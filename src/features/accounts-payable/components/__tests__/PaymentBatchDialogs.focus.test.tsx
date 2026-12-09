@@ -13,9 +13,13 @@ const { state, cancel, download, create } = vi.hoisted(() => ({
   state: { busy: false }, cancel: vi.fn(), download: vi.fn(), create: vi.fn(),
 }));
 // Sólo datos/permisos y mutaciones: menú, diálogos, formulario y selección son reales.
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "admin" }),
-  useRolePermissions: () => ({ data: [] }), getAccessLevel: () => "full",
+  useRolePermissions: () => ({ data: [] }),
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getAccessLevel: () => "full",
 }));
 vi.mock("../../hooks/usePaymentBatches", () => ({
   PAYMENT_BATCH_PAGE_SIZE: 20,

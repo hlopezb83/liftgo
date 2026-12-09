@@ -18,11 +18,14 @@ const setStatusDialogOpen = vi.fn();
 const setExtendOpen = vi.fn();
 const handleCancel = vi.fn();
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.isAdmin ? "admin" : "ventas" }),
   useRolePermissions: () => ({ data: [] }),
-  getAccessLevel: () => state.level,
   useHasFinancialAccess: () => state.financial,
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getAccessLevel: () => state.level,
 }));
 vi.mock("../../hooks/bookingActions/returnActionAvailability", () => ({
   returnActionAvailability: () => ({ block: state.returnBlock, isEarly: state.isEarly }),

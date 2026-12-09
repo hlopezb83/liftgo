@@ -1,7 +1,7 @@
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentVersion } from "@/features/changelog";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { useSidebarOrganizationName } from "@/layouts/hooks/useSidebarOrganizationName";
 import { useVisibleNavGroups } from "@/layouts/hooks/useVisibleNavGroups";
 import { SidebarBranding } from "@/layouts/sidebar/SidebarBranding";

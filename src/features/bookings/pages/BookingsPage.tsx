@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Untranslated } from "@/components/ui/Untranslated";
 import { usePageActions } from "@/contexts/pageActions";
-import { useHasModuleAccess, useUserRole } from "@/features/users";
+import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { BOOKING_STATUSES, STATUS_LABELS } from "@/lib/constants";
 import { Link } from "@/lib/router-compat-ui";

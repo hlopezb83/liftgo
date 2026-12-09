@@ -5,7 +5,7 @@ import Dashboard from "../Dashboard";
 
 const state = vi.hoisted(() => ({ loading: false, canSeeFinancials: false, priority: "overview" }));
 vi.mock("../../components/demo/DemoTour", () => ({ DemoTour: () => null }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("../../hooks/useDashboardSections", () => ({ useDashboardSections: () => ({
   isLoading: state.loading,
   priority: state.priority,

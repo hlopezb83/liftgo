@@ -9,7 +9,7 @@ vi.mock("@/hooks/filters/useTableViewState", () => ({ useTableViewState: () => (
 // Keep the real page → detail → adjustment chain; only data/network and modal
 // shells are substituted. No backend inventory is touched by these tests.
 const mocks = vi.hoisted(() => ({ stock: 12, present: true, mutate: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => true }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false, useIsTabletOrBelow: () => true }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("../../hooks/usePartsInventory", () => ({

@@ -1,4 +1,4 @@
-import { isFxMissing } from "@/features/cash-flow";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { sumMoney, toMxn } from "@/lib/money";
 
 /** Tolerancia monetaria del portal (menos de un centavo no es saldo). */

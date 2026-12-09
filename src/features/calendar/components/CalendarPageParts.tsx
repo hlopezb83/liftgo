@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useLocation } from "@/lib/router-compat";
 import { Link } from "@/lib/router-compat-ui";
 import { formatMtyDate } from "@/lib/utils";

@@ -10,7 +10,7 @@ import { FacturapiTimeoutError } from "../../../../../supabase/functions/_shared
 const mocks = vi.hoisted(() => ({
   canWrite: true, isPending: false, mutate: vi.fn(), config: vi.fn(), pacBoundary: vi.fn(), blocked: new Set<string>(),
 }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
 vi.mock("@/features/bank-reconciliation", () => ({ ReconciliationBadge: () => null }));
 vi.mock("../cfdi/usePaymentComplement", () => ({
   useStampPaymentComplement: () => ({ mutate: mocks.mutate, isPending: mocks.isPending, retryBlockedPaymentIds: mocks.blocked }),

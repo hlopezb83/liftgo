@@ -4,10 +4,10 @@
  * El alta crea la identidad; la edición modifica la relación comercial local.
  * El navegador nunca envía `organization_id`.
  */
-import { prospectKeys } from "@/features/crm";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { prospectKeys } from "@/lib/query/entityKeys";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { callCreateCustomerWithProspectLinkRpc } from "../lib/createCustomerRpc";

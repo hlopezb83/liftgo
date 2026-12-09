@@ -5,3 +5,4 @@ export { CLABE_REGEX, isValidClabe, maskClabe } from "./hooks/useSupplierBankAcc
 export { useSuppliers } from "./hooks/useSuppliers";
 
 export { SupplierField } from "./components/SupplierField";
+export type { BillDetailSheetProps } from "./components/SupplierLinkedExpenses";

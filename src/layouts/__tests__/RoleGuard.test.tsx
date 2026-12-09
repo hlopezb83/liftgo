@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ role: "dispatcher", access: "none", hasPermissions: true }));
 
-vi.mock("@/features/users", () => ({
-  getAccessLevel: (perms: unknown) => perms ? state.access : "none",
-  hasFinancialAccess: (role: string) => role !== "dispatcher",
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.role, isLoading: false, isError: false }),
   useRolePermissions: () => ({ data: state.hasPermissions ? {} : undefined, isLoading: false, isError: false }),
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getAccessLevel: (perms: unknown) => perms ? state.access : "none",
+  hasFinancialAccess: (role: string) => role !== "dispatcher",
 }));
 
 vi.mock("@/layouts/NoAccess", () => ({

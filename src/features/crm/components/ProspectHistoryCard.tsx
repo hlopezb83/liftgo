@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuditLogDetailDialog, HIDDEN_DIFF_FIELDS, formatAuditValue, formatTimestamp, translateAction, translateField, type AuditLog, useAuditLogs } from "@/features/audit";
-import { getAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
+import { getAccessLevel } from "@/lib/rbac";
 interface Props {
   prospectId: string;
 }

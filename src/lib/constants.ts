@@ -128,3 +128,40 @@ export const STATUS_LABELS: Record<string, string> = {
   damaged: "Dañado",
   maintenance_required: "Requiere mantenimiento",
 };
+
+export const LOST_REASONS = [
+  { value: "precio", label: "Precio" },
+  { value: "competencia", label: "Competencia" },
+  { value: "timing", label: "Timing" },
+  { value: "sin_presupuesto", label: "Sin presupuesto" },
+  { value: "no_responde", label: "No responde" },
+  { value: "otro", label: "Otro" },
+] as const;
+
+export const LOST_REASON_LABELS: Record<string, string> = Object.fromEntries(
+  LOST_REASONS.map((r) => [r.value, r.label]),
+);
+
+export const STAGE_LABELS: Record<string, string> = {
+  nuevo_prospecto: "Nuevo Prospecto",
+  contactado: "Contactado",
+  cotizacion_enviada: "Cotización Enviada",
+  negociacion: "Negociación",
+  cerrado_ganado: "Cerrado Ganado",
+  cerrado_perdido: "Cerrado Perdido",
+};
+
+export const MAINTENANCE_WORK_STATUS_LABELS: Record<string, string> = {
+  pending: "Pendiente",
+  in_progress: "En Progreso",
+  waiting_parts: "Esperando Refacciones",
+  completed: "Completado",
+};
+
+export const FUEL_LEVEL_LABELS: Record<string, string> = {
+  Full: "Lleno",
+  "3/4": "3/4",
+  "1/2": "1/2",
+  "1/4": "1/4",
+  Empty: "Vacío",
+};

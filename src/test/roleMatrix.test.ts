@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { getAccessLevel, type PermissionsMap } from "@/features/users";
-import type { AppRole } from "@/features/users";
+import { getAccessLevel, type PermissionsMap } from "@/lib/rbac";
+import type { AppRole } from "@/lib/rbac";
 
 /**
  * Lote 11 — Matriz de roles vs módulos (regresión de la reorganización v6.37.0).

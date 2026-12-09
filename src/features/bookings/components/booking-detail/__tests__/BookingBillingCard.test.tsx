@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { PermissionsMap } from "@/features/users";
+import type { PermissionsMap } from "@/lib/rbac";
 import { BookingBillingCard } from "../BookingBillingCard";
 
 const roleRef = { current: "administrativo" as string };
@@ -11,15 +11,11 @@ const perms: PermissionsMap = {
   dispatcher: { Reservas: "full", Facturas: "read" },
 };
 
-vi.mock("@/features/users", async () => {
-  const actual = await vi.importActual<typeof import("@/features/users")>("@/features/users");
-  return {
-    ...actual,
-    useHasFinancialAccess: () => roleRef.current !== "dispatcher",
-    useUserRole: () => ({ data: roleRef.current }),
-    useRolePermissions: () => ({ data: perms }),
-  };
-});
+vi.mock("@/hooks/rbac", () => ({
+  useHasFinancialAccess: () => roleRef.current !== "dispatcher",
+  useUserRole: () => ({ data: roleRef.current }),
+  useRolePermissions: () => ({ data: perms }),
+}));
 
 vi.mock("../../../hooks/useBookingMutations", () => ({
   useUpdateBooking: () => ({ mutate: vi.fn(), isPending: false }),

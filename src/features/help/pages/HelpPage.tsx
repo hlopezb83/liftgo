@@ -2,7 +2,7 @@ import { useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { HelpPageHeader } from "../components/HelpPageHeader";
 import { ManualSections } from "../components/ManualSections";
 import { ManualEmptyCard, ManualGeneratingCard } from "../components/ManualStateCards";

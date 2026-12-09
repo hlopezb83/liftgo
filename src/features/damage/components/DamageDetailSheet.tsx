@@ -1,4 +1,5 @@
 import { Activity } from "react";
+import { DamagePhotosSection } from "@/components/domain/DamagePhotosSection";
 import { DetailRow } from "@/components/domain/DetailRow";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { WarnIcon, FleetIcon, UserIcon, DocumentIcon, CostIcon, CalendarIcon } from "@/components/icons";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
-import { useHasModuleAccess, useUserRole } from "@/features/users";
+import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import { APP_LOCALE } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { formatMtyDate } from "@/lib/utils";
@@ -15,7 +16,6 @@ import { useRestoreDamageRecord } from "../hooks/useDamageRecords";
 import { hasRecordedActualCost } from "../lib/actualDamageCost";
 import { canUploadDamageEvidence } from "../lib/damageEvidenceAccess";
 import { DamageActions } from "./DamageActions";
-import { DamagePhotosSection } from "./DamagePhotosSection";
 
 interface Props {
   record: DamageRecordWithJoins | null;

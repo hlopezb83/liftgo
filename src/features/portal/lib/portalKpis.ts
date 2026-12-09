@@ -1,4 +1,4 @@
-import { isFxMissing } from "@/features/cash-flow";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { sumMoney, toMxn } from "@/lib/money";
 import { BALANCE_EPSILON } from "./statementRows";
 

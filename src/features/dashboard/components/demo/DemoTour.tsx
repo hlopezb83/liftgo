@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
-import { useHasModuleAccess, useUserRole } from "@/features/users";
+import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { useDemoEvidence, type DemoRequest } from "../../hooks/demo/useDemoEvidence";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALWAYS_VISIBLE_ROUTES, getNavigationAccessLevel, getRouteAccessLevel, type AccessLevel, type PermissionsMap } from "./useRolePermissions";
+import { ALWAYS_VISIBLE_ROUTES, getNavigationAccessLevel, getRouteAccessLevel, type AccessLevel, type PermissionsMap } from "@/lib/rbac";
 
 const permissions: PermissionsMap = {
   dispatcher: { Configuración: "none", "Gestión de Usuarios": "none", Reservas: "full" },

@@ -1,7 +1,8 @@
 // FIX-14: FX faltante en documentos foráneos → excluidos del cash-flow en
 // vez de proyectarse 1:1 (subestimación silenciosa).
 import { describe, it, expect } from "vitest";
-import { isFxMissing, invoiceToItem, billToItem } from "../cashFlowTransformers";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
+import { invoiceToItem, billToItem } from "../cashFlowTransformers";
 
 describe("isFxMissing", () => {
   it("detecta FX faltante para moneda foránea", () => {

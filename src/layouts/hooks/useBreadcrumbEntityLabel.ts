@@ -1,10 +1,11 @@
 import { useIsRestoring, useQuery } from "@tanstack/react-query";
-import { getNavigationAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import {
   breadcrumbLabelQueries,
   resolveBreadcrumbTarget,
   type BreadcrumbFilter,
 } from "@/lib/navigation/breadcrumbResolvers";
+import { getNavigationAccessLevel } from "@/lib/rbac";
 
 function useCanAccessBreadcrumbRoute(pathname: string): boolean {
   const isRestoring = useIsRestoring();

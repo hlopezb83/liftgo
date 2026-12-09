@@ -6,6 +6,8 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MODULES } from "@/lib/rbac";
+
 const operatorState = vi.hoisted(() => ({ data: undefined as boolean | undefined }));
 const roleState = vi.hoisted(() => ({ role: "admin", roleError: false, permissionsError: false, loading: false }));
 
@@ -14,13 +16,11 @@ vi.mock("@/features/platform", () => ({
   ORGANIZATION_WORKSPACE: "/?workspace=organization",
 }));
 
-vi.mock("@/features/users", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/users")>();
+vi.mock("@/hooks/rbac", () => {
   const fullAccess = Object.fromEntries(
-    actual.MODULES.map((module) => [module, "full"]),
+    MODULES.map((module) => [module, "full"]),
   );
   return {
-    ...actual,
     useUserRole: () => ({ data: roleState.loading ? undefined : roleState.role, isError: roleState.roleError }),
     useRolePermissions: () => ({ data: roleState.loading ? undefined : { admin: fullAccess, dispatcher: fullAccess }, isError: roleState.permissionsError }),
   };

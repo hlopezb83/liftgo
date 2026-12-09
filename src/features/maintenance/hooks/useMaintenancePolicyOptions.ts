@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { computeFleetAvailability } from "@/features/availability";
-import { bookingKeys } from "@/features/bookings";
-import { forkliftKeys } from "@/features/fleet";
+import { bookingKeys, forkliftKeys } from "@/lib/query/entityKeys";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { e2eVisibilityFilter } from "@/lib/supabase/constants";
 import { maintenancePolicyKeys } from "../lib/queryKeys";

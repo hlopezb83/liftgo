@@ -25,7 +25,7 @@ vi.mock("@/features/bookings/hooks/useBookings", () => ({
 vi.mock("@/features/deliveries", () => ({
   deliveryQueries: { list: () => ({ queryKey: ["deliveries-offline"], queryFn: async () => [] }) },
 }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false, useHasFinancialAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false, useHasFinancialAccess: () => false }));
 vi.mock("@/features/bookings/hooks/bookingActions/useBookingExtensions", () => ({
   useBookingExtensions: () => ({ data: [] }),
   useExtensionRebillAuthorizations: () => ({ data: [] }),

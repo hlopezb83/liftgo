@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { useIsTabletOrBelow } from "@/hooks/use-mobile";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () => mocks.organization }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: (module: string) => module === "Flota" ? mocks.fleetRead : mocks.bookingRead }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: (module: string) => module === "Flota" ? mocks.fleetRead : mocks.bookingRead }));
 vi.mock("../fetchAvailabilityReasons", () => ({ fetchAvailabilityReasons: (...args: unknown[]) => mocks.fetch(...args) }));
 import { useAvailabilityReasons } from "../useAvailabilityReasons";
 

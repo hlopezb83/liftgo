@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { useHasFinancialAccess, useHasModuleAccess } from "@/features/users";
+import { useHasFinancialAccess, useHasModuleAccess } from "@/hooks/rbac";
 import {
   canOpenStatementDocuments,
   documentKind,

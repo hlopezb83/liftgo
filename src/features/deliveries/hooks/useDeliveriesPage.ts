@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { callDeliveriesPageRpc, parseDeliveriesPage, type DeliveriesPageRpcArgs } from "../lib/deliveriesPageRpc";
 import { deliveryKeys } from "./useDeliveries";
 import type { PaginationState, SortingState } from "@tanstack/react-table";

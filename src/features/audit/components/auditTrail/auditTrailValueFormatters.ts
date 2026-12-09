@@ -1,7 +1,12 @@
-import { STAGE_LABELS, LOST_REASON_LABELS } from "@/features/crm";
-import { MAINTENANCE_WORK_STATUS_LABELS } from "@/features/maintenance";
-import { FUEL_LEVEL_LABELS } from "@/features/returns";
-import { STATUS_LABELS, FUEL_TYPE_LABELS, ROLE_LABELS } from "@/lib/constants";
+import {
+  FUEL_LEVEL_LABELS,
+  FUEL_TYPE_LABELS,
+  LOST_REASON_LABELS,
+  MAINTENANCE_WORK_STATUS_LABELS,
+  ROLE_LABELS,
+  STAGE_LABELS,
+  STATUS_LABELS,
+} from "@/lib/constants";
 import { formatDateMty, formatDateTimeMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { translateTable } from "./auditTrailLabels";

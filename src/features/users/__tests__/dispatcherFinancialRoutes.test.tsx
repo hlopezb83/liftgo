@@ -4,21 +4,19 @@ import type { ComponentType } from "react";
 
 // Use actual route components and actual permission resolution/RoleGuard.
 // Only router registration and the session/data boundary are mocked.
+import { MODULES } from "@/lib/rbac";
+
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: object) => ({ options }),
 }));
 vi.mock("@/layouts/NoAccess", () => ({ NoAccess: () => <div>No financial access</div> }));
-vi.mock("..", async (original) => {
-  const actual = await original<typeof import("..")>();
-  return {
-    ...actual,
-    useUserRole: () => ({ data: "dispatcher", isLoading: false, isError: false }),
-    useRolePermissions: () => ({
-      data: { dispatcher: Object.fromEntries(actual.MODULES.map((module) => [module, "full"])) },
-      isLoading: false, isError: false,
-    }),
-  };
-});
+vi.mock("@/hooks/rbac", () => ({
+  useUserRole: () => ({ data: "dispatcher", isLoading: false, isError: false }),
+  useRolePermissions: () => ({
+    data: { dispatcher: Object.fromEntries(MODULES.map((module) => [module, "full"])) },
+    isLoading: false, isError: false,
+  }),
+}));
 
 const routes = [
   ["invoice list", () => import("@/routes/_main/invoices.index")],

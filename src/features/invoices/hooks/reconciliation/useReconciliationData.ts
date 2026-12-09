@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { isFxMissing } from "@/features/cash-flow";
 import { supabase } from "@/integrations/supabase/client";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { toMxn } from "@/lib/money";
 import { LIST_PAGE_LIMIT, e2eVisibilityFilter } from "@/lib/supabase/constants";
 import { invoiceKeys } from "../../lib/queryKeys";

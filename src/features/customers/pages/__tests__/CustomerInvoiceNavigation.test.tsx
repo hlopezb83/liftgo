@@ -16,12 +16,15 @@ const invoiceId = "22222222-2222-4222-8222-222222222222";
 const listOrigin = "/customers?q=QA-AUDIT#main-content";
 const customerOrigin = `/customers/${customerId}`;
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "admin" }),
   useRolePermissions: () => ({ data: {} }),
-  getAccessLevel: () => access.level,
   useHasModuleAccess: () => true,
   useHasFinancialAccess: () => access.financial,
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getAccessLevel: () => access.level,
 }));
 // Keep the real layout, list/table, detail, invoice row and return buttons.
 // Only unrelated shell widgets and backend data are replaced offline.
@@ -33,7 +36,6 @@ vi.mock("@/layouts/TopbarUserMenu", () => ({ TopbarUserMenu: () => null }));
 vi.mock("@/layouts/OfflineBanner", () => ({ OfflineBanner: () => null }));
 vi.mock("@/features/feedback", () => ({ FeedbackFab: () => null }));
 vi.mock("@/features/system/components/GlobalSearch", () => ({ GlobalSearch: () => null }));
-vi.mock("@/features/crm", () => ({ useUpdateProspect: () => ({ mutate: vi.fn() }) }));
 vi.mock("../../hooks/customerQueries", () => ({
   useCustomersIncremental: () => ({ data: { pages: [[{ id: customerId, name: "QA-AUDIT", rfc: null, phone: null, email: null }]] }, isLoading: false, isError: false,
     refetch: vi.fn(), hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),

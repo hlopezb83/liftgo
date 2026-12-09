@@ -1,4 +1,4 @@
-// R7 Bloque 19d: reglas puras para adjuntos de flota.
+// R7 Bloque 19d: reglas puras para adjuntos de flota y proveedores.
 
 export const DOC_ACCEPT = "application/pdf,image/*";
 export const DOC_MAX_BYTES = 5 * 1024 * 1024; // 5MB

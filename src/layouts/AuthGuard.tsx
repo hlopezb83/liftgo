@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { AuthPage, useRecoveryStatus } from "@/features/auth";
 import { platformEntryDestination, usePlatformOperatorStatus } from "@/features/platform";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { OfflineBanner } from "@/layouts/OfflineBanner";
 import { OrganizationGate } from "@/layouts/OrganizationGate";
 import { useLocation } from "@/lib/router-compat";

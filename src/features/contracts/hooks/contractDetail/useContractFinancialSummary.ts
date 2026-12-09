@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { invoiceKeys } from "@/features/invoices";
 import { supabase } from "@/integrations/supabase/client";
 import { ISSUED_INVOICE_STATUSES, isIssuedInvoiceStatus } from "@/lib/domain/invoiceStatus";
 import { toMxn } from "@/lib/money";
+import { invoiceKeys } from "@/lib/query/entityKeys";
 import { attributedRentalSubtotal, type InvoiceBookingLink } from "../../lib/invoiceRentalAttribution";
 
 type InvoiceSummaryRow = { id: string; subtotal: number | null; status: string };

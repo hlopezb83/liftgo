@@ -16,7 +16,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/contexts/OrganizationContext", () => ({
   useVerifiedOrganizationId: () => context.organizationId,
 }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: context.role }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({

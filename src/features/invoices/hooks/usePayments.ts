@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
-import { reportKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
+import { cashFlowProjectionKeys, reportKeys } from "@/lib/query/entityKeys";
 // FIX-R3-05: los reportes de ingresos/utilidad dependen de los pagos.
 import { invoiceKeys, paymentKeys } from "../lib/queryKeys";
 
@@ -65,7 +64,7 @@ export function useCreatePayment() {
       return data;
     },
     // M-12: los pagos mueven la proyección de flujo de caja — invalidarla.
-    invalidateKeys: [paymentKeys.all, invoiceKeys.all, DASHBOARD_FINANCIAL_KPIS_KEY, reportKeys.all, cashFlowProjectionQueries.keys.all],
+    invalidateKeys: [paymentKeys.all, invoiceKeys.all, DASHBOARD_FINANCIAL_KPIS_KEY, reportKeys.all, cashFlowProjectionKeys.all],
     errorTitle: "Error al registrar pago",
   });
 }
@@ -83,7 +82,7 @@ export function useUpdatePayment() {
       return data;
     },
     // M-12: los pagos mueven la proyección de flujo de caja — invalidarla.
-    invalidateKeys: [paymentKeys.all, invoiceKeys.all, DASHBOARD_FINANCIAL_KPIS_KEY, reportKeys.all, cashFlowProjectionQueries.keys.all],
+    invalidateKeys: [paymentKeys.all, invoiceKeys.all, DASHBOARD_FINANCIAL_KPIS_KEY, reportKeys.all, cashFlowProjectionKeys.all],
     errorTitle: "Error al actualizar pago",
   });
 }

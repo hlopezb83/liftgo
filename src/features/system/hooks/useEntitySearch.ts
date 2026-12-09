@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
-import { getAccessLevel, hasFinancialAccess, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
+import { getAccessLevel, hasFinancialAccess } from "@/lib/rbac";
 import { EMPTY_SEARCH_RESULTS, normalizeEntitySearchTerm, searchEntities, type EntitySearchPermissions } from "../lib/globalSearchRpc";
 export type { EntityResults, EntitySearchPermissions } from "../lib/globalSearchRpc";
 

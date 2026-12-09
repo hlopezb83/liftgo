@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useHasFinancialAccess, useUserRole } from "@/features/users";
+import { useHasFinancialAccess, useUserRole } from "@/hooks/rbac";
 import { isValidUuid } from "@/lib/isValidUuid";
 import { useCustomerDetailActions } from "./customerDetail/useCustomerDetailActions";
 import { useCustomerDetailDialogs } from "./customerDetail/useCustomerDetailDialogs";

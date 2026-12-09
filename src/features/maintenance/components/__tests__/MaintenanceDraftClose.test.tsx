@@ -5,7 +5,7 @@ import { MaintenanceDetailSheet } from "../MaintenanceDetailSheet";
 import { KanbanMaintenanceDetailSheet } from "../kanban/KanbanMaintenanceDetailSheet";
 import type { MaintenanceLog } from "../../hooks/useMaintenanceLogs";
 
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }), useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }), useHasModuleAccess: () => true }));
 vi.mock("@/features/suppliers", () => ({ useSuppliers: () => ({ data: [] }) }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));

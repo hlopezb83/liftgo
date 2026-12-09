@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STAFF_ROLES, ROLE_LABELS, ROLE_COLORS } from "@/lib/constants";
+import type { AppRole } from "@/lib/rbac";
 import { useInviteUser } from "../hooks/useUserManagement";
-import type { AppRole } from "../hooks/useUserRole";
 
 // v7.226.0 · E2E-N7: validar email antes de invocar la edge function.
 const inviteEmailSchema = z.string().trim().email("Ingresa un correo válido");

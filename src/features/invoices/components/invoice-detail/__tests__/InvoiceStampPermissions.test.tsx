@@ -7,13 +7,16 @@ import { InvoiceDetailActions } from "../InvoiceDetailActions";
 
 const mocks = vi.hoisted(() => ({ role: "admin", accessLevel: "full" }));
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: mocks.role, isLoading: false, isError: false }),
   useRolePermissions: () => ({
     data: { [mocks.role]: { Facturas: mocks.accessLevel } },
     isLoading: false,
     isError: false,
   }),
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
   getAccessLevel: (permissions: Record<string, Record<string, string>>, role: string, module: string) =>
     permissions?.[role]?.[module] ?? "none",
 }));

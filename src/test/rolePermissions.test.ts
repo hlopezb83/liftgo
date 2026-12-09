@@ -10,7 +10,8 @@ async function waitUntil(predicate: () => boolean, timeout = 3000) {
 }
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
-import { getAccessLevel, type PermissionsMap, useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
+import { getAccessLevel, type PermissionsMap } from "@/lib/rbac";
 // ---- Supabase + Auth mocks ----
 const selectMock = vi.fn();
 

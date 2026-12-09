@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import BankAccountsPage from "../BankAccountsPage";
 
 const state = vi.hoisted(() => ({ canWrite: false }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => state.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.canWrite }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsTabletOrBelow: () => true }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));

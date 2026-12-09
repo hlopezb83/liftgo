@@ -12,15 +12,14 @@ const delivery = {
 };
 const booking = { id: "old-booking", booking_number: "RSV-0001", end_date: "2026-11-13" };
 
-vi.mock("@/features/bookings", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/bookings")>(),
+vi.mock("@/hooks/useBookingQueries", () => ({
   useBooking: (id: string) => mocks.booking(id),
   useBookings: () => { throw new Error("El detalle no debe depender del listado limitado"); },
 }));
 vi.mock("@/features/fleet", () => ({
   useForkliftMap: () => ({ forkliftMap: new Map() }),
 }));
-vi.mock("@/features/users", () => ({ useUserRole: () => ({ data: "admin" }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }) }));
 vi.mock("../../hooks/useDeliveries", () => ({
   useDelivery: () => ({ data: delivery, isLoading: false, isError: false }),
   useDeliveries: () => ({ data: [] }),

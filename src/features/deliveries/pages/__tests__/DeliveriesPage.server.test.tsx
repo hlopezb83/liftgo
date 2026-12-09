@@ -9,7 +9,7 @@ import DeliveriesPage from "../DeliveriesPage";
 
 const state = vi.hoisted(() => ({ mobile: false, error: false, loading: false, retry: vi.fn(), requests: [] as DeliveriesFilters[] }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile, useIsTabletOrBelow: () => state.mobile }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => true }));
 vi.mock("@/features/fleet", () => ({ useForkliftMap: () => { throw new Error("General page must not load the whole fleet"); } }));
 vi.mock("../../components/DeliveryFormDialog", () => ({ DeliveryFormDialog: () => null }));
 vi.mock("../../hooks/useOverdueDeliveriesPage", () => ({ useOverdueDeliveriesPage: () => { throw new Error("General page must not call overdue RPC"); } }));

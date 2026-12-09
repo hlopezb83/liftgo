@@ -1,6 +1,7 @@
 import { useIsRestoring } from "@tanstack/react-query";
-import { getAccessLevel, hasFinancialAccess, type AccessLevel, type AppRole, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { NoAccess } from "@/layouts/NoAccess";
+import { getAccessLevel, hasFinancialAccess, type AccessLevel, type AppRole } from "@/lib/rbac";
 import type { ReactNode } from "react";
 
 interface RoleGuardProps {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ user: { id: "actor-a", email: "admin@example.com" } as { id: string; email: string } | null, org: "org-a" as string | undefined }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user }) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useVerifiedOrganizationId: () => state.org }));
-vi.mock("@/features/users/hooks/useUserRole", () => ({ useUserRole: () => ({ data: "admin" }) }));
+vi.mock("@/hooks/rbac", () => ({ useUserRole: () => ({ data: "admin" }) }));
 vi.mock("@/lib/observability/identity", () => ({ syncSentryIdentity: vi.fn().mockReturnValue(1), clearSentryIdentity: vi.fn().mockReturnValue(true) }));
 import { AuthSnapshotSync } from "@/features/users/components/AuthSnapshotSync";
 import { companySettingsKeys } from "@/features/company-settings/lib/queryKeys";

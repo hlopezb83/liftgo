@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BookingWithForklift } from "@/features/bookings";
 import { useCompanySettings } from "@/features/company-settings";
 import { useQuote } from "@/features/quotes";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { parseLineItems } from "@/lib/domain/lineItems";

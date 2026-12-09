@@ -1,7 +1,8 @@
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useUserRole, type AppRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
+import type { AppRole } from "@/lib/rbac";
 import { callRpc } from "@/lib/rpc";
 
 export interface ForkliftFinancials {

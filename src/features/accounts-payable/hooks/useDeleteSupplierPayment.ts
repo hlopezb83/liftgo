@@ -1,8 +1,8 @@
 import { reconciliationStatusKey } from "@/features/bank-reconciliation";
 import { bankLineKeys } from "@/features/bank-reconciliation";
-import { cashFlowProjectionQueries } from "@/features/cash-flow";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
+import { cashFlowProjectionKeys } from "@/lib/query/entityKeys";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { exportablePayableQueries } from "./useExportablePayables";
 import { PAYMENT_BATCHES_QK } from "./usePaymentBatches";
@@ -40,7 +40,7 @@ export function useDeleteSupplierPayment(opts?: { onBusinessBlock?: (block: Busi
       supplierBillKeys.detail(vars.billId),
       ["accounts_payable_kpis"],
       exportablePayableQueries.keys.all,
-      cashFlowProjectionQueries.keys.all,
+      cashFlowProjectionKeys.all,
       PAYMENT_BATCHES_QK,
       ["dashboard-financial-kpis"],
       ["cash-flow"],

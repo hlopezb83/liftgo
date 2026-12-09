@@ -68,7 +68,7 @@ vi.mock("@/contexts/OrganizationContext", () => ({
   useVerifiedPortalCustomerId: () => undefined,
 }));
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "admin", isLoading: false }),
 }));
 vi.mock("@/features/platform", () => ({

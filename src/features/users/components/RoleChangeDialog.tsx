@@ -1,7 +1,7 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ROLE_LABELS, ROLE_COLORS } from "@/lib/constants";
+import type { AppRole } from "@/lib/rbac";
 import { useUpdateRole, type UserRow } from "../hooks/useUserManagement";
-import type { AppRole } from "../hooks/useUserRole";
 
 interface RoleChangeDialogProps {
   target: { user: UserRow; newRole: AppRole } | null;

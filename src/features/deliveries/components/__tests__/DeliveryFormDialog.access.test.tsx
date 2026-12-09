@@ -23,10 +23,10 @@ vi.mock("../DeliveryFormFields", () => ({
   ),
 }));
 
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasModuleAccess: () => access.canWrite,
 }));
-vi.mock("@/features/bookings", () => ({
+vi.mock("@/hooks/useBookingQueries", () => ({
   useConfirmedBookingsForDelivery: () => ({ data: { pages: [[]] }, isLoading: false, isFetchingNextPage: false, isError: false, hasNextPage: false, fetchNextPage: vi.fn() }),
 }));
 vi.mock("@/features/fleet", () => ({

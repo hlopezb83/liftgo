@@ -2,17 +2,17 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EntityResults } from "../../hooks/useEntitySearch";
 
+import { MODULES } from "@/lib/rbac";
+
 const state = vi.hoisted(() => ({
   quotes: true, routeQuotes: "read" as "none" | "read" | "full", financial: false,
   roleError: false, permissionsError: false, fetching: false, pending: false, error: false,
   canSearch: true, resolvingAccess: false, accessError: false, data: undefined as EntityResults | undefined, debounce: undefined as string | undefined,
   navigate: vi.fn(), retry: vi.fn(), retryAccess: vi.fn(),
 }));
-vi.mock("@/features/users", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/users")>();
-  const full = Object.fromEntries(actual.MODULES.map((module) => [module, "full"]));
+vi.mock("@/hooks/rbac", () => {
+  const full = Object.fromEntries(MODULES.map((module) => [module, "full"]));
   return {
-    ...actual,
     useHasFinancialAccess: () => state.financial,
     useHasModuleAccess: () => state.quotes,
     useUserRole: () => ({ data: "sales", isError: state.roleError }),

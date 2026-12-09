@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ identity: "user-a:org-a", org: "org-a", allowed: true, fetch: vi.fn(), save: vi.fn(), error: vi.fn() }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => state.identity }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useVerifiedOrganizationId: () => state.org }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => state.allowed }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.allowed }));
 vi.mock("../invoiceQueries", () => ({ fetchInvoicesForExport: state.fetch }));
 vi.mock("@/lib/exportCsv", () => ({ exportToCsvGuarded: state.save }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: state.error }));

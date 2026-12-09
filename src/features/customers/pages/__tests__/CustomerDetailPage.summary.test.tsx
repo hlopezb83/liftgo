@@ -11,11 +11,14 @@ const id = "00000000-0000-4000-8000-000000000031";
 const summary: CustomerSummary = { bookings: [], invoices: [], totals: { total_invoiced: 1500, total_paid: 400, outstanding_revenue: 1100 } };
 vi.mock("@/lib/rpc", () => ({ callRpc: () => state.read() }));
 vi.mock("@/lib/pdf/customerStatement", () => ({ exportCustomerStatementPdf: state.pdf }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasFinancialAccess: () => state.financial,
   useUserRole: () => ({ data: "admin" }), useRolePermissions: () => ({ data: {} }),
-  getAccessLevel: () => state.access,
   useHasModuleAccess: (_module: string, minimum: string) => minimum === "full" ? state.access === "full" : state.access !== "none",
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getAccessLevel: () => state.access,
 }));
 vi.mock("../../hooks/useCustomers", () => ({
   useCustomer: () => ({ data: { id, name: "QA Cliente", notes: "Contacto disponible" }, isLoading: false, isError: false, refetch: vi.fn() }),

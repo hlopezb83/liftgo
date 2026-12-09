@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { forkliftKeys } from "@/features/fleet";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { forkliftKeys } from "@/lib/query/entityKeys";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { e2eVisibilityFilter } from "@/lib/supabase/constants";
 

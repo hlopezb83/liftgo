@@ -14,7 +14,6 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 vi.mock("@/features/quotes", () => ({
-  quoteKeys: { all: ["quotes"] },
   hasQuotedDiscount: (...args: unknown[]) => mockHasQuotedDiscount(...args),
 }));
 

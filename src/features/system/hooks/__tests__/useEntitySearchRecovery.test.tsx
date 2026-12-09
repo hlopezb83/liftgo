@@ -17,7 +17,7 @@ vi.mock("@/integrations/supabase/client", async () => {
   }) };
 });
 // Real useUserRole/useRolePermissions, QueryClient and SDK. Only HTTP is synthetic.
-import { MODULES } from "@/features/users";
+import { MODULES } from "@/lib/rbac";
 import { useEntitySearch } from "../useEntitySearch";
 
 const clients: QueryClient[] = [];

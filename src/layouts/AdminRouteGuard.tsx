@@ -1,5 +1,5 @@
 import { useIsRestoring } from "@tanstack/react-query";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { NoAccess } from "@/layouts/NoAccess";
 import type { ReactNode } from "react";
 

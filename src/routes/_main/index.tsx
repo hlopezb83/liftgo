@@ -1,9 +1,10 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { getAccessLevel, useRolePermissions, useUserRole } from "@/features/users";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { NoAccess } from "@/layouts/NoAccess";
 import { RoleGuard } from "@/layouts/RoleGuard";
+import { getAccessLevel } from "@/lib/rbac";
 
 const DashboardLazy = lazy(() => import("@/features/dashboard/pages/Dashboard"));
 

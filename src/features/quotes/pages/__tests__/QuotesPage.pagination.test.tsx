@@ -10,7 +10,7 @@ import QuotesPage from "../QuotesPage";
 const state = vi.hoisted(() => ({ mobile: false, error: false, loading: false, retry: vi.fn(), requests: [] as QuotesPageFilters[] }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile, useIsTabletOrBelow: () => state.mobile }));
 vi.mock("@/contexts/pageActions", () => ({ usePageActions: () => undefined }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => false }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => false }));
 vi.mock("@/layouts/RoleGuard", () => ({ RoleGuard: () => null }));
 vi.mock("../../hooks/quoteDetail/useQuoteDetailData", () => ({ isPublicoGeneral: () => false }));
 vi.mock("../../hooks/useQuotes", () => ({ quoteQueries: { detail: vi.fn() } }));

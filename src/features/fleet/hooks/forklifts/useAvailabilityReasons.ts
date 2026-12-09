@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { toYMD } from "@/lib/date/toYMD";
 import { forkliftKeys } from "../../lib/queryKeys";
 import { fetchAvailabilityReasons } from "./fetchAvailabilityReasons";

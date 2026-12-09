@@ -1,4 +1,5 @@
-import { getAccessLevel, hasFinancialAccess, useRolePermissions, type AccessLevel } from "./useRolePermissions";
+import { getAccessLevel, hasFinancialAccess, type AccessLevel } from "@/lib/rbac";
+import { useRolePermissions } from "./useRolePermissions";
 import { useUserRole } from "./useUserRole";
 
 /**

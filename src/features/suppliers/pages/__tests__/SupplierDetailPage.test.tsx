@@ -24,7 +24,7 @@ vi.mock("../../hooks/useSupplierLinkedActivity", () => ({
   useSupplierLinkedMaintenance: () => useMaintenanceLogsMock(),
 }));
 
-vi.mock("@/features/fleet", () => ({
+vi.mock("@/components/domain/DocumentAttachments", () => ({
   DocumentAttachments: () => null,
 }));
 

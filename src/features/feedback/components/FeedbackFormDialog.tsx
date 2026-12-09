@@ -5,7 +5,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { useLocation } from "@/lib/router-compat";
 import { useCreateFeedback } from "../hooks/useCreateFeedback";

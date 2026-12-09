@@ -12,7 +12,7 @@ vi.mock("@/components/layout/ListPageLayout", () => ({
   }) => <>{actions}<button onClick={() => onRowClick({ id: "customer-1" })}>Abrir fila</button>{mobileCardRender({ id: "customer-1" })}</>,
 }));
 vi.mock("@/contexts/pageActions", () => ({ usePageActions: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => state.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.canWrite }));
 vi.mock("@/hooks/filters/useTableFilters", () => ({
   useTableFilters: () => ({ values: { q: "" }, set: vi.fn(), reset: vi.fn(), hasActive: false, filtered: [] }),
 }));

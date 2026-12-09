@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 import { useCashFlowDraft } from "../hooks/useCashFlowDraft";
 import { useCashFlowSettings, useUpdateCashFlowSettings } from "../hooks/useCashFlowSettings";
 

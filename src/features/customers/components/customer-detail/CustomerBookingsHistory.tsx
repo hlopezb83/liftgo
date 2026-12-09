@@ -2,7 +2,7 @@ import { ROUTES } from "@/app-routes/routes";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { CalendarDays } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange } from "@/lib/utils";
 

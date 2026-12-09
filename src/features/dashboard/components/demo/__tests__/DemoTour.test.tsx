@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "user-a" } }) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () => state.organization }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.role, isLoading: state.roleLoading, isError: state.roleError }),
   useHasModuleAccess: () => state.permissions,
 }));

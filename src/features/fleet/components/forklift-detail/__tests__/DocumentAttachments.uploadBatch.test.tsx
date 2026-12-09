@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DocumentAttachments } from "../DocumentAttachments";
+import { DocumentAttachments } from "@/components/domain/DocumentAttachments";
 
 const state = vi.hoisted(() => ({
   upload: vi.fn(), success: vi.fn(), validation: vi.fn(), canManage: true,
   identity: "user:org:internal" as string | null,
 }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => state.canManage }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.canManage }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => state.identity }));
 vi.mock("@/hooks/useDocuments", () => ({
   useDocuments: () => ({ data: [], isLoading: false, isError: false }),

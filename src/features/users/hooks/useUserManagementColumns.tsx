@@ -7,9 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { STAFF_ROLES } from "@/lib/constants";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import type { AppRole } from "@/lib/rbac";
 import { RoleBadge } from "../components/RoleBadge";
 import type { UserRow } from "./useUserManagement";
-import type { AppRole } from "./useUserRole";
 
 type UserItem = UserRow & { id?: string };
 

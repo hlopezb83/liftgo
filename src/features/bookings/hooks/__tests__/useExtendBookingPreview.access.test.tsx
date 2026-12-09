@@ -10,10 +10,10 @@ const state = vi.hoisted(() => ({
   role: { data: "admin" as AppRole | null | undefined, isLoading: false, isError: false },
   read: vi.fn(),
 }));
-vi.mock("@/features/users/hooks/useUserRole", () => ({ useUserRole: () => state.role }));
+vi.mock("@/hooks/rbac/useUserRole", () => ({ useUserRole: () => state.role }));
 // Keep the production financial-permission policy, not a canned preview or gate.
-vi.mock("@/features/users", async () => ({
-  ...await vi.importActual("@/features/users/hooks/useHasModuleAccess"),
+vi.mock("@/hooks/rbac", async () => ({
+  ...await vi.importActual<typeof import("@/hooks/rbac/useHasModuleAccess")>("@/hooks/rbac/useHasModuleAccess"),
 }));
 vi.mock("@/features/fleet", () => ({ useForklifts: () => ({ data: [{
   id: "forklift-1", name: "Synthetic", daily_rate: 100, weekly_rate: null, monthly_rate: null,

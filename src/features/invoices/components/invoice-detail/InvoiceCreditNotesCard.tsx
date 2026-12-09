@@ -3,7 +3,7 @@ import { useConfirm } from "@/components/feedback/useConfirm";
 import { AddIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import type { Tables } from "@/integrations/supabase/types";
 import { useRefreshCreditNoteCancellationStatus } from "../../hooks/cfdi/useRefreshCancellationStatus";
 import {

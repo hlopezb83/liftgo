@@ -5,7 +5,6 @@ export { ForkliftSelector } from "./components/ForkliftSelector";
 export { ForkliftAvailabilityHelp } from "./components/ForkliftAvailabilityHelp";
 export { EquipmentAvailabilityLookup } from "./components/EquipmentAvailabilityLookup";
 export { MarkAvailableDialog } from "./components/MarkAvailableDialog";
-export { DocumentAttachments } from "./components/forklift-detail/DocumentAttachments";
 export { useAssignForklift, useQuoteAssignments, useUnassignForklift } from "./hooks/forklifts/useAssignForklifts";
 export { useAvailableForklifts } from "./hooks/forklifts/useAvailableForklifts";
 export { useForkliftMap } from "./hooks/forklifts/useForkliftMap";
@@ -28,4 +27,3 @@ export {
   useUpdateEquipmentModel,
 } from "./hooks/useEquipmentModels";
 export { type InsuranceAlertsData, useInsuranceAlerts } from "./hooks/useInsuranceAlerts";
-export { fleetKeys, forkliftKeys, quoteAssignedForkliftKeys, statusLogKeys } from "./lib/queryKeys";

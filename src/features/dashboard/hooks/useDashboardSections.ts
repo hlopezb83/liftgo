@@ -2,8 +2,9 @@
 import { differenceInDays, parseISO } from "date-fns";
 import { useInsuranceAlerts } from "@/features/fleet";
 import { useUpcomingInvoices } from "@/features/invoices";
-import { hasFinancialAccess, useHasModuleAccess, useUserRole } from "@/features/users";
+import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import { toMxn } from "@/lib/money";
+import { hasFinancialAccess } from "@/lib/rbac";
 import { nowMty } from "@/lib/utils";
 import { dashboardPriority } from "../lib/dashboardPriority";
 import {

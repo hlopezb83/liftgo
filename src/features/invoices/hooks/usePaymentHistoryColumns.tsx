@@ -5,7 +5,7 @@ import { EditIcon, StampIcon, DocumentIcon, FileCode2, ErrorIcon, RefreshIcon } 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReconciliationBadge } from "@/features/bank-reconciliation";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";

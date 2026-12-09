@@ -5,7 +5,7 @@ import { MaintenanceDetailSheet } from "../MaintenanceDetailSheet";
 import type { MaintenanceLog } from "../../hooks/useMaintenanceLogs";
 
 const { role, edit } = vi.hoisted(() => ({ role: { value: "admin" }, edit: vi.fn() }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: role.value }),
   useHasModuleAccess: () => true,
 }));

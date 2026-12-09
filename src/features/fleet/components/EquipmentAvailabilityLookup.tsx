@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { toYMD } from "@/lib/date/toYMD";
 import { useAvailabilityReasons } from "../hooks/forklifts/useAvailabilityReasons";
 import { AvailabilityReasonsContent } from "./AvailabilityReasonsContent";

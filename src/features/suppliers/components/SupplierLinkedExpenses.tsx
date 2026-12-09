@@ -1,12 +1,11 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ComponentType } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { DocumentIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SupplierBillDetailSheet } from "@/features/accounts-payable";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency, formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 
@@ -21,6 +20,13 @@ const columns: ColumnDef<LinkedExpense>[] = [
     : formatCurrency(row.original.amount) },
 ];
 
+export interface BillDetailSheetProps {
+  billId: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
+}
+
 interface Props {
   expenses: LinkedExpense[];
   isLoading: boolean;
@@ -28,10 +34,13 @@ interface Props {
   isFetching: boolean;
   error: unknown;
   onRetry: () => void;
+  BillDetailSheet?: ComponentType<BillDetailSheetProps>;
 }
 
-export function SupplierLinkedExpenses({ expenses, isLoading, isError, isFetching, error, onRetry }: Props) {
-  const canViewBills = useHasModuleAccess("Facturas de Proveedor", "read");
+export function SupplierLinkedExpenses({
+  expenses, isLoading, isError, isFetching, error, onRetry, BillDetailSheet,
+}: Props) {
+  const canViewBills = useHasModuleAccess("Facturas de Proveedor", "read") && Boolean(BillDetailSheet);
   const [billId, setBillId] = useState<string | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -59,6 +68,14 @@ export function SupplierLinkedExpenses({ expenses, isLoading, isError, isFetchin
           )}
       </CardContent>
     </Card>
-    {canViewBills && <SupplierBillDetailSheet key={billId} billId={billId} open={billOpen} onOpenChange={setBillOpen} onCloseAutoFocus={restoreFocus} />}
+    {canViewBills && BillDetailSheet && (
+      <BillDetailSheet
+        key={billId}
+        billId={billId}
+        open={billOpen}
+        onOpenChange={setBillOpen}
+        onCloseAutoFocus={restoreFocus}
+      />
+    )}
   </>;
 }

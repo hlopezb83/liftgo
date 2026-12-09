@@ -1,8 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { bookingKeys } from "@/features/bookings";
-import { fleetKeys, forkliftKeys } from "@/features/fleet";
 import { countLabel } from "@/lib/format/countLabel";
+import { bookingKeys, fleetKeys, forkliftKeys } from "@/lib/query/entityKeys";
 import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { quoteKeys } from "../useQuotes";
 import {

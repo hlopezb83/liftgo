@@ -1,4 +1,4 @@
-import { useUserRole } from "@/features/users";
+import { useUserRole } from "@/hooks/rbac";
 
 /** These banking snapshots retain the existing Admin/Administrative role scope. */
 export function useCanManagePaymentBatches(hasFullAccess: boolean): boolean {

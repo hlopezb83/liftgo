@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { exportToCsvGuarded } from "@/lib/exportCsv";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { notifyError } from "@/lib/ui/appFeedback";

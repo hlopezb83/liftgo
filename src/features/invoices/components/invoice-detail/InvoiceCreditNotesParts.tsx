@@ -3,7 +3,7 @@ import { StampIcon, DocumentIcon, DownloadIcon, ErrorIcon, DeleteIcon, RefreshIc
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useHasModuleAccess } from "@/features/users";
+import { useHasModuleAccess } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { CREDIT_NOTE_MOTIVE_LABELS as MOTIVE_LABELS } from "../../lib/creditNoteMotives";

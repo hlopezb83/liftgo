@@ -16,10 +16,13 @@ const logs = [
   },
 ];
 
-vi.mock("@/features/users", () => ({
-  getAccessLevel: () => state.access,
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.role, isLoading: false, isError: false }),
   useRolePermissions: () => ({ data: {}, isLoading: false, isError: false }),
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
+  getAccessLevel: () => state.access,
 }));
 
 vi.mock("@/features/audit", () => ({

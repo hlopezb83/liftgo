@@ -8,9 +8,12 @@ const state = vi.hoisted(() => ({
   upcomingRefetch: vi.fn(),
   upcoming: { data: [{ id: "cached-invoice" }] as { id: string }[] | undefined, isError: false },
 }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.role }),
   useHasModuleAccess: () => state.canReadInvoices,
+}));
+vi.mock("@/lib/rbac", async (orig) => ({
+  ...await orig<typeof import("@/lib/rbac")>(),
   hasFinancialAccess: (role: string | null | undefined) => !!role && role !== "dispatcher",
 }));
 vi.mock("@/features/fleet", () => ({

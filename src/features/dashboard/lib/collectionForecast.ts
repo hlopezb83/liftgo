@@ -1,5 +1,5 @@
 import { addDays, parseISO, startOfDay } from "date-fns";
-import { isFxMissing as isFxMissingCanonical } from "@/features/cash-flow";
+import { isFxMissing as isFxMissingCanonical } from "@/lib/fx/isFxMissing";
 import { sumMoney, toMxn } from "@/lib/money";
 import { nowMty } from "@/lib/utils";
 

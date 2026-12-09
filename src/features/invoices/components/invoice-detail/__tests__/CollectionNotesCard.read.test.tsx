@@ -5,7 +5,7 @@ import { CollectionNotesCard } from "../CollectionNotesCard";
 const query = vi.hoisted(() => ({ data: undefined as { id: string; note: string; created_at: string; next_followup_date: string | null }[] | undefined,
   isLoading: false, isError: true, isSuccess: false, isFetching: false, refetch: vi.fn() }));
 const mutate = vi.hoisted(() => vi.fn());
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => true }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => true }));
 vi.mock("../../../hooks/collections/useCollectionNotes", () => ({
   useCollectionNotes: () => query, useCreateCollectionNote: () => ({ mutate, isPending: false }),
 }));

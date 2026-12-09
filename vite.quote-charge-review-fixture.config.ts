@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: [
     { find: "@/features/users", replacement: fixtures },
+    { find: "@/hooks/rbac", replacement: fixtures },
     { find: "@/lib/router-compat-ui", replacement: fixtures },
     { find: /^\.\.\/\.\.\/hooks\/useQuoteChargeLegacyReview$/, replacement: fixtures },
     { find: "@", replacement: resolve("src") },

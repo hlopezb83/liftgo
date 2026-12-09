@@ -5,15 +5,13 @@
  * mantener `useCashFlowProjection` reducido a orquestación de queries.
  */
 import currency from "currency.js";
-import { isFxMissing, resolveVatRatePercent, toMxn } from "@/lib/money";
+import { isFxMissing } from "@/lib/fx/isFxMissing";
+import { resolveVatRatePercent, toMxn } from "@/lib/money";
 import type { CashFlowItem } from "./cashFlowUtils";
 
 // Re-export para preservar retro-compatibilidad con importadores existentes.
 // La implementación canónica vive en `@/lib/money`.
 export { toMxn };
-
-// Canonical predicate is shared by financial aggregates.
-export { isFxMissing } from "@/lib/money";
 
 export interface InvoiceRow {
   id: string;

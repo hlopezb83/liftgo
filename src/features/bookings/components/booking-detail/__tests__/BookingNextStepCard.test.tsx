@@ -6,12 +6,14 @@ import { TestRouter } from "@/test/router";
 import { BookingNextStepCard } from "../BookingNextStepCard";
 
 const state = vi.hoisted(() => ({ read: true, write: true, booking: vi.fn(), transports: vi.fn(), mutate: vi.fn(), selector: vi.fn(), fleet: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: (_module: string, access: string) => access === "full" ? state.write : state.read }));
-vi.mock("@/features/bookings", () => ({ useConfirmedBookingsForDelivery: (enabled: boolean) => {
-  state.selector(enabled);
-  return { data: { pages: [[]] }, isLoading: false, isError: false, hasNextPage: false };
-} }));
-vi.mock("../../../hooks/useBookings", () => ({ bookingQueries: { detail: (id: string) => ({ queryKey: ["bookings", "detail", id], queryFn: state.booking }) } }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: (_module: string, access: string) => access === "full" ? state.write : state.read }));
+vi.mock("@/hooks/useBookingQueries", () => ({
+  bookingQueries: { detail: (id: string) => ({ queryKey: ["bookings", "detail", id], queryFn: state.booking }) },
+  useConfirmedBookingsForDelivery: (enabled: boolean) => {
+    state.selector(enabled);
+    return { data: { pages: [[]] }, isLoading: false, isError: false, hasNextPage: false };
+  },
+}));
 vi.mock("@/features/fleet", () => ({
   useForkliftMap: (enabled: boolean) => { state.fleet(enabled); return { forklifts: [] }; }, useForklift: () => ({ data: null }), useActiveDrivers: () => ({ data: [] }),
 }));

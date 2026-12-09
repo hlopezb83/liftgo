@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import type { AppRole, PermissionsMap } from "@/features/users";
+import type { AppRole, PermissionsMap } from "@/lib/rbac";
 
 const state = vi.hoisted(() => ({
   userId: "user-a" as string | undefined, authLoading: false,
@@ -14,8 +14,8 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.userId ? { id: state.userId } : null, isLoading: state.authLoading }) }));
 vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () => ({ status: state.orgStatus, organizationId: state.organizationId }) }));
-vi.mock("@/features/users", async (original) => ({
-  ...await original<typeof import("@/features/users")>(),
+vi.mock("@/hooks/rbac", async (original) => ({
+  ...await original<typeof import("@/hooks/rbac")>(),
   useUserRole: () => ({ data: state.role, isLoading: state.roleLoading, isError: state.roleError }),
   useRolePermissions: () => ({ data: state.permissions, isLoading: state.permissionsLoading, isError: state.permissionsError }),
 }));

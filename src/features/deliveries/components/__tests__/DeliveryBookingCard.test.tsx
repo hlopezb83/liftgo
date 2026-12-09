@@ -4,7 +4,7 @@ import { TestRouter } from "@/test/router";
 import { DeliveryBookingCard } from "../DeliveryInfoCards";
 
 const access = vi.hoisted(() => ({ allowed: true }));
-vi.mock("@/features/users", () => ({
+vi.mock("@/hooks/rbac", () => ({
   useHasModuleAccess: () => access.allowed,
 }));
 const props = {

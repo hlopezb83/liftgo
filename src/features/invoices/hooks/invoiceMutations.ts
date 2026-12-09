@@ -1,10 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { bookingKeys } from "@/features/bookings";
-import { quoteKeys } from "@/features/quotes";
-import { reportKeys } from "@/features/reports";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { bookingKeys, quoteKeys, reportKeys } from "@/lib/query/entityKeys";
 import { callRpc } from "@/lib/rpc";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";

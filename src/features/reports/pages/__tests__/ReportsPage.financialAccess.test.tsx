@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ReportsPage from "../ReportsPage";
 
 const state = vi.hoisted(() => ({ canSeeFinancials: false, params: new URLSearchParams(), financialMount: vi.fn() }));
-vi.mock("@/features/users", () => ({ useHasFinancialAccess: () => state.canSeeFinancials }));
+vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => state.canSeeFinancials }));
 vi.mock("@/lib/router-compat", () => ({
   useSearchParams: () => [state.params, (update: (previous: URLSearchParams) => URLSearchParams) => { state.params = update(state.params); }],
 }));

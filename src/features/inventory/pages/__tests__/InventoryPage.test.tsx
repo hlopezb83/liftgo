@@ -5,7 +5,7 @@ import InventoryPage from "../InventoryPage";
 const render = async (ui: React.ReactElement) => { const view = rtlRender(ui, { wrapper: TestRouter }); await screen.findByRole("searchbox"); return view; };
 
 const mocks = vi.hoisted(() => ({ canWrite: true }));
-vi.mock("@/features/users", () => ({ useHasModuleAccess: () => mocks.canWrite }));
+vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false, useIsTabletOrBelow: () => true }));
 vi.mock("../../hooks/usePartsInventory", () => ({
   usePartsInventory: () => ({ data: [{ id: "p-1", name: "Filtro de aceite", sku: "FLT-001", category: "Filtros", stock_quantity: 12, min_stock_level: 3, unit_cost: 480 }], isLoading: false, isError: false, refetch: vi.fn() }),
