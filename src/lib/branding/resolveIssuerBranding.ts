@@ -17,45 +17,25 @@
  */
 
 import type { OrganizationContextResult } from "@/lib/organization/resolveOrganizationContext";
+import {
+  ISSUER_DOCUMENT_TABLES,
+  type IssuerBranding,
+  type IssuerBrandingClient,
+  type IssuerBrandingResult,
+  type IssuerBrandingUnavailableReason,
+  type IssuerDocumentRef,
+  type IssuerDocumentType,
+} from "./issuerBranding.types";
 
-/** Tipos de documento que pueden pedir emisor, con su tabla propietaria. */
-export const ISSUER_DOCUMENT_TABLES = {
-  invoice: "invoices",
-  credit_note: "credit_notes",
-  payment: "payments",
-  contract: "contracts",
-  quote: "quotes",
-  customer: "customers",
-  booking: "bookings",
-} as const;
-
-type IssuerDocumentType = keyof typeof ISSUER_DOCUMENT_TABLES;
-
-export interface IssuerDocumentRef {
-  type: IssuerDocumentType;
-  id: string;
-}
-
-interface IssuerBranding {
-  organizationId: string;
-  razon_social: string;
-  rfc: string;
-  regimen_fiscal: string;
-  lugar_expedicion: string;
-  /** Indicador existente (test/live). No es un secreto fiscal. */
-  facturapi_mode: string | null;
-}
-
-export type IssuerBrandingUnavailableReason =
-  | "no_organization"
-  | "document_not_found"
-  | "document_forbidden"
-  | "settings_missing"
-  | "settings_ambiguous";
-
-export type IssuerBrandingResult =
-  | { status: "ready"; branding: IssuerBranding }
-  | { status: "unavailable"; reason: IssuerBrandingUnavailableReason };
+export {
+  ISSUER_DOCUMENT_TABLES,
+  type IssuerBranding,
+  type IssuerBrandingClient,
+  type IssuerBrandingResult,
+  type IssuerBrandingUnavailableReason,
+  type IssuerDocumentRef,
+  type IssuerDocumentType,
+};
 
 /** Error de lectura (no confundir con configuración ausente). */
 export class IssuerBrandingError extends Error {
@@ -65,27 +45,6 @@ export class IssuerBrandingError extends Error {
     this.name = "IssuerBrandingError";
     this.code = code;
   }
-}
-
-interface QueryResult<T> {
-  data: T[] | null;
-  error: { message: string } | null;
-}
-
-type Row = Record<string, unknown>;
-
-/** Contrato mínimo del cliente Supabase (permite pruebas sin red). */
-export interface IssuerBrandingClient {
-  from(table: string): {
-    select(columns: string): {
-      eq(
-        column: string,
-        value: string,
-      ): {
-        limit(count: number): PromiseLike<QueryResult<Row>>;
-      };
-    };
-  };
 }
 
 const str = (value: unknown): string | null =>
