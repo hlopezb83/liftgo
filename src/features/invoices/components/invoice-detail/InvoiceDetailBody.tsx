@@ -8,7 +8,6 @@ import type { useQuote } from "@/features/quotes";
 import type { LineItem } from "@/lib/domain/invoiceHelpers";
 import { getInvoiceBackNavigation } from "@/lib/navigation/customerInvoiceOrigins";
 import { useLocation } from "@/lib/router-compat";
-import type { computeInvoiceVisibility } from "@/lib/rules/invoiceVisibility";
 import { StampErrorDialog } from "../StampErrorDialog";
 import { InvoiceCreditBalanceCard } from "./InvoiceCreditBalanceCard";
 import { InvoiceCreditNotesCard } from "./InvoiceCreditNotesCard";
@@ -28,6 +27,7 @@ import type { useInvoiceDetailActions } from "../../hooks/invoiceDetail/useInvoi
 import type { useInvoice } from "../../hooks/useInvoices";
 import type { usePayments } from "../../hooks/usePayments";
 import type { InvoiceCreditBalance } from "../../lib/invoiceCreditBalance";
+import type { computeInvoiceVisibility } from "../../lib/invoiceVisibility";
 
 type Invoice = NonNullable<ReturnType<typeof useInvoice>["data"]>;
 type Payment = NonNullable<ReturnType<typeof usePayments>["data"]>[number];

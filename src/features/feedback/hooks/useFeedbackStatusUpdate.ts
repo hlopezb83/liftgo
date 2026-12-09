@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useOptimisticStatus } from "@/hooks/useOptimisticStatus";
 import { useUpdateFeedbackStatus, type FeedbackReport } from "./useFeedbackReports";
+import { useOptimisticStatus } from "./useOptimisticStatus";
 import type { FeedbackStatus } from "../lib/constants";
 
 /**

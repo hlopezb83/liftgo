@@ -12,11 +12,11 @@ import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { BOOKING_STATUSES, STATUS_LABELS } from "@/lib/constants";
 import { Link } from "@/lib/router-compat-ui";
-import { canCreateDirectBooking } from "@/lib/rules/bookings";
 import { formatMtyDate } from "@/lib/utils";
 import { RecurringBillingBadge } from "../components/RecurringBillingBadge";
 import { useBookingListView } from "../hooks/useBookingListView";
 import { useBookings, bookingQueries } from "../hooks/useBookings";
+import { canCreateDirectBooking } from "../lib/bookings";
 import { rentalDaysInclusive } from "../lib/rentalDays";
 
 const STATUSES = ["all", ...BOOKING_STATUSES] as const;

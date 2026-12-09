@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { describeBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
-import { ReportTransferDialog } from "../components/ReportTransferDialog";
-import { StpTransferCard } from "../components/StpTransferCard";
-import { computeInvoiceTotals } from "./PortalInvoicePayment.helpers";
+import { computeInvoiceTotals } from "../lib/PortalInvoicePayment.helpers";
+import { ReportTransferDialog } from "./ReportTransferDialog";
+import { StpTransferCard } from "./StpTransferCard";
 import type {
   PortalInvoiceRow,
   PortalPaymentRow,

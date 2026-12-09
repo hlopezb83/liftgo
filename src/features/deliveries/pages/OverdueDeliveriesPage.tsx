@@ -8,10 +8,10 @@ import { useTableFilters } from "@/hooks/filters/useTableFilters";
 import { useTableViewState } from "@/hooks/filters/useTableViewState";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { buildDeliveryColumns } from "../components/deliveryColumns";
 import { DeliveryMobileCard } from "../components/DeliveryMobileCard";
 import { deliveryQueries } from "../hooks/useDeliveries";
 import { useOverdueDeliveriesPage } from "../hooks/useOverdueDeliveriesPage";
-import { buildDeliveryColumns } from "./deliveryColumns";
 import type { OverdueDeliveryItem } from "../lib/overdueDeliveriesPageRpc";
 
 // The page RPC includes the authorized equipment name; no fleet-wide read is needed.

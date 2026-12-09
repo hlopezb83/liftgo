@@ -4,12 +4,12 @@ import { InfoAlertIcon, SuccessIcon, SpinnerIcon, EditIcon, SecurityIcon } from 
 import { Button } from "@/components/ui/button";
 import { useHasModuleAccess, useUserRole } from "@/hooks/rbac";
 import type { Tables } from "@/integrations/supabase/types";
-import { canExecuteFiscalInvoiceAction } from "@/lib/rules/invoices";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import {
   useValidateReceptorTaxInfo,
   type ReceptorValidationResult,
 } from "../../hooks/invoiceDetail/useReceptorTaxInfo";
+import { canExecuteFiscalInvoiceAction } from "../../lib/invoices";
 import { EditReceptorFiscalDialog } from "./EditReceptorFiscalDialog";
 
 interface Props {

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Tables } from "@/integrations/supabase/types";
-import type { InvoiceVisibility } from "@/lib/rules/invoiceVisibility";
+import type { InvoiceVisibility } from "../../../lib/invoiceVisibility";
 import { InvoiceDetailActions } from "../InvoiceDetailActions";
 
 const mocks = vi.hoisted(() => ({ role: "admin", accessLevel: "full" }));

@@ -12,6 +12,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { visibleListRows } from "@/lib/supabase/constants";
 import { notifyError } from "@/lib/ui/appFeedback";
+import { maintenanceColumns } from "../components/maintenanceColumns";
 import { MaintenanceDetailSheet } from "../components/MaintenanceDetailSheet";
 import { MaintenanceFiltersBar } from "../components/MaintenanceFiltersBar";
 import { MaintenanceFormDialog } from "../components/MaintenanceFormDialog";
@@ -24,7 +25,6 @@ import { useMaintenanceForm } from "../hooks/useMaintenanceForm";
 import { useMaintenanceLogs, type MaintenanceLog } from "../hooks/useMaintenanceLogs";
 import { useActiveMechanics } from "../hooks/useMechanics";
 import { enrichLogs, maintenanceCsvRows, sumCost, type EnrichedMaintenanceLog } from "../lib/maintenancePageHelpers";
-import { maintenanceColumns } from "./maintenanceColumns";
 import type { GenerateMaintenanceResponse } from "../lib/maintenanceGenerationFeedback";
 
 const MAINTENANCE_FACETS = {

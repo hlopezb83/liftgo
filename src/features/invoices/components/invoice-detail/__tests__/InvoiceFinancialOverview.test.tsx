@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { InvoiceFinancialOverview } from "../InvoiceFinancialOverview";
 import { InvoiceDetailBadges } from "../InvoiceDetailBadges";
 import { InvoiceDetailIdentifiers } from "../InvoiceDetailIdentifiers";
-import { computeInvoiceVisibility } from "@/lib/rules/invoiceVisibility";
+import { computeInvoiceVisibility } from "../../../lib/invoiceVisibility";
 
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 

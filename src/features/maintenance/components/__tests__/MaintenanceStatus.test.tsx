@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DataTableV2, useLiftgoTable } from "@/components/dataTable/v2";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
 import { TestRouter } from "@/test/router";
-import { maintenanceColumns } from "../../pages/maintenanceColumns";
+import { maintenanceColumns } from "../maintenanceColumns";
 import { MaintenanceMobileCard } from "../MaintenanceRow";
 import type { EnrichedMaintenanceLog } from "../../lib/maintenancePageHelpers";
 

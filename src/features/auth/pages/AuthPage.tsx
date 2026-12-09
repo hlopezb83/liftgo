@@ -13,9 +13,9 @@ import {
   notifySuccess,
 } from "@/lib/ui/appFeedback";
 import { AuthForm, type AuthMode } from "../components/AuthForm";
+import { AuthCardHeader, AuthModeLinks, RecoveryNotice } from "../components/AuthPageParts";
 import { useRecoveryStatus } from "../hooks/useRecoveryStatus";
 import { completeRecovery, endRecovery, getRecoveryIdentityKey, getRecoveryUserId, type RecoveryStatus } from "../lib/recoverySession";
-import { AuthCardHeader, AuthModeLinks, RecoveryNotice } from "./AuthPageParts";
 
 function recoveryNoticeStatus(recovery: RecoveryStatus, sessionMatches: boolean): "pending" | "error" | null {
   if (recovery === "error") return "error";

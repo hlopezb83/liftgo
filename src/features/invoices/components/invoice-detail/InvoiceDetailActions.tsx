@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import type { Tables } from "@/integrations/supabase/types";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
-import { CFDI_FISCAL_ACTION_ROLES, computeInvoiceFlags, type InvoiceActionFlags } from "@/lib/rules/invoices";
-import type { InvoiceVisibility } from "@/lib/rules/invoiceVisibility";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { useRecoverPendingCfdiXml } from "../../hooks/cfdi/useRecoverPendingCfdiXml";
 import { useRefreshCancellationStatus } from "../../hooks/cfdi/useRefreshCancellationStatus";
 import { downloadCfdiBlob } from "../../lib/downloadCfdiBlob";
+import { CFDI_FISCAL_ACTION_ROLES, computeInvoiceFlags, type InvoiceActionFlags } from "../../lib/invoices";
 import { InvoicePDFButton } from "../InvoicePDFButton";
+import type { InvoiceVisibility } from "../../lib/invoiceVisibility";
 
 interface Props {
   invoice: Tables<"invoices">;

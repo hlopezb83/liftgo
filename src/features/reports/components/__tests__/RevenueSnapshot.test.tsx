@@ -57,7 +57,7 @@ vi.mock("@/components/dataTable/v2", () => ({
     </button>
   )),
 }));
-vi.mock("@/lib/charts/useChartSizing", () => ({ useChartSizing: () => ({}) }));
+vi.mock("../../hooks/useChartSizing", () => ({ useChartSizing: () => ({}) }));
 vi.mock("recharts", () => {
   const C = () => null;
   return {

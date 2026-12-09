@@ -1,6 +1,6 @@
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { chartGridProps } from "@/lib/charts/chartTheme";
-import { truncateAxisLabel, useChartSizing } from "@/lib/charts/useChartSizing";
+import { truncateAxisLabel, useChartSizing } from "../../hooks/useChartSizing";
 import { getUtilColor, type ModelRow } from "./utilizationHelpers";
 
 export function UtilizationChart({ chartData }: { chartData: ModelRow[] }) {

@@ -11,12 +11,12 @@ import { useHasModuleAccess } from "@/hooks/rbac";
 import { useToggleDialog } from "@/hooks/useDialogState";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useSearchParams } from "@/lib/router-compat";
+import { buildDeliveryColumns } from "../components/deliveryColumns";
 import { DeliveryFormDialog } from "../components/DeliveryFormDialog";
 import { DeliveryMobileCard } from "../components/DeliveryMobileCard";
 import { deliveryQueries } from "../hooks/useDeliveries";
 import { useDeliveriesPage } from "../hooks/useDeliveriesPage";
 import { deliveryTypeLabel } from "../lib/deliveryTypeLabel";
-import { buildDeliveryColumns } from "./deliveryColumns";
 import { OverdueDeliveriesPage } from "./OverdueDeliveriesPage";
 import type { DeliveryPageItem } from "../lib/deliveriesPageRpc";
 
