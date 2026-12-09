@@ -1,4 +1,3 @@
-import { parseISO } from "date-fns";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -19,17 +18,15 @@ import { Form } from "@/components/ui/form";
 import { formatDofRateDate, useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { toYMD } from "@/lib/date/toYMD";
 import { FORMA_PAGO } from "@/lib/domain/satCatalogs";
-import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
-import { roundCurrencyAmount } from "@/lib/money/paymentCurrency";
 import { describeBusinessBlock } from "@/lib/rules/businessBlocks";
 import { positiveAmount, positiveAmountCoerced } from "@/lib/schemas";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { useUpdatePayment, type Payment } from "../../hooks/usePayments";
 import { PAYMENT_METHODS, satCodeForMethod } from "../../lib/paymentMethods";
-import { validateEditPaymentAmount } from "./validateEditPaymentAmount";
+import { buildPaymentResetValues, validateAndBuildPaymentPatch } from "../../lib/paymentValidation";
 
 const schema = z.object({
   amount: positiveAmount("Monto inválido"),
@@ -55,87 +52,6 @@ interface Props {
   balance: number;
   invoiceCurrency?: string | null;
   invoiceExchangeRate?: number | string | null;
-}
-
-function resolveValidatedExchangeRate(
-  rawRate: number,
-  payment: Payment,
-  isRepStamped: boolean,
-  paymentCurrency: string,
-): { ok: true; rate: number | null } | { ok: false } {
-  if (isRepStamped) return { ok: true, rate: payment.exchange_rate };
-  if (paymentCurrency === "MXN") return { ok: true, rate: 1 };
-  const nextRate = Number(rawRate);
-  if (!Number.isFinite(nextRate) || nextRate <= 0 || nextRate === 1) {
-    notifyValidation({
-      message: nextRate === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido",
-    });
-    return { ok: false };
-  }
-  return { ok: true, rate: nextRate };
-}
-
-function buildPaymentResetValues(payment: Payment, paymentCurrency: string): FormValues {
-  return {
-    amount: payment.amount,
-    date: parseISO(payment.payment_date),
-    method: payment.payment_method || "transfer",
-    paymentFormSat: payment.payment_form_sat ?? "",
-    exchangeRate: paymentCurrency === "MXN" ? 1 : Number(payment.exchange_rate ?? 1),
-    reference: payment.reference_number || "",
-    notes: payment.notes || "",
-  };
-}
-
-function buildPaymentValidationError(
-  validation: Extract<ReturnType<typeof validateEditPaymentAmount>, { ok: false }>,
-  paymentCurrency: string,
-): string {
-  if ("reason" in validation) {
-    return "No se puede validar el monto sin un tipo de cambio válido del pago y la factura. Revisa los tipos de cambio.";
-  }
-  return `El monto convertido excede el saldo disponible. Referencia en moneda de pago: ${formatCurrencyWithCode(validation.maxAllowed, paymentCurrency)} ${paymentCurrency}. Ajusta la cantidad.`;
-}
-
-function validateAndBuildPaymentPatch(
-  values: FormValues,
-  payment: Payment,
-  balance: number,
-  isRepStamped: boolean,
-  paymentCurrency: string,
-  invoiceCurrency?: string | null,
-  invoiceExchangeRate?: number | string | null,
-): Record<string, unknown> | null {
-  const amount = isRepStamped ? payment.amount : roundCurrencyAmount(values.amount);
-  if (amount === null) {
-    notifyValidation({ message: "Ingresa un monto válido." });
-    return null;
-  }
-  const fx = resolveValidatedExchangeRate(values.exchangeRate, payment, isRepStamped, paymentCurrency);
-  if (!fx.ok) return null;
-  const validation = validateEditPaymentAmount(values.amount, balance, payment.amount, isRepStamped, {
-    invoiceCurrency,
-    invoiceExchangeRate,
-    paymentCurrency,
-    paymentExchangeRate: fx.rate,
-    originalPaymentExchangeRate: payment.exchange_rate,
-  });
-  if (!validation.ok) {
-    notifyValidation({ message: buildPaymentValidationError(validation, paymentCurrency) });
-    return null;
-  }
-  const satChanged = !isRepStamped && Boolean(values.paymentFormSat) && values.paymentFormSat !== payment.payment_form_sat;
-  return {
-    id: payment.id,
-    invoice_id: payment.invoice_id,
-    amount,
-    payment_date: isRepStamped ? payment.payment_date : (toYMD(values.date) ?? ""),
-    payment_method: isRepStamped ? payment.payment_method : values.method,
-    ...(!isRepStamped ? { exchange_rate: fx.rate ?? 1 } : {}),
-    ...(satChanged ? { payment_form_sat: values.paymentFormSat } : {}),
-    reference_number: values.reference.trim() || null,
-    notes: values.notes.trim() || null,
-  };
 }
 
 type SessionDialogState = { isPending: boolean; isDirty: boolean };
@@ -201,11 +117,14 @@ function EditPaymentSession({
   const dofDateLabel = formatDofRateDate(banxicoFx.rateDate);
 
   const onSubmit = (values: FormValues) => {
-    const patch = validateAndBuildPaymentPatch(
+    const result = validateAndBuildPaymentPatch(
       values, payment, balance, isRepStamped, paymentCurrency, invoiceCurrency, invoiceExchangeRate,
     );
-    if (!patch) return;
-    updatePayment.mutate(patch as never, {
+    if (!result.ok) {
+      notifyValidation({ message: result.message });
+      return;
+    }
+    updatePayment.mutate(result.patch as never, {
       onSuccess: () => {
         notifySuccess("Pago actualizado");
         onOpenChange(false);

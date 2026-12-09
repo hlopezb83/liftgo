@@ -6,7 +6,7 @@ import { DownloadIcon, WarnIcon } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BOOKINGS_RANGE_LIMIT, useBookingsRange } from "@/features/bookings";
+import { BOOKINGS_RANGE_LIMIT, rentalDaysInclusive, useBookingsRange } from "@/features/bookings";
 import { chartGridProps } from "@/lib/charts/chartTheme";
 import { useChartSizing } from "@/lib/charts/useChartSizing";
 import { exportToCsv } from "@/lib/exportCsv";
@@ -161,10 +161,7 @@ export function UtilizationReport({ startDate, endDate }: Props) {
     return sliced.map(toDrilldownBooking);
   }, [bookingsRaw, rangeTruncated]);
   const [selected, setSelected] = useState<Row | null>(null);
-  const totalDaysRange = data[0]?.totalDays ?? Math.max(
-    Math.round((endDate.getTime() - startDate.getTime()) / 86_400_000) + 1,
-    1,
-  );
+  const totalDaysRange = data[0]?.totalDays ?? Math.max(rentalDaysInclusive(startDate, endDate), 1);
 
   const selectedBookings = useMemo(
     () => (selected ? bookingsForForkliftInRange(drilldownBookings, selected.id, startDate, endDate) : EMPTY_CLAMPED_BOOKINGS),

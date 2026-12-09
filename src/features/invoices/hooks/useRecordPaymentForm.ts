@@ -1,27 +1,19 @@
 import { useState } from "react";
 import { useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
-import { toYMD } from "@/lib/format/dateFormats";
 import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
-import { roundMoney } from "@/lib/money";
-import {
-  describeBusinessBlock,
-  resolveBusinessBlock,
-  type BusinessBlock,
-} from "@/lib/rules/businessBlocks";
+import { resolveBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
 import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { satCodeForMethod } from "../lib/paymentMethods";
+import {
+  computePaymentDerivedState,
+  PAYMENT_CURRENCY_CHANGED,
+  resolveInitialRate,
+  validatePaymentSubmit,
+} from "../lib/paymentValidation";
 import { useStampPaymentComplement } from "./cfdi/usePaymentComplement";
 import { isPaymentFormDirty, type PaymentFormSnapshot } from "./paymentFormDirty";
 import { useCreatePayment } from "./usePayments";
-
-/** L-7: monto máximo de un pago individual (anti-capturas erróneas). */
-const MAX_PAYMENT_AMOUNT = 99_999_999.99;
-const INVALID_PAYMENT_DATE_MESSAGE = "Captura una fecha válida para el pago.";
-
-function validPaymentDateKey(date: Date | undefined): string | undefined {
-  return date && Number.isFinite(date.getTime()) ? toYMD(date) : undefined;
-}
 
 interface Args {
   open: boolean;
@@ -47,106 +39,6 @@ function initialPaymentDraft(balance: number, exchangeRate: string, ppdStamped: 
     reference: "",
     notes: "",
     stampRep: ppdStamped,
-  };
-}
-
-const PAYMENT_CURRENCY_CHANGED = "Cambió la moneda de la factura. Vuelve a abrir el registro de pago para capturar en la moneda actual.";
-
-function validInvoiceExchangeRate(currency: string, rate: number | null | undefined): rate is number {
-  return currency !== "MXN" && typeof rate === "number" && Number.isFinite(rate) && rate > 0 && rate !== 1;
-}
-
-function resolveInitialRate(currency: string, invoiceExchangeRate: number | null | undefined, banxicoRate: number | null): string {
-  if (currency === "MXN") return "1";
-  if (banxicoRate !== null) return String(banxicoRate);
-  if (validInvoiceExchangeRate(currency, invoiceExchangeRate)) return String(invoiceExchangeRate);
-  return "";
-}
-
-function parseValidatedAmount(rawAmount: string, balanceRounded: number): number | null {
-  const trimmedAmount = rawAmount.trim();
-  const rawAmt = Number(trimmedAmount);
-  if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
-    notifyValidation({ message: "Monto inválido" });
-    return null;
-  }
-  if (/\.\d{3,}$/.test(trimmedAmount)) {
-    notifyValidation({ message: "El monto solo puede tener hasta 2 decimales." });
-    return null;
-  }
-  const amt = roundMoney(rawAmt);
-  if (!amt || amt <= 0) {
-    notifyValidation({ message: "Monto inválido" });
-    return null;
-  }
-  if (amt > MAX_PAYMENT_AMOUNT) {
-    notifyValidation({ message: "El monto excede el máximo permitido ($99,999,999.99). Verifica la cantidad." });
-    return null;
-  }
-  if (amt - balanceRounded > 0.01) {
-    notifyValidation({ message: `El monto excede el saldo pendiente ($${balanceRounded.toFixed(2)}). Ajusta la cantidad.` });
-    return null;
-  }
-  return amt;
-}
-
-function validatePaymentSubmit(params: {
-  currencyChanged: boolean;
-  amount: string;
-  paymentDate: string | undefined;
-  balanceRounded: number;
-  currency: string;
-  exchangeRate: string;
-}): { amt: number; paymentDate: string; exch: number } | null {
-  if (params.currencyChanged) {
-    notifyValidation({ message: PAYMENT_CURRENCY_CHANGED });
-    return null;
-  }
-  const amt = parseValidatedAmount(params.amount, params.balanceRounded);
-  if (amt === null) return null;
-  if (!params.paymentDate) {
-    notifyValidation({ message: INVALID_PAYMENT_DATE_MESSAGE });
-    return null;
-  }
-  if (params.paymentDate > toYMD(nowMty())) {
-    notifyValidation({ message: "La fecha del pago no puede ser futura." });
-    return null;
-  }
-  if (params.currency === "MXN") return { amt, paymentDate: params.paymentDate, exch: 1 };
-  const parsed = Number(params.exchangeRate);
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed === 1) {
-    notifyValidation({ message: parsed === 1 ? "El tipo de cambio no puede ser 1 para moneda extranjera." : "Tipo de cambio inválido" });
-    return null;
-  }
-  return { amt, paymentDate: params.paymentDate, exch: parsed };
-}
-
-function computePaymentDerivedState(params: {
-  amount: string;
-  balance: number;
-  date: Date | undefined;
-  invoiceIssuedAt?: string | null;
-  ppdStamped: boolean;
-  serverBlock: BusinessBlock | null;
-}) {
-  const balanceRounded = roundMoney(params.balance);
-  const parsedAmount = roundMoney(Number(params.amount));
-  const exceedsBalance = Number.isFinite(parsedAmount) && parsedAmount - balanceRounded > 0.01;
-  const amountBlock: BusinessBlock | null = exceedsBalance
-    ? describeBusinessBlock("payment_exceeds_balance", {
-        reason: `El monto es mayor que el saldo pendiente ($${balanceRounded.toFixed(2)}).`,
-      })
-    : params.serverBlock;
-  const paymentDate = validPaymentDateKey(params.date);
-  const isBeforeIssueDate = Boolean(paymentDate && params.invoiceIssuedAt && paymentDate < params.invoiceIssuedAt.slice(0, 10));
-  return {
-    balanceRounded,
-    exceedsBalance,
-    amountBlock,
-    paymentDate,
-    isBeforeIssueDate,
-    canAutoStampRep: params.ppdStamped && !isBeforeIssueDate,
-    dateError: paymentDate ? undefined : INVALID_PAYMENT_DATE_MESSAGE,
   };
 }
 
@@ -210,7 +102,10 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
       currency,
       exchangeRate,
     });
-    if (!validated) return;
+    if (!validated.ok) {
+      notifyValidation({ message: validated.message });
+      return;
+    }
     const { amt, paymentDate: validDate, exch } = validated;
 
     createPayment.mutate(

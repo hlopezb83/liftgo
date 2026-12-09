@@ -1,10 +1,10 @@
-import { differenceInCalendarDays } from "date-fns";
 import { useId, useState, type MouseEvent } from "react";
 import { ChevronDownIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { cn } from "@/lib/utils";
+import { rentalDaysInclusive } from "../lib/rentalDays";
 
 interface BookingFormSummaryProps {
   customerName: string;
@@ -19,7 +19,7 @@ export function BookingFormSummary({ customerName, forkliftName, startDate, endD
   const [expanded, setExpanded] = useState(false);
   const summaryId = useId();
   const validPeriod = startDate && endDate && toYMD(endDate) >= toYMD(startDate);
-  const days = validPeriod ? differenceInCalendarDays(endDate, startDate) + 1 : undefined;
+  const days = validPeriod ? rentalDaysInclusive(startDate, endDate) : undefined;
   const toggleSummary = (event: MouseEvent<HTMLButtonElement>) => {
     const section = event.currentTarget.parentElement;
     setExpanded((current) => !current);

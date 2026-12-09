@@ -1,4 +1,3 @@
-import { differenceInCalendarDays, parseISO, subDays } from "date-fns";
 import { useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -8,10 +7,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useInvoicesWithBalance } from "@/features/invoices";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { exportToCsv } from "@/lib/exportCsv";
-import { formatDateMty, toYMD } from "@/lib/format/dateFormats";
+import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { sumMoney, toMxn } from "@/lib/money";
-import { nowMty } from "@/lib/utils";
+import { sumMoney } from "@/lib/money";
+import {
+  AGING_STATUSES,
+  computeAgingBucketTotals,
+  computeAgingVisibleSummary,
+  getOverdueCutoffYmd,
+  normalizeOverdueInvoices,
+  type AgingInvoiceRow as NormalizedAgingInvoiceRow,
+} from "../lib/arAgingMath";
 import { AgingBucketCards } from "./drilldown/AgingBucketCards";
 
 
@@ -21,20 +27,7 @@ interface AgingReportProps {
 }
 
 type RawOverdueInvoice = NonNullable<ReturnType<typeof useInvoicesWithBalance>["data"]>[number];
-type AgingInvoiceRow = Omit<RawOverdueInvoice, "balance_mxn"> & {
-  days_overdue: number;
-  bucket: string;
-  balance_mxn: number | null;
-};
-
-const AGING_STATUSES = ["sent", "partial", "overdue"];
-
-function getAgingBucket(days: number): string {
-  if (days <= 30) return "0-30";
-  if (days <= 60) return "31-60";
-  if (days <= 90) return "61-90";
-  return "90+";
-}
+type AgingInvoiceRow = NormalizedAgingInvoiceRow<RawOverdueInvoice>;
 
 const AGING_COLUMNS: ColumnDef<AgingInvoiceRow>[] = [
   { id: "invoice_number", header: "Factura", accessorKey: "invoice_number", cell: ({ row }) => <span className="font-mono font-medium">{row.original.invoice_number}</span> },
@@ -52,10 +45,7 @@ const AGING_COLUMNS: ColumnDef<AgingInvoiceRow>[] = [
 export function AgingReport({ startDate: _startDate, endDate: _endDate }: AgingReportProps) {
   const navigate = useNavigateTransition();
   const [selectedBucket, setSelectedBucket] = useState<string | null>(null);
-  // M-13: la definición canónica de vencida (v_overdue_invoices) exige
-  // due_date < hoy (>= 1 día de atraso). `p_due_to` del RPC es INCLUSIVO,
-  // así que se pasa "ayer" — con "hoy" entraban facturas que vencen hoy.
-  const yesterdayYmd = toYMD(subDays(nowMty(), 1));
+  const yesterdayYmd = getOverdueCutoffYmd();
 
   // Vista unificada: ya viene con balance > 0 y status filtrado.
   const { data: rawOverdue, isLoading, isError, isFetching, refetch } = useInvoicesWithBalance({
@@ -63,46 +53,21 @@ export function AgingReport({ startDate: _startDate, endDate: _endDate }: AgingR
     dueTo: yesterdayYmd,
   });
 
-  const overdueInvoices = useMemo<AgingInvoiceRow[]>(() => {
-    const now = nowMty();
-    return (rawOverdue ?? [])
-      // Doble guarda client-side: >= 1 día calendario de atraso (no basta
-      // `due < now`, que cuenta las que vencen hoy a medianoche).
-      .filter((i) => i.due_date && differenceInCalendarDays(now, parseISO(i.due_date)) >= 1)
-      .map((i) => {
-        const days = differenceInCalendarDays(now, parseISO(i.due_date as string));
-        // R6-B2: normalizar a MXN. Preferir balance_mxn del servidor; fallback toMxn.
-        // H-2: si la factura está en divisa sin tipo de cambio, balance_mxn queda
-        // en null y la fila se excluye de los totales (antes sumaba USD como MXN).
-        const balanceMxn = i.fx_missing
-          ? null
-          : i.balance_mxn != null
-            ? Number(i.balance_mxn)
-            : toMxn(Number(i.balance), i.moneda, i.tipo_cambio);
-        return { ...i, days_overdue: days, bucket: getAgingBucket(days), balance_mxn: balanceMxn };
-      });
-  }, [rawOverdue]);
+  const overdueInvoices = useMemo<AgingInvoiceRow[]>(
+    () => normalizeOverdueInvoices(rawOverdue ?? []),
+    [rawOverdue],
+  );
 
-  const bucketTotals = useMemo<Record<string, number>>(() => {
-    const buckets: Record<string, number[]> = { "0-30": [], "31-60": [], "61-90": [], "90+": [] };
-    for (const inv of overdueInvoices) {
-      if (inv.balance_mxn != null) buckets[inv.bucket]?.push(inv.balance_mxn);
-    }
-    return {
-      "0-30": sumMoney(buckets["0-30"]),
-      "31-60": sumMoney(buckets["31-60"]),
-      "61-90": sumMoney(buckets["61-90"]),
-      "90+": sumMoney(buckets["90+"]),
-    };
-  }, [overdueInvoices]);
+  const bucketTotals = useMemo<Record<string, number>>(
+    () => computeAgingBucketTotals(overdueInvoices),
+    [overdueInvoices],
+  );
 
   const grandTotal = useMemo(() => sumMoney(Object.values(bucketTotals)), [bucketTotals]);
-  const visibleInvoices = useMemo(
-    () => (selectedBucket ? overdueInvoices.filter((i) => i.bucket === selectedBucket) : overdueInvoices),
+  const { visibleInvoices, fxMissingCount, visibleTotal } = useMemo(
+    () => computeAgingVisibleSummary(overdueInvoices, selectedBucket),
     [overdueInvoices, selectedBucket],
   );
-  const fxMissingCount = useMemo(() => visibleInvoices.filter((i) => i.balance_mxn == null).length, [visibleInvoices]);
-  const visibleTotal = useMemo(() => sumMoney(visibleInvoices.map((i) => i.balance_mxn)), [visibleInvoices]);
 
   const table = useLiftgoTable<AgingInvoiceRow>({
     data: visibleInvoices,

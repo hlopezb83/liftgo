@@ -1,10 +1,8 @@
-import { parseISO, addDays, startOfDay } from "date-fns";
 import { TrendingUpIcon, ArrowRight, CalendarIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { Link } from "@/lib/router-compat-ui";
-import { nowMty } from "@/lib/utils";
-import { amountInMxn, countFxMissing } from "../lib/collectionForecast";
+import { computeCollectionForecast } from "../lib/collectionForecast";
 
 interface OverdueInvoice {
   id: string;
@@ -41,50 +39,7 @@ export function CollectionForecast({
   overdueInvoices,
   upcomingInvoices = [],
 }: CollectionForecastProps) {
-  const forecast = (() => {
-    const today = nowMty();
-    // FIX-FE-07: comparar por día calendario. parseISO(due_date) es 00:00 y
-    // nowMty() trae hora: las facturas que vencen HOY quedaban fuera del
-    // pronóstico (y no son "overdue" hasta mañana → invisibles un día).
-    const todayStart = startOfDay(today);
-    const in7 = addDays(today, 7);
-    const in30 = addDays(today, 30);
-
-    const overdueTotal = overdueInvoices.reduce((sum, inv) => sum + amountInMxn(inv), 0);
-
-    const within7 = upcomingInvoices
-      .filter((inv) => {
-        if (!inv.due_date) return false;
-        const due = parseISO(inv.due_date);
-        return due >= todayStart && due <= in7;
-      })
-      .reduce((sum, inv) => sum + amountInMxn(inv), 0);
-
-    const within30 = upcomingInvoices
-      .filter((inv) => {
-        if (!inv.due_date) return false;
-        const due = parseISO(inv.due_date);
-        return due >= todayStart && due <= in30;
-      })
-      .reduce((sum, inv) => sum + amountInMxn(inv), 0);
-
-    const expected7 = overdueTotal + within7;
-    const expected30 = overdueTotal + within30;
-
-    return {
-      overdueTotal,
-      expected7,
-      expected30,
-      overdueCount: overdueInvoices.length,
-      // H-2: facturas en divisa sin TC quedan fuera de los importes.
-      fxMissingCount: countFxMissing(overdueInvoices) + countFxMissing(upcomingInvoices),
-      upcoming7Count: upcomingInvoices.filter((inv) => {
-        if (!inv.due_date) return false;
-        const due = parseISO(inv.due_date);
-        return due >= todayStart && due <= in7;
-      }).length,
-    };
-  })();
+  const forecast = computeCollectionForecast(overdueInvoices, upcomingInvoices);
 
   return (
     <Card>

@@ -47,4 +47,5 @@ it("fiscal snapshot comparison preserves Date values and ignores only object key
   const before = { taxRate: "11", dateRange: { from: new Date("2026-10-01"), to: new Date("2026-10-31") } };
   expect(sameFiscalLines(before, { dateRange: before.dateRange, taxRate: "11" })).toBe(true);
   expect(sameFiscalLines(before, { ...before, dateRange: { ...before.dateRange, to: new Date("2026-11-30") } })).toBe(false);
+  expect(hasLegacyVat).toBe(serverHasLegacyVat);
 });

@@ -9,7 +9,7 @@ import { useUploadDocument } from "@/hooks/useDocuments";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { useCreateSupplier, useUpdateSupplier } from "../hooks/useSuppliers";
-import { applySupplierCsfPatch } from "../lib/applySupplierCsfPatch";
+import { applySupplierCsfPatch, mapSupplierCsfData } from "../lib/applySupplierCsfPatch";
 import {
   buildSupplierPayload,
   supplierToFormData,
@@ -147,16 +147,7 @@ function SupplierFormSession({ onOpenChange, supplier }: Omit<SupplierFormDialog
             <TabsContent value="csf" className="mt-4 space-y-4">
               <CsfDropzone<SupplierFormData>
                 onParsed={handleCsfParsed}
-                mapData={(data) => {
-                  const patch: Partial<SupplierFormData> = {};
-                  const name = data.name || data.razon_social;
-                  if (name) patch.name = name;
-                  if (data.rfc) patch.rfc = data.rfc;
-                  if (data.regimen_fiscal) patch.regimen_fiscal = data.regimen_fiscal;
-                  if (data.address) patch.address = data.address;
-                  if (data.representante_legal) patch.contact_person = data.representante_legal;
-                  return patch;
-                }}
+                mapData={mapSupplierCsfData}
               />
               <SupplierFormFields />
             </TabsContent>

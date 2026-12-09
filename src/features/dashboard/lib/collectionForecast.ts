@@ -1,5 +1,7 @@
+import { addDays, parseISO, startOfDay } from "date-fns";
 import { isFxMissing as isFxMissingCanonical } from "@/features/cash-flow";
-import { toMxn } from "@/lib/money";
+import { sumMoney, toMxn } from "@/lib/money";
+import { nowMty } from "@/lib/utils";
 
 export interface InvoiceMxnLike {
   balance?: number | null;
@@ -9,6 +11,19 @@ export interface InvoiceMxnLike {
   /** H-2: documento en divisa sin tipo de cambio capturado. */
   fx_missing?: boolean | null;
   total: number;
+}
+
+export interface ForecastInvoiceLike extends InvoiceMxnLike {
+  due_date: string | null;
+}
+
+export interface CollectionForecastSummary {
+  overdueTotal: number;
+  expected7: number;
+  expected30: number;
+  overdueCount: number;
+  fxMissingCount: number;
+  upcoming7Count: number;
 }
 
 /**
@@ -44,5 +59,41 @@ export function isInvoiceFxMissing(inv: InvoiceMxnLike): boolean {
 /** H-2: cuántos documentos quedaron fuera del agregado por falta de TC. */
 export function countFxMissing(invoices: ReadonlyArray<InvoiceMxnLike>): number {
   return invoices.reduce((n, inv) => (isInvoiceFxMissing(inv) ? n + 1 : n), 0);
+}
+
+function isDueWithinWindow(inv: ForecastInvoiceLike, windowStart: Date, windowEnd: Date): boolean {
+  if (!inv.due_date) return false;
+  const due = parseISO(inv.due_date);
+  return due >= windowStart && due <= windowEnd;
+}
+
+/**
+ * Computes expected 7-day and 30-day collection totals using exact money
+ * summation and calendar-day start comparisons (FIX-FE-07).
+ */
+export function computeCollectionForecast(
+  overdueInvoices: ReadonlyArray<InvoiceMxnLike>,
+  upcomingInvoices: ReadonlyArray<ForecastInvoiceLike> = [],
+  today: Date = nowMty(),
+): CollectionForecastSummary {
+  const todayStart = startOfDay(today);
+  const in7 = addDays(today, 7);
+  const in30 = addDays(today, 30);
+
+  const overdueTotal = sumMoney(overdueInvoices.map(amountInMxn));
+  const upcomingWithin7 = upcomingInvoices.filter((inv) => isDueWithinWindow(inv, todayStart, in7));
+  const upcomingWithin30 = upcomingInvoices.filter((inv) => isDueWithinWindow(inv, todayStart, in30));
+
+  const within7 = sumMoney(upcomingWithin7.map(amountInMxn));
+  const within30 = sumMoney(upcomingWithin30.map(amountInMxn));
+
+  return {
+    overdueTotal,
+    expected7: sumMoney([overdueTotal, within7]),
+    expected30: sumMoney([overdueTotal, within30]),
+    overdueCount: overdueInvoices.length,
+    fxMissingCount: countFxMissing(overdueInvoices) + countFxMissing(upcomingInvoices),
+    upcoming7Count: upcomingWithin7.length,
+  };
 }
 

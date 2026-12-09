@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { sumMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { CashFlowBucket, CashFlowItem } from "../lib/cashFlowUtils";
 import type { ComponentProps } from "react";
@@ -18,7 +19,7 @@ interface Props {
 
 function Section({ title, items, kind, onClick }: { title: string; items: CashFlowItem[]; kind: "in" | "out"; onClick: (it: CashFlowItem) => void }) {
   const Icon = kind === "in" ? ArrowDownCircle : ArrowUpCircle;
-  const total = items.reduce((s, i) => s + i.amountMxn, 0);
+  const total = sumMoney(items.map((i) => i.amountMxn));
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
