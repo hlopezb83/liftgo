@@ -1,3 +1,4 @@
+import { Link, useLocation } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { FiltersToolbar } from "@/components/filters/FiltersToolbar";
@@ -13,8 +14,6 @@ import { useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { exportToCsv } from "@/lib/exportCsv";
-import { useLocation } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { SupplierFormDialog } from "../components/SupplierFormDialog";
@@ -82,6 +81,12 @@ function renderSupplierActions(showExport: boolean, showCreate: boolean, onExpor
   );
 }
 
+function buildSupplierBackTo(location: { pathname: string; searchStr?: string; hash?: string }) {
+  const search = location.searchStr ? (location.searchStr.startsWith("?") ? location.searchStr : `?${location.searchStr}`) : "";
+  const hash = location.hash ? (location.hash.startsWith("#") ? location.hash : `#${location.hash}`) : "";
+  return `${location.pathname}${search}${hash}`;
+}
+
 export default function SuppliersPage() {
   const supplierPages = useSuppliersIncremental();
   const { isLoading, isError, refetch } = supplierPages;
@@ -91,7 +96,7 @@ export default function SuppliersPage() {
   );
   const navigate = useNavigateTransition();
   const location = useLocation();
-  const detailState = { supplierListBackTo: `${location.pathname}${location.search}${location.hash}` };
+  const detailState = { supplierListBackTo: buildSupplierBackTo(location) };
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Supplier | null>(null);
   const canWrite = useHasModuleAccess("Proveedores", "full");
@@ -175,8 +180,9 @@ export default function SuppliersPage() {
         onEmptyAction={canWrite ? openCreate : undefined}
         mobileCardRender={(s) => (
           <Link
-            to={`/suppliers/${s.id}`}
-            state={detailState}
+            to="/suppliers/$id"
+            params={{ id: s.id }}
+            state={detailState as never}
             aria-label={`Ver proveedor ${s.name}`}
             className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >

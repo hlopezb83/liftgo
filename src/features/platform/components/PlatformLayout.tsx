@@ -1,3 +1,4 @@
+import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { BrandLockup } from "@/components/BrandMark";
 import {
@@ -25,13 +26,10 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentVersion } from "@/features/changelog";
 import { PLATFORM_PROFILE_LABELS } from "@/lib/auth/platformAccess.types";
-import { useLocation } from "@/lib/router-compat";
-import { Link, Outlet } from "@/lib/router-compat-ui";
 import { setAppVersion } from "@/lib/ui/errorReport";
 import { cn } from "@/lib/utils";
 import { usePlatformCapabilities } from "../hooks/usePlatformAccess";
 import { canAccessPlatformRoute } from "../hooks/usePlatformAccess";
-import { ORGANIZATION_WORKSPACE } from "../lib/platformNavigation";
 
 const NAV = [
   { to: "/platform", label: "Inicio", icon: HomeIcon },
@@ -44,7 +42,7 @@ const NAV = [
   { to: "/platform/monitoring", label: "Monitoreo", icon: ActivityIcon },
   { to: "/platform/support", label: "Soporte", icon: UsersIcon },
   { to: "/platform/security", label: "Mi sesión", icon: SecurityIcon },
-];
+] as const;
 
 export function PlatformLayout() {
   const { access } = usePlatformCapabilities();
@@ -175,7 +173,7 @@ export function PlatformLayout() {
             </Badge>
           </div>
           <Button asChild variant="outline" size="sm">
-            <Link to={ORGANIZATION_WORKSPACE}>ERP de mi empresa</Link>
+            <Link to="/" search={{ workspace: "organization" } as never}>ERP de mi empresa</Link>
           </Button>
         </header>
         <main

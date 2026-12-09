@@ -15,10 +15,8 @@ vi.mock("../hooks/usePlatformAccess", () => ({
   }),
   canAccessPlatformRoute: () => true,
 }));
-vi.mock("@/lib/router-compat", () => ({
+vi.mock("@tanstack/react-router", () => ({
   useLocation: () => ({ pathname: "/platform" }),
-}));
-vi.mock("@/lib/router-compat-ui", () => ({
   Link: ({ to, children, ...props }: { to: string; children: ReactNode; className?: string }) => (
     <a href={to} {...props}>{children}</a>
   ),

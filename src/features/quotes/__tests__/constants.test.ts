@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { QUOTE_STATUS_LABELS, QUOTE_STATUS_TAB_LABELS, quoteStatusLabel } from "../constants";
+import { QUOTE_STATUS_LABELS, QUOTE_STATUS_TAB_LABELS, quoteStatusLabel } from "../lib/constants";
 
 describe("QUOTE_STATUS_TAB_LABELS (Bug 8: pestañas en plural)", () => {
   it("cubre todos los estados del filtro con labels plurales", () => {

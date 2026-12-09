@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -7,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDofRateDate } from "@/hooks/useEffectiveExchangeRate";
-import { Link } from "@/lib/router-compat-ui";
 import { PlatformIntegrationCard } from "../components/PlatformIntegrationCard";
 import { usePlatformCapabilities } from "../hooks/usePlatformAccess";
 import {

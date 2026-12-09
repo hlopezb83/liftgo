@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import {
   CompanyIcon,
@@ -15,7 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@/lib/router-compat-ui";
 import { PlatformHealthOverview } from "../components/PlatformHealthOverview";
 import { usePlatformCapabilities } from "../hooks/usePlatformAccess";
 import { usePlatformOrganizations } from "../hooks/usePlatformOperator";

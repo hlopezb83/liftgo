@@ -1,21 +1,19 @@
+import { Link, Navigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecoveryStatus } from "@/features/auth";
 import { clearSentryIdentity, syncSentryIdentity } from "@/lib/observability/identity";
-import { useLocation } from "@/lib/router-compat";
-import { Link, Navigate } from "@/lib/router-compat-ui";
 import { setAuthSnapshot } from "@/lib/ui/authSnapshot";
 import { canAccessPlatformRoute, usePlatformAccessStatus } from "../hooks/usePlatformAccess";
-import { ORGANIZATION_WORKSPACE, PLATFORM_LOGIN } from "../lib/platformNavigation";
 import { PlatformAccessScope } from "./PlatformAccessScope";
 
 export function PlatformGuard({ children }: { children: ReactNode }) {
   const { user, isLoading, signOut } = useAuth();
   const operator = usePlatformAccessStatus();
   const recovery = useRecoveryStatus();
-  const { pathname, search = "" } = useLocation();
+  const { pathname, searchStr } = useLocation();
   const loading = isLoading || (!!user && operator.isPending);
   const [timedOut, setTimedOut] = useState(false);
   const [wasLoading, setWasLoading] = useState(loading);
@@ -38,7 +36,7 @@ export function PlatformGuard({ children }: { children: ReactNode }) {
     };
   }, [user, operator.data, operator.isError]);
 
-  if (recovery !== "idle") return <Navigate to={PLATFORM_LOGIN} replace />;
+  if (recovery !== "idle") return <Navigate to="/platform/login" replace />;
   if (loading && timedOut) {
     return <AccessState title="No se pudo verificar el acceso" description="La carga está tardando más de lo normal. Revisa tu conexión.">
       <Button onClick={() => window.location.reload()}>Reintentar</Button>
@@ -47,7 +45,7 @@ export function PlatformGuard({ children }: { children: ReactNode }) {
   if (loading) {
     return <AccessState title="Verificando acceso…" description="Comprobando tu cuenta de plataforma." />;
   }
-  if (!user) return <Navigate to={`${PLATFORM_LOGIN}?next=${encodeURIComponent(`${pathname}${search}`)}`} replace />;
+  if (!user) return <Navigate to="/platform/login" search={{ next: `${pathname}${searchStr}` } as never} replace />;
   if (operator.isError) {
     return (
       <AccessState title="No se pudo verificar el acceso" description="Revisa tu conexión e inténtalo de nuevo.">
@@ -60,7 +58,7 @@ export function PlatformGuard({ children }: { children: ReactNode }) {
     return (
       <AccessState title="Acceso restringido" description="Tu cuenta no tiene permiso de Operador de plataforma.">
         <p className="text-sm text-muted-foreground break-all">{user.email}</p>
-        <Button asChild variant="outline"><Link to={ORGANIZATION_WORKSPACE}>Ir a mi espacio</Link></Button>
+        <Button asChild variant="outline"><Link to="/" search={{ workspace: "organization" } as never}>Ir a mi espacio</Link></Button>
         <Button onClick={() => void signOut()}>Cerrar sesión</Button>
       </AccessState>
     );

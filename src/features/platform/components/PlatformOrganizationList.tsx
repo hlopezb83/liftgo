@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,7 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Link } from "@/lib/router-compat-ui";
 import { usePlatformCapabilities } from "../hooks/usePlatformAccess";
 import { OrganizationClassificationBadge } from "./OrganizationGovernanceSummary";
 import type { OrganizationWithGovernance } from "../lib/organizationGovernanceList";
@@ -43,7 +43,8 @@ function CompanyLink({ row }: { row: PlatformOrganizationRow }) {
   return (
     <Button asChild variant="outline" size="sm">
       <Link
-        to={`/platform/organizations/${row.id}`}
+        to="/platform/organizations/$organizationId"
+        params={{ organizationId: row.id }}
         aria-label={`Ver empresa ${row.name}`}
       >
         Ver empresa

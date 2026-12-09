@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useLiftgoTable } from "@/components/dataTable/v2";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -16,13 +17,12 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { STATUS_LABELS } from "@/lib/constants";
 import { toYMD } from "@/lib/date/toYMD";
-import { Link } from "@/lib/router-compat-ui";
 import { formatDateRange, nowMty, parseDateLocal } from "@/lib/utils";
 import { buildQuotesColumns } from "../components/quotesColumns";
-import { QUOTE_STATUS_TAB_LABELS, quoteStatusLabel as quoteLabel } from "../constants";
 import { isPublicoGeneral } from "../hooks/quoteDetail/useQuoteDetailData";
 import { quoteQueries, type QuoteListItem } from "../hooks/useQuotes";
 import { useQuotesPage } from "../hooks/useQuotesPage";
+import { QUOTE_STATUS_TAB_LABELS, quoteStatusLabel as quoteLabel } from "../lib/constants";
 import { formatQuoteTotal } from "../lib/quoteDisplay";
 
 const QUOTE_STATUSES = ["draft", "sent", "accepted", "converted", "rejected", "expired", "cancelled"] as const;
@@ -135,7 +135,8 @@ export default function QuotesPage() {
         const isExpired = q.status === "sent" && !!validUntil && !!today && validUntil.getTime() < today.getTime();
         return (
           <Link
-            to={`/quotes/${q.id}`}
+            to="/quotes/$id"
+            params={{ id: q.id }}
             aria-label={`Ver cotización ${q.quote_number}${q.customer_name ? ` de ${q.customer_name}` : ""}`}
             className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >

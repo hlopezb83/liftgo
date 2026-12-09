@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { SuccessIcon } from "@/components/icons";
@@ -8,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
-import { useParams } from "@/lib/router-compat";
 import { canActOnPortalQuote, isQuoteAccepted } from "@/lib/rules/quotes";
 import { nowMty, parseDateLocal } from "@/lib/utils";
 import { PortalQuoteActionCard } from "../components/PortalQuoteActionCard";
@@ -36,7 +36,7 @@ function computeLineTotal(it: LineItem): number {
 }
 
 export default function PortalQuoteDetail() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const { data: quote, isLoading, isError, refetch } = usePortalQuote(id);
   const accept = useAcceptPortalQuote();
   const reject = useRejectPortalQuote();

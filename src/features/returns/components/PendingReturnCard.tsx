@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { PlusCircle } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { Link } from "@/lib/router-compat-ui";
 import type { BookingWithForklift } from "@/types/rental";
 
 export function PendingReturnCard({ booking, daysOverdue, canWrite }: {
@@ -14,7 +14,8 @@ export function PendingReturnCard({ booking, daysOverdue, canWrite }: {
   return (
     <Card>
       <Link
-        to={`/bookings/${booking.id}`}
+        to="/bookings/$id"
+        params={{ id: booking.id }}
         aria-label={`Ver reserva ${booking.booking_number}`}
         className="block rounded-lg p-4 space-y-1 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -30,7 +31,7 @@ export function PendingReturnCard({ booking, daysOverdue, canWrite }: {
       </Link>
       {canWrite && <div className="px-4 pb-4">
         <Button asChild size="sm" variant="outline" className="w-full">
-          <Link to={`/returns?booking_id=${booking.id}`}>
+          <Link to="/returns" search={{ booking_id: booking.id }}>
             <PlusCircle className="h-4 w-4 mr-1" /> Registrar devolución
           </Link>
         </Button>

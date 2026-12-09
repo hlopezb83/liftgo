@@ -1,10 +1,12 @@
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { countLabel } from "@/lib/format/countLabel";
-import { useSearchParams } from "@/lib/router-compat";
+import { buildUpdatedSearchHref } from "@/lib/navigation/pageSearchSchemas";
 import { PlatformFiscalJobCard } from "../components/PlatformFiscalJobCard";
 import { PlatformFiscalJobDetail } from "../components/PlatformFiscalJobDetail";
 import { PlatformFiscalJobFilters } from "../components/PlatformFiscalJobFilters";
@@ -13,8 +15,9 @@ import { healthDate } from "../hooks/usePlatformHealth";
 import { fiscalJobsInputSchema, type FiscalJobsInput } from "../lib/platformFiscalJobs.types";
 
 export default function PlatformFiscalJobsPage() {
-  const [params, setParams] = useSearchParams();
-  const parsedStatus = fiscalJobsInputSchema.safeParse({ status: params.get("status") });
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const navigate = useNavigateTransition();
+  const parsedStatus = fiscalJobsInputSchema.safeParse({ status: rawSearch.status ?? null });
   const urlStatus = parsedStatus.success ? (parsedStatus.data.status ?? null) : null;
   const [filters, setFilters] = useState<FiscalJobsInput>({ search: "", offset: 0 });
   const [prevUrlStatus, setPrevUrlStatus] = useState(urlStatus);
@@ -35,15 +38,7 @@ export default function PlatformFiscalJobsPage() {
       onSearch={setSearch}
       onChange={(next) => {
         if (next.status !== urlStatus) {
-          setParams(
-            (previous) => {
-              const updated = new URLSearchParams(previous);
-              if (next.status) updated.set("status", next.status);
-              else updated.delete("status");
-              return updated;
-            },
-            { replace: true },
-          );
+          navigate(buildUpdatedSearchHref(rawSearch, { status: next.status || undefined }), { replace: true });
         }
         setFilters(next);
       }}

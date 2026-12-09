@@ -1,14 +1,15 @@
+import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import type { ReturnInspectionWithJoins } from "@/types/rental";
 
 export function ReturnInspectionMobileCard({ inspection: ins }: { inspection: ReturnInspectionWithJoins }) {
   return (
     <Link
-      to={`/returns/${ins.id}`}
+      to="/returns/$id"
+      params={{ id: ins.id }}
       aria-label={`Ver devolución ${ins.inspection_number}`}
       className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >

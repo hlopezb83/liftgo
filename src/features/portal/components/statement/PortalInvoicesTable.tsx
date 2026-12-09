@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import {
 import { getPaymentMethodLabel } from "@/features/invoices";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { usePortalInvoicePayments } from "../../hooks/useCustomerPortal";
 
 interface PortalPayment {
@@ -119,7 +119,7 @@ function InvoiceRow({ row, isOpen, onToggle }: { row: PortalInvoiceRow; isOpen: 
         <TableCell className="text-right no-print">
           {r.balance > 0 && (
             <Button size="sm" variant="outline" asChild>
-              <Link to={`/portal/invoices/${r.inv.id}/pago`}>Pagar</Link>
+              <Link to="/portal/invoices/$id/pago" params={{ id: r.inv.id }}>Pagar</Link>
             </Button>
           )}
         </TableCell>

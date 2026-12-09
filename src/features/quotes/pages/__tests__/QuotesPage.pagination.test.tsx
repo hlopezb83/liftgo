@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import type { QuotesPageFilters } from "../../hooks/useQuotesPage";
 import QuotesPage from "../QuotesPage";
@@ -36,7 +36,7 @@ vi.mock("../../hooks/useQuotesPage", () => ({
 
 function Probe() {
   const location = useLocation();
-  return <output data-testid="url">{location.pathname}{location.search}</output>;
+  return <output data-testid="url">{location.pathname}{location.searchStr}</output>;
 }
 function mount(origin = "/quotes") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

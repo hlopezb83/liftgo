@@ -1,3 +1,4 @@
+import { Link, useParams } from "@tanstack/react-router";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { BackIcon, HistoryIcon, RefreshIcon } from "@/components/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -6,8 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTimeMty } from "@/lib/format/dateFormats";
-import { useParams } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 import { OrganizationConfigurationCards } from "../components/OrganizationConfigurationCards";
 import { OrganizationGovernanceCard } from "../components/OrganizationGovernanceCard";
 import { OrganizationReadinessCard } from "../components/OrganizationReadinessCard";
@@ -17,7 +16,7 @@ import { usePlatformOrganizationDetail } from "../hooks/usePlatformReadModels";
 
 export default function PlatformOrganizationDetailPage() {
   const { can } = usePlatformCapabilities();
-  const { organizationId = "" } = useParams<{ organizationId: string }>();
+  const { organizationId = "" } = useParams({ strict: false });
   const query = usePlatformOrganizationDetail(organizationId);
   const detail = query.data;
   const back = (
@@ -88,7 +87,7 @@ export default function PlatformOrganizationDetailPage() {
           </span>
         </div>
         {can("audit.read") && <Button asChild variant="outline" size="sm">
-          <Link to={`/platform/audit?organization=${org.id}`}>
+          <Link to="/platform/audit" search={{ organization: org.id } as never}>
             <HistoryIcon className="mr-2 h-4 w-4" />
             Ver actividad de plataforma
           </Link>

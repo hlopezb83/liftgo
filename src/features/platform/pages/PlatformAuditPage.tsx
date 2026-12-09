@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { RefreshIcon } from "@/components/icons";
@@ -6,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSearchParams } from "@/lib/router-compat";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
+import { buildUpdatedSearchHref } from "@/lib/navigation/pageSearchSchemas";
 import { PlatformAuditEventDialog } from "../components/PlatformAuditEventDialog";
 import { PlatformAuditEventList } from "../components/PlatformAuditEventList";
 import { usePlatformOrganizations } from "../hooks/usePlatformOperator";
@@ -57,9 +59,10 @@ function AuditResult({
 }
 
 export default function PlatformAuditPage() {
-  const [params, setParams] = useSearchParams();
-  const organization = params.get("organization") || undefined;
-  const rawTarget = params.get("target") || undefined;
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const navigate = useNavigateTransition();
+  const organization = typeof rawSearch.organization === "string" && rawSearch.organization ? rawSearch.organization : undefined;
+  const rawTarget = typeof rawSearch.target === "string" && rawSearch.target ? rawSearch.target : undefined;
   const target = PLATFORM_AUDIT_TARGETS.find((value) => value === rawTarget);
   const filterKey = `${organization ?? "all"}:${rawTarget ?? "all"}`;
   return (
@@ -69,15 +72,7 @@ export default function PlatformAuditPage() {
       target={target}
       invalidTarget={!!rawTarget && !target}
       onFilter={(name, value) =>
-        setParams(
-          (previous) => {
-            const next = new URLSearchParams(previous);
-            if (value) next.set(name, value);
-            else next.delete(name);
-            return next;
-          },
-          { replace: true },
-        )
+        navigate(buildUpdatedSearchHref(rawSearch, { [name]: value || undefined }), { replace: true })
       }
     />
   );

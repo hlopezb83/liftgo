@@ -7,7 +7,7 @@ vi.mock("@/hooks/useInitialRecordVersion", () => ({ useInitialRecordVersion: () 
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => vi.fn() }));
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: vi.fn() }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "historical" }) }));
+vi.mock("@tanstack/react-router", () => ({ useParams: () => ({ id: "historical" }) }));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyValidation: state.notify, notifyError: state.notify, notifySuccess: vi.fn() }));
 const values = {
   quoteType: "sale" as const, customerId: "qa", customerName: "QA", currency: "MXN" as const, tipoCambio: 1,

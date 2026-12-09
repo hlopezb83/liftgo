@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -12,7 +13,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { usePortalQuotesPage } from "../hooks/usePortalExtras";
 import { quoteStatusLabel } from "../lib/quoteStatus";
 import type { PortalQuoteListRow } from "../lib/queryKeys";
@@ -81,7 +81,8 @@ export default function PortalQuotes() {
             emptyMessage="Aún no tienes cotizaciones. Cuando solicites una cotización aparecerá aquí; contáctanos para cotizar tu próximo montacargas."
             renderCard={(q) => (
               <Link
-                to={`/portal/quotes/${q.id}`}
+                to="/portal/quotes/$id"
+                params={{ id: q.id }}
                 className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <Card className="active:bg-accent/40">

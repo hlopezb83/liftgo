@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { RevenueReport } from "../RevenueReport";
-vi.mock("@/lib/router-compat", () => ({
-  useLocation: () => ({ pathname: "/reports", search: "?type=revenue" }),
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => ({ pathname: "/reports", searchStr: "?type=revenue" }),
 }));
 type Row = { invoiced: number };
 type SheetProps = {

@@ -47,8 +47,8 @@ vi.mock("@/hooks/useUnsavedChangesGuard", () => ({
   useUnsavedChangesGuard: () => {},
 }));
 
-vi.mock("@/lib/router-compat", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/router-compat")>("@/lib/router-compat");
+vi.mock("@tanstack/react-router", async () => {
+  const actual = await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
   return {
     ...actual,
     useParams: () => ({}),

@@ -1,3 +1,4 @@
+import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCorrectionDialog } from "@/components/domain/AdminCorrectionDialog";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -12,8 +13,6 @@ import { useHasModuleAccess } from "@/hooks/rbac";
 import { useUserRole } from "@/hooks/rbac";
 import { useDocuments } from "@/hooks/useDocuments";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useParams } from "@/lib/router-compat";
-import { Link } from "@/lib/router-compat-ui";
 import { BookingCard } from "../components/return-inspection/BookingCard";
 import { DamagesCard } from "../components/return-inspection/DamagesCard";
 import { EquipmentCard } from "../components/return-inspection/EquipmentCard";
@@ -22,7 +21,7 @@ import { UsageFuelCard } from "../components/return-inspection/UsageFuelCard";
 import { useReturnInspection, useVoidReturnInspection } from "../hooks/useReturnInspections";
 
 export default function ReturnInspectionDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const { data: ins, isLoading, isError, refetch } = useReturnInspection(id);
   const canUpload = useHasModuleAccess("Entregas", "full");

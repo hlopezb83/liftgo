@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ signIn: vi.fn(), resetPassword: vi.fn(), notifyAuthError: vi.fn(), dismissAuthError: vi.fn(), notifySuccess: vi.fn(), navigate: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, signIn: mocks.signIn, resetPassword: mocks.resetPassword }) }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => mocks.navigate }));
-vi.mock("@/lib/router-compat-ui", () => ({
+vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, ...props }: { to: string; children: ReactNode } & Record<string, unknown>) => (
     <a href={to} {...props}>{children}</a>
   ),

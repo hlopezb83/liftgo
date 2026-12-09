@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useId, type Ref } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { MaintenanceIcon, DeleteIcon } from "@/components/icons";
@@ -8,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { formatCurrency } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { useMaintenanceLaborSection } from "../hooks/useMaintenanceLaborSection";
 import type { LaborDraftState } from "../hooks/useLaborDraftGuard";
 

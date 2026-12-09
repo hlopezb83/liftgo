@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { parseISO } from "date-fns";
 import { useMemo, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
@@ -10,7 +11,6 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { toYMD } from "@/lib/format/dateFormats";
 import { formatCompactMxnAxis, formatCurrency } from "@/lib/format/formatCurrency";
 import { formatMonthShortEsFromDate } from "@/lib/format/formatMonthEs";
-import { useLocation } from "@/lib/router-compat";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { useChartSizing } from "../hooks/useChartSizing";
 import { useRevenueByMonthReport, useRevenueMonthInvoices, type RevenueMonthRow } from "../hooks/useRevenueByMonthReport";
@@ -44,7 +44,7 @@ function revenueQueryState(isError: boolean, isLoading: boolean, isFetching: boo
 
 export function RevenueReport({ startDate, endDate }: Props) {
   const location = useLocation();
-  const returnParams = new URLSearchParams(location.search);
+  const returnParams = new URLSearchParams(location.searchStr);
   returnParams.set("from", toYMD(startDate));
   returnParams.set("to", toYMD(endDate));
   // FIX-FE-01: agregación server-side (patrón useProfitByModelReport).
