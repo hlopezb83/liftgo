@@ -32,16 +32,19 @@ export function assertNoLegacyVat(
   if (hasLegacyVat(document)) throw new Error(LEGACY_VAT_MESSAGE);
 }
 
+function normalizeForComparison(_key: string, item: unknown): unknown {
+  if (item == null || typeof item !== "object" || Array.isArray(item)) {
+    return item;
+  }
+  return Object.fromEntries(
+    Object.entries(item).sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
 export function sameFiscalLines(left: unknown, right: unknown): boolean {
   // JSON invokes Date.toJSON before the replacer; dates must not collapse to {}.
   const serialize = (value: unknown) =>
-    JSON.stringify(value, (_key, item) =>
-      item != null && typeof item === "object" && !Array.isArray(item)
-        ? Object.fromEntries(
-            Object.entries(item).sort(([a], [b]) => a.localeCompare(b)),
-          )
-        : item,
-    );
+    JSON.stringify(value, normalizeForComparison);
   return serialize(left) === serialize(right);
 }
 
