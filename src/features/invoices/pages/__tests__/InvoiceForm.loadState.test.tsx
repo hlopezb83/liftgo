@@ -3,10 +3,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
-  id: "invoice-1" as string | undefined, read: vi.fn(), save: vi.fn(), navigate: vi.fn(),
+  id: "invoice-1" as string | undefined,
+  params: new URLSearchParams(),
+  quote: undefined as Record<string, unknown> | undefined,
+  chargeAvailability: undefined as unknown,
+  read: vi.fn(), save: vi.fn(), navigate: vi.fn(),
   empty: [] as never[], unavailable: new Set<string>(), refetch: vi.fn(),
 }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: state.id }), useSearchParams: () => [new URLSearchParams()] }));
+vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: state.id }), useSearchParams: () => [state.params] }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => state.navigate }));
 vi.mock("@/hooks/useUnsavedChangesGuard", () => ({ useUnsavedChangesGuard: () => undefined }));
 vi.mock("@/features/customers", async () => ({
@@ -14,7 +18,7 @@ vi.mock("@/features/customers", async () => ({
 }));
 vi.mock("@/features/fleet", () => ({ useQuoteAssignments: () => ({ data: state.empty }) }));
 vi.mock("@/features/quotes", () => ({
-  useQuote: () => ({ data: undefined, refetch: state.refetch }),
+  useQuote: () => ({ data: state.quote, refetch: state.refetch }),
   useQuotesByIds: () => ({ data: state.empty }), useQuoteSaleAssignmentStatus: () => ({ isComplete: true }),
 }));
 vi.mock("../../hooks/useInvoices", async () => {
@@ -37,7 +41,7 @@ vi.mock("../../hooks/invoiceForm/useInvoiceSourceCustomer", () => ({ useInvoiceS
 }) }));
 vi.mock("../../hooks/invoiceForm/useInvoiceFormHandlers", () => ({ useInvoiceFormHandlers: () => ({}) }));
 vi.mock("../../hooks/invoiceForm/useInvoiceQuoteCharges", () => ({
-  useInvoiceQuoteCharges: () => ({ relatedQuoteIds: state.empty, chargeAvailability: { data: undefined } }),
+  useInvoiceQuoteCharges: () => ({ relatedQuoteIds: state.empty, chargeAvailability: { data: state.chargeAvailability } }),
   invoiceChargeBlock: () => null,
 }));
 vi.mock("../../hooks/invoiceForm/useInvoiceFormSubmit", () => ({ useInvoiceFormSubmit: () => ({
@@ -73,7 +77,14 @@ function setup() {
   render(<QueryClientProvider client={client}><InvoiceForm /></QueryClientProvider>);
   return client;
 }
-beforeEach(() => { vi.clearAllMocks(); state.id = invoice.id; state.read.mockReset(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.id = invoice.id;
+  state.params = new URLSearchParams();
+  state.quote = undefined;
+  state.chargeAvailability = undefined;
+  state.read.mockReset();
+});
 afterEach(() => { cleanup(); clients.splice(0).forEach((client) => client.clear()); });
 
 describe("InvoiceForm initial reads and cached drafts", () => {
@@ -140,5 +151,34 @@ describe("InvoiceForm initial reads and cached drafts", () => {
     expect(screen.getByRole("button", { name: "Crear factura" })).toBeEnabled();
     expect(screen.getByPlaceholderText("Notas adicionales…")).toHaveValue("");
     expect(state.read).not.toHaveBeenCalled();
+  });
+
+  it("gates editable fields while quote prefill queries are loading and renders once prefilled", async () => {
+    state.id = undefined;
+    state.params = new URLSearchParams("from_quote=quote-1");
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    clients.push(client);
+    const { rerender } = render(<QueryClientProvider client={client}><InvoiceForm /></QueryClientProvider>);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando datos de origen…");
+    expect(screen.queryByPlaceholderText("Notas adicionales…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Crear factura" })).not.toBeInTheDocument();
+
+    state.quote = {
+      id: "quote-1",
+      version: 2,
+      customer_id: "customer-1",
+      notes: "Nota de cotización",
+      line_items: [],
+      tax_rate: 16,
+    };
+    state.chargeAvailability = {
+      complete: true,
+      quotes: [{ quote_id: "quote-1", legacy_review_required: false, lines: [] }],
+    };
+    rerender(<QueryClientProvider client={client}><InvoiceForm /></QueryClientProvider>);
+
+    expect(await screen.findByPlaceholderText("Notas adicionales…")).toHaveValue("Nota de cotización");
+    expect(screen.getByRole("button", { name: "Crear factura" })).toBeEnabled();
   });
 });

@@ -6,6 +6,7 @@ const availability = vi.hoisted(() => ({
   dateRangeError: undefined as string | undefined,
   availableForklifts: [], datesSelected: false, isLoading: false,
   isSuccess: false, isError: false, refetch: vi.fn(),
+  useBookings: vi.fn(() => ({ data: [] })),
 }));
 
 vi.mock("@/features/availability", () => ({
@@ -14,16 +15,34 @@ vi.mock("@/features/availability", () => ({
 vi.mock("@/hooks/useServerTodayMty", () => ({
   useServerTodayMty: () => "2026-09-23",
 }));
-vi.mock("@/features/bookings", () => ({ useBookings: () => ({ data: [] }) }));
+vi.mock("@/features/bookings", () => ({ useBookings: () => availability.useBookings() }));
 vi.mock("@/features/fleet", () => ({
   useAvailableForklifts: () => availability,
 }));
 
 describe("EquipmentAssignmentDialog", () => {
   beforeEach(() => {
+    availability.useBookings.mockClear();
     Object.assign(availability, {
       dateRangeError: undefined, datesSelected: false, isLoading: false, isSuccess: false, isError: false,
     });
+  });
+
+  it("no consulta useBookings mientras el diálogo está cerrado", () => {
+    const props = {
+      open: false,
+      onOpenChange: vi.fn(),
+      startDate: null,
+      endDate: null,
+      rentalMeta: [],
+      models: [],
+      forklifts: [],
+      onConfirm: vi.fn(),
+    };
+    const { rerender } = render(<EquipmentAssignmentDialog {...props} />);
+    expect(availability.useBookings).not.toHaveBeenCalled();
+    rerender(<EquipmentAssignmentDialog {...props} open />);
+    expect(availability.useBookings).toHaveBeenCalled();
   });
 
   it("mantiene abierto el formulario al actualizarse sin reiniciar sus campos", () => {

@@ -215,5 +215,6 @@ export function useInvoicePrefill(props: Props) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { prefillQuote(); }, [sourceQuote, quoteId, customers, isEdit, assignments, forklifts, chargeAvailability, hasOtherPrefill]);
   const sourceQuoteVersion = snapshotVersion(quoteSnapshot, sourceQuote, isEdit);
-  return { quoteChargePrefillError, sourceQuoteVersion };
+  const isPrefillApplied = !!quoteId && quoteSnapshot?.id === quoteId;
+  return { quoteChargePrefillError, sourceQuoteVersion, isPrefillApplied };
 }

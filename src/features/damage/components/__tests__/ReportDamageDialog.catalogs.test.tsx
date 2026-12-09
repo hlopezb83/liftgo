@@ -6,7 +6,15 @@ const mocks = vi.hoisted(() => ({ forklifts: vi.fn(), customers: vi.fn(), retryF
 vi.mock("@/features/fleet", () => ({ useForklifts: mocks.forklifts }));
 vi.mock("@/features/customers", () => ({ useCustomers: mocks.customers }));
 vi.mock("../../hooks/useDamageRecords", () => ({ useSaveManualDamageReport: () => ({ mutateAsync: mocks.save, isPending: false }) }));
-vi.mock("@/hooks/useDocuments", () => ({ useUploadDocument: () => ({ mutateAsync: mocks.upload, isPending: false }) }));
+vi.mock("@/hooks/useDocuments", () => ({
+  useUploadDocumentsBatch: () => ({
+    mutateAsync: async ({ files, entityType, entityId }: { files: File[]; entityType: string; entityId: string }) => ({
+      uploaded: await Promise.all(files.map(async (file) => ({ file, document: await mocks.upload({ file, entityType, entityId }) }))),
+      failed: [],
+    }),
+    isPending: false,
+  }),
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: vi.fn() }));
 
 const fleet = [{ id: "forklift-1", manufacturer: "Toyota", model: "QA", name: "Equipo QA" }];

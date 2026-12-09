@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from "react";
+import { useSearch } from "@tanstack/react-router";
+import { useId, useMemo } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
 import { SettingsIcon } from "@/components/icons";
@@ -11,7 +12,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
+import { buildUpdatedSearchHref, parseBankReconciliationSearch } from "@/lib/navigation/pageSearchSchemas";
 import { Link } from "@/lib/router-compat-ui";
 import { BankReconciliationWorkspace } from "../components/BankReconciliationWorkspace";
 import { BankStatementUploader } from "../components/BankStatementUploader";
@@ -179,19 +182,22 @@ function AccountsReconciliationView({
 export default function BankReconciliationPage() {
   const accountSelectId = useId();
   const canWrite = useBankWriteAccess();
+  const navigate = useNavigateTransition();
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const { account: manualAccountId, status, search, page } = parseBankReconciliationSearch(rawSearch);
   const {
     data: accounts,
     isLoading: isLoadingAccounts,
     isError: isErrorAccounts,
     refetch: refetchAccounts,
   } = useBankAccounts();
-  const [manualAccountId, setManualAccountId] = useState<string | null>(null);
-  const [status, setStatus] = useState<BankLineStatus | "all">("unmatched");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+
+  const updateSearch = (updates: Record<string, string | undefined>) => {
+    navigate(buildUpdatedSearchHref(rawSearch, updates), { replace: true });
+  };
 
   // Default derivado en render: la primera cuenta activa (o la primera). El usuario puede
-  // sobrescribir con el <Select>. Al elegir manualmente, `manualAccountId` toma precedencia.
+  // sobrescribir con el <Select>. Al elegir manualmente, `account` en URL toma precedencia.
   const account = useMemo(() => {
     if (!accounts || accounts.length === 0) return null;
     if (manualAccountId) return accounts.find((a) => a.id === manualAccountId) ?? null;
@@ -226,22 +232,21 @@ export default function BankReconciliationPage() {
             canWrite={canWrite}
             accountSelectId={accountSelectId}
             onSelectAccount={(id) => {
-              setManualAccountId(id);
-              setPage(1);
+              updateSearch({ account: id || undefined, page: undefined });
             }}
             workspaceProps={{
               status,
               search,
               page,
               onStatusChange: (next) => {
-                setStatus(next);
-                setPage(1);
+                updateSearch({ status: next === "unmatched" ? undefined : next, page: undefined });
               },
               onSearchChange: (next) => {
-                setSearch(next);
-                setPage(1);
+                updateSearch({ search: next || undefined, page: undefined });
               },
-              onPageChange: setPage,
+              onPageChange: (next) => {
+                updateSearch({ page: next > 1 ? String(next) : undefined });
+              },
             }}
           />
         </PageContainer>

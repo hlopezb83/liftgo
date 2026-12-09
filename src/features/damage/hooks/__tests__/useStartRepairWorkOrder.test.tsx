@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   updateSingle: vi.fn(),
   notifySuccess: vi.fn(),
   notifyError: vi.fn(),
+  captureOperationalError: vi.fn(),
+}));
+
+vi.mock("@/lib/observability/captureOperationalError", () => ({
+  captureOperationalError: (...args: unknown[]) => mocks.captureOperationalError(...args),
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
@@ -96,5 +101,24 @@ describe("useStartRepairWorkOrder", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(mocks.notifySuccess).not.toHaveBeenCalled();
     expect(mocks.rpc).toHaveBeenCalledWith("soft_delete_maintenance_log", { p_log_id: "maint-fallback" });
+  });
+
+  it("reporta fallo de compensación vía captureOperationalError preservando el error original", async () => {
+    const rollbackError = new Error("soft delete failed");
+    mocks.rpc
+      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "could not find the function" } })
+      .mockRejectedValueOnce(rollbackError);
+    mocks.insertSingle.mockResolvedValueOnce({ data: { id: "maint-fallback" }, error: null });
+    mocks.updateSingle.mockResolvedValueOnce({ data: null, error: new Error("RLS denied") });
+
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useStartRepairWorkOrder(), { wrapper });
+
+    await act(async () => {
+      result.current.mutate(sampleRecord);
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(mocks.notifyError).toHaveBeenCalled();
+    expect(mocks.captureOperationalError).toHaveBeenCalledWith(rollbackError, { phase: "mutation" });
   });
 });

@@ -22,9 +22,9 @@ vi.mock("../components/statement/PortalInvoicesTable", () => ({
 const firstPage: InvoicePage = { rows: [{ id: "1", invoice_number: "FAC-PRIMERA", total: 1 }], totalCount: 50 };
 const secondPage: InvoicePage = { rows: [{ id: "26", invoice_number: "FAC-SEGUNDA", total: 1 }], totalCount: 50 };
 let client: QueryClient;
-function renderStatement() {
+function renderStatement(initialEntries = ["/"]) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
-  return render(<QueryClientProvider client={client}><TestRouter><PortalStatement /></TestRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><TestRouter initialEntries={initialEntries}><PortalStatement /></TestRouter></QueryClientProvider>);
 }
 beforeEach(() => { request.mockReset(); });
 afterEach(() => { client?.clear(); });
@@ -73,4 +73,11 @@ it("explica el PDF deshabilitado cuando el resumen no tiene facturas", async () 
   const download = await screen.findByRole("button", { name: "Descargar PDF" });
   expect(download).toBeDisabled();
   expect(download).toHaveAccessibleDescription("El PDF estará disponible cuando tengas facturas.");
+});
+
+it("lee página y filtro Solo con saldo desde los search params de la URL", async () => {
+  request.mockResolvedValue(secondPage);
+  renderStatement(["/?page=2&onlyBalance=true"]);
+  expect(await screen.findByText("FAC-SEGUNDA")).toBeInTheDocument();
+  expect(request).toHaveBeenCalledWith(2, true);
 });

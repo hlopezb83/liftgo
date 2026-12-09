@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type ComponentProps } from "react";
+import { useSearch } from "@tanstack/react-router";
+import { useEffect, useEffectEvent, useId, useState, type ComponentProps } from "react";
 import { KpiTile } from "@/components/domain/KpiTile";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
@@ -11,7 +12,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCustomerSummary } from "@/features/customers";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { buildUpdatedSearchHref, parsePortalStatementSearch } from "@/lib/navigation/pageSearchSchemas";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { PortalInvoicesTable } from "../components/statement/PortalInvoicesTable";
 import { usePortalCustomer, usePortalInvoicesPage } from "../hooks/useCustomerPortal";
@@ -199,9 +202,10 @@ async function downloadCustomerStatementPdf(
 // La página compone tres consultas independientes para no ocultar fallos del
 // resumen, cliente o facturas detrás de un estado parcial engañoso.
 export default function PortalStatement() {
+  const navigate = useNavigateTransition();
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const { page, onlyBalance } = parsePortalStatementSearch(rawSearch);
   const { data: customer, isLoading: cl, isError: ce, refetch: rc } = usePortalCustomer();
-  const [page, setPage] = useState(1);
-  const [onlyBalance, setOnlyBalance] = useState(false);
   const { data: invoicePage, isLoading: il, isError: ie, refetch: ri } =
     usePortalInvoicesPage(page, PAGE_SIZE, onlyBalance);
   const {
@@ -213,10 +217,14 @@ export default function PortalStatement() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const withoutInvoices = summary?.invoices.length === 0;
   const { rows, totalPages, effectivePage } = computeStatementPageState(invoicePage, page, il, ie);
+  const updateSearch = (updates: Record<string, string | undefined>) => {
+    navigate(buildUpdatedSearchHref(rawSearch, updates), { replace: true });
+  };
+  const syncEffectivePage = useEffectEvent((targetPage: number) => {
+    updateSearch({ page: targetPage > 1 ? String(targetPage) : undefined });
+  });
   useEffect(() => {
-    if (effectivePage === page) return;
-    const id = setTimeout(() => setPage(effectivePage), 0);
-    return () => clearTimeout(id);
+    if (effectivePage !== page) syncEffectivePage(effectivePage);
   }, [effectivePage, page]);
   const isLoading = cl || il || sl;
   const isError = ce || ie || se;
@@ -277,13 +285,15 @@ export default function PortalStatement() {
         totalPages={totalPages}
         onOnlyBalanceChange={(checked) => {
           setExpanded({});
-          setPage(1);
-          setOnlyBalance(checked);
+          updateSearch({
+            onlyBalance: checked ? "true" : undefined,
+            page: undefined,
+          });
         }}
         onToggleRow={(id) => setExpanded((s) => ({ ...s, [id]: !s[id] }))}
         onPageChange={(next) => {
           setExpanded({});
-          setPage(next);
+          updateSearch({ page: next > 1 ? String(next) : undefined });
         }}
       />
     </PageContainer>

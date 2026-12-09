@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
+import { captureOperationalError } from "@/lib/observability/captureOperationalError";
 import type { DamageRecordWithJoins } from "@/types/rental";
 import { damageInvalidationKeys } from "../lib/damageInvalidationKeys";
 
@@ -59,9 +60,12 @@ export function useStartRepairWorkOrder() {
         .single();
       if (updateError) {
         try {
-          await supabase.rpc("soft_delete_maintenance_log", { p_log_id: createdLog.id });
-        } catch {
-          // Best-effort compensation when damage_records update fails.
+          const rollbackRes = await supabase.rpc("soft_delete_maintenance_log", { p_log_id: createdLog.id });
+          if (rollbackRes?.error) {
+            captureOperationalError(rollbackRes.error, { phase: "mutation" });
+          }
+        } catch (rollbackError) {
+          captureOperationalError(rollbackError, { phase: "mutation" });
         }
         throw updateError;
       }

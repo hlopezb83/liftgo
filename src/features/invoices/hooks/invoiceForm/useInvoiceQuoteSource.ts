@@ -13,13 +13,16 @@ export function useInvoiceQuoteSource(
   charges: ReturnType<typeof useInvoiceQuoteCharges>["chargeAvailability"],
   dependencies: { isError: boolean; refetch: () => Promise<unknown> }[],
 ) {
-  const { quoteChargePrefillError, sourceQuoteVersion } = useInvoicePrefill({
+  const hasOtherPrefill = !!(sources.extensionId || sources.damageId);
+  const { quoteChargePrefillError, sourceQuoteVersion, isPrefillApplied } = useInvoicePrefill({
     ...args,
-    hasOtherPrefill: !!(sources.extensionId || sources.damageId),
+    hasOtherPrefill,
     chargeAvailability: charges.isError ? undefined : charges.data,
   });
+  const hasError = !!quoteChargePrefillError || charges.isError || dependencies.some((read) => read.isError);
   return {
     sourceQuoteVersion,
+    isPrefilling: !args.isEdit && !!args.requestedQuoteId && !hasOtherPrefill && !isPrefillApplied && !hasError,
     block: quotePrefillBlock(args.requestedQuoteId, sourceQuoteVersion, quoteChargePrefillError, dependencies.some((read) => read.isError)),
     retry: () => Promise.all([...dependencies.map((read) => read.refetch()), charges.refetch()]),
   };

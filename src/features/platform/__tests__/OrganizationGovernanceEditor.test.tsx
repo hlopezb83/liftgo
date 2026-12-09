@@ -80,7 +80,8 @@ describe("ficha concurrente: conservar captura y revisar antes de sobrescribir",
     m.save.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     const { close, cache } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Guardar datos" }));
-    expect(m.validation).toHaveBeenCalled(); expect(m.save).not.toHaveBeenCalled();
+    await waitFor(() => expect(m.validation).toHaveBeenCalled());
+    expect(m.save).not.toHaveBeenCalled();
     fill(); fireEvent.click(screen.getByRole("button", { name: "Guardar datos" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Guardando…" })).toBeDisabled());
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();

@@ -62,9 +62,23 @@ function invoiceAvailability(form: ReturnType<typeof useInvoiceFormLogic>, damag
   };
 }
 
-function invoiceLoadState(form: ReturnType<typeof useInvoiceFormLogic>, onBack: () => void) {
+function invoiceLoadState(
+  form: ReturnType<typeof useInvoiceFormLogic>,
+  onBack: () => void,
+  isDamagePrefilling = false,
+) {
+  if (!form.isEdit) {
+    if (!form.isPrefilling && !isDamagePrefilling) return null;
+    return (
+      <PageContainer className="space-y-4">
+        <p role="status" className="text-sm text-muted-foreground">Cargando datos de origen…</p>
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-64" />
+      </PageContainer>
+    );
+  }
   // Cached drafts stay mounted on failed refreshes, preserving edits/version.
-  if (!form.isEdit || form.existing) return null;
+  if (form.existing) return null;
   const read = form.invoiceRead;
   if (read.isPending || form.isLoadingInvoice) {
     return (
@@ -204,7 +218,7 @@ function InvoiceFormSession({ id, sources }: { id?: string; sources: ReturnType<
     );
   }
 
-  const loadState = invoiceLoadState(f, () => navigate("/invoices"));
+  const loadState = invoiceLoadState(f, () => navigate("/invoices"), damage.isLoading);
   if (loadState) return loadState;
 
   return (

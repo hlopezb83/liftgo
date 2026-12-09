@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MaintenancePoliciesTab } from "../MaintenancePoliciesTab";
 
@@ -68,7 +68,7 @@ describe("MaintenancePoliciesTab selector integration", () => {
     expect(screen.getByRole("button", { name: "Agregar póliza" })).toBeDisabled();
   });
 
-  it("keeps edited selection, blocks stale saves on refetch, and only saves a verified current option", () => {
+  it("keeps edited selection, blocks stale saves on refetch, and only saves a verified current option", async () => {
     ready();
     mocks.policies.data = [{ id: "p-1", forklift_id: "f-1", forklift_name: "QA equipo", provider_name: "Proveedor QA", monthly_cost: 100, service_type: "Póliza de Mantenimiento", description: "", is_active: true }];
     const { rerender } = render(<MaintenancePoliciesTab />);
@@ -85,6 +85,6 @@ describe("MaintenancePoliciesTab selector integration", () => {
     ready();
     rerender(<MaintenancePoliciesTab />);
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ id: "p-1", forklift_id: "f-1", provider_name: "Proveedor QA" }), expect.any(Object));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ id: "p-1", forklift_id: "f-1", provider_name: "Proveedor QA" }), expect.any(Object)));
   });
 });

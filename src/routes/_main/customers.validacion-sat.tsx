@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, type ReactElement } from "react";
 import { PageFallback } from "@/app-routes/RouteSkeletons";
 import { RoleGuard } from "@/layouts/RoleGuard";
+import { validateSatValidationSearch } from "@/lib/navigation/pageSearchSchemas";
 
 const CustomersSatValidationPage = lazy(() => import("@/features/customers/pages/CustomersSatValidationPage"));
 
@@ -21,5 +22,6 @@ function GuardedRoute() {
 }
 
 export const Route = createFileRoute("/_main/customers/validacion-sat")({
+  validateSearch: validateSatValidationSearch,
   component: GuardedRoute,
 });

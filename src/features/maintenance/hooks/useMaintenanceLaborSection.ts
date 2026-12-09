@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 import { useConfirm } from "@/components/feedback/useConfirm";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { sumMoney } from "@/lib/money";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import {
@@ -9,6 +12,32 @@ import {
 } from "./useMaintenanceLabor";
 import { useActiveMechanics } from "./useMechanics";
 import type { LaborDraftState } from "./useLaborDraftGuard";
+
+const laborSchema = z.object({
+  mechanicId: z.string().min(1, "Selecciona un mecánico"),
+  hours: z
+    .string()
+    .refine((value) => {
+      const n = Number(value);
+      return value.trim() !== "" && Number.isFinite(n) && n > 0;
+    }, "Horas debe ser mayor a 0"),
+  hourlyRate: z
+    .string()
+    .refine((value) => {
+      const n = Number(value);
+      return Number.isFinite(n) && n >= 0;
+    }, "Tarifa inválida"),
+  notes: z.string(),
+});
+
+type LaborFormValues = z.infer<typeof laborSchema>;
+
+const DEFAULT_LABOR_VALUES: LaborFormValues = {
+  mechanicId: "",
+  hours: "",
+  hourlyRate: "",
+  notes: "",
+};
 
 function mechanicsAvailability(mechanics: ReturnType<typeof useActiveMechanics>) {
   const empty = mechanics.isSuccess && mechanics.data.length === 0;
@@ -33,12 +62,17 @@ export function useMaintenanceLaborSection(
   const deleteLabor = useDeleteMaintenanceLabor();
   const confirm = useConfirm();
 
-  const [mechanicId, setMechanicId] = useState("");
-  const [hours, setHours] = useState("");
-  const [hoursInvalid, setHoursInvalid] = useState(false);
   const hoursRef = useRef<HTMLInputElement>(null);
-  const [hourlyRate, setHourlyRate] = useState("");
-  const [notes, setNotes] = useState("");
+  const form = useForm<LaborFormValues>({
+    resolver: typedZodResolver(laborSchema),
+    defaultValues: DEFAULT_LABOR_VALUES,
+    shouldFocusError: false,
+  });
+  const [mechanicId = "", hours = "", hourlyRate = "", notes = ""] = useWatch({
+    control: form.control,
+    name: ["mechanicId", "hours", "hourlyRate", "notes"],
+  });
+  const hoursInvalid = Boolean(form.formState.errors.hours);
 
   const dirty = !readOnly && [mechanicId, hours, hourlyRate, notes].some(Boolean);
   useEffect(() => {
@@ -51,40 +85,47 @@ export function useMaintenanceLaborSection(
   const captureBlocked = captureQueriesUnavailable(laborQuery, mechanicsUnavailable);
 
   const onHoursChange = (value: string) => {
-    setHours(value);
-    if (Number.isFinite(Number(value)) && Number(value) > 0) setHoursInvalid(false);
+    form.setValue("hours", value);
+    if (Number.isFinite(Number(value)) && Number(value) > 0) {
+      form.clearErrors("hours");
+    }
   };
 
   const handleAdd = () => {
     if (readOnly || addLabor.isPending || captureBlocked) return;
-    const h = Number(hours);
-    const r = Number(hourlyRate);
-    if (!mechanicId) return notifyValidation({ message: "Selecciona un mecánico" });
-    if (!Number.isFinite(h) || h <= 0) {
-      setHoursInvalid(true);
-      hoursRef.current?.focus();
-      return notifyValidation({ message: "Horas debe ser mayor a 0" });
-    }
-    if (!Number.isFinite(r) || r < 0) return notifyValidation({ message: "Tarifa inválida" });
-    addLabor.mutate(
-      {
-        maintenance_log_id: maintenanceLogId,
-        mechanic_id: mechanicId,
-        hours: h,
-        hourly_rate: r,
-        notes: notes.trim() || null,
+    void form.handleSubmit(
+      (values) => {
+        addLabor.mutate(
+          {
+            maintenance_log_id: maintenanceLogId,
+            mechanic_id: values.mechanicId,
+            hours: Number(values.hours),
+            hourly_rate: Number(values.hourlyRate),
+            notes: values.notes.trim() || null,
+          },
+          {
+            onSuccess: () => {
+              notifySuccess("Mano de obra registrada");
+              form.reset(DEFAULT_LABOR_VALUES);
+            },
+          },
+        );
       },
-      {
-        onSuccess: () => {
-          notifySuccess("Mano de obra registrada");
-          setMechanicId("");
-          setHours("");
-          setHoursInvalid(false);
-          setHourlyRate("");
-          setNotes("");
-        },
+      (errors) => {
+        if (errors.mechanicId) {
+          notifyValidation({ message: errors.mechanicId.message ?? "Selecciona un mecánico" });
+          return;
+        }
+        if (errors.hours) {
+          hoursRef.current?.focus();
+          notifyValidation({ message: errors.hours.message ?? "Horas debe ser mayor a 0" });
+          return;
+        }
+        if (errors.hourlyRate) {
+          notifyValidation({ message: errors.hourlyRate.message ?? "Tarifa inválida" });
+        }
       },
-    );
+    )();
   };
 
   const handleDelete = async (id: string) => {
@@ -112,15 +153,15 @@ export function useMaintenanceLaborSection(
     isAdding: addLabor.isPending,
     isDeleting: deleteLabor.isPending,
     mechanicId,
-    setMechanicId,
+    setMechanicId: (value: string) => form.setValue("mechanicId", value),
     hours,
     hoursInvalid,
     hoursRef,
     onHoursChange,
     hourlyRate,
-    setHourlyRate,
+    setHourlyRate: (value: string) => form.setValue("hourlyRate", value),
     notes,
-    setNotes,
+    setNotes: (value: string) => form.setValue("notes", value),
     handleAdd,
     handleDelete,
   };
