@@ -20,6 +20,9 @@
 #   G5. Cross-feature deep imports: bloqueante, sólo barrels públicos.
 #       Las fronteras G4/G5 se analizan mediante AST y rutas normalizadas.
 #
+#   G6. Cero ciclos de imports entre features (componentes fuertemente
+#       conexas de Tarjan sobre el grafo src/features/<a> -> <b>).
+#
 # Uso local: `bun run arch:check`
 # En CI: consumido por `.github/workflows/ci.yml` (job `arch-check`).
 
@@ -86,10 +89,10 @@ else
   echo "${GREEN}OK${RESET}"
 fi
 
-# ---------- G4/G5: module boundaries (TypeScript AST) ----------
+# ---------- G4/G5/G6: module boundaries and feature cycles (TypeScript AST) ----------
 # Imports, re-exports, type imports and literal dynamic imports/require;
 # both @/ aliases and relative paths, independent of line breaks/subdirectory.
-echo "-- G4/G5: fronteras de módulos (AST, bloqueante)"
+echo "-- G4/G5/G6: fronteras de módulos y ciclos entre features (AST, bloqueante)"
 if ! node scripts/check-feature-imports.mjs; then
   FAIL=1
 fi
