@@ -1,4 +1,3 @@
-// eslint-disable-next-line liftgo/no-unwrapped-navigation
 import { Link } from "@tanstack/react-router";
 import { ROUTES } from "@/app-routes/routes";
 import { BlockedActionButton } from "@/components/feedback/BlockedActionButton";

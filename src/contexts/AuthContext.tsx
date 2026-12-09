@@ -1,7 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { startRecoveryCapture } from "@/features/auth";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchCurrentSession,
+  requestPasswordReset,
+  signInWithPassword,
+  signOutSession,
+  subscribeToAuthState,
+  updateAccountPassword,
+} from "@/lib/auth/authSessionService";
 import { setDatabaseReadSessionState } from "@/lib/observability/databaseReadContext";
 import { LEGACY_RQ_CACHE_KEYS } from "@/lib/query/cacheStorageKeys";
 import { syncFormDraftIdentity } from "@/lib/storage/formDraftStorage";
@@ -31,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let receivedAuthEvent = false;
     setDatabaseReadSessionState("checking");
     // Subscribe first so we don't miss any auth events fired during bootstrap.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = subscribeToAuthState((_event, nextSession) => {
       if (!active) return;
       receivedAuthEvent = true;
       setDatabaseReadSessionState(nextSession ? "session_present" : "no_session");
@@ -49,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Bootstrap is a fallback only. An older response must not overwrite a
     // sign-in, sign-out or token refresh received while it was pending.
-    supabase.auth.getSession()
+    fetchCurrentSession()
       .then(({ data: { session: initialSession }, error }) => {
         if (!active || receivedAuthEvent) return;
         setDatabaseReadSessionState(error ? "check_failed" : initialSession ? "session_present" : "no_session");
@@ -75,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await signInWithPassword(email, password);
     return { error };
   }, []);
 
@@ -85,11 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // localStorage NO se saltaba y quedaba un unhandled rejection. try/finally
     // garantiza la purga; el catch hace fallback a signOut local (silencioso).
     try {
-      await supabase.auth.signOut();
+      await signOutSession();
     } catch {
       // Fallback silencioso: revocar solo la sesión local sin llamar al server.
       try {
-        await supabase.auth.signOut({ scope: "local" });
+        await signOutSession({ scope: "local" });
       } catch { /* nada más que hacer; el finally igual purga la cache */ }
     } finally {
       // MP-M5: logout determinista — limpiar la cache persistida de TanStack Query.
@@ -105,14 +112,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetPassword = useCallback(async (email: string, workspace?: "platform") => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}${workspace === "platform" ? "/platform/login" : "/auth"}?type=recovery`,
-    });
+    const { error } = await requestPasswordReset(
+      email,
+      `${window.location.origin}${workspace === "platform" ? "/platform/login" : "/auth"}?type=recovery`,
+    );
     return { error };
   }, []);
 
   const updatePassword = useCallback(async (newPassword: string) => {
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    const { error } = await updateAccountPassword(newPassword);
     return { error };
   }, []);
 

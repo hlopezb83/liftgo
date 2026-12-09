@@ -11,7 +11,7 @@ export function useQuotePdfDownload() {
       // Lazy: keep @react-pdf/renderer (~1.46 MB) out of the initial bundle.
       const [data, { buildQuotePdf }] = await Promise.all([
         fetchQuotePdfData(quoteId),
-        import("@/features/quotes/lib/pdf/build"),
+        import("../lib/pdf/build"),
       ]);
       await buildQuotePdf(data);
     } catch (err: unknown) {

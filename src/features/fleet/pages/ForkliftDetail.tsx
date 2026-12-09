@@ -1,4 +1,3 @@
-// eslint-disable-next-line liftgo/no-unwrapped-navigation
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { NotesCard } from "@/components/domain/NotesCard";

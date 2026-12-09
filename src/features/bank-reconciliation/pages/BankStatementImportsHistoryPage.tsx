@@ -1,4 +1,3 @@
-// eslint-disable-next-line liftgo/no-unwrapped-navigation
 import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { DataTableV2, useLiftgoTable } from "@/components/dataTable/v2";
