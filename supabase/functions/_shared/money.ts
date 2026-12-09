@@ -60,10 +60,7 @@ export function stampVariance(
 //   vs cálculo local) y no rompen 'stamped'.
 // - ALERT: varianzas > 0.02 MXN merecen aviso al operador porque suelen
 //   indicar diferencia de tasa o descuento mal aplicado.
-export const STAMP_VARIANCE_WARNING = 0.01;
-export const STAMP_VARIANCE_ALERT = 0.02;
-/** Alias legacy; usar STAMP_VARIANCE_ALERT en código nuevo. */
-export const STAMP_VARIANCE_TOLERANCE_MXN = STAMP_VARIANCE_ALERT;
+const STAMP_VARIANCE_WARNING = 0.01;
 
 /**
  * BL-A5 (canónico): comparación pura entre invoices.total y el total devuelto
@@ -110,7 +107,7 @@ export function sumLineTaxCents(
  * de la UI y la generación real nunca diverjan sobre la tasa aplicada cuando
  * falta el dato en el cliente.
  */
-export const DEFAULT_VAT_RATE_PERCENT = 16;
+const DEFAULT_VAT_RATE_PERCENT = 16;
 
 /**
  * Resuelve la tasa de IVA (en porcentaje, 0-100) a partir del `tax_rate` del

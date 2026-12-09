@@ -10,7 +10,7 @@ import {
   bookingFixture,
   invoiceFixture,
   planningFixture,
-} from "./testFixtures.ts";
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 function request(body: unknown) {
   return new Request("http://localhost/generate-recurring-invoices", {

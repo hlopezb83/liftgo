@@ -10,7 +10,6 @@ import {
 import { organizationStoragePath } from "../../storagePath.ts";
 import { lookupPacInvoice, type PacLookup } from "../invoiceRecovery.ts";
 import type {
-  DocumentRow,
   ProcessorContext,
   ReconciliationResult,
 } from "./processorTypes.ts";
@@ -213,13 +212,6 @@ export async function applyCommonLookupOutcome(
       ...(adapter.revertError ? { error: adapter.revertError } : {}),
     });
   }
-}
-
-export function buildFacturapiOrgQuery(
-  row: DocumentRow,
-  organizationId: string | null,
-): string | null {
-  return organizationId ?? (row.organization_id as string | null);
 }
 
 export async function handleMissingXmlResult(input: {

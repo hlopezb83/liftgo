@@ -1,4 +1,5 @@
 import { isUUID } from "../validate.ts";
+import { sha256 } from "../sha256.ts";
 import type { OrgQueryClient } from "../orgContext.ts";
 import {
   type FacturapiMode,
@@ -28,18 +29,11 @@ export class FiscalRetryContextError extends Error {
       : "FISCAL_RETRY_CHANGED";
   }
 }
-export async function fiscalConfigFingerprint(
+export function fiscalConfigFingerprint(
   mode: FacturapiMode,
   apiKey: string,
 ): Promise<string> {
-  const bytes = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`${mode}:${apiKey}`),
-  );
-  return Array.from(
-    new Uint8Array(bytes),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return sha256(`${mode}:${apiKey}`);
 }
 type RetryConfigInput =
   & Parameters<typeof getFacturapiConfigForOrganization>[0]

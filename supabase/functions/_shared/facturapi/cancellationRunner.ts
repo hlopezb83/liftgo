@@ -18,10 +18,8 @@ import type { SupabaseLike } from "../types.ts";
 import { authenticateWithDeps } from "../authWithDeps.ts";
 
 export type {
-  CancellationClaimContext,
   CancellationDeps,
   CancellationDocumentAdapter,
-  CancellationDocumentInfo,
 } from "./cancellationTypes.ts";
 
 export async function runCancellation(

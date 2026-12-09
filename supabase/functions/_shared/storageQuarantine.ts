@@ -11,7 +11,7 @@ import type {
  * traslada nunca: queda en una lista de resolución MANUAL. Sólo se exponen
  * conteos agregados; jamás rutas, URLs, identificadores ni tokens.
  */
-export type QuarantineReason =
+type QuarantineReason =
   | "owner_not_found"
   | "owner_conflict"
   | "unknown_organization"
@@ -19,7 +19,7 @@ export type QuarantineReason =
   | "unsupported_bucket"
   | "invalid_path";
 
-export interface QuarantineBucketSummary {
+interface QuarantineBucketSummary {
   bucket: string;
   quarantined: number;
 }
@@ -121,7 +121,7 @@ export interface ManualResolutionRecord {
   status: "active" | "revoked";
 }
 
-export type ManualResolutionRejection =
+type ManualResolutionRejection =
   | "no_manual_resolution"
   | "revoked"
   | "identity_mismatch"
@@ -138,7 +138,7 @@ export type ManualResolutionDecision =
   | { allowed: false; reason: ManualResolutionRejection };
 
 /** Ventana máxima entre la revalidación del operador y la copia. */
-export const MANUAL_RESOLUTION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const MANUAL_RESOLUTION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export interface ManualResolutionInput {
   bucketId: string;
@@ -247,7 +247,7 @@ export interface OrphanLedgerRowIdentity {
 }
 
 /** Clave exacta e inequívoca de un objeto huérfano aprobado. */
-export function approvedOrphanKey(
+function approvedOrphanKey(
   bucketId: string,
   sourcePath: string,
   organizationId: string,

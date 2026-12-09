@@ -31,12 +31,13 @@
   ],
   "ignore": [
     "src/components/ui/**",
-    "supabase/functions/_shared/**",
     "src/integrations/supabase/types.ts"
   ],
   "ignoreDependencies": [
-    // Deno resolves these assertions through its import map and lockfile.
+    // Deno resolves these packages through supabase/functions/deno.json and deno.lock.
     "@std/assert",
+    "@sentry/deno",
+    "facturapi",
     // Pin de seguridad transitivo de TanStack; probado por test:dependencies.
     // Retirar cuando sus padres exijan Seroval corregido (docs/security/).
     "seroval",
@@ -49,7 +50,9 @@
     // These contract tests inspect intentional transitive resolutions.
     "scripts/tests/dependency-security.test.mjs": ["unlisted"],
     // Deno's npm: specifier is resolved by the Edge runtime.
-    "supabase/functions/validate-supplier-rep/handler.ts": ["unlisted"]
+    "supabase/functions/validate-supplier-rep/repValidation.ts": ["unlisted"],
+    // sanitizeCsfName is an intentional referential alias asserted by csfSanitize.test.ts.
+    "supabase/functions/_shared/sanitizeLegalName.ts": ["duplicates"]
   },
   "rules": {
     "files": "error",

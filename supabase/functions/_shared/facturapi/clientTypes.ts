@@ -17,7 +17,7 @@ export interface FacturapiInvoiceResult {
   [key: string]: unknown;
 }
 
-export interface FacturapiInvoiceListResult {
+interface FacturapiInvoiceListResult {
   data: Array<Record<string, unknown>>;
   page?: number;
   total_pages?: number;
@@ -35,7 +35,7 @@ export interface FacturapiInvoicesResource {
   downloadPdf(invoiceId: string): Promise<unknown>;
 }
 
-export interface FacturapiSdkInvoicesResource
+interface FacturapiSdkInvoicesResource
   extends FacturapiInvoicesResource {
   client: FacturapiTransport;
   create(payload: Record<string, unknown>): Promise<FacturapiInvoiceResult>;
@@ -44,7 +44,7 @@ export interface FacturapiSdkInvoicesResource
   updateStatus(invoiceId: string): Promise<unknown>;
 }
 
-export interface FacturapiWebhooksResource {
+interface FacturapiWebhooksResource {
   retrieve(id: string, options?: { signal?: AbortSignal }): Promise<unknown>;
   validateSignature(params: Record<string, unknown>): Promise<unknown>;
 }

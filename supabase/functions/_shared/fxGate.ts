@@ -16,7 +16,7 @@
 // por qué) — NO se agrega aquí ninguna puerta trasera implícita.
 
 /** Normaliza la moneda igual que el resto de los módulos: default MXN, mayúsculas. */
-export function normalizeCurrency(currency: string | null | undefined): string {
+function normalizeCurrency(currency: string | null | undefined): string {
   return (currency ?? "MXN").toUpperCase().trim() || "MXN";
 }
 

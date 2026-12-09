@@ -27,7 +27,7 @@ const FLUSH_BUDGET_MS = 500;
 const PUBLIC_DSN =
   "https://e8df6c29317f5f884be32f4b0c50ac05@o4511415732404224.ingest.us.sentry.io/4511770994933760";
 
-export function edgeSentryOptions(): Sentry.DenoOptions | undefined {
+function edgeSentryOptions(): Sentry.DenoOptions | undefined {
   if (Deno.env.get("SENTRY_ENABLED") === "0") return undefined;
   const cloud = Deno.version.deno.startsWith("supabase-edge-runtime-");
   const dsn = Deno.env.get("SENTRY_DSN") ?? (cloud ? PUBLIC_DSN : undefined);

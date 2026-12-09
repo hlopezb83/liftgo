@@ -13,7 +13,7 @@ import {
   bookingFixture,
   invoiceFixture,
   planningFixture,
-} from "./testFixtures.ts";
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 const today = dateOnlyToMty("2026-11-04");
 const options = { includeFuturePeriods: true, futureThroughMonth: "2027-01" };

@@ -5,7 +5,7 @@ export type StorageReferenceFormat =
   | "bucket_path"
   | "public_url";
 
-export type StorageMigrationDisposition =
+type StorageMigrationDisposition =
   | "candidate"
   | "already_scoped"
   | "belongs_to_other_organization"

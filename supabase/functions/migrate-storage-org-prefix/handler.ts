@@ -57,6 +57,7 @@ async function runApplyReferencedMode(params: {
   orphanCandidates: OrphanCandidate[];
   summary: ReturnType<typeof buildSummaryPayload>;
   respond: Responder;
+  env: (key: string) => string | undefined;
 }): Promise<Response> {
   const {
     admin,
@@ -67,8 +68,9 @@ async function runApplyReferencedMode(params: {
     orphanCandidates,
     summary,
     respond,
+    env,
   } = params;
-  if (Deno.env.get(APPLY_ENV_FLAG) !== "true") {
+  if (env(APPLY_ENV_FLAG) !== "true") {
     return respond(
       {
         ...summary,
@@ -143,7 +145,74 @@ async function runApplyReferencedMode(params: {
 }
 
 export interface StorageMigrationHandlerDeps {
+  authenticateCron?: typeof authenticateCronRequest;
+  createAdminClient?: () => AdminClient;
+  env?: (key: string) => string | undefined;
   diagnostics?: EdgeDiagnostics;
+}
+
+async function dispatchMigrationMode(params: {
+  admin: AdminClient;
+  input: RequestInput;
+  plan: Awaited<ReturnType<typeof collectCandidates>>;
+  inventory: StorageInventoryCollection;
+  unreferencedUnscoped: Array<{ bucketId: string; sourcePath: string }>;
+  orphanCandidates: OrphanCandidate[];
+  inventoryComplete: boolean;
+  summary: ReturnType<typeof buildSummaryPayload>;
+  respond: Responder;
+  env: (key: string) => string | undefined;
+}): Promise<Response> {
+  const {
+    admin,
+    input,
+    plan,
+    inventory,
+    unreferencedUnscoped,
+    orphanCandidates,
+    inventoryComplete,
+    summary,
+    respond,
+    env,
+  } = params;
+  if (input.mode === "plan") return respond(summary);
+
+  if (input.mode === "delete_sources") {
+    const gate = deleteGateDecision({
+      flagValue: env(DELETE_ENV_FLAG),
+      confirmation: input.confirmation,
+      inventoryComplete,
+    });
+    if (!gate.allowed) {
+      return respond({ ...summary, error: gate.errorCode }, gate.status);
+    }
+    const outcomes = await deleteSourcesBatch(admin, input.batchSize);
+    return respond({ ...summary, outcomes });
+  }
+
+  if (input.mode === "apply_orphans") {
+    return await runApplyOrphansMode({
+      admin,
+      input,
+      inventoryComplete,
+      orphanCandidates,
+      summary,
+      respond,
+      env,
+    });
+  }
+
+  return await runApplyReferencedMode({
+    admin,
+    input,
+    plan,
+    inventory,
+    unreferencedUnscoped,
+    orphanCandidates,
+    summary,
+    respond,
+    env,
+  });
 }
 
 export async function handleStorageMigration(
@@ -155,19 +224,20 @@ export async function handleStorageMigration(
   const respond: Responder = (body, status = 200) =>
     jsonResponse(req, body, { status });
   const diag = createRequestDiagnostics(deps.diagnostics);
+  const envGet = deps.env ?? ((key: string) => Deno.env.get(key));
 
   if (req.method !== "POST") {
     return respond({ error: "Method not allowed" }, 405);
   }
 
-  const auth = await authenticateCronRequest(req);
+  const auth = await (deps.authenticateCron ?? authenticateCronRequest)(req);
   if (!auth.ok) return respond({ error: auth.error }, auth.status);
   diag.authenticated({ role: "service_role" });
 
   const input = await parseInput(req);
   if (!input) return respond({ error: "Invalid request" }, 400);
 
-  const admin = getAdminClient();
+  const admin = (deps.createAdminClient ?? getAdminClient)();
   try {
     const plan = await collectCandidates(admin, input.maxRowsPerReference);
     const inventory = await collectStorageInventory(
@@ -182,13 +252,14 @@ export async function handleStorageMigration(
       inventory,
       plan.referencedPathsByBucket,
     );
-    const ownerIndex = input.mode === "delete_sources"
+    const skipOwnerLookup = input.mode === "delete_sources";
+    const ownerIndex = skipOwnerLookup
       ? buildOrphanOwnerIndex([])
       : await loadOrphanOwnerIndex(
         admin,
         collectOrphanOwnerLookupKeys(unreferencedUnscoped),
       );
-    const manualResolutions = input.mode === "delete_sources"
+    const manualResolutions = skipOwnerLookup
       ? new Map<string, ManualResolutionRecord>()
       : await loadManualResolutions(admin, unreferencedUnscoped);
     const orphans = collectOrphanCandidates(
@@ -205,43 +276,20 @@ export async function handleStorageMigration(
       inventory,
       inventoryComplete,
       orphans,
+      env: envGet,
     });
 
-    if (input.mode === "plan") return respond(summary);
-
-    if (input.mode === "delete_sources") {
-      const gate = deleteGateDecision({
-        flagValue: Deno.env.get(DELETE_ENV_FLAG),
-        confirmation: input.confirmation,
-        inventoryComplete,
-      });
-      if (!gate.allowed) {
-        return respond({ ...summary, error: gate.errorCode }, gate.status);
-      }
-      const outcomes = await deleteSourcesBatch(admin, input.batchSize);
-      return respond({ ...summary, outcomes });
-    }
-
-    if (input.mode === "apply_orphans") {
-      return await runApplyOrphansMode({
-        admin,
-        input,
-        inventoryComplete,
-        orphanCandidates: orphans.candidates,
-        summary,
-        respond,
-      });
-    }
-
-    return await runApplyReferencedMode({
+    return await dispatchMigrationMode({
       admin,
       input,
       plan,
       inventory,
       unreferencedUnscoped,
       orphanCandidates: orphans.candidates,
+      inventoryComplete,
       summary,
       respond,
+      env: envGet,
     });
   } catch (err) {
     diag.capture(err, 500, "migrate_storage_unhandled");

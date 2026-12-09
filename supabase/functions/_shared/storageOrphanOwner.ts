@@ -20,14 +20,14 @@ export type OrphanOwnerResolutionMethod =
   | "supplier_bill_cfdi_uuid"
   | "supplier_bill_id";
 
-export type OrphanOwnerUnresolvedReason =
+type OrphanOwnerUnresolvedReason =
   | "unsupported_bucket"
   | "invalid_path"
   | "no_match"
   | "incomplete_lookup"
   | "unknown_organization";
 
-export type OrphanOwnerConflictReason =
+type OrphanOwnerConflictReason =
   | "multiple_owner_rows"
   | "multiple_organizations";
 
@@ -41,7 +41,7 @@ export type OrphanOwnerResolution =
   | { status: "conflict"; reason: OrphanOwnerConflictReason };
 
 /** Fila dueña candidata: sólo clave normalizada y organización. */
-export interface OrphanOwnerRow {
+interface OrphanOwnerRow {
   key: string;
   organizationId: string;
 }
@@ -137,7 +137,7 @@ function firstSegment(sourcePath: unknown): string {
  * segmento válido. Permite consultar sólo las filas dueñas necesarias, en vez
  * de leer toda la tabla.
  */
-export function orphanOwnerLookupKey(
+function orphanOwnerLookupKey(
   bucketId: string,
   sourcePath: string,
 ): { method: OrphanOwnerResolutionMethod; key: string } | null {

@@ -12,7 +12,7 @@ import {
   QUEUE_ID,
   testDatabase,
   VERSION,
-} from "../../process-cfdi-retry-queue/testDatabase.ts";
+} from "../test/cfdiRetryQueueTestDatabase.ts";
 const config = {
   mode: "test" as const,
   apiKey: "sk_test_synthetic_fixture_only",

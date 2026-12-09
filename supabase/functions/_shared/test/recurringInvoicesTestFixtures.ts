@@ -1,7 +1,7 @@
 // In-memory boundary fixtures only. No duplicate period, selection or money logic.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
-import { buildSupabaseMock } from "../_shared/test/supabaseClientMock.ts";
-import type { HistoricalInvoice } from "./invoiceHistory.ts";
+import { buildSupabaseMock } from "./supabaseClientMock.ts";
+import type { HistoricalInvoice } from "../../generate-recurring-invoices/invoiceHistory.ts";
 
 export function bookingFixture(overrides: Record<string, unknown> = {}) {
   return {

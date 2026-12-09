@@ -17,7 +17,7 @@ export interface CancellationDocumentInfo {
   type: "I" | "E" | "P";
 }
 
-export interface CancellationClaimContext {
+interface CancellationClaimContext {
   req: Request;
   supabase: SupabaseLike;
   documentId: string;

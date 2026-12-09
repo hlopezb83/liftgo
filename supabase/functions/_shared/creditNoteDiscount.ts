@@ -1,4 +1,4 @@
-export type CreditNoteDiscountType = "%" | "$" | undefined;
+type CreditNoteDiscountType = "%" | "$" | undefined;
 
 export interface CreditNoteDiscountSelection {
   originalGross: number;

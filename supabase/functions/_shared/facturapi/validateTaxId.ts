@@ -125,7 +125,7 @@ function labelFor(path: string): string {
  * arreglo de objetos, un arreglo de textos, un mapa campo → mensaje, o sólo
  * un `message` general. Normalizamos todos esos casos a una lista legible.
  */
-export function normalizeTaxIdErrors(
+function normalizeTaxIdErrors(
   parsed: Record<string, unknown>,
 ): TaxIdValidationError[] {
   const out: TaxIdValidationError[] = [];

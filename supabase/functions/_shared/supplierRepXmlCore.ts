@@ -9,8 +9,8 @@ interface XmlNode {
 }
 
 export const REP_MAX_FILE_BYTES = 5 * 1024 * 1024;
-export const REP_MAX_XML_DEPTH = 64;
-export const REP_MAX_XML_NODES = 50_000;
+const REP_MAX_XML_DEPTH = 64;
+const REP_MAX_XML_NODES = 50_000;
 const CFDI = new Set([
   "http://www.sat.gob.mx/cfd/3",
   "http://www.sat.gob.mx/cfd/4",

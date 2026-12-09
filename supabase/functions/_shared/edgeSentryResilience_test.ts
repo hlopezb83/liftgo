@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import * as Sentry from "@sentry/deno";
-import { memoryObserver, ORG_A, ORG_B } from "./edgeSentryTestHelpers.ts";
+import { memoryObserver, ORG_A, ORG_B } from "./test/edgeSentryTestHelpers.ts";
 
 const request = () => new Request("https://example.invalid/fiscal");
 

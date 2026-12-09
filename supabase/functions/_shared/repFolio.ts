@@ -9,7 +9,7 @@
 //    un mensaje explícito para recuperación idempotente.
 import type { SupabaseLike } from "./types.ts";
 
-export type RepFolioFailure =
+type RepFolioFailure =
   | "missing_folio"
   | "cross_organization"
   | "collision"

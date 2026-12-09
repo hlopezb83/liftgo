@@ -9,7 +9,7 @@ import {
   bookingFixture,
   invoiceFixture,
   planningFixture,
-} from "./testFixtures.ts";
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 async function plan(
   lastBilled: string | null,

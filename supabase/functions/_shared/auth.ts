@@ -1,14 +1,14 @@
 // Helpers compartidos de autenticación / autorización para Edge Functions admin.
-// Centralizan validación de JWT, lookup de rol y generación de contraseñas seguras.
+// Delegan la validación de JWT, perfil activo y rol a `authenticateWithDeps`
+// (`authWithDeps.ts`) para mantener una sola implementación fail-closed.
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import { authenticateWithDeps } from "./authWithDeps.ts";
 import { getCorsHeaders } from "./cors.ts";
 import { jsonError } from "./http.ts";
 import { getAdminClient, getCallerClient } from "./supabaseClients.ts";
+import type { SupabaseLike } from "./types.ts";
 
-// Re-export para retro-compatibilidad con call sites existentes.
-export { jsonError } from "./http.ts";
-
-export type AuthSuccess = {
+type AuthSuccess = {
   ok: true;
   userId: string;
   email: string | null;
@@ -16,86 +16,63 @@ export type AuthSuccess = {
   adminClient: SupabaseClient;
 };
 
-export type AuthFailure = {
+type AuthFailure = {
   ok: false;
   response: Response;
 };
 
 export type AuthResult = AuthSuccess | AuthFailure;
 
+async function authenticateRequest(
+  req: Request,
+  options: { allowedRoles: readonly string[] | null; allowServiceRole: boolean },
+): Promise<AuthResult> {
+  let adminClient: SupabaseClient | null = null;
+  const result = await authenticateWithDeps({
+    req,
+    createCallerClient: () => getCallerClient(req),
+    createServiceClient: () => {
+      adminClient ??= getAdminClient();
+      return adminClient as unknown as SupabaseLike;
+    },
+    allowedRoles: options.allowedRoles,
+    allowServiceRole: options.allowServiceRole,
+    logTag: "[auth]",
+  });
+
+  if (!result.ok) {
+    const message = result.status === 403 && result.message === "Forbidden"
+      ? "Forbidden: insufficient role"
+      : result.message;
+    return { ok: false, response: jsonError(req, result.status, message) };
+  }
+
+  return {
+    ok: true,
+    userId: result.userId,
+    email: result.email,
+    role: result.role,
+    adminClient: adminClient ?? getAdminClient(),
+  };
+}
+
 /** Valida el JWT del caller. Devuelve userId + adminClient (service role). */
-export async function requireAuth(req: Request): Promise<AuthResult> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-
-  const callerClient = getCallerClient(req);
-  const token = authHeader.replace("Bearer ", "");
-  const { data, error } = await callerClient.auth.getClaims(token);
-  if (error || !data?.claims) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-
-  const adminClient = getAdminClient();
-  const userId = data.claims.sub as string;
-  const email = (data.claims.email as string | undefined) ?? null;
-
-  // SEC-M2: un JWT emitido sigue siendo válido aunque el usuario haya sido
-  // desactivado (getClaims no consulta la DB). Verificar is_active en cada
-  // llamada cierra la ventana de acceso (~1h) de usuarios dados de baja.
-  const { data: profile, error: profileError } = await adminClient
-    .from("profiles")
-    .select("is_active")
-    .eq("user_id", userId)
-    .maybeSingle();
-  // SEC-M2 (R2 Bajo 3): fail-closed. Si la consulta a profiles falla no podemos
-  // saber si la cuenta sigue activa; denegar (mismo criterio que el rate limiter,
-  // SEC-M4) en vez de dejar pasar a un usuario potencialmente desactivado.
-  if (profileError) {
-    console.error(
-      "[auth] profiles lookup failed, fail-closed:",
-      profileError.message,
-    );
-    return {
-      ok: false,
-      response: jsonError(
-        req,
-        503,
-        "Servicio de verificación de cuenta no disponible. Reintenta en unos segundos.",
-      ),
-    };
-  }
-  if (!profile || profile.is_active !== true) {
-    return { ok: false, response: jsonError(req, 403, "Cuenta desactivada") };
-  }
-
-  return { ok: true, userId, email, role: null, adminClient };
+export function requireAuth(req: Request): Promise<AuthResult> {
+  return authenticateRequest(req, {
+    allowedRoles: null,
+    allowServiceRole: false,
+  });
 }
 
 /** Valida el JWT y exige que el caller tenga uno de los roles indicados. */
-export async function requireRole(
+export function requireRole(
   req: Request,
   roles: string[],
 ): Promise<AuthResult> {
-  const auth = await requireAuth(req);
-  if (!auth.ok) return auth;
-
-  const { data: roleData } = await auth.adminClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", auth.userId)
-    .in("role", roles)
-    .maybeSingle();
-
-  if (!roleData) {
-    return {
-      ok: false,
-      response: jsonError(req, 403, "Forbidden: insufficient role"),
-    };
-  }
-
-  return { ...auth, role: roleData.role as string };
+  return authenticateRequest(req, {
+    allowedRoles: roles,
+    allowServiceRole: false,
+  });
 }
 
 /** Atajo: exige rol admin. */
@@ -109,84 +86,14 @@ export function requireAdmin(req: Request): Promise<AuthResult> {
  * service_role JWT del backend no necesita rol en user_roles. Cualquier otro
  * token sigue el flujo normal (JWT válido + rol requerido).
  */
-export async function requireServiceOrRole(
+export function requireServiceOrRole(
   req: Request,
   roles: string[],
 ): Promise<AuthResult> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-
-  const callerClient = getCallerClient(req);
-  const token = authHeader.replace("Bearer ", "");
-  const { data, error } = await callerClient.auth.getClaims(token);
-  if (error || !data?.claims) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-
-  const adminClient = getAdminClient();
-  const claims = data.claims as Record<string, unknown>;
-  const userId = (claims.sub as string | undefined) ?? "";
-  const email = (claims.email as string | undefined) ?? null;
-
-  // Bypass service_role (backend interno: process-cfdi-retry-queue).
-  if (claims.role === "service_role") {
-    return { ok: true, userId, email, role: "service_role", adminClient };
-  }
-  if (!userId) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-
-  // SEC-M2: mismo guard de cuenta desactivada en la ruta con rol explícito
-  // (el bypass service_role de arriba queda intacto: no tiene profile).
-  const { data: profile, error: profileError } = await adminClient
-    .from("profiles")
-    .select("is_active")
-    .eq("user_id", userId)
-    .maybeSingle();
-  // SEC-M2 (R2 Bajo 3): fail-closed. Si la consulta a profiles falla no podemos
-  // saber si la cuenta sigue activa; denegar (mismo criterio que el rate limiter,
-  // SEC-M4) en vez de dejar pasar a un usuario potencialmente desactivado.
-  if (profileError) {
-    console.error(
-      "[auth] profiles lookup failed, fail-closed:",
-      profileError.message,
-    );
-    return {
-      ok: false,
-      response: jsonError(
-        req,
-        503,
-        "Servicio de verificación de cuenta no disponible. Reintenta en unos segundos.",
-      ),
-    };
-  }
-  if (!profile || profile.is_active !== true) {
-    return { ok: false, response: jsonError(req, 403, "Cuenta desactivada") };
-  }
-
-  const { data: roleData } = await adminClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .in("role", roles)
-    .maybeSingle();
-
-  if (!roleData) {
-    return {
-      ok: false,
-      response: jsonError(req, 403, "Forbidden: insufficient role"),
-    };
-  }
-
-  return {
-    ok: true,
-    userId,
-    email,
-    role: roleData.role as string,
-    adminClient,
-  };
+  return authenticateRequest(req, {
+    allowedRoles: roles,
+    allowServiceRole: true,
+  });
 }
 
 /**
@@ -209,11 +116,6 @@ export function generateSecurePassword(length = 20): string {
 /**
  * Aplica rate limiting (token bucket simple en DB) para una Edge Function admin.
  * Devuelve null si el caller está dentro del límite, o un Response 429 si lo excedió.
- *
- * @param bucket nombre lógico (ej: "invite-user")
- * @param identifier por convención el userId del caller
- * @param maxRequests máximo permitido por ventana
- * @param windowSeconds tamaño de la ventana en segundos
  */
 export async function enforceRateLimit(
   req: Request,
@@ -231,8 +133,7 @@ export async function enforceRateLimit(
   });
 
   // SEC-M4: fail-closed. Si el RPC del rate limiter falla, rechazamos con 503
-  // en vez de continuar sin límite: un fallo (natural o inducido) no debe
-  // dejar funciones sensibles (reset-user-password, invite-user) sin freno.
+  // en vez de continuar sin límite.
   if (error) {
     console.error(
       `[rateLimit:${bucket}] RPC error, fail-closed:`,

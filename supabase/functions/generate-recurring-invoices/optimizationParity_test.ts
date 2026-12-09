@@ -1,9 +1,9 @@
 import { deepStrictEqual as equal } from "node:assert/strict";
 import baseline from "./optimizationBaseline.json" with { type: "json" };
-import { optimizationParityCases } from "./optimizationFixtures.ts";
+import { optimizationParityCases } from "../_shared/test/recurringOptimizationFixtures.ts";
 import { planRecurringInvoices } from "./planner.ts";
 import { pendingCanonicalPeriodsFromCoverage } from "./coverage.ts";
-import { bookingFixture, invoiceFixture } from "./testFixtures.ts";
+import { bookingFixture, invoiceFixture } from "../_shared/test/recurringInvoicesTestFixtures.ts";
 import type { PlanningContext } from "./planTypes.ts";
 
 const today = new Date("2026-11-08T00:00:00Z");

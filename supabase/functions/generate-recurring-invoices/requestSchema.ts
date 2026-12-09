@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 import { requireServiceOrRole } from "../_shared/auth.ts";
 import type { authenticateCronRequest } from "../_shared/cronAuth.ts";
+import { nowInMonterrey } from "../_shared/dateMty.ts";
 import type { createRequestDiagnostics } from "../_shared/edgeDiagnostics.ts";
 import { jsonError } from "../_shared/http.ts";
 import { resolveCallerOrganization } from "../_shared/orgContext.ts";
@@ -9,7 +10,7 @@ import { futurePeriodLimit } from "./futurePeriods.ts";
 import type { RecurringPerformance } from "./performance.ts";
 import type { PlanItem, RecurringPlan } from "./planTypes.ts";
 
-const TZ = "America/Monterrey";
+export { nowInMonterrey };
 
 export interface RecurringRequestBody {
   preview?: boolean;
@@ -22,31 +23,6 @@ export interface RecurringRequestBody {
   allowStaleRate?: boolean;
   includeFuturePeriods?: boolean;
   futureThroughMonth?: string;
-}
-
-export function nowInMonterrey(): Date {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date());
-  const get = (t: string) =>
-    Number(parts.find((p) => p.type === t)?.value ?? "0");
-  return new Date(
-    Date.UTC(
-      get("year"),
-      get("month") - 1,
-      get("day"),
-      get("hour"),
-      get("minute"),
-      get("second"),
-    ),
-  );
 }
 
 function formatObjectError(e: Record<string, unknown>): string {

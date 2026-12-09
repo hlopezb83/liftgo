@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { memoryObserver, ORG_A, ORG_B } from "./edgeSentryTestHelpers.ts";
+import { memoryObserver, ORG_A, ORG_B } from "./test/edgeSentryTestHelpers.ts";
 
 const request = () => new Request("https://example.invalid/queue");
 Deno.test("edge SDK real: trabajos de dos empresas y siguiente trabajo sin empresa tienen scopes propios", async () => {

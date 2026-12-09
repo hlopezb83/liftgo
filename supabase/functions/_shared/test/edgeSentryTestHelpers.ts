@@ -1,5 +1,5 @@
 import type { DenoOptions, ErrorEvent } from "@sentry/deno";
-import { createEdgeObserver } from "./edgeSentry.ts";
+import { createEdgeObserver } from "../edgeSentry.ts";
 
 /** Sólo pruebas: ningún fetch/telemetría real, aun cuando el handler falle. */
 export function memoryObserver(

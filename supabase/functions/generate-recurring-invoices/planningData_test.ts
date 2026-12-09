@@ -7,7 +7,7 @@ import {
   MAX_PLANNING_ROWS,
 } from "./planningData.ts";
 import { planRecurringInvoices } from "./planner.ts";
-import { bookingFixture, invoiceFixture } from "./testFixtures.ts";
+import { bookingFixture, invoiceFixture } from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 type Row = Record<string, unknown>;
 type Request = { url: URL; headers: Headers; body: Record<string, unknown> };

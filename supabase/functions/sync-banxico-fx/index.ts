@@ -1,72 +1,18 @@
-import { handleCors } from "../_shared/cors.ts";
-import { authenticateCronRequest } from "../_shared/cronAuth.ts";
 import {
   captureEdgeError,
   setVerifiedEdgeIdentity,
   withVerifiedEdgeJob,
   wrapEdgeFunction,
 } from "../_shared/edgeSentry.ts";
-import { jsonError, jsonResponse } from "../_shared/http.ts";
-import { getAdminClient } from "../_shared/supabaseClients.ts";
-import {
-  BANXICO_DOF_SERIES_ID,
-  fetchBanxicoDofRates,
-} from "./banxicoClient.ts";
+import { handleSyncBanxicoFx } from "./handler.ts";
 
-async function handleRequest(req: Request): Promise<Response> {
-  const corsResponse = handleCors(req);
-  if (corsResponse) return corsResponse;
-
-  const auth = await authenticateCronRequest(req);
-  if (!auth.ok) {
-    return jsonError(req, auth.status, auth.error);
-  }
-
-  setVerifiedEdgeIdentity({
-    role: auth.via,
-  });
-
-  const token = (Deno.env.get("BANXICO_API_TOKEN") ?? "").trim();
-  if (!token) {
-    return jsonError(req, 503, "BANXICO_API_TOKEN is not configured");
-  }
-
-  try {
-    const rows = await withVerifiedEdgeJob(
-      { role: auth.via },
-      () => fetchBanxicoDofRates({ token }),
-    );
-
-    if (rows.length > 0) {
-      const admin = getAdminClient();
-      const fetchedAt = new Date().toISOString();
-      const rowsWithTimestamp = rows.map((row) => ({
-        ...row,
-        fetched_at: fetchedAt,
-      }));
-      const { error } = await admin
-        .from("exchange_rates")
-        .upsert(rowsWithTimestamp, { onConflict: "series_id,rate_date" });
-      if (error) {
-        captureEdgeError(error, 500, "upsert_exchange_rates");
-        return jsonError(req, 500, "Failed to persist exchange rates");
-      }
-    }
-
-    return jsonResponse(req, {
-      ok: true,
-      series_id: BANXICO_DOF_SERIES_ID,
-      synced: rows.length,
-      latest: rows.at(-1) ?? null,
-    });
-  } catch (err) {
-    captureEdgeError(err, 502, "fetch_banxico_fx");
-    return jsonError(
-      req,
-      502,
-      err instanceof Error ? err.message : "Failed to fetch Banxico FX",
-    );
-  }
-}
-
-Deno.serve(wrapEdgeFunction("sync-banxico-fx", handleRequest));
+Deno.serve(
+  wrapEdgeFunction("sync-banxico-fx", (req) =>
+    handleSyncBanxicoFx(req, {
+      diagnostics: {
+        identify: setVerifiedEdgeIdentity,
+        capture: captureEdgeError,
+        withJob: withVerifiedEdgeJob,
+      },
+    })),
+);
