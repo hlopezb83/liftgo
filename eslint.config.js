@@ -401,15 +401,23 @@ export default tseslint.config(
     },
   },
   {
-    // Las páginas y componentes no deben hablar con Supabase directamente.
-    files: ["src/features/**/pages/**/*.{ts,tsx}", "src/features/**/components/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
-    ignores: ["src/features/auth/pages/AuthPage.tsx", "src/components/ui/**"],
+    // Las páginas, componentes, contextos, layouts y rutas no deben hablar con Supabase directamente.
+    files: [
+      "src/features/**/pages/**/*.{ts,tsx}",
+      "src/features/**/components/**/*.{ts,tsx}",
+      "src/components/**/*.{ts,tsx}",
+      "src/contexts/**/*.{ts,tsx}",
+      "src/layouts/**/*.{ts,tsx}",
+      "src/routes/**/*.{ts,tsx}",
+      "src/app-routes/**/*.{ts,tsx}",
+    ],
+    ignores: ["src/components/ui/**"],
     rules: {
       "liftgo/no-ui-supabase": ["error", {
         paths: [
           {
             name: "@/integrations/supabase/client",
-            message: "Páginas y componentes no deben importar el cliente Supabase. Mover la I/O a un hook bajo src/features/*/hooks/.",
+            message: "Páginas, componentes, contextos, layouts y rutas no deben importar el cliente Supabase. Mover la I/O a un hook bajo src/features/*/hooks/ o servicio bajo src/lib/.",
           },
         ],
       }],
@@ -531,8 +539,8 @@ export default tseslint.config(
           },
           {
             name: "@tanstack/react-router",
-            importNames: ["useNavigate", "Link"],
-            message: "Usa `useNavigateTransition` desde '@/hooks/useNavigateTransition' y `Link` desde '@/lib/router-compat-ui'.",
+            importNames: ["useNavigate"],
+            message: "Usa `useNavigateTransition` desde '@/hooks/useNavigateTransition'.",
           },
           {
             name: "@/lib/router-compat",

@@ -1,4 +1,3 @@
-// eslint-disable-next-line liftgo/no-unwrapped-navigation
 import { Link } from "@tanstack/react-router";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ChevronRightIcon, LocationIcon, SecurityIcon } from "@/components/icons";

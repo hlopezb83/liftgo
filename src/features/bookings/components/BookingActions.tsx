@@ -1,4 +1,3 @@
-// eslint-disable-next-line liftgo/no-unwrapped-navigation
 import { Link } from "@tanstack/react-router";
 import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CalendarPlus, UndoIcon, ErrorIcon, DocumentIcon, DeleteIcon, RefreshIcon, ChevronDownIcon } from "@/components/icons";

@@ -36,11 +36,19 @@ export function checkFeatureSource(filename, source, root = process.cwd()) {
   if (!relative.startsWith('src/') || GENERATED.has(relative) || TEST_DIR.test(relative) || TEST_FILE.test(relative)) return [];
 
   const sourceFeature = /^src\/features\/([^/]+)\//.exec(relative)?.[1];
-  const inLowerSharedLayer = relative.startsWith('src/lib/') || relative.startsWith('src/integrations/');
+  const inLowerSharedLayer =
+    relative.startsWith('src/lib/') ||
+    relative.startsWith('src/integrations/') ||
+    relative.startsWith('src/components/') ||
+    relative.startsWith('src/hooks/') ||
+    relative.startsWith('src/types/');
   const inRouteTable = relative.startsWith('src/routes/') || relative.startsWith('src/app-routes/');
   const isUiSurface =
-    (/^src\/features\/[^/]+\/(?:pages|components)\//.test(relative) && relative !== 'src/features/auth/pages/AuthPage.tsx') ||
-    relative.startsWith('src/components/');
+    /^src\/features\/[^/]+\/(?:pages|components)\//.test(relative) ||
+    relative.startsWith('src/components/') ||
+    relative.startsWith('src/contexts/') ||
+    relative.startsWith('src/layouts/') ||
+    inRouteTable;
 
   const violations = [];
   for (const reference of moduleReferences(source, filename)) {
@@ -54,12 +62,13 @@ export function checkFeatureSource(filename, source, root = process.cwd()) {
     if (destination) {
       const [, targetFeature, subpath] = destination;
       const isBarrel = !subpath || subpath === 'index';
-      const isSameFeature = sourceFeature && targetFeature === sourceFeature;
+      const isSameFeature = Boolean(sourceFeature && targetFeature === sourceFeature);
+      const isRelativeSameFeature = isSameFeature && specifier.startsWith('.');
       const isRoutePageSplit = inRouteTable && Boolean(subpath && /^pages\/[^/]+$/.test(subpath));
       const isEarlyRecoveryBootstrap =
         relative === 'src/instrument-client.ts' && targetRelative === 'src/features/auth/lib/recoverySession';
 
-      if (inLowerSharedLayer || (!isSameFeature && !isBarrel && !isRoutePageSplit && !isEarlyRecoveryBootstrap)) {
+      if (inLowerSharedLayer || (!isRelativeSameFeature && !isBarrel && !isRoutePageSplit && !isEarlyRecoveryBootstrap)) {
         violations.push({ rule: 'G5', file: relative, ...reference, target: targetRelative });
       }
     }
@@ -95,7 +104,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const violations = checkFeatureImports();
   for (const finding of violations) console.error(`${finding.rule} ${finding.file}:${finding.line}: ${finding.specifier}`);
   if (violations.length) {
-    console.error(`FAIL — ${violations.length} module boundary violation(s). Use public feature barrels, keep src/lib and src/integrations independent of features, and keep Supabase I/O outside UI.`);
+    console.error(`FAIL — ${violations.length} module boundary violation(s). Use public feature barrels (and relative imports within a feature), keep src/lib, src/integrations, src/components, src/hooks and src/types independent of features, and keep Supabase I/O outside UI.`);
     process.exitCode = 1;
   } else console.log('OK — UI transport, full src/ feature boundaries and shared-layer independence (AST, literal specifiers).');
 }

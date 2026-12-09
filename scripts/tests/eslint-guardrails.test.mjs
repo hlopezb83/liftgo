@@ -14,11 +14,15 @@ const hook = 'src/features/invoices/hooks/useGuardrailSentinel.ts';
 const form = 'src/features/invoices/hooks/invoiceForm/guardrailSentinel.ts';
 const lines = 'src/features/quotes/components/guardrailLineHelpers.ts';
 
-async function messages(code, filePath) {
+async function allMessages(code, filePath) {
   const [result] = await eslint.lintText(code, { filePath });
   assert.equal(result.fatalErrorCount, 0, JSON.stringify(result.messages));
   assert.ok(!result.messages.some(({ ruleId }) => ruleId === null), JSON.stringify(result.messages));
-  return result.messages.filter(({ ruleId }) => ruleId.startsWith('liftgo/'));
+  return result.messages;
+}
+
+async function messages(code, filePath) {
+  return (await allMessages(code, filePath)).filter(({ ruleId }) => ruleId.startsWith('liftgo/'));
 }
 
 function guardrailSeverities(config) {
@@ -27,12 +31,15 @@ function guardrailSeverities(config) {
     .map(([name, [severity]]) => [name, severity]));
 }
 
-const common = {
+const rootCommon = {
   [rule('no-direct-ui-imports')]: 2,
   [rule('no-direct-sonner')]: 2,
-  [rule('no-unlocalized-dates')]: 2,
   [rule('no-unwrapped-navigation')]: 2,
   [rule('no-raw-colors')]: 2,
+};
+const common = {
+  ...rootCommon,
+  [rule('no-unlocalized-dates')]: 2,
 };
 for (const [filePath, expected] of [
   [page, { ...common, [rule('no-ui-supabase')]: 2 }],
@@ -40,6 +47,17 @@ for (const [filePath, expected] of [
   [form, { ...common, [rule('no-deep-feature-imports')]: 1, [rule('no-inline-money')]: 2 }],
   [lines, { ...common, [rule('no-ui-supabase')]: 2, [rule('no-inline-money')]: 2 }],
   ['src/components/layout/GuardrailSentinel.tsx', { ...common, [rule('no-ui-supabase')]: 2 }],
+  ['src/contexts/GuardrailSentinel.tsx', { ...rootCommon, [rule('no-ui-supabase')]: 2 }],
+  ['src/layouts/GuardrailSentinel.tsx', { ...rootCommon, [rule('no-ui-supabase')]: 2 }],
+  ['src/routes/GuardrailSentinel.tsx', { ...rootCommon, [rule('no-ui-supabase')]: 2 }],
+  ['src/app-routes/GuardrailSentinel.tsx', { ...rootCommon, [rule('no-ui-supabase')]: 2 }],
+  ['src/features/auth/pages/AuthPage.tsx', {
+    [rule('no-direct-ui-imports')]: 2,
+    [rule('no-direct-sonner')]: 2,
+    [rule('no-unlocalized-dates')]: 2,
+    [rule('no-raw-colors')]: 2,
+    [rule('no-ui-supabase')]: 2,
+  }],
 ]) {
   test(`effective config keeps every guardrail and severity: ${filePath}`, async () => {
     const effective = await eslint.calculateConfigForFile(filePath);
@@ -49,6 +67,11 @@ for (const [filePath, expected] of [
 
 const rejected = [
   ['UI Supabase', page, 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
+  ['AuthPage Supabase', 'src/features/auth/pages/AuthPage.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
+  ['context Supabase', 'src/contexts/GuardrailSentinel.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
+  ['layout Supabase', 'src/layouts/GuardrailSentinel.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
+  ['route Supabase', 'src/routes/GuardrailSentinel.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
+  ['app-route Supabase', 'src/app-routes/GuardrailSentinel.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
   ['component Supabase', 'src/components/GuardrailSentinel.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
   ['UI primitive Supabase', 'src/components/ui/checkbox.tsx', 'import { supabase } from "@/integrations/supabase/client";', 'no-ui-supabase', 2],
   ['direct lucide', page, 'import { Plus } from "lucide-react";', 'no-direct-ui-imports', 2],
@@ -61,7 +84,6 @@ const rejected = [
   ['router DOM navigation', page, 'import { useNavigate } from "react-router-dom";', 'no-unwrapped-navigation', 2],
   ['router navigation', page, 'import { useNavigate } from "react-router";', 'no-unwrapped-navigation', 2],
   ['TanStack raw useNavigate', page, 'import { useNavigate } from "@tanstack/react-router";', 'no-unwrapped-navigation', 2],
-  ['TanStack raw Link', page, 'import { Link } from "@tanstack/react-router";', 'no-unwrapped-navigation', 2],
   ['money multiply', form, 'export const total = 2 * 3;', 'no-inline-money', 2],
   ['money divide', lines, 'export const total = 2 / 3;', 'no-inline-money', 2],
   ['raw Tailwind literal', page, 'export const className = "bg-gray-500";', 'no-raw-colors', 2],
@@ -106,12 +128,12 @@ const allowed = [
   ['Monterrey date helper', page, 'import { formatDateMty } from "@/lib/format/dateFormats";'],
   ['date arithmetic imports', page, 'import { addDays } from "date-fns";'],
   ['navigation wrapper', page, 'import { useNavigateTransition } from "@/hooks/useNavigateTransition";'],
-  ['router-compat-ui Link', page, 'import { Link } from "@/lib/router-compat-ui";'],
+  ['TanStack Link', page, 'import { Link } from "@tanstack/react-router";'],
   ['non-navigation router imports', page, 'import { Link } from "react-router-dom";'],
   ['domain money helpers', form, 'import { lineItemTotal } from "@/lib/domain/invoiceTotals";'],
   ['semantic colors', page, 'export const className = "bg-primary text-muted-foreground border-warning/40";'],
   ['I/O hook', hook, 'import { supabase } from "@/integrations/supabase/client";'],
-  ['auth page I/O', 'src/features/auth/pages/AuthPage.tsx', 'import { supabase } from "@/integrations/supabase/client";'],
+  ['auth session service I/O', 'src/lib/auth/authSessionService.ts', 'import { supabase } from "@/integrations/supabase/client";'],
   ['icon registry', 'src/components/icons/index.ts', 'export { Plus } from "lucide-react";'],
   ['sonner canonical implementation', 'src/lib/ui/appFeedback.ts', 'import { toast } from "sonner";'],
   ['date helper implementation', 'src/lib/format/dateFormats.ts', 'import { format } from "date-fns";'],
@@ -143,6 +165,17 @@ for (const [label, filePath, code] of allowed) {
     assert.deepEqual(await messages(code, filePath), []);
   });
 }
+
+test('allows Link from @tanstack/react-router without restriction while no-restricted-imports still blocks @/lib/router-compat-ui', async () => {
+  const allowedLink = await allMessages('import { Link } from "@tanstack/react-router";\nexport const link = Link;\n', page);
+  assert.deepEqual(allowedLink, []);
+
+  const blockedCompat = await allMessages('import { Link } from "@/lib/router-compat-ui";\nexport const link = Link;\n', page);
+  assert.deepEqual(
+    blockedCompat.map(({ ruleId, severity }) => ({ ruleId, severity })),
+    [{ ruleId: 'no-restricted-imports', severity: 2 }],
+  );
+});
 
 for (const filePath of [
   'src/integrations/supabase/client.ts',
