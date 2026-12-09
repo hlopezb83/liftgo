@@ -1,10 +1,10 @@
 import { Navigate } from "@tanstack/react-router";
-import type { ComponentType } from "react";
 import { PageFallback } from "@/app-routes/RouteSkeletons";
 import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { NoAccess } from "@/layouts/NoAccess";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { getAccessLevel } from "@/lib/rbac";
+import type { ComponentType } from "react";
 
 /**
  * GUI-FE-09 (G-MEC-05): candidatos de aterrizaje por orden operativo para
