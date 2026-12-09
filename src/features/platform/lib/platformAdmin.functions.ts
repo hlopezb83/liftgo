@@ -22,7 +22,6 @@ import {
 } from "./platformOnboarding.types";
 import { platformOrganizationStatusInputSchema } from "./platformOrganizationStatus.types";
 import type {
-  CreateOrganizationInput,
   CreateOrganizationResult,
   PlatformOperatorStatus,
   PlatformOrganizationRow,
@@ -30,7 +29,6 @@ import type {
 } from "./platformAdmin.types";
 
 export type {
-  CreateOrganizationInput,
   CreateOrganizationResult,
   PlatformOperatorStatus,
   PlatformOrganizationRow,

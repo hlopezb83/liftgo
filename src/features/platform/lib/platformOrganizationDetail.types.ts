@@ -63,6 +63,3 @@ export type PlatformOrganizationDetail = z.infer<
 export const platformOrganizationDetailInputSchema = z.object({
   organization_id: z.uuid(),
 });
-export type PlatformOrganizationDetailInput = z.infer<
-  typeof platformOrganizationDetailInputSchema
->;

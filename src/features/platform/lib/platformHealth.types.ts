@@ -12,9 +12,7 @@ export const INTEGRATION_STATUS_LABELS: Record<IntegrationStatus, string> = {
 export const integrationListInputSchema = z.object({
   search: z.string().trim().max(100).default(""), offset: z.number().int().min(0).max(100000).default(0),
 });
-export type IntegrationListInput = z.input<typeof integrationListInputSchema>;
 export const integrationCheckInputSchema = z.object({ organizationId: z.string().uuid(), requestId: z.string().uuid() });
-export type IntegrationCheckInput = z.infer<typeof integrationCheckInputSchema>;
 const checkSchema = z.object({ status: integrationStatusSchema, startedAt: z.string(), completedAt: z.string().nullable(),
   latencyMs: z.number().int().nonnegative().nullable(), httpStatus: z.number().int().nullable(), version: z.string().nullable() });
 const integrationRowSchema = z.object({ id: z.string().uuid(), name: z.string(), active: z.boolean(),

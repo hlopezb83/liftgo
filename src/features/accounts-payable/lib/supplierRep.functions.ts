@@ -17,9 +17,7 @@ import {
   decodeRepXml,
   extractRepUuid,
   validateRepInput,
-  type ValidateSupplierRepInput,
 } from "./supplierRep.validation";
-export type { ValidateSupplierRepInput };
 
 const validateSupplierRepInputSchema = z.object({
   payment_id: z.uuid("payment_id inválido"),

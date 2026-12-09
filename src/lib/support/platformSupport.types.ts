@@ -17,7 +17,6 @@ export const supportListInputSchema = z.object({ search: z.string().trim().max(1
 export type SupportListInput = z.input<typeof supportListInputSchema>;
 export const supportListSchema = z.object({ rows: z.array(supportCaseSchema), total: z.number().int().nonnegative(), observedAt: z.string() });
 export const supportDetailInputSchema = z.object({ caseId: z.uuid(), before: revision.nullable().default(null) });
-export type SupportDetailInput = z.input<typeof supportDetailInputSchema>;
 export const supportDetailSchema = z.object({ case: supportCaseSchema,
   events: z.array(z.object({ id: revision, actorName: z.string().nullable(), action: z.enum(["shared", "withdrawn", "expired", "updated"]),
     status: supportStatusSchema, severity: supportSeveritySchema, assigneeId: z.uuid().nullable(), assigneeName: z.string().nullable(), comment: z.string().nullable(), createdAt: z.string() })),
