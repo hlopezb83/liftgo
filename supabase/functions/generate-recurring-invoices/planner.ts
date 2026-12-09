@@ -85,7 +85,11 @@ async function planBookingContext(
 
     const ineligibility = resolveIneligibilityReason(context, meta, coverage);
     if (ineligibility) {
-      lines.push({ ...baseLine, eligible: false, reason: ineligibility.reason });
+      lines.push({
+        ...baseLine,
+        eligible: false,
+        reason: ineligibility.reason,
+      });
       if (ineligibility.stopBooking) break;
       continue;
     }
@@ -125,7 +129,8 @@ async function planBookingContext(
     );
   }
 
-  const truncated = emitted === pending.starts.length && pending.pendingCount > 0;
+  const truncated = emitted === pending.starts.length &&
+    pending.pendingCount > 0;
   return { truncated, pendingCount: truncated ? pending.pendingCount : 0 };
 }
 

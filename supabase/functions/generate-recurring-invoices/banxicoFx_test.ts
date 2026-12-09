@@ -3,7 +3,10 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.
 import { buildSupabaseMock } from "../_shared/test/supabaseClientMock.ts";
 import { buildPlan, executePlan } from "./handler.ts";
 import { dateOnlyToMty } from "./periods.ts";
-import { bookingFixture, planningFixture } from "../_shared/test/recurringInvoicesTestFixtures.ts";
+import {
+  bookingFixture,
+  planningFixture,
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 Deno.test("USD recurring invoice uses authoritative Banxico SF60653 rate over stale booking rate", async () => {
   const mock = planningFixture({

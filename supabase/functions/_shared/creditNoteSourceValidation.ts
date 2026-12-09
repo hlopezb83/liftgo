@@ -31,13 +31,18 @@ function verifyPersistedTotals(
   ];
   const mismatch = persistedTotals.find(([, stored, canonical]) => {
     const storedNumber = presentFiniteNumber(stored);
-    return storedNumber === null || toCents(storedNumber) !== toCents(canonical);
+    return storedNumber === null ||
+      toCents(storedNumber) !== toCents(canonical);
   });
   if (!mismatch) return null;
   const [field, stored, canonical] = mismatch;
   return failCreditNoteValidation(
     "CREDIT_NOTE_TOTALS_MISMATCH",
-    `El ${field} guardado en la nota de crédito (${String(stored)}) no coincide con el cálculo de la factura origen (${canonical.toFixed(2)}). Recrea el borrador antes de timbrar.`,
+    `El ${field} guardado en la nota de crédito (${
+      String(stored)
+    }) no coincide con el cálculo de la factura origen (${
+      canonical.toFixed(2)
+    }). Recrea el borrador antes de timbrar.`,
     true,
   );
 }
@@ -99,7 +104,12 @@ export function validateCreditNoteSourceLines(
   const subtotal = fromCents(subtotalCents);
   const taxAmount = fromCents(taxCents);
   const total = fromCents(subtotalCents + taxCents);
-  const totalsError = verifyPersistedTotals(creditNote, subtotal, taxAmount, total);
+  const totalsError = verifyPersistedTotals(
+    creditNote,
+    subtotal,
+    taxAmount,
+    total,
+  );
   if (totalsError) return totalsError;
 
   return { ok: true, lines: boundLines, subtotal, taxAmount, total };

@@ -176,7 +176,8 @@ Deno.test("migrate-storage-org-prefix: captura errores inesperados y responde 50
   const res = await handleStorageMigration(
     makeReq("POST", { mode: "plan" }),
     baseDeps({
-      createAdminClient: () => makeMigrationAdminMock({ failTable: "organizations" }),
+      createAdminClient: () =>
+        makeMigrationAdminMock({ failTable: "organizations" }),
       diagnostics: {
         identify: () => {},
         capture: (_err, status, stage) => captured.push({ status, stage }),

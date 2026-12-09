@@ -49,12 +49,17 @@ export function parseTargetDocument(body: unknown): TargetDocument | null {
     table,
     isPayment,
     hasCreditNote,
-    docId: (hasPayment
-      ? payment_id
+    docId:
+      (hasPayment
+        ? payment_id
+        : hasCreditNote
+        ? credit_note_id
+        : invoice_id) as string,
+    operation: hasPayment
+      ? "cancel_rep"
       : hasCreditNote
-      ? credit_note_id
-      : invoice_id) as string,
-    operation: hasPayment ? "cancel_rep" : hasCreditNote ? "cancel_nc" : "cancel",
+      ? "cancel_nc"
+      : "cancel",
     selectColumns: isPayment
       ? "rep_facturapi_id, rep_facturapi_env, rep_cfdi_uuid, rep_cancellation_status, rep_cfdi_status, rep_cancellation_requested_at, updated_at, organization_id"
       : "facturapi_invoice_id, facturapi_env, cfdi_uuid, cancellation_status, cancellation_requested_at, updated_at, organization_id",
@@ -81,7 +86,9 @@ export async function fetchFacturapiCancellation(
       }
     } catch (e) {
       if (isFacturapiTimeout(e)) {
-        console.warn("[refresh-cancellation-status] updateStatus timeout", { fid });
+        console.warn("[refresh-cancellation-status] updateStatus timeout", {
+          fid,
+        });
       }
     }
     if (readPacCancellationState(facturApiInv) === null) {
@@ -165,11 +172,22 @@ export async function persistCancellationStatus(
     satStatus: string;
   },
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  const { target, inv, organizationId, fid, statusColumn, observed, satStatus } =
-    params;
+  const {
+    target,
+    inv,
+    organizationId,
+    fid,
+    statusColumn,
+    observed,
+    satStatus,
+  } = params;
   const patch = satStatus === "accepted"
     ? cancelledDocumentPatch(
-      target.isPayment ? "rep" : target.hasCreditNote ? "credit_note" : "invoice",
+      target.isPayment
+        ? "rep"
+        : target.hasCreditNote
+        ? "credit_note"
+        : "invoice",
     )
     : { [statusColumn]: satStatus };
   let update = supabase
@@ -194,7 +212,8 @@ export async function persistCancellationStatus(
     return {
       status: 409,
       body: {
-        error: "La cancelación cambió durante la consulta. Actualiza su estado.",
+        error:
+          "La cancelación cambió durante la consulta. Actualiza su estado.",
         code: "CANCELLATION_STATE_CHANGED",
       },
     };

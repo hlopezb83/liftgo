@@ -15,7 +15,10 @@ function makeReq(method = "POST"): Request {
 
 function makeDeps(
   overrides: Partial<SyncBanxicoFxDeps> = {},
-): { deps: SyncBanxicoFxDeps; upserted: Array<BanxicoRateRow & { fetched_at: string }> } {
+): {
+  deps: SyncBanxicoFxDeps;
+  upserted: Array<BanxicoRateRow & { fetched_at: string }>;
+} {
   const upserted: Array<BanxicoRateRow & { fetched_at: string }> = [];
   const store: ExchangeRatesStore = {
     from: () => ({

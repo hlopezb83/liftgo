@@ -89,13 +89,21 @@ function validateChargeMeta(
   quoted: number,
 ): RecurringQuoteCharge {
   const unitPrice = nonnegative(line.unit_price);
-  const { discount, discountType } = parseChargeDiscount(line, remaining, quoted);
+  const { discount, discountType } = parseChargeDiscount(
+    line,
+    remaining,
+    quoted,
+  );
   const gross = fromCents(Math.round(toCents(unitPrice) * remaining));
-  const taxRate = line.tax_rate == null ? undefined : nonnegative(line.tax_rate);
+  const taxRate = line.tax_rate == null
+    ? undefined
+    : nonnegative(line.tax_rate);
   if (taxRate !== undefined && taxRate > 100) {
     throw new Error("Tasa del cargo inválida");
   }
-  const description = typeof line.description === "string" ? line.description : "";
+  const description = typeof line.description === "string"
+    ? line.description
+    : "";
   if (!description.trim()) throw new Error("El cargo no tiene descripción");
 
   return {

@@ -67,7 +67,10 @@ export async function handleSyncBanxicoFx(
 
   try {
     const fetchRates = deps.fetchRates ?? fetchBanxicoDofRates;
-    const rows = await diag.withJob({ role: auth.via }, () => fetchRates({ token }));
+    const rows = await diag.withJob(
+      { role: auth.via },
+      () => fetchRates({ token }),
+    );
     const upsertError = await persistExchangeRates(rows, deps);
     if (upsertError) {
       diag.capture(upsertError, 500, "upsert_exchange_rates");

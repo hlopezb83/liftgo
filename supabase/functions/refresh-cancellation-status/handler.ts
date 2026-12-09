@@ -27,7 +27,13 @@ async function resolveCancellationConfig(
   target: TargetDocument,
   body: unknown,
 ): Promise<
-  | { ok: true; inv: Record<string, unknown>; facturapiId: string; organizationId: string; apiKey: string }
+  | {
+    ok: true;
+    inv: Record<string, unknown>;
+    facturapiId: string;
+    organizationId: string;
+    apiKey: string;
+  }
   | { ok: false; status: number; body: Record<string, unknown> }
 > {
   const { data: invoice } = await supabase
@@ -36,11 +42,16 @@ async function resolveCancellationConfig(
     .eq("id", target.docId)
     .single();
   const inv = invoice as Record<string, unknown> | null;
-  const facturapiId = (target.isPayment
-    ? inv?.rep_facturapi_id
-    : inv?.facturapi_invoice_id) as string | undefined;
+  const facturapiId =
+    (target.isPayment ? inv?.rep_facturapi_id : inv?.facturapi_invoice_id) as
+      | string
+      | undefined;
   if (!inv || !facturapiId) {
-    return { ok: false, status: 404, body: { error: "Document has no Facturapi reference" } };
+    return {
+      ok: false,
+      status: 404,
+      body: { error: "Document has no Facturapi reference" },
+    };
   }
 
   const orgCheck = await resolveDocumentOrganization({
@@ -50,7 +61,11 @@ async function resolveCancellationConfig(
     documentOrganizationId: inv.organization_id as string | null | undefined,
   });
   if (!orgCheck.ok) {
-    return { ok: false, status: orgCheck.status, body: { error: orgCheck.message } };
+    return {
+      ok: false,
+      status: orgCheck.status,
+      body: { error: orgCheck.message },
+    };
   }
 
   const cfgOutcome = await loadDocumentRetryFacturapiConfig({
@@ -77,7 +92,11 @@ async function resolveCancellationConfig(
     };
   }
   if (!cfgOutcome.apiKey) {
-    return { ok: false, status: 400, body: { error: "Facturapi key not configured" } };
+    return {
+      ok: false,
+      status: 400,
+      body: { error: "Facturapi key not configured" },
+    };
   }
   return {
     ok: true,
@@ -120,7 +139,13 @@ export async function handleRefreshCancellation(
       );
     }
 
-    const resolved = await resolveCancellationConfig(supabase, deps, auth, target, body);
+    const resolved = await resolveCancellationConfig(
+      supabase,
+      deps,
+      auth,
+      target,
+      body,
+    );
     if (!resolved.ok) return json(resolved.body, resolved.status);
 
     const pacOutcome = await fetchFacturapiCancellation(

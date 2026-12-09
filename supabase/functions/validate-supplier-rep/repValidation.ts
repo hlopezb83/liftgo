@@ -134,7 +134,9 @@ export function validateRepXmlContent(
     return {
       ok: false,
       status: 400,
-      message: `RFC emisor (${rfcEmisor ?? "n/a"}) no coincide con el proveedor (${supplierRfc})`,
+      message: `RFC emisor (${
+        rfcEmisor ?? "n/a"
+      }) no coincide con el proveedor (${supplierRfc})`,
     };
   }
   const repUuid = extractAttr(xmlText, "TimbreFiscalDigital", "UUID");
@@ -145,7 +147,12 @@ export function validateRepXmlContent(
       message: "No se encontró UUID válido en TimbreFiscalDigital",
     };
   }
-  return validateRepPagoNodes(xmlText, repUuid, bill.cfdi_uuid ?? "", paymentAmount);
+  return validateRepPagoNodes(
+    xmlText,
+    repUuid,
+    bill.cfdi_uuid ?? "",
+    paymentAmount,
+  );
 }
 
 function validateRepPagoNodes(
@@ -169,7 +176,9 @@ function validateRepPagoNodes(
       p.doctos.some((d) => d.toLowerCase() === targetUuid)
     );
     const message = partial
-      ? `El REP referencia la factura pero el monto no coincide (esperado ${expectedAmount.toFixed(2)})`
+      ? `El REP referencia la factura pero el monto no coincide (esperado ${
+        expectedAmount.toFixed(2)
+      })`
       : `El REP no incluye la factura ${billUuid}`;
     return { ok: false, status: 400, message };
   }
@@ -199,7 +208,9 @@ export async function uploadRepArtifacts(
     return {
       ok: false,
       status: 500,
-      message: `No se pudo subir XML: ${(xmlErr as { message?: string }).message}`,
+      message: `No se pudo subir XML: ${
+        (xmlErr as { message?: string }).message
+      }`,
     };
   }
 

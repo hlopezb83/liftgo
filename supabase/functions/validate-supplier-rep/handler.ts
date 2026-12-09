@@ -62,7 +62,9 @@ async function loadScopedPaymentAndBill(
   paymentId: string,
   organizationId: string,
   force: boolean,
-): Promise<ValidationStep<{ payment: SupplierRepPayment; bill: SupplierRepBill }>> {
+): Promise<
+  ValidationStep<{ payment: SupplierRepPayment; bill: SupplierRepBill }>
+> {
   const { data: paymentRow, error: payErr } = await supabase
     .from("supplier_payments")
     .select(
@@ -82,7 +84,8 @@ async function loadScopedPaymentAndBill(
     return {
       ok: false,
       status: 409,
-      message: `Este pago ya tiene un REP validado (${payment.rep_cfdi_uuid}). Envía force=true para reemplazarlo.`,
+      message:
+        `Este pago ya tiene un REP validado (${payment.rep_cfdi_uuid}). Envía force=true para reemplazarlo.`,
     };
   }
 
@@ -150,7 +153,8 @@ async function persistValidatedRep(
       entity_type: "supplier_payments",
       entity_id: params.paymentId,
       title: "REP cargado",
-      description: `Complemento de pago ${params.repUuid} cargado para la factura ${params.billUuid}`,
+      description:
+        `Complemento de pago ${params.repUuid} cargado para la factura ${params.billUuid}`,
       actor_id: params.userId,
     });
   } catch (e) {
@@ -188,7 +192,9 @@ export async function handleValidateSupplierRep(
     const organizationId = org.organizationId;
     diag.organization(organizationId);
 
-    const payloadStep = parseSupplierRepPayload(await req.json().catch(() => ({})));
+    const payloadStep = parseSupplierRepPayload(
+      await req.json().catch(() => ({})),
+    );
     if (!payloadStep.ok) {
       return jsonError(req, payloadStep.status, payloadStep.message);
     }

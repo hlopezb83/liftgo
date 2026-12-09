@@ -82,10 +82,13 @@ Deno.test("generate-recurring-maintenance handler: clasifica omitidas por estado
     } as MaintenancePolicyRow,
   ];
 
-  const req = new Request("https://example.invalid/generate-recurring-maintenance", {
-    method: "POST",
-    headers: { Origin: "http://localhost:8080" },
-  });
+  const req = new Request(
+    "https://example.invalid/generate-recurring-maintenance",
+    {
+      method: "POST",
+      headers: { Origin: "http://localhost:8080" },
+    },
+  );
   const res = await handleRecurringMaintenance(req, makeDeps(rows));
   assertEquals(res.status, 200);
   const body = await res.json();

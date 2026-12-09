@@ -25,7 +25,10 @@ export type AuthResult = AuthSuccess | AuthFailure;
 
 async function authenticateRequest(
   req: Request,
-  options: { allowedRoles: readonly string[] | null; allowServiceRole: boolean },
+  options: {
+    allowedRoles: readonly string[] | null;
+    allowServiceRole: boolean;
+  },
 ): Promise<AuthResult> {
   let adminClient: SupabaseClient | null = null;
   const result = await authenticateWithDeps({

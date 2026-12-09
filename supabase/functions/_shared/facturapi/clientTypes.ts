@@ -35,8 +35,7 @@ export interface FacturapiInvoicesResource {
   downloadPdf(invoiceId: string): Promise<unknown>;
 }
 
-interface FacturapiSdkInvoicesResource
-  extends FacturapiInvoicesResource {
+interface FacturapiSdkInvoicesResource extends FacturapiInvoicesResource {
   client: FacturapiTransport;
   create(payload: Record<string, unknown>): Promise<FacturapiInvoiceResult>;
   cancel(invoiceId: string, params: Record<string, unknown>): Promise<unknown>;

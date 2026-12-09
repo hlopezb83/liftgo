@@ -1,9 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { AiGatewayError } from "../_shared/ai.ts";
-import {
-  type GenerateManualDeps,
-  handleGenerateManual,
-} from "./handler.ts";
+import { type GenerateManualDeps, handleGenerateManual } from "./handler.ts";
 import type { ManualClientLike } from "./manual.ts";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
@@ -47,7 +44,11 @@ function makeDeps(
         ok: true,
         status: 200,
         version: "1.0",
-        manual: { organization_id: organizationId, version: "1.0", content: sections },
+        manual: {
+          organization_id: organizationId,
+          version: "1.0",
+          content: sections,
+        },
       }),
     ...overrides,
   };

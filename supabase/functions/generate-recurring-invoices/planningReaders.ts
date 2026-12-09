@@ -3,7 +3,12 @@ import {
   type HistoricalInvoice,
   mergeLiveInvoiceHistory,
 } from "./invoiceHistory.ts";
-import { batches, type PlanningReadScope, readAll, unique } from "./keysetReader.ts";
+import {
+  batches,
+  type PlanningReadScope,
+  readAll,
+  unique,
+} from "./keysetReader.ts";
 import { recurringQuoteCharges } from "./quoteCharges.ts";
 
 // History only needs coverage/cancellation metadata. Keep quote line_items and
@@ -233,7 +238,10 @@ export async function loadQuoteCharges(
       .filter((booking) => !contexts.get(booking.id)?.quoteIssue)
       .map((booking) => booking.quote_id),
   );
-  const chargeByQuote = new Map<string, { snapshot: unknown; invalid: boolean }>();
+  const chargeByQuote = new Map<
+    string,
+    { snapshot: unknown; invalid: boolean }
+  >();
   metrics?.count("quote_ids", quoteIds.length);
   for (const ids of batches(quoteIds)) {
     await fetchQuoteChargeBatch(supabase, ids, chargeByQuote, metrics);

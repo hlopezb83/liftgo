@@ -18,7 +18,9 @@ import { resolveMaintenanceScope } from "./scope.ts";
 
 type AdminClient = ReturnType<typeof getAdminClient>;
 
-type AuthorizedMaintenance<TClient extends OrgQueryClient & MaintenanceClientLike> =
+type AuthorizedMaintenance<
+  TClient extends OrgQueryClient & MaintenanceClientLike,
+> =
   | { ok: false; response: Response }
   | {
     ok: true;
@@ -179,13 +181,15 @@ export async function handleRecurringMaintenance<
 
     for (const [orgKey, orgCandidates] of groupPoliciesByOrg(candidates)) {
       const orgId = orgKey === "__unknown__" ? undefined : orgKey;
-      const run = await diag.withJob({ organizationId: orgId, role }, () =>
-        runPolicies(
-          supabase as unknown as MaintenanceClientLike,
-          orgCandidates,
-          currentMonth,
-          scopeOrganizationId,
-        )
+      const run = await diag.withJob(
+        { organizationId: orgId, role },
+        () =>
+          runPolicies(
+            supabase as unknown as MaintenanceClientLike,
+            orgCandidates,
+            currentMonth,
+            scopeOrganizationId,
+          ),
       );
       generated += run.generated;
       runSkipped += run.skipped;

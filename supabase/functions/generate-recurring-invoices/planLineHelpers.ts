@@ -58,7 +58,9 @@ export function resolveBookingMeta(
     hasValidExchangeRate,
     configuredRate,
     monthlyRate: configuredRate ?? 0,
-    updatedAt: booking.updated_at ? new Date(booking.updated_at as string) : null,
+    updatedAt: booking.updated_at
+      ? new Date(booking.updated_at as string)
+      : null,
     coverageSnapshot,
   };
 }
@@ -66,15 +68,18 @@ export function resolveBookingMeta(
 export function resolvePeriodBounds(
   booking: BookingSource,
   candidateStart: string,
-  anniversaryPeriod: { start: string; end: string; cycleDays: number } | undefined,
+  anniversaryPeriod:
+    | { start: string; end: string; cycleDays: number }
+    | undefined,
   monthlyRate: number,
 ) {
   const { billingStart, billingEnd, isProrated } = anniversaryPeriod
     ? {
       billingStart: dateOnlyToMty(anniversaryPeriod.start),
       billingEnd: dateOnlyToMty(anniversaryPeriod.end),
-      isProrated: inclusiveDays(anniversaryPeriod.start, anniversaryPeriod.end) <
-        anniversaryPeriod.cycleDays,
+      isProrated:
+        inclusiveDays(anniversaryPeriod.start, anniversaryPeriod.end) <
+          anniversaryPeriod.cycleDays,
     }
     : nextBillingPeriod(null, candidateStart, booking.end_date);
 

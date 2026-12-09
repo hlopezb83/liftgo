@@ -9,7 +9,10 @@ import {
   type RecurringPerformanceSnapshot,
 } from "./performance.ts";
 import { dateOnlyToMty } from "./periods.ts";
-import { bookingFixture, planningFixture } from "../_shared/test/recurringInvoicesTestFixtures.ts";
+import {
+  bookingFixture,
+  planningFixture,
+} from "../_shared/test/recurringInvoicesTestFixtures.ts";
 
 const date = dateOnlyToMty("2026-07-21");
 function setup(options: Parameters<typeof planningFixture>[0] = {}) {

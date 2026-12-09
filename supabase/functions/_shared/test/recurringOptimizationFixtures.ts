@@ -1,5 +1,8 @@
 // Synthetic parity cases, shared by regression tests and local benchmarks.
-import { bookingFixture, invoiceFixture } from "./recurringInvoicesTestFixtures.ts";
+import {
+  bookingFixture,
+  invoiceFixture,
+} from "./recurringInvoicesTestFixtures.ts";
 import { mergeLiveInvoiceHistory } from "../../generate-recurring-invoices/invoiceHistory.ts";
 import type { PlanningContext } from "../../generate-recurring-invoices/planTypes.ts";
 import type { FuturePeriodOptions } from "../../generate-recurring-invoices/futurePeriods.ts";

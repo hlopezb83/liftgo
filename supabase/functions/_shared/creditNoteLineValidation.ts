@@ -82,7 +82,9 @@ function resolveSourceLineIndex(
   if (!Number.isInteger(selected.source_line_index)) {
     return failCreditNoteValidation(
       "INVALID_SOURCE_LINE_INDEX",
-      `La partida ${lineIndex + 1} tiene un source_line_index inválido. Recrea el borrador antes de timbrar.`,
+      `La partida ${
+        lineIndex + 1
+      } tiene un source_line_index inválido. Recrea el borrador antes de timbrar.`,
       true,
     );
   }
@@ -90,14 +92,18 @@ function resolveSourceLineIndex(
   if (sourceLineIndex < 0 || sourceLineIndex >= sourceLength) {
     return failCreditNoteValidation(
       "INVALID_SOURCE_LINE_INDEX",
-      `La partida ${lineIndex + 1} no corresponde a una partida de la factura origen. Recrea el borrador antes de timbrar.`,
+      `La partida ${
+        lineIndex + 1
+      } no corresponde a una partida de la factura origen. Recrea el borrador antes de timbrar.`,
       true,
     );
   }
   if (seenSourceIndexes.has(sourceLineIndex)) {
     return failCreditNoteValidation(
       "DUPLICATE_SOURCE_LINE_INDEX",
-      `La partida origen ${sourceLineIndex + 1} aparece más de una vez en la nota de crédito.`,
+      `La partida origen ${
+        sourceLineIndex + 1
+      } aparece más de una vez en la nota de crédito.`,
     );
   }
   seenSourceIndexes.add(sourceLineIndex);
@@ -133,7 +139,9 @@ function resolveLineQuantities(
   if (quantity > sourceQuantity || unitPrice > sourceUnitPrice) {
     return failCreditNoteValidation(
       "CREDIT_NOTE_LINE_EXCEEDS_SOURCE",
-      `La partida ${lineIndex + 1} excede la cantidad o el precio unitario de la factura origen.`,
+      `La partida ${
+        lineIndex + 1
+      } excede la cantidad o el precio unitario de la factura origen.`,
     );
   }
   const canonicalUnitPrice = roundMoney(unitPrice);
@@ -145,7 +153,13 @@ function resolveLineQuantities(
       `La partida ${lineIndex + 1} no produce un importe acreditable positivo.`,
     );
   }
-  return { ok: true, quantity, canonicalUnitPrice, selectedGross, originalGross };
+  return {
+    ok: true,
+    quantity,
+    canonicalUnitPrice,
+    selectedGross,
+    originalGross,
+  };
 }
 
 function computeBoundLineTotals(
@@ -169,7 +183,9 @@ function computeBoundLineTotals(
   if (sourceDiscount < 0) {
     return failCreditNoteValidation(
       "INVALID_CREDIT_NOTE_LINE",
-      `La partida origen ${sourceLineIndex + 1} contiene un descuento inválido.`,
+      `La partida origen ${
+        sourceLineIndex + 1
+      } contiene un descuento inválido.`,
     );
   }
   const normalizedDiscount = creditNoteDiscountForSelection({
@@ -181,7 +197,9 @@ function computeBoundLineTotals(
   const discountAmount = discountType === "$"
     ? roundMoney(normalizedDiscount)
     : roundMoney((amounts.selectedGross * normalizedDiscount) / 100);
-  const lineSubtotal = roundMoney(Math.max(0, amounts.selectedGross - discountAmount));
+  const lineSubtotal = roundMoney(
+    Math.max(0, amounts.selectedGross - discountAmount),
+  );
 
   const sourceLineRate = source.tax_rate == null
     ? sourceTaxRate
@@ -189,7 +207,9 @@ function computeBoundLineTotals(
   if (sourceLineRate === null || sourceLineRate < 0 || sourceLineRate > 100) {
     return failCreditNoteValidation(
       "INVALID_CREDIT_NOTE_LINE",
-      `La partida origen ${sourceLineIndex + 1} contiene una tasa de IVA inválida.`,
+      `La partida origen ${
+        sourceLineIndex + 1
+      } contiene una tasa de IVA inválida.`,
     );
   }
   const objetoImp = sourceString(source.objeto_imp, "02");
@@ -252,5 +272,10 @@ export function validateCreditNoteLine(
   const amounts = resolveLineQuantities(selected, source, lineIndex);
   if (!amounts.ok) return amounts;
 
-  return computeBoundLineTotals(source, indexOutcome.index, amounts, sourceTaxRate);
+  return computeBoundLineTotals(
+    source,
+    indexOutcome.index,
+    amounts,
+    sourceTaxRate,
+  );
 }

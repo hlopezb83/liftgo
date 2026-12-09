@@ -7,12 +7,15 @@ import {
 import { handleRecurringMaintenance } from "./handler.ts";
 
 Deno.serve(
-  wrapEdgeFunction("generate-recurring-maintenance", (req) =>
-    handleRecurringMaintenance(req, {
-      diagnostics: {
-        identify: setVerifiedEdgeIdentity,
-        capture: captureEdgeError,
-        withJob: withVerifiedEdgeJob,
-      },
-    })),
+  wrapEdgeFunction(
+    "generate-recurring-maintenance",
+    (req) =>
+      handleRecurringMaintenance(req, {
+        diagnostics: {
+          identify: setVerifiedEdgeIdentity,
+          capture: captureEdgeError,
+          withJob: withVerifiedEdgeJob,
+        },
+      }),
+  ),
 );

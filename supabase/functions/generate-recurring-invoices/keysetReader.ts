@@ -78,7 +78,10 @@ function validatePageHeader(
   loadedLength: number,
   budget: ReadBudget,
 ): { pageRows: unknown[]; nextExpected: number } {
-  if (!Array.isArray(data) || typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+  if (
+    !Array.isArray(data) || typeof count !== "number" ||
+    !Number.isSafeInteger(count) || count < 0
+  ) {
     throw new Error(
       "No se pudo verificar la lectura completa de facturación",
     );
@@ -123,7 +126,13 @@ export async function readAll<T>(
       ? await metrics.measure(phase, read)
       : await read();
     if (error) throw error;
-    const verified = validatePageHeader(data, count, expected, rows.length, budget);
+    const verified = validatePageHeader(
+      data,
+      count,
+      expected,
+      rows.length,
+      budget,
+    );
     expected = verified.nextExpected;
     const pageRows = verified.pageRows as T[];
     validatePageRows(pageRows, key, last);

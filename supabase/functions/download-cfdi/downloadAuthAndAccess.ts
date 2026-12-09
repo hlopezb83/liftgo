@@ -13,7 +13,11 @@ export interface DownloadSupabaseLike extends Omit<SupabaseLike, "storage"> {
       upload(
         path: string,
         body: Blob | Uint8Array,
-        opts?: { contentType?: string; upsert?: boolean; cacheControl?: string },
+        opts?: {
+          contentType?: string;
+          upsert?: boolean;
+          cacheControl?: string;
+        },
       ): PromiseLike<{ error: unknown }>;
       download(
         path: string,

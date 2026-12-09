@@ -36,7 +36,10 @@ export interface SupabaseLike {
     getClaims(
       token?: string,
     ): PromiseLike<
-      { data: { claims?: Record<string, unknown> | null } | null; error: unknown }
+      {
+        data: { claims?: Record<string, unknown> | null } | null;
+        error: unknown;
+      }
     >;
   };
   from(table: string): QueryBuilderLike;
@@ -49,7 +52,11 @@ export interface SupabaseLike {
       upload(
         path: string,
         body: Blob | Uint8Array,
-        opts?: { contentType?: string; upsert?: boolean; cacheControl?: string },
+        opts?: {
+          contentType?: string;
+          upsert?: boolean;
+          cacheControl?: string;
+        },
       ): PromiseLike<{ error: unknown }>;
     };
   };

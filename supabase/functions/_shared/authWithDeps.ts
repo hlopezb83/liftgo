@@ -195,5 +195,12 @@ export async function authenticateWithDeps(
       role: verifiedRole ?? undefined,
     });
   } catch { /* El observador nunca concede ni deniega acceso. */ }
-  return { ok: true, userId, email, role: verifiedRole, isServiceRole, supabase };
+  return {
+    ok: true,
+    userId,
+    email,
+    role: verifiedRole,
+    isServiceRole,
+    supabase,
+  };
 }

@@ -105,7 +105,9 @@ const MANUAL_TOOL = {
   },
 };
 
-export interface GenerateManualDeps<TClient extends ManualClientLike = ManualClientLike> {
+export interface GenerateManualDeps<
+  TClient extends ManualClientLike = ManualClientLike,
+> {
   requireAdmin?: (req: Request) => Promise<
     | { ok: true; userId: string; role?: string | null; adminClient: TClient }
     | { ok: false; response: Response }
@@ -128,7 +130,9 @@ async function generateManualSections(
   req: Request,
   complete: typeof aiChatCompletion,
   diag: ReturnType<typeof createRequestDiagnostics>,
-): Promise<{ ok: true; sections: unknown[] } | { ok: false; response: Response }> {
+): Promise<
+  { ok: true; sections: unknown[] } | { ok: false; response: Response }
+> {
   let parsedArgs: Record<string, unknown> | null;
   try {
     const { toolArguments } = await complete({
@@ -146,7 +150,10 @@ async function generateManualSections(
       if (aiErr.status >= 500) {
         diag.capture(aiErr, aiErr.status, "generate_manual_ai_gateway");
       }
-      return { ok: false, response: jsonError(req, aiErr.status, aiErr.message) };
+      return {
+        ok: false,
+        response: jsonError(req, aiErr.status, aiErr.message),
+      };
     }
     throw aiErr;
   }
@@ -193,7 +200,9 @@ export async function handleGenerateManual<
 
   try {
     const authFn = deps.requireAdmin ??
-      (requireAdmin as NonNullable<GenerateManualDeps<TClient>["requireAdmin"]>);
+      (requireAdmin as NonNullable<
+        GenerateManualDeps<TClient>["requireAdmin"]
+      >);
     const auth = await authFn(req);
     if (!auth.ok) return auth.response;
 
@@ -206,13 +215,23 @@ export async function handleGenerateManual<
       (enforceRateLimit as NonNullable<
         GenerateManualDeps<TClient>["enforceRateLimit"]
       >);
-    const limited = await rateFn(req, supabase, "generate-manual", auth.userId, 5, 60);
+    const limited = await rateFn(
+      req,
+      supabase,
+      "generate-manual",
+      auth.userId,
+      5,
+      60,
+    );
     if (limited) return limited;
 
     // Multiempresa: la organización sale SIEMPRE de la membresía interna verificada.
-    const resolveOrg = deps.resolveCallerOrganization ?? resolveCallerOrganization;
+    const resolveOrg = deps.resolveCallerOrganization ??
+      resolveCallerOrganization;
     const callerOrg = await resolveOrg(supabase, auth.userId);
-    if (!callerOrg.ok) return jsonError(req, callerOrg.status, callerOrg.message);
+    if (!callerOrg.ok) {
+      return jsonError(req, callerOrg.status, callerOrg.message);
+    }
     diag.organization(callerOrg.organizationId);
 
     const aiResult = await generateManualSections(
