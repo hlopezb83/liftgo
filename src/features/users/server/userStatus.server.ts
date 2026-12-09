@@ -1,5 +1,6 @@
 import { captureServerError } from "@/lib/observability/serverSentry.server";
 import { HttpError, type AdminClient } from "@/lib/server/guards/httpError";
+import { callAssertAndToggleUserStatusRpc } from "../lib/userStatusRpc";
 
 type ProfileStatus = { is_active: boolean; updated_at: string };
 
@@ -18,24 +19,40 @@ export async function setUserStatus(
   userId: string,
   isActive: boolean,
   expectedVersion?: string,
+  organizationId?: string,
 ): Promise<UserStatusResult> {
   const readProfile = () => admin.from("profiles")
     .select("is_active, updated_at").eq("user_id", userId).maybeSingle();
-  const writeProfile = (previous: ProfileStatus, active: boolean) => {
-    const updatedAt = new Date(Math.max(Date.now(), Date.parse(previous.updated_at) + 1)).toISOString();
-    return admin.from("profiles").update({ is_active: active, updated_at: updatedAt })
-      .eq("user_id", userId).eq("updated_at", previous.updated_at)
-      .eq("is_active", previous.is_active).select("is_active, updated_at").maybeSingle();
-  };
+  const toggleProfile = (active: boolean, expectedUpdatedAt?: string) =>
+    callAssertAndToggleUserStatusRpc(admin, {
+      _target_user_id: userId,
+      _organization_id: organizationId ?? null,
+      _is_active: active,
+      _expected_updated_at: expectedUpdatedAt ?? null,
+    });
 
-  const { data: previous, error: readError } = await readProfile();
-  if (readError || !previous) throw new HttpError(503, "No se pudo verificar el estado del usuario.");
-  if (expectedVersion !== undefined && previous.updated_at !== expectedVersion) {
-    return { status: "superseded" };
+  const { data: initial, error: toggleError } = await toggleProfile(isActive, expectedVersion);
+  if (toggleError) {
+    const message = toggleError.message ?? "";
+    if (message.includes("LAST_ADMIN_CANNOT_BE_DEACTIVATED")) {
+      throw new HttpError(
+        400,
+        "LAST_ADMIN_CANNOT_BE_DEACTIVATED: no puedes desactivar al último administrador activo.",
+      );
+    }
+    if (message.includes("TARGET_NOT_IN_ORGANIZATION")) {
+      throw new HttpError(404, "Usuario no encontrado en tu empresa");
+    }
+    if (message.includes("PROFILE_NOT_FOUND")) {
+      throw new HttpError(503, "No se pudo verificar el estado del usuario.");
+    }
+    throw new HttpError(409, "No se pudo actualizar el estado del usuario.");
   }
-  const { data: changed, error: writeError } = await writeProfile(previous, isActive);
-  if (writeError) throw new HttpError(409, "No se pudo actualizar el estado del usuario.");
-  if (!changed) return { status: "superseded" };
+  if (!initial) throw new HttpError(503, "No se pudo verificar el estado del usuario.");
+  if (initial.status === "superseded") return { status: "superseded" };
+
+  const previousIsActive = initial.previous_is_active;
+  const changed: ProfileStatus = { is_active: initial.is_active, updated_at: initial.updated_at };
 
   const readVerifiedProfile = async (): Promise<ProfileStatus | null> => {
     try {
@@ -94,9 +111,13 @@ export async function setUserStatus(
 
   const restoreInactiveProfile = async (): Promise<UserStatusResult> => {
     try {
-      const { data: restored, error } = await writeProfile(changed, false);
-      if (error) return { status: "profile_state_unconfirmed" };
-      if (!restored) return finish("auth_sync_pending");
+      const { data: restoredResult, error } = await toggleProfile(false, changed.updated_at);
+      if (error || !restoredResult) return { status: "profile_state_unconfirmed" };
+      if (restoredResult.status === "superseded") return finish("auth_sync_pending");
+      const restored: ProfileStatus = {
+        is_active: restoredResult.is_active,
+        updated_at: restoredResult.updated_at,
+      };
       // Another request may have already unbanned Auth against the profile
       // version we just rolled back.
       const synced = await syncAuth(false);
@@ -128,7 +149,7 @@ export async function setUserStatus(
   if (!await syncAuth(isActive)) {
     // Keep the profile inactive while a disable is pending. On failed activation,
     // restore the prior restriction only if this request still owns the version.
-    return isActive && !previous.is_active ? restoreInactiveProfile() : finish("auth_sync_pending");
+    return isActive && !previousIsActive ? restoreInactiveProfile() : finish("auth_sync_pending");
   }
 
   return isActive ? finish() : revokeSessions();

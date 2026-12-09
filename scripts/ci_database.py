@@ -166,10 +166,15 @@ START_EXCLUDES = {
 # metadata only; it asserts the 10 FKs have confdeltype = 'n', adjusted_by
 # is nullable, and discard_internal_user has service_role-only EXECUTE. No DDL,
 # DML, ACL changes or ledger binding. See docs/qa/migration-0162-ci-source-review.md.
+# 0163 adds service_role-only SECURITY DEFINER RPCs assert_not_last_active_admin
+# and assert_and_toggle_user_status (with org-scoped FOR UPDATE row locks before
+# checking active admins and writing profiles.is_active CAS) and scopes
+# guard_profiles_last_active_admin() by organization. No business DML, HTTP or
+# cron operations. See docs/qa/migration-0163-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "97b78d9c35afa9f984423059c17fd421a028926d",
+    "drizzle/migrations": "671b6ed5f5806483ea164f795f69ea3a0bdae984",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

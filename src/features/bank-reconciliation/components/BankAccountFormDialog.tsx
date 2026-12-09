@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -67,21 +67,52 @@ function currencyDescription(editing: boolean, isError: boolean, unverified: boo
   return undefined;
 }
 
+type SessionDialogState = { isPending: boolean; isDirty: boolean };
+
 export function BankAccountFormDialog({ open, onOpenChange, initial }: Props) {
+  const [dialogState, setDialogState] = useState<SessionDialogState>({ isPending: false, isDirty: false });
+
+  return (
+    <FormDialog
+      isPending={open && dialogState.isPending}
+      isDirty={open && dialogState.isDirty}
+      open={open}
+      onOpenChange={onOpenChange}
+      title={initial ? "Editar cuenta bancaria" : "Nueva cuenta bancaria"}
+    >
+      {open ? (
+        <BankAccountFormSession
+          key={initial?.id ?? "new"}
+          onOpenChange={onOpenChange}
+          initial={initial}
+          onDialogStateChange={setDialogState}
+        />
+      ) : null}
+    </FormDialog>
+  );
+}
+
+function BankAccountFormSession({
+  onOpenChange,
+  initial,
+  onDialogStateChange,
+}: Omit<Props, "open"> & { onDialogStateChange: (state: SessionDialogState) => void }) {
   const upsert = useUpsertBankAccount();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: emptyValues,
+    defaultValues: valuesFor(initial),
     mode: "onChange",
   });
 
   useEffect(() => {
-    if (open) form.reset(valuesFor(initial));
-  }, [open, initial, form]);
+    onDialogStateChange({ isPending: upsert.isPending, isDirty: form.formState.isDirty });
+  }, [onDialogStateChange, upsert.isPending, form.formState.isDirty]);
+
+  useEffect(() => () => onDialogStateChange({ isPending: false, isDirty: false }), [onDialogStateChange]);
 
   // F8: cambiar la moneda de una cuenta con movimientos importados rompe el
   // scoring FX del matching. Bloqueamos el campo en edición cuando hay líneas.
-  const history = useBankAccountHasLines(initial?.id ?? null, open);
+  const history = useBankAccountHasLines(initial?.id ?? null, true);
   const currencyUnverified = !!initial && (!history.isSuccess || history.isFetching);
   const currencyLocked = !!initial && (currencyUnverified || history.data === true);
 
@@ -106,15 +137,8 @@ export function BankAccountFormDialog({ open, onOpenChange, initial }: Props) {
   });
 
   return (
-    <FormDialog
-      isPending={upsert.isPending}
-      isDirty={form.formState.isDirty}
-      open={open}
-      onOpenChange={onOpenChange}
-      title={initial ? "Editar cuenta bancaria" : "Nueva cuenta bancaria"}
-    >
-      <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-4">
+    <Form {...form}>
+      <form onSubmit={onSubmit} className="space-y-4">
           <FormSection title="Identidad" first>
             <TextField
               control={form.control}
@@ -166,6 +190,5 @@ export function BankAccountFormDialog({ open, onOpenChange, initial }: Props) {
           </FormDialogFooter>
         </form>
       </Form>
-    </FormDialog>
   );
 }

@@ -10,17 +10,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   ISSUER_DOCUMENT_TABLES,
-  IssuerBrandingError,
-  resolveIssuerBranding,
   type IssuerBrandingClient,
   type IssuerBrandingResult,
-} from "@/lib/branding/resolveIssuerBranding";
-import { captureServerError } from "@/lib/observability/serverSentry.server";
-import {
-  OrganizationContextError,
-  resolveOrganizationContext,
-  type OrganizationContextClient,
-} from "@/lib/organization/resolveOrganizationContext";
+  type IssuerDocumentType,
+} from "./issuerBranding.types";
 
 export interface IssuerBrandingPayload {
   result: IssuerBrandingResult | null;
@@ -29,8 +22,8 @@ export interface IssuerBrandingPayload {
 }
 
 const DOCUMENT_TYPES = Object.keys(ISSUER_DOCUMENT_TABLES) as [
-  "invoice",
-  ...("credit_note" | "payment" | "contract" | "quote" | "customer" | "booking")[],
+  IssuerDocumentType,
+  ...IssuerDocumentType[],
 ];
 
 const inputSchema = z
@@ -39,6 +32,21 @@ const inputSchema = z
     documentId: z.string().uuid().optional(),
   })
   .optional();
+
+function readIssuerBrandingErrorCode(error: unknown): string {
+  if (error && typeof error === "object") {
+    const candidate = error as { name?: unknown; code?: unknown };
+    if (
+      (candidate.name === "IssuerBrandingError" ||
+        candidate.name === "OrganizationContextError") &&
+      typeof candidate.code === "string" &&
+      candidate.code
+    ) {
+      return candidate.code;
+    }
+  }
+  return "unexpected_error";
+}
 
 export const getIssuerBranding = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -49,8 +57,13 @@ export const getIssuerBranding = createServerFn({ method: "GET" })
       : null;
 
     try {
+      const [{ resolveOrganizationContext }, { resolveIssuerBranding }] =
+        await Promise.all([
+          import("@/lib/organization/resolveOrganizationContext"),
+          import("@/lib/branding/resolveIssuerBranding"),
+        ]);
       const orgContext = await resolveOrganizationContext(
-        context.supabase as unknown as OrganizationContextClient,
+        context.supabase as unknown as Parameters<typeof resolveOrganizationContext>[0],
         context.userId,
       );
       const result = await resolveIssuerBranding(
@@ -60,10 +73,11 @@ export const getIssuerBranding = createServerFn({ method: "GET" })
       );
       return { result, errorCode: null };
     } catch (error) {
+      const { captureServerError } = await import(
+        "@/lib/observability/serverSentry.server"
+      );
       captureServerError(error);
-      const code = error instanceof IssuerBrandingError || error instanceof OrganizationContextError
-        ? error.code
-        : "unexpected_error";
+      const code = readIssuerBrandingErrorCode(error);
       console.error("[issuer-branding]", code);
       return { result: null, errorCode: code };
     }
