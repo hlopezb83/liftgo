@@ -8,20 +8,27 @@
  * mensajes y el mismo bucket de storage.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   assertEmisorMatchesSupplier,
   assertPagoMatchesInvoice,
   decodeRepXml,
   extractRepUuid,
   validateRepInput,
-  type ValidateSupplierRepInput,
 } from "./supplierRep.validation";
-export type { ValidateSupplierRepInput };
+
+const validateSupplierRepInputSchema = z.object({
+  payment_id: z.uuid("payment_id inválido"),
+  xml_base64: z.string("xml_base64 es obligatorio").min(1, "xml_base64 es obligatorio"),
+  pdf_base64: z.string().nullable().optional(),
+  force: z.boolean().optional(),
+});
 
 export const validateSupplierRepFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: ValidateSupplierRepInput) => data)
+  .validator(zodValidator(validateSupplierRepInputSchema))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin: supabase } = await g.requireRole(

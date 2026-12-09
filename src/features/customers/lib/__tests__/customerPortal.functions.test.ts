@@ -9,7 +9,21 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
-    const builder = { middleware: () => builder, validator: () => builder, handler: (h: unknown) => h };
+    let validatorFn: ((d: unknown) => unknown) | undefined;
+    const builder = {
+      middleware: () => builder,
+      validator: (fn: (d: unknown) => unknown) => {
+        validatorFn = fn;
+        return builder;
+      },
+      handler: (h: (ctx: { data: unknown; context: unknown }) => unknown) => {
+        const validate = validatorFn;
+        return async (input: { data: unknown; context: unknown }) => {
+          const validated = validate ? validate(input?.data) : input?.data;
+          return h({ ...input, data: validated });
+        };
+      },
+    };
     return builder;
   },
 }));
@@ -130,16 +144,19 @@ describe("inviteCustomerFn", () => {
     expect(calls.createUser).not.toHaveBeenCalled();
   });
 
-  it("validates customer_id UUID and email before querying tables", async () => {
+  it("validates customer_id UUID and email before querying tables or calling guards", async () => {
     const { admin } = createAdminStub();
     state.requireRole.mockResolvedValue({ admin });
 
+    await expect(invite({ data: null as never, context: CONTEXT })).rejects.toMatchObject({ status: 400 });
+    await expect(invite({ data: {} as never, context: CONTEXT })).rejects.toMatchObject({ status: 400 });
     await expect(invite({ data: { customer_id: "not-a-uuid", email: "cli@example.com" }, context: CONTEXT })).rejects.toMatchObject({
       status: 400, message: "customer_id must be a valid UUID",
     });
     await expect(invite({ data: { customer_id: CUSTOMER_ID, email: "invalid-email" }, context: CONTEXT })).rejects.toMatchObject({
       status: 400, message: "A valid email is required",
     });
+    expect(state.requireRole).not.toHaveBeenCalled();
   });
 
   it("invites customer with app_metadata.organization_id, portal account, and portal_link", async () => {

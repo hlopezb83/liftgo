@@ -21,7 +21,6 @@ export interface PlatformOperatorStatus {
 }
 
 export type {
-  PlatformOnboardingInput as CreateOrganizationInput,
   CompletedOnboarding as CreateOrganizationResult,
 } from "./platformOnboarding.types";
 

@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { supportCaseSchema, supportDetailInputSchema, supportDetailSchema, supportListInputSchema,
-  supportListSchema, supportUpdateSchema, type SupportDetailInput, type SupportListInput, type SupportUpdate } from "@/lib/support/platformSupport.types";
+  supportListSchema, supportUpdateSchema } from "@/lib/support/platformSupport.types";
 
 export const listPlatformSupportFn = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
-  .validator((data: SupportListInput) => data).handler(async ({ data, context }) => {
+  .validator(zodValidator(supportListInputSchema, "Filtros de soporte inválidos.")).handler(async ({ data, context }) => {
     const { supportRpc } = await import("../server/platformSupport.server");
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = supportListInputSchema.safeParse(data);
@@ -19,7 +20,7 @@ export const listPlatformSupportFn = createServerFn({ method: "GET" }).middlewar
   });
 
 export const getPlatformSupportFn = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
-  .validator((data: SupportDetailInput) => data).handler(async ({ data, context }) => {
+  .validator(zodValidator(supportDetailInputSchema, "Caso o cursor inválido.")).handler(async ({ data, context }) => {
     const { supportRpc } = await import("../server/platformSupport.server");
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = supportDetailInputSchema.safeParse(data);
@@ -31,7 +32,7 @@ export const getPlatformSupportFn = createServerFn({ method: "GET" }).middleware
   });
 
 export const updatePlatformSupportFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .validator((data: SupportUpdate) => data).handler(async ({ data, context }) => {
+  .validator(zodValidator(supportUpdateSchema, "Seguimiento inválido.")).handler(async ({ data, context }) => {
     const { supportRpc } = await import("../server/platformSupport.server");
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = supportUpdateSchema.safeParse(data);
@@ -46,7 +47,7 @@ export const updatePlatformSupportFn = createServerFn({ method: "POST" }).middle
   });
 
 export const getPlatformSupportScreenshotFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .validator((data: { caseId: string }) => data).handler(async ({ data, context }) => {
+  .validator(zodValidator(supportDetailInputSchema, "Caso inválido.")).handler(async ({ data, context }) => {
     const { supportScreenshot } = await import("../server/platformSupport.server");
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = supportDetailInputSchema.safeParse(data);

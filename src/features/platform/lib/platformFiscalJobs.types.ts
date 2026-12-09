@@ -19,7 +19,6 @@ export const fiscalJobsInputSchema = z.object({ search: z.string().trim().max(10
 export type FiscalJobsInput = z.input<typeof fiscalJobsInputSchema>;
 export const fiscalJobsSchema = z.object({ rows: z.array(fiscalJobSchema), total: z.number().int().nonnegative(), observedAt: z.string() });
 export const fiscalJobDetailInputSchema = z.object({ jobId: z.uuid(), before: cursor.nullable().default(null) });
-export type FiscalJobDetailInput = z.input<typeof fiscalJobDetailInputSchema>;
 export const fiscalJobDetailSchema = z.object({ job: fiscalJobSchema, nextCursor: cursor.nullable(),
   events: z.array(z.object({ id: cursor, revision: cursor, kind: z.enum(["snapshot", "queued", "changed", "removed"]),
     observedAt: z.string(), changedFields: z.array(z.enum(["status", "attempts", "maxAttempts", "deferrals", "nextRetryAt", "hasError"])), state: fiscalJobStateSchema })) });

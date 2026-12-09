@@ -11,12 +11,24 @@
  *    vínculo legado de otra empresa.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   assertValidInput,
   loadInvitableCustomer,
 } from "./customerPortal.helpers";
 import { buildPortalLink, linkPortalAccess } from "./customerPortal.link";
+
+const inviteCustomerInputSchema = z.object({
+  customer_id: z.uuid("customer_id must be a valid UUID"),
+  email: z
+    .string()
+    .trim()
+    .min(6, "A valid email is required")
+    .max(254, "A valid email is required")
+    .pipe(z.email("A valid email is required")),
+});
 
 export interface InviteCustomerResult {
   success: boolean;
@@ -62,7 +74,7 @@ async function createPortalUser(
 
 export const inviteCustomerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { customer_id: string; email: string }) => data)
+  .validator(zodValidator(inviteCustomerInputSchema))
   .handler(async ({ data, context }): Promise<InviteCustomerResult> => {
     const g = await import("@/lib/server/adminGuards.server");
     // El módulo Clientes concede acceso "full" a admin y administrativo.

@@ -12,13 +12,20 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
+    let validatorFn: ((d: unknown) => unknown) | undefined;
     const builder = {
       middleware: () => builder,
       validator: (fn: (d: unknown) => unknown) => {
-        void fn({});
+        validatorFn = fn;
         return builder;
       },
-      handler: (fn: unknown) => fn,
+      handler: (fn: (ctx: { data: unknown; context: unknown }) => unknown) => {
+        const validate = validatorFn;
+        return async (input: { data: unknown; context: unknown }) => {
+          const validated = validate ? validate(input?.data) : input?.data;
+          return fn({ ...input, data: validated });
+        };
+      },
     };
     return builder;
   },
@@ -49,11 +56,30 @@ import { validateSupplierRepFn } from "../supplierRep.functions";
 type Handler = (args: { data: unknown; context: { userId: string; supabase: { rpc: () => Promise<unknown> } } }) => Promise<unknown>;
 
 describe("validateSupplierRepFn", () => {
+  it.each([null, undefined, {}, { payment_id: "bad", xml_base64: "YQ==" }, { payment_id: "11111111-1111-4111-8111-111111111111", xml_base64: "" }])(
+    "rechaza entradas nulas o malformadas (%j) con 400 antes del handler",
+    async (payload) => {
+      await expect(
+        (validateSupplierRepFn as unknown as Handler)({
+          data: payload,
+          context: {
+            userId: "user-1",
+            supabase: { rpc: async () => ({ data: null, error: { message: "none" } }) },
+          },
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(state.requireRole).not.toHaveBeenCalled();
+    },
+  );
+
   it("rechaza cuando no puede resolver la organización activa", async () => {
     state.requireRole.mockResolvedValueOnce({ admin: {} });
     await expect(
       (validateSupplierRepFn as unknown as Handler)({
-        data: {},
+        data: {
+          payment_id: "11111111-1111-4111-8111-111111111111",
+          xml_base64: "YQ==",
+        },
         context: {
           userId: "user-1",
           supabase: { rpc: async () => ({ data: null, error: { message: "none" } }) },

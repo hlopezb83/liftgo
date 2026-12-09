@@ -4,13 +4,39 @@
  * Mismas reglas, mismos mensajes y mismos límites de intentos.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   assertNotLastActiveAdmin,
   assertResettableTarget,
   finalizeInvitedUser,
   validateInviteInput,
 } from "./userAdmin.helpers";
+
+const VALID_USER_ROLES = new Set([
+  "admin",
+  "administrativo",
+  "dispatcher",
+  "mechanic",
+  "auditor",
+  "ventas",
+]);
+const PASSWORD_POLICY_MESSAGE =
+  "La contraseña debe tener 12-72 caracteres e incluir mayúsculas, minúsculas, números y símbolos";
+const inviteUserInputSchema = z.object({
+  email: z.string().trim().min(6, "A valid email is required (max 255 chars)").max(254, "A valid email is required (max 255 chars)").pipe(z.email("A valid email is required (max 255 chars)")),
+  full_name: z.string().refine((v) => v.trim().length > 0 && v.length <= 200, "full_name is required (max 200 chars)"),
+  role: z.string().refine((v) => VALID_USER_ROLES.has(v), "Invalid role"),
+  password: z.string().min(12, PASSWORD_POLICY_MESSAGE).max(72, PASSWORD_POLICY_MESSAGE).regex(/[a-z]/, PASSWORD_POLICY_MESSAGE).regex(/[A-Z]/, PASSWORD_POLICY_MESSAGE).regex(/[0-9]/, PASSWORD_POLICY_MESSAGE).regex(/[^A-Za-z0-9]/, PASSWORD_POLICY_MESSAGE).optional(),
+});
+const deleteUserInputSchema = z.object({ user_id: z.uuid("El identificador del usuario no es válido. Actualiza la lista.") });
+const resetUserPasswordInputSchema = z.object({ user_id: z.uuid("user_id must be a valid UUID") });
+const toggleUserStatusInputSchema = z.object({
+  user_id: z.uuid("El identificador del usuario no es válido. Actualiza la lista."),
+  is_active: z.boolean("is_active must be a boolean"),
+  expected_version: z.string("No se pudo verificar la versión del perfil.").optional(),
+});
 
 export interface InviteUserInput {
   email: string;
@@ -30,7 +56,7 @@ export interface InviteUserResult {
 
 export const inviteUserFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: InviteUserInput) => data)
+  .validator(zodValidator(inviteUserInputSchema))
   .handler(async ({ data, context }): Promise<InviteUserResult> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin } = await g.requireAdmin(context.supabase, context.userId);
@@ -110,7 +136,7 @@ export const inviteUserFn = createServerFn({ method: "POST" })
 
 export const deleteUserFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { user_id: string }) => data)
+  .validator(zodValidator(deleteUserInputSchema))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin } = await g.requireAdmin(context.supabase, context.userId);
@@ -179,7 +205,7 @@ export interface ResetPasswordResult {
 
 export const resetUserPasswordFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { user_id: string }) => data)
+  .validator(zodValidator(resetUserPasswordInputSchema))
   .handler(async ({ data, context }): Promise<ResetPasswordResult> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin } = await g.requireAdmin(context.supabase, context.userId);
@@ -230,7 +256,7 @@ export const resetUserPasswordFn = createServerFn({ method: "POST" })
 
 export const toggleUserStatusFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { user_id: string; is_active: boolean; expected_version?: string }) => data)
+  .validator(zodValidator(toggleUserStatusInputSchema))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin } = await g.requireAdmin(context.supabase, context.userId);

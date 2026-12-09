@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   organizationGovernanceInputSchema, organizationGovernanceResultSchema, organizationGovernanceSchema,
-  organizationGovernanceSummarySchema, organizationGovernanceTargetSchema, type OrganizationGovernanceInput,
+  organizationGovernanceSummarySchema, organizationGovernanceTargetSchema,
 } from "./platformOrganizationGovernance.types";
 
 export const listPlatformOrganizationGovernanceFn = createServerFn({ method: "GET" })
@@ -19,7 +20,7 @@ export const listPlatformOrganizationGovernanceFn = createServerFn({ method: "GE
 
 export const getPlatformOrganizationGovernanceFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { organizationId: string }) => data)
+  .validator(zodValidator(organizationGovernanceTargetSchema, "Identificador de empresa inválido"))
   .handler(async ({ data, context }) => {
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = organizationGovernanceTargetSchema.safeParse(data);
@@ -34,7 +35,7 @@ export const getPlatformOrganizationGovernanceFn = createServerFn({ method: "GET
 
 export const setPlatformOrganizationGovernanceFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: OrganizationGovernanceInput) => data)
+  .validator(zodValidator(organizationGovernanceInputSchema, "Revisa la clasificación, el contacto y el motivo."))
   .handler(async ({ data, context }) => {
     const { HttpError } = await import("@/lib/server/adminGuards.server");
     const input = organizationGovernanceInputSchema.safeParse(data);

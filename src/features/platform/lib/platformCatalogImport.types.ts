@@ -61,5 +61,4 @@ export type CatalogImportSummary = z.infer<typeof catalogImportSummarySchema>;
 export type CatalogImportPreview = z.infer<typeof catalogImportPreviewSchema>;
 export type CatalogImportInput = z.infer<typeof catalogImportInputSchema>;
 export type CatalogImportResult = z.infer<typeof catalogImportResultSchema>;
-export type CatalogImportListInput = z.input<typeof catalogImportListInputSchema>;
 export type CatalogImportPreviewInput = z.infer<typeof catalogImportPreviewInputSchema>;

@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   integrationCheckInputSchema, integrationListInputSchema, integrationListSchema, integrationStatusSchema, monitoringSchema,
-  type IntegrationCheckInput, type IntegrationListInput,
 } from "./platformHealth.types";
 
 export const listPlatformIntegrationsFn = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth]).validator((data: IntegrationListInput) => data)
+  .middleware([requireSupabaseAuth]).validator(zodValidator(integrationListInputSchema, "Filtros de integraciones inválidos."))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { requirePlatformSession } = await import("../server/platformSession.server");
@@ -41,7 +41,7 @@ const reservationSchema = z.discriminatedUnion("started", [
     preflight: z.enum(["ready", "unconfigured", "duplicate_key", "invalid_key_mode"]) }),
 ]);
 export const checkPlatformIntegrationFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth]).validator((data: IntegrationCheckInput) => data)
+  .middleware([requireSupabaseAuth]).validator(zodValidator(integrationCheckInputSchema, "Empresa o solicitud inválida."))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { requirePlatformSession } = await import("../server/platformSession.server");

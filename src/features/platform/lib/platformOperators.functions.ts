@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   platformOperatorChangeSchema, platformOperatorsInputSchema, platformOperatorsResultSchema,
-  type PlatformOperatorChange, type PlatformOperatorsInput,
 } from "./platformOperators.types";
 
 export const getPlatformSessionFn = createServerFn({ method: "GET" })
@@ -15,7 +15,7 @@ export const getPlatformSessionFn = createServerFn({ method: "GET" })
 
 export const listPlatformOperatorsFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: PlatformOperatorsInput) => data)
+  .validator(zodValidator(platformOperatorsInputSchema, "Filtros de operadores inválidos."))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { requirePlatformSession } = await import("../server/platformSession.server");
@@ -34,7 +34,7 @@ export const listPlatformOperatorsFn = createServerFn({ method: "GET" })
 
 export const setPlatformOperatorProfileFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: PlatformOperatorChange) => data)
+  .validator(zodValidator(platformOperatorChangeSchema, "Revisa el perfil, el motivo y tu contraseña."))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const input = platformOperatorChangeSchema.safeParse(data);

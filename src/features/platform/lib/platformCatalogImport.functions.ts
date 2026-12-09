@@ -1,15 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
 import {
   catalogImportInputSchema, catalogImportListInputSchema, catalogImportPageSchema,
   catalogImportPreviewInputSchema, catalogImportPreviewSchema, catalogImportResultSchema,
-  type CatalogImportInput, type CatalogImportListInput, type CatalogImportPreviewInput,
 } from "./platformCatalogImport.types";
 
 export const listCatalogImportCandidatesFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: CatalogImportListInput) => data)
+  .validator(zodValidator(catalogImportListInputSchema, "Tipo o paginación inválidos"))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, data?.kind === "template" ? "templates.import" : "catalogs.import");
@@ -26,7 +26,7 @@ export const listCatalogImportCandidatesFn = createServerFn({ method: "GET" })
 
 export const getCatalogImportPreviewFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: CatalogImportPreviewInput) => data)
+  .validator(zodValidator(catalogImportPreviewInputSchema, "Origen inválido"))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, data?.kind === "template" ? "templates.import" : "catalogs.import");
@@ -43,7 +43,7 @@ export const getCatalogImportPreviewFn = createServerFn({ method: "GET" })
 
 export const importCatalogCandidateFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: CatalogImportInput) => data)
+  .validator(zodValidator(catalogImportInputSchema, "Revisión o motivo inválidos"))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, data?.kind === "template" ? "templates.import" : "catalogs.import");

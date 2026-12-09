@@ -1,13 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import { rpcError } from "./platformAdmin.helpers";
-import type {
-  EquipmentModelCatalogInput,
-  PartCatalogInput,
-  PlatformEquipmentModelRow,
-  PlatformPartCatalogRow,
-  SetEquipmentModelCatalogActiveInput,
-  SetPartCatalogActiveInput,
+import {
+  equipmentModelCatalogInputSchema,
+  equipmentModelIdInputSchema,
+  partCatalogIdInputSchema,
+  partCatalogInputSchema,
+  setEquipmentModelCatalogActiveInputSchema,
+  setPartCatalogActiveInputSchema,
+  type EquipmentModelCatalogInput,
+  type PartCatalogInput,
+  type PlatformEquipmentModelRow,
+  type PlatformPartCatalogRow,
+  type SetEquipmentModelCatalogActiveInput,
+  type SetPartCatalogActiveInput,
 } from "./platformCatalog.types";
 
 export type {
@@ -87,7 +94,7 @@ export const listPlatformEquipmentModelsFn = createServerFn({ method: "GET" })
 
 export const getPlatformEquipmentModelFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { id: string }) => data)
+  .validator(zodValidator(equipmentModelIdInputSchema, "Identificador de modelo inválido"))
   .handler(async ({ data, context }): Promise<PlatformEquipmentModelRow | null> => {
     const g = await import("@/lib/server/adminGuards.server");
     if (!g.isUUID(data?.id)) throw new g.HttpError(400, "Identificador de modelo inválido");
@@ -103,7 +110,7 @@ export const getPlatformEquipmentModelFn = createServerFn({ method: "GET" })
 
 export const savePlatformEquipmentModelFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: EquipmentModelCatalogInput) => data)
+  .validator(zodValidator(equipmentModelCatalogInputSchema))
   .handler(async ({ data, context }): Promise<{ id: string }> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "catalogs.write");
@@ -129,7 +136,7 @@ export const savePlatformEquipmentModelFn = createServerFn({ method: "POST" })
 
 export const setPlatformEquipmentModelActiveFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: SetEquipmentModelCatalogActiveInput) => data)
+  .validator(zodValidator(setEquipmentModelCatalogActiveInputSchema, "Datos de modelo inválidos"))
   .handler(async ({ data, context }): Promise<{ success: true }> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "catalogs.write");
@@ -212,7 +219,7 @@ export const listPlatformPartsCatalogFn = createServerFn({ method: "GET" })
 
 export const getPlatformPartCatalogFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { id: string }) => data)
+  .validator(zodValidator(partCatalogIdInputSchema, "Identificador de SKU inválido"))
   .handler(async ({ data, context }): Promise<PlatformPartCatalogRow | null> => {
     const g = await import("@/lib/server/adminGuards.server");
     if (!g.isUUID(data?.id)) throw new g.HttpError(400, "Identificador de SKU inválido");
@@ -238,7 +245,7 @@ export const getPlatformPartCatalogFn = createServerFn({ method: "GET" })
 
 export const savePlatformPartCatalogFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: PartCatalogInput) => data)
+  .validator(zodValidator(partCatalogInputSchema))
   .handler(async ({ data, context }): Promise<{ id: string }> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "catalogs.write");
@@ -264,7 +271,7 @@ export const savePlatformPartCatalogFn = createServerFn({ method: "POST" })
 
 export const setPlatformPartCatalogActiveFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: SetPartCatalogActiveInput) => data)
+  .validator(zodValidator(setPartCatalogActiveInputSchema, "Datos de SKU inválidos"))
   .handler(async ({ data, context }): Promise<{ success: true }> => {
     const g = await import("@/lib/server/adminGuards.server");
     const { admin, userId } = await g.requirePlatformOperator(context.supabase, context.userId, "catalogs.write");
