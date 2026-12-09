@@ -169,7 +169,7 @@ Deno.test("migrate-storage-org-prefix: delete_sources falla cerrado cuando gate 
   );
   assertEquals(res.status, 403);
   const body = await res.json();
-  assertEquals(body.error, "delete_disabled");
+  assertEquals(body.error, "source_deletion_disabled");
 });
 
 Deno.test("migrate-storage-org-prefix: captura errores inesperados y responde 500", async () => {
