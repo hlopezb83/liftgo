@@ -16,6 +16,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { useLocation } from "@/lib/router-compat";
 import { Link } from "@/lib/router-compat-ui";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { SupplierFormDialog } from "../components/SupplierFormDialog";
 import { useSuppliersIncremental, SUPPLIER_CATEGORIES } from "../hooks/useSuppliers";
 import type { Supplier } from "../hooks/useSuppliers";
@@ -119,17 +120,23 @@ export default function SuppliersPage() {
 
 
   const handleExport = () => {
-    exportToCsv(
-      "proveedores.csv",
-      filtered.map((s) => ({
-        Nombre: s.name,
-        RFC: s.rfc || "",
-        Categoría: SUPPLIER_CATEGORIES[s.category || ""] || s.category || "",
-        Correo: s.email || "",
-        Teléfono: s.phone || "",
-        Contacto: s.contact_person || "",
-      })),
-    );
+    void (async () => {
+      try {
+        await exportToCsv(
+          "proveedores.csv",
+          filtered.map((s) => ({
+            Nombre: s.name,
+            RFC: s.rfc || "",
+            Categoría: SUPPLIER_CATEGORIES[s.category || ""] || s.category || "",
+            Correo: s.email || "",
+            Teléfono: s.phone || "",
+            Contacto: s.contact_person || "",
+          })),
+        );
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
   };
 
   return (

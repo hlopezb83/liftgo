@@ -14,7 +14,7 @@ vi.mock("@/lib/organization/organizationContext.functions", () => ({
 }));
 
 import { OrganizationGate } from "@/layouts/OrganizationGate";
-import { OrganizationProvider } from "../OrganizationContext";
+import { OrganizationProvider, useOrganizationContext, type OrganizationContextState } from "../OrganizationContext";
 
 const ORG_A = "0a000000-0000-4000-8000-00000000000a";
 
@@ -92,5 +92,38 @@ describe("OrganizationGate", () => {
     renderGate();
     await waitFor(() => expect(getOrganizationContextMock).not.toHaveBeenCalled());
     expect(screen.queryByText("Datos protegidos")).not.toBeInTheDocument();
+  });
+
+  it("mantiene estable la referencia del contexto y refetch entre re-renders y refresh de token", async () => {
+    getOrganizationContextMock.mockResolvedValue({
+      context: null,
+      errorCode: "membership_read_error",
+    });
+    const observed: OrganizationContextState[] = [];
+    function Probe() {
+      observed.push(useOrganizationContext());
+      return null;
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <OrganizationProvider><Probe /></OrganizationProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(observed.at(-1)?.status).toBe("error"));
+    const firstErrorState = observed.at(-1)!;
+    expect(firstErrorState.status).toBe("error");
+
+    useAuthMock.mockReturnValue({ user: { id: "user-1", app_metadata: {} }, isLoading: false });
+    view.rerender(
+      <QueryClientProvider client={client}>
+        <OrganizationProvider><Probe /></OrganizationProvider>
+      </QueryClientProvider>,
+    );
+    const afterRefreshState = observed.at(-1)!;
+    expect(afterRefreshState).toBe(firstErrorState);
+    if (firstErrorState.status === "error" && afterRefreshState.status === "error") {
+      expect(afterRefreshState.refetch).toBe(firstErrorState.refetch);
+    }
   });
 });

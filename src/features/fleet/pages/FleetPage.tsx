@@ -12,6 +12,7 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { FORKLIFT_STATUSES, STATUS_LABELS } from "@/lib/constants";
 import { exportToCsv } from "@/lib/exportCsv";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { EquipmentAvailabilityLookup } from "../components/EquipmentAvailabilityLookup";
 import { FleetExportAction, FleetPageActions, FleetPrimaryAction } from "../components/FleetPageActions";
 import { FleetMobileCard } from "../components/FleetRowAndCard";
@@ -125,16 +126,24 @@ export default function FleetPage() {
   const activeFilterLabels = getActiveFilterLabels(values.status);
 
   const openCreate = () => navigate("/fleet/new");
-  const exportFleet = () => exportToCsv(
-    "flota.csv",
-    filtered.map((f: Forklift) => ({
-      Nombre: f.name,
-      Modelo: f.model,
-      "No. de Serie": f.serial_number || "",
-      Combustible: f.fuel_type || "",
-      Estado: f.status,
-    })),
-  );
+  const exportFleet = () => {
+    void (async () => {
+      try {
+        await exportToCsv(
+          "flota.csv",
+          filtered.map((f: Forklift) => ({
+            Nombre: f.name,
+            Modelo: f.model,
+            "No. de Serie": f.serial_number || "",
+            Combustible: f.fuel_type || "",
+            Estado: f.status,
+          })),
+        );
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
+  };
 
   return (
     <ListPageLayout

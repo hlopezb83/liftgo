@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { AuthPage, useRecoveryStatus } from "@/features/auth";
 import { platformEntryDestination, usePlatformOperatorStatus } from "@/features/platform";
-import { useUserRole } from "@/hooks/rbac";
+import { useRolePermissions, useUserRole } from "@/hooks/rbac";
 import { OfflineBanner } from "@/layouts/OfflineBanner";
 import { OrganizationGate } from "@/layouts/OrganizationGate";
 import { useLocation } from "@/lib/router-compat";
@@ -61,6 +61,13 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const recovery = useRecoveryStatus();
   const platform = usePlatformOperatorStatus();
   const platformDestination = platformEntryDestination(location.pathname, location.search);
+  // Warm permissions in parallel with organization verification and user role so
+  // RoleGuard/HomeRedirect avoid a serial waterfall after OrganizationGate resolves.
+  useRolePermissions({
+    enabled: shouldWarmRolePermissions({
+      inPortal, memberType, roleData: role.data, platformDestination, isPlatformOperator: platform.data,
+    }),
+  });
   // R7 Bloque 17b: durante la restauración del caché persistido, muchas queries
   // reportan `isLoading=false` con `data=undefined`, lo que provocaba un flash
   // del portal o del `NoAccess` antes de que TanStack hidratara el rol.
@@ -137,6 +144,21 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 }
 
 type PlatformStatus = Pick<ReturnType<typeof usePlatformOperatorStatus>, "data" | "isPending" | "isError" | "refetch">;
+
+function shouldWarmRolePermissions({
+  inPortal, memberType, roleData, platformDestination, isPlatformOperator,
+}: {
+  inPortal: boolean;
+  memberType: "internal" | "portal" | undefined;
+  roleData: string | null | undefined;
+  platformDestination: string | null;
+  isPlatformOperator: boolean | undefined;
+}): boolean {
+  return !inPortal &&
+    memberType !== "portal" &&
+    roleData !== "customer" &&
+    !(!!platformDestination && isPlatformOperator === true);
+}
 
 function authIsLoading({ hasUser, authLoading, roleLoading, isRestoring, destination, platform }: {
   hasUser: boolean; authLoading: boolean; roleLoading: boolean; isRestoring: boolean;

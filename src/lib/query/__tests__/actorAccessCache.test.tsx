@@ -12,9 +12,11 @@ vi.mock("@/contexts/OrganizationContext", () => ({ useOrganizationContext: () =>
 it("reutiliza los chequeos al verificar empresa y los retira al cambiar de cuenta", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const roleKey = ["user_role", "user-a"];
+  const permissionsKey = ["role_permissions", "detail", "user-a"];
   const operatorKey = ["platform", "operator", "user-a"];
   const queryFn = vi.fn(async () => "auditor");
   await client.fetchQuery({ queryKey: roleKey, queryFn, staleTime: Infinity });
+  client.setQueryData(permissionsKey, { auditor: { Cotizaciones: "read" } });
   client.setQueryData(operatorKey, false);
 
   const tree = () => (
@@ -28,6 +30,7 @@ it("reutiliza los chequeos al verificar empresa y los retira al cambiar de cuent
   await waitFor(() => expect(screen.getByText("Contenido protegido")).toBeInTheDocument());
   await client.fetchQuery({ queryKey: roleKey, queryFn, staleTime: Infinity });
   expect(queryFn).toHaveBeenCalledOnce();
+  expect(client.getQueryData(permissionsKey)).toEqual({ auditor: { Cotizaciones: "read" } });
   expect(client.getQueryData(operatorKey)).toBe(false);
   expect(dehydrate(client, { shouldDehydrateQuery: shouldPersistQuery }).queries).toEqual([]);
 
@@ -35,5 +38,6 @@ it("reutiliza los chequeos al verificar empresa y los retira al cambiar de cuent
   identity.organization = { status: "ready", organizationId: "org-b", memberType: "internal", customerId: null };
   rerender(tree());
   await waitFor(() => expect(client.getQueryState(roleKey)).toBeUndefined());
+  expect(client.getQueryState(permissionsKey)).toBeUndefined();
   expect(client.getQueryState(operatorKey)).toBeUndefined();
 });

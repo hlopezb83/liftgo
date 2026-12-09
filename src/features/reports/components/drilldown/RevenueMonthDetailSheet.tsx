@@ -8,6 +8,7 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { exportToCsv } from "@/lib/exportCsv";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency, formatCurrencyWithCode } from "@/lib/format/formatCurrency";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { invoiceNetMxn, invoiceTotalMxn, type DrilldownInvoice } from "../../lib/drilldown";
 
 interface Props {
@@ -65,18 +66,24 @@ export function RevenueMonthDetailSheet({
   };
 
   const handleExport = () => {
-    exportToCsv(`ingresos-${monthLabel ?? "mes"}.csv`, invoices.map((i) => ({
-      Factura: i.invoice_number,
-      Cliente: i.customer_name || "",
-      Emisión: i.issued_at,
-      Moneda: i.moneda || "MXN",
-      "Tipo Cambio": i.moneda && i.moneda !== "MXN" ? (i.tipo_cambio ?? "") : 1,
-      "Total bruto": i.total,
-      "Total bruto MXN": invoiceTotalMxn(i) ?? "",
-      "Notas de crédito MXN": Number(i.credited_mxn ?? 0),
-      "Facturado neto MXN": invoiceNetMxn(i) ?? "",
-      Estado: i.status,
-    })));
+    void (async () => {
+      try {
+        await exportToCsv(`ingresos-${monthLabel ?? "mes"}.csv`, invoices.map((i) => ({
+          Factura: i.invoice_number,
+          Cliente: i.customer_name || "",
+          Emisión: i.issued_at,
+          Moneda: i.moneda || "MXN",
+          "Tipo Cambio": i.moneda && i.moneda !== "MXN" ? (i.tipo_cambio ?? "") : 1,
+          "Total bruto": i.total,
+          "Total bruto MXN": invoiceTotalMxn(i) ?? "",
+          "Notas de crédito MXN": Number(i.credited_mxn ?? 0),
+          "Facturado neto MXN": invoiceNetMxn(i) ?? "",
+          Estado: i.status,
+        })));
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
   };
 
   return (

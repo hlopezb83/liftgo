@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toYMD } from "@/lib/date/toYMD";
 import { exportToCsv } from "@/lib/exportCsv";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { useProfitByModelReport, type ModelRow } from "../hooks/useProfitByModelReport";
 import { ProfitabilityChart } from "./profitabilityByModel/ProfitabilityChart";
 import { profitabilityColumns } from "./profitabilityByModel/profitabilityColumns";
@@ -35,18 +36,24 @@ export function ProfitabilityByModelReport({ startDate, endDate }: Props) {
   });
 
   const handleExport = () => {
-    exportToCsv(`rentabilidad_por_modelo_${toYMD(startDate)}_${toYMD(endDate)}_MXN.csv`, rows.map((r) => ({
-      "Desde": toYMD(startDate),
-      "Hasta": toYMD(endDate),
-      "Moneda": "MXN",
-      Modelo: r.model,
-      Unidades: r.units,
-      Ingresos: Number(r.revenue.toFixed(2)),
-      Mantenimiento: Number(r.maintenance.toFixed(2)),
-      Daños: Number(r.damages.toFixed(2)),
-      "Ganancia Neta": Number(r.profit.toFixed(2)),
-      "Margen %": Number(r.margin.toFixed(1)),
-    })));
+    void (async () => {
+      try {
+        await exportToCsv(`rentabilidad_por_modelo_${toYMD(startDate)}_${toYMD(endDate)}_MXN.csv`, rows.map((r) => ({
+          "Desde": toYMD(startDate),
+          "Hasta": toYMD(endDate),
+          "Moneda": "MXN",
+          Modelo: r.model,
+          Unidades: r.units,
+          Ingresos: Number(r.revenue.toFixed(2)),
+          Mantenimiento: Number(r.maintenance.toFixed(2)),
+          Daños: Number(r.damages.toFixed(2)),
+          "Ganancia Neta": Number(r.profit.toFixed(2)),
+          "Margen %": Number(r.margin.toFixed(1)),
+        })));
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
   };
 
   if (isError) {

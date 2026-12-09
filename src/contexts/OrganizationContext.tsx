@@ -50,25 +50,28 @@ function toState(
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id;
+  const hasUser = !!user;
 
   const query = useQuery({
-    queryKey: organizationContextKey(user?.id),
-    enabled: !!user,
+    queryKey: organizationContextKey(userId),
+    enabled: hasUser,
     staleTime: 5 * 60_000,
     retry: 1,
     queryFn: () => getOrganizationContext(),
   });
 
-  const refetch = useMemo(() => () => { void query.refetch(); }, [query]);
+  const queryRefetch = query.refetch;
+  const refetch = useMemo(() => () => { void queryRefetch(); }, [queryRefetch]);
 
   const value = useMemo<OrganizationContextState>(() => {
     if (authLoading) return { status: "loading" };
-    if (!user) return { status: "signed-out" };
+    if (!hasUser) return { status: "signed-out" };
     if (query.isError) return { status: "error", code: "context_request_failed", refetch };
     if (query.isPending) return { status: "loading" };
     const resolved = toState(query.data);
     return resolved.status === "error" ? { ...resolved, refetch } : resolved;
-  }, [authLoading, user, query.isError, query.isPending, query.data, refetch]);
+  }, [authLoading, hasUser, query.isError, query.isPending, query.data, refetch]);
 
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;
 }

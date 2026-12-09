@@ -1,5 +1,3 @@
-import Papa from "papaparse";
-
 /**
  * M-11: mitigación de inyección de fórmulas (CSV injection). Excel/Sheets
  * ejecutan celdas de texto que empiezan con `=`, `+`, `-` o `@`; prefijarlas
@@ -48,21 +46,26 @@ function sanitizeCsvRow<T extends Record<string, unknown>>(row: T): T {
   return out as T;
 }
 
+async function buildCsvBlob<T extends Record<string, unknown>>(rows: T[]): Promise<Blob> {
+  const { default: Papa } = await import("papaparse");
+  const csv = Papa.unparse(rows.map(sanitizeCsvRow), { header: true, newline: "\r\n" });
+  return new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+}
+
 /**
- * Exporta filas a CSV usando papaparse.
+ * Exporta filas a CSV usando papaparse (cargado de forma diferida).
  * - Agrega BOM UTF-8 para que Excel (es-MX) detecte acentos correctamente.
  * - Escapa comillas, comas y saltos de línea dentro de celdas.
  * - Neutraliza fórmulas en celdas de texto (`=`, `+`, `-`, `@`).
  * - Usa CRLF como newline (estándar Excel).
  */
-export function exportToCsv<T extends Record<string, unknown>>(
+export async function exportToCsv<T extends Record<string, unknown>>(
   filename: string,
   rows: T[],
-): void {
+): Promise<void> {
   if (rows.length === 0) return;
 
-  const csv = Papa.unparse(rows.map(sanitizeCsvRow), { header: true, newline: "\r\n" });
-  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+  const blob = await buildCsvBlob(rows);
   saveCsvBlob(filename, blob);
 }
 
@@ -71,8 +74,7 @@ export async function exportToCsvGuarded<T extends Record<string, unknown>>(
   filename: string, rows: T[], shouldSave: () => boolean,
 ): Promise<void> {
   if (rows.length === 0 || !shouldSave()) return;
-  const csv = Papa.unparse(rows.map(sanitizeCsvRow), { header: true, newline: "\r\n" });
-  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+  const blob = await buildCsvBlob(rows);
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   if (shouldSave()) saveCsvBlob(filename, blob);
 }

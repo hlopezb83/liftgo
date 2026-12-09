@@ -2,6 +2,7 @@ import { DownloadIcon, FileDown } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { exportToCsv } from "@/lib/exportCsv";
+import { notifyError } from "@/lib/ui/appFeedback";
 
 type CsvRow = Record<string, unknown>;
 
@@ -22,6 +23,16 @@ export function IncomeStatementToolbar({
   availableYears, selectedYear, setSelectedYear, csvRows,
   csvFilename = "estado-resultados.csv", onExportPdf, pdfLoading, onExportCsv, csvLoading = false, exportDisabled = false,
 }: Props) {
+  const handleFallbackCsv = () => {
+    void (async () => {
+      try {
+        await exportToCsv(csvFilename, csvRows);
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
+  };
+
   return (
     <div className="flex items-center justify-end gap-2 flex-wrap">
       {availableYears.length > 1 && (
@@ -36,7 +47,7 @@ export function IncomeStatementToolbar({
           </SelectContent>
         </Select>
       )}
-      <Button variant="outline" size="sm" disabled={exportDisabled || csvLoading || csvRows.length === 0} onClick={onExportCsv ?? (() => exportToCsv(csvFilename, csvRows))}>
+      <Button variant="outline" size="sm" disabled={exportDisabled || csvLoading || csvRows.length === 0} onClick={onExportCsv ?? handleFallbackCsv}>
         <DownloadIcon className="h-4 w-4 mr-1" />CSV
       </Button>
       <Button variant="outline" size="sm" onClick={onExportPdf} disabled={exportDisabled || pdfLoading}>

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useChartSizing } from "@/lib/charts/useChartSizing";
 import { exportToCsv } from "@/lib/exportCsv";
 import { formatCompactCurrency, formatCurrency } from "@/lib/format/formatCurrency";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { useMaintenanceCostByUnitReport } from "../hooks/useMaintenanceCostByUnitReport";
 
 interface Props {
@@ -40,6 +41,19 @@ export function MaintenanceCostReport({ startDate, endDate }: Props) {
     paginated: false,
   });
 
+  const handleExport = () => {
+    void (async () => {
+      try {
+        await exportToCsv(
+          "costos-mantenimiento.csv",
+          chartData.map((r) => ({ Montacargas: r.name, "Costo total MXN": r.totalCost, Trabajos: r.count })),
+        );
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
+  };
+
   // R22-B: error state en lugar de "sin mantenimientos" cuando falla la carga.
   if (isError) {
     return (
@@ -56,7 +70,7 @@ export function MaintenanceCostReport({ startDate, endDate }: Props) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">Costos de Mantenimiento por Unidad</CardTitle>
-          <Button variant="outline" size="sm" disabled={isPending || chartData.length === 0} onClick={() => exportToCsv("costos-mantenimiento.csv", chartData.map((r) => ({ Montacargas: r.name, "Costo total MXN": r.totalCost, Trabajos: r.count })))}>
+          <Button variant="outline" size="sm" disabled={isPending || chartData.length === 0} onClick={handleExport}>
             <DownloadIcon className="h-4 w-4 mr-1" />Exportar CSV
           </Button>
         </CardHeader>

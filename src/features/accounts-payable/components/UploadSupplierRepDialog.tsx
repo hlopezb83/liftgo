@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { useUploadSupplierRep } from "../hooks/useSupplierRepMutations";
-import { REP_MAX_FILE_BYTES } from "../lib/supplierRepXml";
+import { REP_MAX_FILE_BYTES } from "../lib/supplierRepConstants";
 
 interface Props {
   open: boolean;

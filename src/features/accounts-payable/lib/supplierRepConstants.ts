@@ -1,3 +1,5 @@
+export { REP_MAX_FILE_BYTES } from "../../../../supabase/functions/_shared/supplierRepXmlCore";
+
 export type SupplierRepStatus = "not_required" | "pending" | "received" | "rejected";
 
 export const SUPPLIER_REP_STATUSES: SupplierRepStatus[] = [

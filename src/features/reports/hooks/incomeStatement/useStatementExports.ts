@@ -120,13 +120,14 @@ export function useStatementExports({
       const { fetchCompanyData } = await import("@/lib/pdf/shared");
       const { company } = await fetchCompanyData();
       if (!exportReady.current || exportEpoch.current !== snapshotEpoch) return;
-      exportToCsv(
+      await exportToCsv(
         isComparison
           ? "estado-resultados-comparativo.csv"
           : "estado-resultados.csv",
         withStatementCsvContext(rows, exportContext, company),
       );
-      notifySuccess("CSV descargado");
+      if (exportReady.current && exportEpoch.current === snapshotEpoch)
+        notifySuccess("CSV descargado");
     } catch (err) {
       if (exportReady.current && exportEpoch.current === snapshotEpoch)
         notifyError({ error: err, message: "Error al generar CSV" });

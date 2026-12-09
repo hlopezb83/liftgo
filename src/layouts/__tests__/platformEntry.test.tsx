@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "user" }, isLoading: false }) }));
 vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: state.roleError ? undefined : state.role, isLoading: state.roleLoading, isError: state.roleError, refetch: state.refetchRole }),
+  useRolePermissions: () => ({ data: {}, isLoading: false, isError: false }),
 }));
 vi.mock("@/features/users", () => ({
   AuthSnapshotSync: () => null,
