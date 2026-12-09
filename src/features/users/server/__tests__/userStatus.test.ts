@@ -13,27 +13,63 @@ function fixture(active: boolean) {
     return { error: null as Error | null };
   };
   const updateUserById = vi.fn(async (...args: Parameters<typeof applyBan>) => applyBan(...args));
-  const rpc = vi.fn(async () => ({ error: null as Error | null }));
-  const writes: Partial<typeof profile>[] = [];
+  const writes: { is_active: boolean; updated_at: string }[] = [];
+  const revokeCalls: { _user_id: string }[] = [];
   let failReads = false;
+
+  const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => {
+    if (fn === "assert_and_toggle_user_status") {
+      const expected = args._expected_updated_at as string | null;
+      const nextActive = args._is_active as boolean;
+      if (expected !== null && profile.updated_at !== expected) {
+        return {
+          data: {
+            status: "superseded",
+            previous_is_active: profile.is_active,
+            is_active: profile.is_active,
+            updated_at: profile.updated_at,
+          },
+          error: null,
+        };
+      }
+      const prevActive = profile.is_active;
+      const updatedAt = new Date(Math.max(Date.now(), Date.parse(profile.updated_at) + 1)).toISOString();
+      profile.is_active = nextActive;
+      profile.updated_at = updatedAt;
+      writes.push({ is_active: nextActive, updated_at: updatedAt });
+      return {
+        data: {
+          status: "updated",
+          previous_is_active: prevActive,
+          is_active: nextActive,
+          updated_at: updatedAt,
+        },
+        error: null,
+      };
+    }
+    if (fn === "revoke_user_sessions") {
+      revokeCalls.push(args as { _user_id: string });
+      return { error: null as Error | null };
+    }
+    return { data: null, error: null as Error | null };
+  });
+
   const from = () => {
     const conditions = new Map<string, unknown>();
-    let patch: Partial<typeof profile> | undefined;
     const query = {
       select: () => query,
       eq: (key: string, value: unknown) => { conditions.set(key, value); return query; },
-      update: (values: Partial<typeof profile>) => { patch = values; return query; },
       maybeSingle: async () => {
-        if (!patch && failReads) return { data: null, error: new Error("offline") };
+        if (failReads) return { data: null, error: new Error("offline") };
         if ([...conditions].some(([key, value]) => Reflect.get(profile, key) !== value)) {
           return { data: null, error: null };
         }
-        if (patch) { writes.push(patch); Object.assign(profile, patch); }
         return { data: { is_active: profile.is_active, updated_at: profile.updated_at }, error: null };
       },
     };
     return query;
   };
+
   const admin = { from, rpc, auth: { admin: { updateUserById } } } as unknown as AdminClient;
   const delayNextAuthWrite = (error?: Error) => {
     let markStarted!: () => void;
@@ -47,7 +83,17 @@ function fixture(active: boolean) {
     });
     return { started, release };
   };
-  return { admin, profile, auth, writes, updateUserById, rpc, delayNextAuthWrite, failReads: () => { failReads = true; } };
+  return {
+    admin,
+    profile,
+    auth,
+    writes,
+    updateUserById,
+    rpc,
+    revokeCalls,
+    delayNextAuthWrite,
+    failReads: () => { failReads = true; },
+  };
 }
 
 describe("account status synchronization", () => {
@@ -61,11 +107,11 @@ describe("account status synchronization", () => {
       desired_is_active: false,
     });
     expect(f.profile.is_active).toBe(false);
-    expect(f.rpc).not.toHaveBeenCalled();
+    expect(f.revokeCalls).toHaveLength(0);
     await expect(setUserStatus(f.admin, userId, false, f.profile.updated_at)).resolves.toEqual({
       status: "synchronized", is_active: false,
     });
-    expect(f.rpc).toHaveBeenCalledExactlyOnceWith("revoke_user_sessions", { _user_id: userId });
+    expect(f.revokeCalls).toEqual([{ _user_id: userId }]);
   });
 
   it("restores the actual prior state when activation fails", async () => {
@@ -91,7 +137,11 @@ describe("account status synchronization", () => {
 
   it("returns partial deactivation on revocation failure and rejects stale retries", async () => {
     const f = fixture(true);
-    f.rpc.mockResolvedValueOnce({ error: new Error("unavailable") });
+    const defaultImpl = f.rpc.getMockImplementation()!;
+    f.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "revoke_user_sessions") return { error: new Error("unavailable") };
+      return defaultImpl(fn, args);
+    });
     const result = await setUserStatus(f.admin, userId, false);
     const pendingVersion = f.profile.updated_at;
     expect(result).toEqual({
@@ -117,7 +167,7 @@ describe("account status synchronization", () => {
     expect(f.profile).toMatchObject({ is_active: active, updated_at: latestVersion });
     expect(f.auth.ban).toBe(active ? "none" : "876600h");
     expect(f.updateUserById).toHaveBeenCalledTimes(3);
-    expect(f.rpc).toHaveBeenCalledTimes(active ? 0 : 1);
+    expect(f.revokeCalls).toHaveLength(active ? 0 : 1);
   });
 
   it("returns a retry for the newer profile when Auth repair fails", async () => {
@@ -155,7 +205,7 @@ describe("account status synchronization", () => {
     expect(f.profile).toMatchObject({ is_active: false, updated_at: latestVersion });
     expect(f.auth.ban).toBe("876600h");
     expect(f.updateUserById).toHaveBeenCalledTimes(5);
-    expect(f.rpc).toHaveBeenCalledTimes(1);
+    expect(f.revokeCalls).toHaveLength(1);
   });
 
   it("returns an unconfirmed result when the current profile cannot be read", async () => {
@@ -169,7 +219,7 @@ describe("account status synchronization", () => {
 
     await expect(stale).resolves.toEqual({ status: "profile_state_unconfirmed" });
     expect(f.updateUserById).toHaveBeenCalledTimes(2);
-    expect(f.rpc).not.toHaveBeenCalled();
+    expect(f.revokeCalls).toHaveLength(0);
   });
 
   it("restores the Auth ban when the activation profile was already used for repair", async () => {
@@ -191,6 +241,6 @@ describe("account status synchronization", () => {
       profile: { is_active: false, updated_at: f.profile.updated_at },
     });
     expect(f.auth.ban).toBe("876600h");
-    expect(f.rpc).not.toHaveBeenCalled();
+    expect(f.revokeCalls).toHaveLength(0);
   });
 });
