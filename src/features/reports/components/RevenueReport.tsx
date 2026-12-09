@@ -12,6 +12,7 @@ import { toYMD } from "@/lib/format/dateFormats";
 import { formatCompactMxnAxis, formatCurrency } from "@/lib/format/formatCurrency";
 import { formatMonthShortEsFromDate } from "@/lib/format/formatMonthEs";
 import { useLocation } from "@/lib/router-compat";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { useRevenueByMonthReport, useRevenueMonthInvoices, type RevenueMonthRow } from "../hooks/useRevenueByMonthReport";
 import { invoicesWithinRange, type DrilldownInvoice } from "../lib/drilldown";
 import { RevenueMonthDetailSheet } from "./drilldown/RevenueMonthDetailSheet";
@@ -90,6 +91,22 @@ export function RevenueReport({ startDate, endDate }: Props) {
   });
 
 
+  const handleExport = () => {
+    void (async () => {
+      try {
+        await exportToCsv("reporte-ingresos.csv", data.map((row) => ({
+          Periodo: row.key,
+          Mes: row.month,
+          "Facturado MXN": row.invoiced,
+          "Pagado MXN": row.paid,
+          Facturas: row.count,
+        })));
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
+  };
+
   // R22-B: si la consulta falló, no mostramos ceros ni permitimos exportar.
   const queryState = revenueQueryState(isError, isLoading, isFetching, () => { void refetch(); });
   if (queryState) return queryState;
@@ -99,13 +116,7 @@ export function RevenueReport({ startDate, endDate }: Props) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">Ingresos</CardTitle>
-          <Button variant="outline" size="sm" disabled={data.length === 0} onClick={() => exportToCsv("reporte-ingresos.csv", data.map((row) => ({
-            Periodo: row.key,
-            Mes: row.month,
-            "Facturado MXN": row.invoiced,
-            "Pagado MXN": row.paid,
-            Facturas: row.count,
-          })))}>
+          <Button variant="outline" size="sm" disabled={data.length === 0} onClick={handleExport}>
             <DownloadIcon className="h-4 w-4 mr-1" />Exportar CSV
           </Button>
         </CardHeader>

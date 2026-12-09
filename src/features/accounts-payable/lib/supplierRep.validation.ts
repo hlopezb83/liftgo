@@ -5,12 +5,12 @@
  * `isUUID`) por parámetro para poder probarse sin cliente privilegiado y para
  * no importar módulos `.server` desde código que llega al bundle del cliente.
  */
+import { REP_MAX_FILE_BYTES as MAX_FILE_BYTES } from "./supplierRepConstants";
 import {
   base64ToBytes,
   extractAttr,
   extractPagoNodes,
   isWellFormedXml,
-  REP_MAX_FILE_BYTES as MAX_FILE_BYTES,
   REP_TOLERANCE as TOLERANCE,
 } from "./supplierRepXml";
 

@@ -9,7 +9,7 @@ interface Fixture extends QuoteListItem {
   organization_id: string; created_at: string; is_e2e: boolean | null;
 }
 const state = vi.hoisted(() => ({
-  fetch: vi.fn(), session: vi.fn(),
+  fetch: vi.fn(),
   requests: [] as { url: URL; method: string; body: QuotesPageRpcArgs; signal?: AbortSignal | null }[],
   rows: [] as Fixture[], error: "", override: undefined as unknown,
   organization: { status: "ready", organizationId: "org-a" },
@@ -22,7 +22,6 @@ vi.mock("@/integrations/supabase/client", async () => {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (...args: Parameters<typeof fetch>) => state.fetch(...args) },
   });
-  client.auth.getSession = state.session;
   return { supabase: client };
 });
 import { quoteQueries } from "../useQuotes";
@@ -30,7 +29,7 @@ import { quotesPageQueryOptions, useQuotesPage, type QuotesPageFilters } from ".
 
 const defaults: QuotesPageFilters = { search: "", status: "all", pageIndex: 0, pageSize: 25, sorting: [] };
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-const page = (filters: Partial<QuotesPageFilters> = {}, org = "org-a") =>
+const page = (filters: Partial<QuotesPageFilters> = {}, org: string | undefined = "org-a") =>
   client().fetchQuery(quotesPageQueryOptions(org, { ...defaults, ...filters }));
 const old: Fixture = {
   id: "old", organization_id: "org-a", quote_number: "COT-0445", customer_name: "Cliente antiguo único",
@@ -59,7 +58,6 @@ function serve(args: QuotesPageRpcArgs) {
 beforeEach(() => {
   state.organization = { status: "ready", organizationId: "org-a" };
   state.requests = []; state.error = ""; state.override = undefined;
-  state.session.mockReset().mockResolvedValue({ data: { session: { user: { id: "qa" } } }, error: null });
   state.rows = [{ ...old }, ...Array.from({ length: 500 }, (_, n) => ({
     ...old, id: `new-${String(n).padStart(4, "0")}`, quote_number: `COT-${1000 + n}`, customer_name: "Cliente reciente",
     status: "draft", created_at: "2026-01-01", is_e2e: false,
@@ -161,11 +159,14 @@ describe("Cotizaciones: authenticated RPC through real Supabase SDK", () => {
     await expect(page()).rejects.toThrow(/cotizaciones/);
   });
 
-  it("does not call RPC for missing session or auth errors", async () => {
-    state.session.mockResolvedValue({ data: { session: null }, error: null });
-    await expect(page()).rejects.toMatchObject({ status: 401 });
-    state.session.mockResolvedValue({ data: { session: null }, error: new Error("auth unavailable") });
-    await expect(page()).rejects.toThrow("auth unavailable");
+  it("does not call RPC without a verified organization or signed-in context", async () => {
+    await expect(client().fetchQuery(quotesPageQueryOptions(undefined, defaults))).rejects.toThrow("No se pudo verificar la empresa.");
+    await expect(page({}, "")).rejects.toThrow("No se pudo verificar la empresa.");
+    const cache = client();
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={cache}>{children}</QueryClientProvider>;
+    state.organization = { status: "signed-out", organizationId: "" };
+    const { result } = renderHook(() => useQuotesPage(defaults), { wrapper });
+    expect(result.current.isError).toBe(true);
     expect(state.requests).toEqual([]);
   });
 

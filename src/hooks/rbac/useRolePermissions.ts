@@ -3,12 +3,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { rolePermissionKeys, type AccessLevel, type PermissionsMap } from "@/lib/rbac";
 
-export function useRolePermissions() {
+export function useRolePermissions(options?: { enabled?: boolean }) {
   const { user } = useAuth();
+  const userId = user?.id;
 
   return useQuery({
-    queryKey: user?.id ? rolePermissionKeys.detail(user.id) : rolePermissionKeys.all,
-    enabled: !!user,
+    queryKey: userId ? rolePermissionKeys.detail(userId) : rolePermissionKeys.all,
+    enabled: !!userId && (options?.enabled ?? true),
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase

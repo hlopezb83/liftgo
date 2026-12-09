@@ -4,20 +4,20 @@ import { exportToCsv } from "@/lib/exportCsv";
 interface MockLink { href: string; download: string; click: ReturnType<typeof vi.fn> }
 
 describe("exportToCsv", () => {
-  it("does nothing for empty rows", () => {
+  it("does nothing for empty rows", async () => {
     const spy = vi.spyOn(document, "createElement");
-    exportToCsv("test.csv", []);
+    await exportToCsv("test.csv", []);
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
 
-  it("generates correct CSV content", () => {
+  it("generates correct CSV content", async () => {
     const mockLink: MockLink = { href: "", download: "", click: vi.fn() };
     vi.spyOn(document, "createElement").mockReturnValue(mockLink as unknown as HTMLElement);
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-    exportToCsv("test.csv", [
+    await exportToCsv("test.csv", [
       { Name: "Alice", Age: 30 },
       { Name: "Bob", Age: 25 },
     ]);
@@ -26,13 +26,13 @@ describe("exportToCsv", () => {
     expect(mockLink.click).toHaveBeenCalled();
   });
 
-  it("escapes commas and quotes in values", () => {
+  it("escapes commas and quotes in values", async () => {
     const mockLink: MockLink = { href: "", download: "", click: vi.fn() };
     vi.spyOn(document, "createElement").mockReturnValue(mockLink as unknown as HTMLElement);
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-    exportToCsv("test.csv", [{ Note: 'He said "hello, world"' }]);
+    await exportToCsv("test.csv", [{ Note: 'He said "hello, world"' }]);
     expect(mockLink.click).toHaveBeenCalled();
   });
 });

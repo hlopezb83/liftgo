@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { exportToCsv } from "@/lib/exportCsv";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { useAgingReport } from "../hooks/useAgingReport";
 import { computeAgingOverdueMetrics } from "../lib/supplierBillMath";
 
@@ -62,19 +63,25 @@ export default function AgingReportPage() {
   const { rows, totals, fxMissingCount, noDueDateCount, isLoading, isError, refetch } = useAgingReport();
 
   const handleExport = () => {
-    exportToCsv(
-      "antiguedad-cuentas-por-pagar.csv",
-      rows.map((r) => ({
-        Proveedor: r.supplierName,
-        Corriente: r.current,
-        "1-30": r.d1_30,
-        "31-60": r.d31_60,
-        "61-90": r.d61_90,
-        "+90": r.d90_plus,
-        "Sin vencimiento": r.no_due,
-        Total: r.total,
-      })),
-    );
+    void (async () => {
+      try {
+        await exportToCsv(
+          "antiguedad-cuentas-por-pagar.csv",
+          rows.map((r) => ({
+            Proveedor: r.supplierName,
+            Corriente: r.current,
+            "1-30": r.d1_30,
+            "31-60": r.d31_60,
+            "61-90": r.d61_90,
+            "+90": r.d90_plus,
+            "Sin vencimiento": r.no_due,
+            Total: r.total,
+          })),
+        );
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
   };
 
   return (

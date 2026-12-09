@@ -5,6 +5,7 @@ import { DownloadIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { exportToCsv } from "@/lib/exportCsv";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { useUtilizationByModelReportData, type ModelRow } from "../hooks/useUtilizationReportData";
 import { UtilizationChart } from "./utilizationByModel/UtilizationChart";
 import { utilizationColumns } from "./utilizationByModel/utilizationColumns";
@@ -32,15 +33,21 @@ export function UtilizationByModelReport({ startDate, endDate }: Props) {
   const chartData = useMemo(() => [...data].sort((a, b) => b.utilization - a.utilization), [data]);
 
   const handleExport = () => {
-    exportToCsv("reporte-utilizacion-modelo.csv", chartData.map((r) => ({
-      Modelo: r.model,
-      Unidades: r.units,
-      Disponibles: r.available,
-      Rentados: r.rented,
-      "Días Reservados": r.bookedDays,
-      "Días Totales": r.totalDays,
-      "Ocupación reservada %": r.utilization,
-    })));
+    void (async () => {
+      try {
+        await exportToCsv("reporte-utilizacion-modelo.csv", chartData.map((r) => ({
+          Modelo: r.model,
+          Unidades: r.units,
+          Disponibles: r.available,
+          Rentados: r.rented,
+          "Días Reservados": r.bookedDays,
+          "Días Totales": r.totalDays,
+          "Ocupación reservada %": r.utilization,
+        })));
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
   };
 
   // R22-B: error state antes de mostrar utilización 0% por falla de red.

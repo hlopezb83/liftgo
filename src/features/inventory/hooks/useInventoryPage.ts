@@ -1,6 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
-import { supabase } from "@/integrations/supabase/client";
 import { callInventoryPageRpc, parseInventoryPage } from "../lib/inventoryPageRpc";
 import { partInventoryKeys } from "../lib/queryKeys";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -43,9 +42,6 @@ export function inventoryPageQueryOptions(organizationId: string | undefined, in
     staleTime: 60_000,
     queryFn: async ({ signal }) => {
       if (!organizationId) throw new Error("No se pudo verificar la empresa.");
-      const { data: auth, error: authError } = await supabase.auth.getSession();
-      if (authError) throw authError;
-      if (!auth.session) throw Object.assign(new Error("Tu sesión expiró. Inicia sesión para consultar las refacciones."), { status: 401 });
       const { data, error } = await callInventoryPageRpc({
         p_expected_organization_id: organizationId,
         p_search: filters.search || null,

@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { exportToCsv } from "@/lib/exportCsv";
 import { Link } from "@/lib/router-compat-ui";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { SAT_VALIDATION_ROLES } from "../lib/satAccess";
 import type { Customer } from "../hooks/useCustomers";
 
@@ -35,23 +36,28 @@ export function CustomersSecondaryActions({ filtered, exportDisabled }: Pick<Pro
   const exportHint = exportDisabled ? "Carga todas las páginas antes de exportar."
     : !filtered ? "Aún no hay datos de clientes listos para exportar."
     : filtered.length === 0 ? "No hay clientes en esta búsqueda para exportar." : null;
+  const handleExport = async () => {
+    try {
+      await exportToCsv(
+        "clientes.csv",
+        (filtered || []).map((c) => ({
+          Nombre: c.name,
+          Correo: c.email || "",
+          Teléfono: c.phone || "",
+          Contacto: c.contact_person || "",
+          Dirección: c.address || "",
+        })),
+      );
+    } catch (error) {
+      notifyError({ title: "No se pudo exportar el CSV", error });
+    }
+  };
   const exportButton = (
     <Button
       variant="outline"
       size="sm"
       disabled={!!exportHint}
-      onClick={() =>
-        exportToCsv(
-          "clientes.csv",
-          (filtered || []).map((c) => ({
-            Nombre: c.name,
-            Correo: c.email || "",
-            Teléfono: c.phone || "",
-            Contacto: c.contact_person || "",
-            Dirección: c.address || "",
-          })),
-        )
-      }
+      onClick={() => { void handleExport(); }}
     >
       <DownloadIcon className="h-4 w-4 mr-1" />Exportar CSV
     </Button>

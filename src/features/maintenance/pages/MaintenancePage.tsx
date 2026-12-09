@@ -11,6 +11,7 @@ import { useDialogState } from "@/hooks/useDialogState";
 import { exportToCsv } from "@/lib/exportCsv";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { visibleListRows } from "@/lib/supabase/constants";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { MaintenanceDetailSheet } from "../components/MaintenanceDetailSheet";
 import { MaintenanceFiltersBar } from "../components/MaintenanceFiltersBar";
 import { MaintenanceFormDialog } from "../components/MaintenanceFormDialog";
@@ -88,7 +89,14 @@ export default function MaintenancePage() {
     onViewActive: () => setShowArchived(false), onCreate: formCtl.openCreate,
   });
   const exportCsv = () => {
-    if (!exportDisabledReason) exportToCsv("mantenimiento.csv", maintenanceCsvRows(filtered, forkliftMap));
+    if (exportDisabledReason) return;
+    void (async () => {
+      try {
+        await exportToCsv("mantenimiento.csv", maintenanceCsvRows(filtered, forkliftMap));
+      } catch (err) {
+        notifyError({ title: "No se pudo exportar el CSV", error: err });
+      }
+    })();
   };
 
   return (

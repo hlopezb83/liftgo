@@ -10,6 +10,7 @@ import { BOOKINGS_RANGE_LIMIT, rentalDaysInclusive, useBookingsRange } from "@/f
 import { chartGridProps } from "@/lib/charts/chartTheme";
 import { useChartSizing } from "@/lib/charts/useChartSizing";
 import { exportToCsv } from "@/lib/exportCsv";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { useUtilizationByUnitReport } from "../hooks/useUtilizationReportData";
 import { bookingsForForkliftInRange, type ClampedBooking, type DrilldownBooking } from "../lib/drilldown";
 import { UtilizationDetailSheet } from "./drilldown/UtilizationDetailSheet";
@@ -50,6 +51,21 @@ function UtilizationChartCard({ data }: { data: Row[] }) {
   // QA-REP-03: barras horizontales + scroll interno. Con muchas unidades el
   // gráfico vertical volvía ilegibles las etiquetas del eje X.
   const chartHeight = Math.max(data.length * BAR_HEIGHT + 24, 160);
+  const handleExport = () => {
+    void (async () => {
+      try {
+        await exportToCsv("reporte-utilizacion.csv", data.map((r) => ({
+          ID: r.id,
+          Montacargas: r.name,
+          "Días reservados": r.bookedDays,
+          "Días totales": r.totalDays,
+          "Ocupación reservada %": r.utilization,
+        })));
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
+  };
   return (
     <Card>
       <CardHeader className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -57,13 +73,7 @@ function UtilizationChartCard({ data }: { data: Row[] }) {
           <CardTitle className="text-base">Ocupación reservada por unidad</CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">Porcentaje de días del rango con reserva, aunque el equipo aún no haya sido entregado.</p>
         </div>
-        <Button variant="outline" size="sm" className="shrink-0" disabled={data.length === 0} onClick={() => exportToCsv("reporte-utilizacion.csv", data.map((r) => ({
-          ID: r.id,
-          Montacargas: r.name,
-          "Días reservados": r.bookedDays,
-          "Días totales": r.totalDays,
-          "Ocupación reservada %": r.utilization,
-        })))}>
+        <Button variant="outline" size="sm" className="shrink-0" disabled={data.length === 0} onClick={handleExport}>
           <DownloadIcon className="h-4 w-4 mr-1" />Exportar CSV
         </Button>
       </CardHeader>

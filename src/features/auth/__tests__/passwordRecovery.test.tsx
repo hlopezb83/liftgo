@@ -70,6 +70,7 @@ vi.mock("@/contexts/OrganizationContext", () => ({
 
 vi.mock("@/hooks/rbac", () => ({
   useUserRole: () => ({ data: "admin", isLoading: false }),
+  useRolePermissions: () => ({ data: {}, isLoading: false, isError: false }),
 }));
 vi.mock("@/features/platform", () => ({
   usePlatformOperatorStatus: () => ({ data: false, isPending: false, isError: false }),

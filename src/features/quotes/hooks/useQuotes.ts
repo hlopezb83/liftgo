@@ -35,11 +35,6 @@ export const quoteQueries = defineEntityQueries<"quotes", QuoteListItem[], Quote
   "quotes",
   {
     list: () => async () => {
-      // RLS can return [] for an anonymous request. That is a missing session,
-      // not evidence that this organization has no quotes.
-      const { data: auth, error: authError } = await supabase.auth.getSession();
-      if (authError) throw authError;
-      if (!auth.session) throw Object.assign(new Error("Tu sesión expiró. Inicia sesión para consultar las cotizaciones."), { status: 401 });
       const { data, error } = await supabase
         .from("quotes")
         .select(QUOTE_LIST_COLUMNS)
@@ -70,7 +65,11 @@ export const quoteQueries = defineEntityQueries<"quotes", QuoteListItem[], Quote
 export { quoteKeys };
 
 export function useQuotes() {
-  return useQuery(quoteQueries.list());
+  const organizationId = useVerifiedOrganizationId();
+  return useQuery({
+    ...quoteQueries.list(),
+    enabled: !!organizationId,
+  });
 }
 
 export function useQuote(id?: string) {

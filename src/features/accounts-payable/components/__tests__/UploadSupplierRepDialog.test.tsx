@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
 import { TestRouter } from "@/test/router";
-import { REP_MAX_FILE_BYTES } from "../../lib/supplierRepXml";
+import { REP_MAX_FILE_BYTES } from "../../lib/supplierRepConstants";
 import { UploadSupplierRepDialog } from "../UploadSupplierRepDialog";
 
 const { validate, success, warning } = vi.hoisted(() => ({

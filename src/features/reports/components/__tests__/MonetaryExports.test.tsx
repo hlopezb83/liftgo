@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Papa from "papaparse";
 import { ProfitabilityByModelReport } from "../ProfitabilityByModelReport";
@@ -40,7 +40,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function exportRows() {
   fireEvent.click(screen.getByRole("button", { name: /Exportar CSV/i }));
-  expect(savedBlob).toBeDefined();
+  await waitFor(() => expect(savedBlob).toBeDefined());
   const csv = await savedBlob!.text();
   return { csv, rows: Papa.parse<Record<string, string>>(csv, { header: true }).data };
 }

@@ -1,7 +1,6 @@
 /** Structural XML parsing shared with the legacy Edge endpoint. */
 import { DOMParser, onWarningStopParsing } from "@xmldom/xmldom";
 import { createRepXmlParser } from "../../../../supabase/functions/_shared/supplierRepXmlCore";
-export { REP_MAX_FILE_BYTES } from "../../../../supabase/functions/_shared/supplierRepXmlCore";
 
 export const REP_BUCKET = "cfdi-files";
 export const REP_TOLERANCE = 0.01;

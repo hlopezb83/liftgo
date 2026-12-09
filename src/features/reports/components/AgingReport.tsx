@@ -10,6 +10,7 @@ import { exportToCsv } from "@/lib/exportCsv";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { sumMoney } from "@/lib/money";
+import { notifyError } from "@/lib/ui/appFeedback";
 import {
   AGING_STATUSES,
   computeAgingBucketTotals,
@@ -79,19 +80,25 @@ export function AgingReport({ startDate: _startDate, endDate: _endDate }: AgingR
 
 
   const handleExport = () => {
-    exportToCsv("antiguedad_cartera.csv", visibleInvoices.map((i) => ({
-      Factura: i.invoice_number,
-      Cliente: i.customer_name || "",
-      Moneda: i.moneda || "MXN",
-      "Tipo Cambio": i.moneda && i.moneda !== "MXN" ? (i.tipo_cambio ?? "") : 1,
-      Total: i.total,
-      Saldo: i.balance,
-      "Saldo MXN": i.balance_mxn ?? "",
-      "Fecha Vencimiento": i.due_date || "",
-      "Días Vencida": i.days_overdue,
-      Bucket: i.bucket,
-      Estado: i.status,
-    })));
+    void (async () => {
+      try {
+        await exportToCsv("antiguedad_cartera.csv", visibleInvoices.map((i) => ({
+          Factura: i.invoice_number,
+          Cliente: i.customer_name || "",
+          Moneda: i.moneda || "MXN",
+          "Tipo Cambio": i.moneda && i.moneda !== "MXN" ? (i.tipo_cambio ?? "") : 1,
+          Total: i.total,
+          Saldo: i.balance,
+          "Saldo MXN": i.balance_mxn ?? "",
+          "Fecha Vencimiento": i.due_date || "",
+          "Días Vencida": i.days_overdue,
+          Bucket: i.bucket,
+          Estado: i.status,
+        })));
+      } catch (error) {
+        notifyError({ title: "No se pudo exportar el CSV", error });
+      }
+    })();
   };
 
 
