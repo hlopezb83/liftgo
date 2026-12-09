@@ -176,7 +176,7 @@ jobs:
               - src/features/quotes/hooks/useQuotesPage.ts
               - src/features/quotes/lib/quotesPageRpc.ts
               - src/features/quotes/pages/QuotesPage.tsx
-              - src/features/quotes/pages/quotesColumns.tsx
+              - src/features/quotes/components/quotesColumns.tsx
               - scripts/ci/setup-postgres-17.sh
               - .github/workflows/ci.yml
       - name: Lint de migraciones modificadas
