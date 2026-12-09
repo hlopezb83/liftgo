@@ -1,6 +1,6 @@
 # Inventario de funciones de `supabase/functions`
 
-> Inventario del código versionado, revisado el 30/11/2026 (27 funciones). No confirma qué funciones están desplegadas en Lovable Cloud ni el estado de sus secretos. Algunos flujos ya usan server functions de TanStack Start; comprueba consumidores antes de cambiar o retirar un endpoint.
+> Inventario del código versionado, revisado el 09/12/2026 (27 funciones: 22 activas y 5 retiradas). No confirma qué funciones están desplegadas en Lovable Cloud ni el estado de sus secretos. Algunos flujos ya usan server functions de TanStack Start; comprueba consumidores antes de cambiar o retirar un endpoint.
 
 
 Clasificación del alcance multiempresa de cada endpoint activo. Regla general:
@@ -41,14 +41,16 @@ por organización de Facturapi y ambiente cuya firma se verifica antes de proces
 | `migrate-storage-org-prefix` | Cron / service_role | Herramienta de migración; `apply` exige además un secreto explícito. |
 | `generate-manual` | Global explícito | `user_manual.organization_id` es nulable por decisión de producto y la interfaz la invoca directamente: el manual es contenido de producto, no dato de una empresa. Convertirla en tenant-scoped requiere una decisión de producto previa. |
 | `parse-csf` | Global explícito | Sólo interpreta el PDF de la Constancia de Situación Fiscal que se le envía; no lee ni escribe tablas con `organization_id`. |
+| `sync-banxico-fx` | Global explícito | Cron autenticado con `authenticateCronRequest` (`verify_jwt = false`). Hace *upsert* de los tipos de cambio DOF de Banxico en `exchange_rates`, tabla común sin `organization_id`. |
 | `delete-user`, `invite-user`, `invite-customer`, `reset-user-password`, `toggle-user-status` | Retirado | Devuelven 410. Sustituidos por `src/lib/userAdmin.functions.ts` y `src/lib/customerPortal.functions.ts`, con alcance por empresa. |
 
 ## Por qué las funciones globales no llevan `organization_id`
 
-`generate-manual` y `parse-csf` no consultan ni modifican datos de negocio de
-una empresa: la primera genera contenido de ayuda común (tabla con
-`organization_id` nulable) y la segunda transforma un archivo recibido en la
-propia petición. Añadirles un filtro de empresa no aumentaría el aislamiento y
+`generate-manual`, `parse-csf` y `sync-banxico-fx` no consultan ni modifican
+datos de negocio de una empresa: la primera genera contenido de ayuda común
+(tabla con `organization_id` nulable), la segunda transforma un archivo
+recibido en la propia petición y la tercera publica un tipo de cambio oficial
+que comparten todas las empresas. Añadirles un filtro de empresa no aumentaría el aislamiento y
 sí rompería consumidores actuales.
 
 ## Compatibilidad
@@ -58,3 +60,17 @@ tramo: se conservan endurecidos para consumidores antiguos. Las rutas nuevas de
 la aplicación (`src/lib/feedbackAi.functions.ts` y
 `src/lib/supplierRep.functions.ts`) son las preferidas para cualquier trabajo
 nuevo.
+
+## Estructura del código
+
+| Elemento | Convención |
+| --- | --- |
+| Función activa | `index.ts` sólo registra `Deno.serve(wrapEdgeFunction(...))` con las dependencias reales y delega en `handler.ts`, que exporta el handler con dependencias inyectables. Las 22 funciones activas siguen esta forma. |
+| Función retirada | Sólo `index.ts` con `makeRetiredEndpointHandler` de `_shared/retiredEndpoint.ts`. El código muerto de la etapa previa (`invite-user/assignRole.ts`, `invite-customer/provision.ts`) se eliminó. |
+| `_shared/` | Módulos comunes (auth, CORS, Sentry, Facturapi, Storage). Knip lo analiza como el resto del proyecto, con `index.ts`, `handler.ts` y `*_test.ts` como entradas, así que sus exportaciones sin consumidores se reportan. |
+| `_shared/test/` | Fixtures y dobles compartidos de las pruebas Deno (clientes Supabase y Facturapi simulados, bases en memoria, ayudas de Sentry y diagnóstico fiscal). Quedan fuera del bloque ESLint de Edge junto con los `*_test.ts`. |
+| Pruebas | `*_test.ts` junto al código, ejecutadas con `bun run test:functions` (Deno). Las suites de reconciliación fiscal que corren en Node viven en `src/test/edge-functions/` (Vitest). |
+
+Los límites de ESLint de Edge (`max-lines: 300`, `max-lines-per-function: 150`,
+`complexity: 15`, sin `any` ni `!`) y sus líneas base heredadas se documentan
+en [docs/architecture-guardrails.md](./architecture-guardrails.md).
