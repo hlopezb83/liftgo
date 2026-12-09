@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 import { useMechanics, useCreateMechanic, useUpdateMechanic, useDeleteMechanic, type Mechanic } from "@/features/maintenance";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 
-export type MechanicFormState = {
-  name: string;
-  phone: string;
-  email: string;
-  specialization: string;
-  is_active: boolean;
-  notes: string;
-};
+const mechanicFormSchema = z.object({
+  name: z.string().min(1, "El nombre es requerido"),
+  phone: z.string(),
+  email: z.string(),
+  specialization: z.string(),
+  is_active: z.boolean(),
+  notes: z.string(),
+});
+
+export type MechanicFormState = z.infer<typeof mechanicFormSchema>;
 
 const EMPTY_MECHANIC_FORM: MechanicFormState = {
   name: "",
@@ -35,11 +40,21 @@ export function useMechanicsTab(canWrite: boolean) {
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<MechanicFormState>(EMPTY_MECHANIC_FORM);
-  const [initialForm, setInitialForm] = useState<MechanicFormState>(EMPTY_MECHANIC_FORM);
-  const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const rhf = useForm<MechanicFormState>({
+    resolver: typedZodResolver(mechanicFormSchema),
+    defaultValues: EMPTY_MECHANIC_FORM,
+  });
+  const watched = useWatch({ control: rhf.control });
+  const form: MechanicFormState = {
+    name: watched.name ?? "",
+    phone: watched.phone ?? "",
+    email: watched.email ?? "",
+    specialization: watched.specialization ?? "",
+    is_active: watched.is_active ?? true,
+    notes: watched.notes ?? "",
+  };
   const setField = (key: keyof MechanicFormState, value: string | boolean) =>
-    setForm((p) => ({ ...p, [key]: value }));
+    rhf.setValue(key, value as never, { shouldDirty: true });
 
   const delMutateRef = useRef(del.mutate);
   useEffect(() => {
@@ -50,8 +65,7 @@ export function useMechanicsTab(canWrite: boolean) {
     if (!canWrite) return;
     openerRef.current = addButtonRef.current;
     setEditId(null);
-    setForm(EMPTY_MECHANIC_FORM);
-    setInitialForm(EMPTY_MECHANIC_FORM);
+    rhf.reset(EMPTY_MECHANIC_FORM);
     setOpen(true);
   };
 
@@ -67,10 +81,9 @@ export function useMechanicsTab(canWrite: boolean) {
       is_active: m.is_active,
       notes: m.notes ?? "",
     };
-    setForm(values);
-    setInitialForm(values);
+    rhf.reset(values);
     setOpen(true);
-  }, [canWrite]);
+  }, [canWrite, rhf]);
 
   const handleDelete = useCallback((id: string) => {
     if (!canWrite) return;
@@ -79,23 +92,26 @@ export function useMechanicsTab(canWrite: boolean) {
 
   const handleSubmit = () => {
     if (!canWrite || create.isPending || update.isPending) return;
-    if (!form.name) {
-      notifyValidation({ message: "El nombre es requerido" });
-      return;
-    }
-    const payload = {
-      name: form.name,
-      phone: form.phone || null,
-      email: form.email || null,
-      specialization: form.specialization || null,
-      is_active: form.is_active,
-      notes: form.notes || null,
-    };
-    if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Mecánico actualizado"); setOpen(false); } });
-    } else {
-      create.mutate(payload, { onSuccess: () => { notifySuccess("Mecánico agregado"); setOpen(false); } });
-    }
+    void rhf.handleSubmit(
+      (values) => {
+        const payload = {
+          name: values.name,
+          phone: values.phone || null,
+          email: values.email || null,
+          specialization: values.specialization || null,
+          is_active: values.is_active,
+          notes: values.notes || null,
+        };
+        if (editId) {
+          update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Mecánico actualizado"); setOpen(false); } });
+        } else {
+          create.mutate(payload, { onSuccess: () => { notifySuccess("Mecánico agregado"); setOpen(false); } });
+        }
+      },
+      (errors) => {
+        if (errors.name?.message) notifyValidation({ message: errors.name.message });
+      },
+    )();
   };
 
   return {
@@ -110,7 +126,7 @@ export function useMechanicsTab(canWrite: boolean) {
     setOpen,
     editId,
     form,
-    isDirty,
+    isDirty: rhf.formState.isDirty,
     isPending: create.isPending || update.isPending,
     setField,
     openNew,

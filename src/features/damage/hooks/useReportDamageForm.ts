@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useUploadDocument } from "@/hooks/useDocuments";
+import { useUploadDocumentsBatch } from "@/hooks/useDocuments";
 import { countLabel } from "@/lib/format/countLabel";
 import { zodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess } from "@/lib/ui/appFeedback";
@@ -38,7 +38,7 @@ export function useReportDamageForm(onClose: () => void) {
   }, [previews]);
 
   const saveDamage = useSaveManualDamageReport();
-  const uploadDoc = useUploadDocument();
+  const uploadBatch = useUploadDocumentsBatch();
   // M-18: id del damage_record ya creado en un intento previo cuya subida de
   // fotos falló. Se limpia en `reset()` (éxito completo o cierre del form).
   const savedRecordRef = useRef<{ id: string; updated_at: string } | null>(null);
@@ -95,18 +95,17 @@ export function useReportDamageForm(onClose: () => void) {
       });
       savedRecordRef.current = { id: saved.id, updated_at: saved.updated_at };
 
-      if (previews.length > 0) {
-        const uploads = await Promise.allSettled(
-          previews.map(({ file }) =>
-            (async () => {
-              if (uploadedFilesRef.current.has(file)) return;
-              await uploadDoc.mutateAsync({ file, entityType: "damage_record", entityId: saved.id });
-              uploadedFilesRef.current.add(file);
-            })(),
-          ),
-        );
-        const failure = uploads.find((result) => result.status === "rejected");
-        if (failure?.status === "rejected") throw failure.reason;
+      const pendingFiles = previews
+        .map(({ file }) => file)
+        .filter((file) => !uploadedFilesRef.current.has(file));
+      if (pendingFiles.length > 0) {
+        const result = await uploadBatch.mutateAsync({
+          files: pendingFiles,
+          entityType: "damage_record",
+          entityId: saved.id,
+        });
+        result.uploaded.forEach(({ file }) => uploadedFilesRef.current.add(file));
+        if (result.failed.length > 0) throw result.failed[0].error;
       }
 
       notifySuccess("Daño reportado", {
@@ -127,6 +126,6 @@ export function useReportDamageForm(onClose: () => void) {
     form,
     previews, onDrop, removePreview, reset,
     handleSubmit,
-    isProcessing: form.formState.isSubmitting || saveDamage.isPending || uploadDoc.isPending,
+    isProcessing: form.formState.isSubmitting || saveDamage.isPending || uploadBatch.isPending,
   };
 }

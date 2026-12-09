@@ -4,7 +4,23 @@ import { useReportDamageForm } from "../useReportDamageForm";
 
 const mocks = vi.hoisted(() => ({ save: vi.fn(), upload: vi.fn(), close: vi.fn(), success: vi.fn() }));
 vi.mock("../useDamageRecords", () => ({ useSaveManualDamageReport: () => ({ mutateAsync: mocks.save, isPending: false }) }));
-vi.mock("@/hooks/useDocuments", () => ({ useUploadDocument: () => ({ mutateAsync: mocks.upload, isPending: false }) }));
+vi.mock("@/hooks/useDocuments", () => ({
+  useUploadDocumentsBatch: () => ({
+    mutateAsync: async ({ files, entityType, entityId }: { files: File[]; entityType: string; entityId: string }) => {
+      const outcomes = await Promise.allSettled(
+        files.map((file) => mocks.upload({ file, entityType, entityId })),
+      );
+      const uploaded: Array<{ file: File; document: unknown }> = [];
+      const failed: Array<{ file: File; error: unknown }> = [];
+      outcomes.forEach((outcome, index) => {
+        if (outcome.status === "fulfilled") uploaded.push({ file: files[index], document: outcome.value });
+        else failed.push({ file: files[index], error: outcome.reason });
+      });
+      return { uploaded, failed };
+    },
+    isPending: false,
+  }),
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({ notifySuccess: mocks.success }));
 
 beforeEach(() => {

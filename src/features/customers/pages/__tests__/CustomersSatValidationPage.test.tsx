@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter } from "@/test/router";
@@ -55,7 +55,7 @@ describe("CustomersSatValidationPage", () => {
     expect(await screen.findByRole("button", { name: "Sólo sin validar" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Validar lote" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Cartera con RFC" }));
-    expect(screen.getByRole("button", { name: "Cartera con RFC" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cartera con RFC" })).toHaveAttribute("aria-pressed", "true"));
     fireEvent.click(screen.getByRole("button", { name: "Validar lote de 3" }));
     expect(state.mutate).toHaveBeenCalledWith(
       { limit: 3, onlyPending: false }, expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -89,8 +89,17 @@ describe("CustomersSatValidationPage", () => {
     expect(screen.getAllByRole("article")).toHaveLength(25);
 
     fireEvent.click(screen.getByRole("button", { name: "Ir a la página 44" }));
-    expect(screen.getByText("Mostrando 1,076–1,100 de 1,100 clientes")).toBeInTheDocument();
+    expect(await screen.findByText("Mostrando 1,076–1,100 de 1,100 clientes")).toBeInTheDocument();
     expect(screen.getByRole("article", { name: "Cliente Empresa 1099" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Validar lote de 1" })).toBeEnabled();
+  });
+
+  it("restaura página y filtro desde los search params de la URL", async () => {
+    state.rows = Array.from({ length: 60 }, (_, i) => makeRow(String(i), "valid"));
+    render(<TestRouter initialEntries={["/?page=2&onlyPending=false"]}><CustomersSatValidationPage /></TestRouter>);
+
+    expect(await screen.findByText("Mostrando 26–50 de 60 clientes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cartera con RFC" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Validar lote de 40" })).toBeEnabled();
   });
 });

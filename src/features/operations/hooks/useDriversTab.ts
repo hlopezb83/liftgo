@@ -1,16 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 import { useDrivers, useCreateDriver, useUpdateDriver, useDeleteDriver, type Driver } from "@/features/fleet";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { validateDriverForm } from "../lib/driverFormValidation";
 
-export type DriverFormState = {
-  name: string;
-  phone: string;
-  email: string;
-  license_number: string;
-  is_active: boolean;
-  notes: string;
-};
+const driverFormSchema = z
+  .object({
+    name: z.string(),
+    phone: z.string(),
+    email: z.string(),
+    license_number: z.string(),
+    is_active: z.boolean(),
+    notes: z.string(),
+  })
+  .superRefine((values, ctx) => {
+    const err = validateDriverForm({ name: values.name, email: values.email });
+    if (err) {
+      ctx.addIssue({ code: "custom", path: [err.field], message: err.message });
+    }
+  });
+
+export type DriverFormState = z.infer<typeof driverFormSchema>;
 
 const EMPTY_DRIVER_FORM: DriverFormState = {
   name: "",
@@ -36,11 +48,21 @@ export function useDriversTab(canWrite: boolean) {
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<DriverFormState>(EMPTY_DRIVER_FORM);
-  const [initialForm, setInitialForm] = useState<DriverFormState>(EMPTY_DRIVER_FORM);
-  const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const rhf = useForm<DriverFormState>({
+    resolver: typedZodResolver(driverFormSchema),
+    defaultValues: EMPTY_DRIVER_FORM,
+  });
+  const watched = useWatch({ control: rhf.control });
+  const form: DriverFormState = {
+    name: watched.name ?? "",
+    phone: watched.phone ?? "",
+    email: watched.email ?? "",
+    license_number: watched.license_number ?? "",
+    is_active: watched.is_active ?? true,
+    notes: watched.notes ?? "",
+  };
   const setField = (key: keyof DriverFormState, value: string | boolean) =>
-    setForm((p) => ({ ...p, [key]: value }));
+    rhf.setValue(key, value as never, { shouldDirty: true });
 
   const delMutateRef = useRef(del.mutate);
   useEffect(() => {
@@ -51,8 +73,7 @@ export function useDriversTab(canWrite: boolean) {
     if (!canWrite) return;
     openerRef.current = addButtonRef.current;
     setEditId(null);
-    setForm(EMPTY_DRIVER_FORM);
-    setInitialForm(EMPTY_DRIVER_FORM);
+    rhf.reset(EMPTY_DRIVER_FORM);
     setOpen(true);
   };
 
@@ -68,10 +89,9 @@ export function useDriversTab(canWrite: boolean) {
       is_active: d.is_active,
       notes: d.notes ?? "",
     };
-    setForm(values);
-    setInitialForm(values);
+    rhf.reset(values);
     setOpen(true);
-  }, [canWrite]);
+  }, [canWrite, rhf]);
 
   const handleDelete = useCallback((id: string) => {
     if (!canWrite) return;
@@ -81,24 +101,27 @@ export function useDriversTab(canWrite: boolean) {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!canWrite || create.isPending || update.isPending) return;
-    const err = validateDriverForm({ name: form.name, email: form.email });
-    if (err) {
-      notifyValidation({ message: err.message });
-      return;
-    }
-    const payload = {
-      name: form.name.trim(),
-      phone: form.phone || null,
-      email: form.email || null,
-      license_number: form.license_number || null,
-      is_active: form.is_active,
-      notes: form.notes || null,
-    };
-    if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Conductor actualizado"); setOpen(false); } });
-    } else {
-      create.mutate(payload, { onSuccess: () => { notifySuccess("Conductor agregado"); setOpen(false); } });
-    }
+    void rhf.handleSubmit(
+      (values) => {
+        const payload = {
+          name: values.name.trim(),
+          phone: values.phone || null,
+          email: values.email || null,
+          license_number: values.license_number || null,
+          is_active: values.is_active,
+          notes: values.notes || null,
+        };
+        if (editId) {
+          update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Conductor actualizado"); setOpen(false); } });
+        } else {
+          create.mutate(payload, { onSuccess: () => { notifySuccess("Conductor agregado"); setOpen(false); } });
+        }
+      },
+      (errors) => {
+        const first = errors.name ?? errors.email;
+        if (first?.message) notifyValidation({ message: first.message });
+      },
+    )(e);
   };
 
   return {
@@ -113,7 +136,7 @@ export function useDriversTab(canWrite: boolean) {
     setOpen,
     editId,
     form,
-    isDirty,
+    isDirty: rhf.formState.isDirty,
     isPending: create.isPending || update.isPending,
     setField,
     openNew,

@@ -10,8 +10,26 @@ vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => state.canManage }));
 vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({ useVerifiedIdentityScope: () => state.identity }));
 vi.mock("@/hooks/useDocuments", () => ({
   useDocuments: () => ({ data: [], isLoading: false, isError: false }),
-  // The last individual mutation may be idle while a sibling upload is pending.
-  useUploadDocument: () => ({ mutateAsync: state.upload, isPending: false }),
+  useUploadDocumentsBatch: () => ({
+    mutateAsync: async ({ files, entityType, entityId, shouldContinue }: {
+      files: File[];
+      entityType: string;
+      entityId: string;
+      shouldContinue?: () => boolean;
+    }) => {
+      const outcomes = await Promise.allSettled(
+        files.map((file) => state.upload({ file, entityType, entityId, shouldContinue })),
+      );
+      const uploaded: Array<{ file: File; document: unknown }> = [];
+      const failed: Array<{ file: File; error: unknown }> = [];
+      outcomes.forEach((outcome, index) => {
+        if (outcome.status === "fulfilled") uploaded.push({ file: files[index], document: outcome.value });
+        else failed.push({ file: files[index], error: outcome.reason });
+      });
+      return { uploaded, failed };
+    },
+    isPending: false,
+  }),
   useDeleteDocument: () => ({ mutate: vi.fn() }),
 }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));

@@ -16,6 +16,11 @@ const removeMock = vi.fn();
 const insertMock = vi.fn();
 const getUserMock = vi.fn();
 const currentOrganizationMock = vi.fn();
+const captureOperationalErrorMock = vi.fn();
+
+vi.mock("@/lib/observability/captureOperationalError", () => ({
+  captureOperationalError: (...args: unknown[]) => captureOperationalErrorMock(...args),
+}));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -33,7 +38,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         const results = insertMock.mock.results;
         const last = results[results.length - 1]?.value;
         return {
-          select: () => ({ single: () => last }),
+          select: () => Object.assign(Promise.resolve(last), { single: () => last }),
         };
       },
     }),
@@ -41,7 +46,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { useUploadDocument } from "@/hooks/useDocuments";
+import { useUploadDocument, useUploadDocumentsBatch } from "@/hooks/useDocuments";
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -57,6 +62,7 @@ beforeEach(() => {
   insertMock.mockReset();
   getUserMock.mockReset();
   currentOrganizationMock.mockReset();
+  captureOperationalErrorMock.mockReset();
   getUserMock.mockResolvedValue({ data: { user: { id: USER_ID } } });
   currentOrganizationMock.mockResolvedValue({
     data: ORGANIZATION_ID,
@@ -181,5 +187,83 @@ describe("useUploadDocument · BL-35/BL-36", () => {
       entityId: "f-1", shouldContinue: () => current })).rejects.toThrow("ya no está activa");
     expect(removeMock).toHaveBeenCalledOnce();
     expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("reporta el fallo de rollback en Storage con captureOperationalError sin ocultar el error original", async () => {
+    const dbError = { code: "23505", message: "duplicate" };
+    const rollbackError = new Error("storage remove failed");
+    uploadMock.mockResolvedValue({ error: null });
+    insertMock.mockReturnValue({ data: null, error: dbError });
+    removeMock.mockRejectedValueOnce(rollbackError);
+
+    const { result } = renderHook(() => useUploadDocument(), { wrapper });
+    await expect(
+      result.current.mutateAsync({
+        file: new File(["x"], "cfdi.xml", { type: "text/xml" }),
+        entityType: "supplier",
+        entityId: "s-1",
+      }),
+    ).rejects.toEqual(dbError);
+
+    expect(captureOperationalErrorMock).toHaveBeenCalledWith(rollbackError, { phase: "mutation" });
+  });
+});
+
+describe("useUploadDocumentsBatch", () => {
+  it("resuelve org y usuario una vez, limita concurrencia en Storage y hace un solo INSERT en lote", async () => {
+    let activeUploads = 0;
+    let maxConcurrent = 0;
+    uploadMock.mockImplementation(async () => {
+      activeUploads += 1;
+      maxConcurrent = Math.max(maxConcurrent, activeUploads);
+      await new Promise((res) => setTimeout(res, 10));
+      activeUploads -= 1;
+      return { error: null };
+    });
+    insertMock.mockReturnValue({
+      data: [{ id: "d1" }, { id: "d2" }, { id: "d3" }, { id: "d4" }, { id: "d5" }],
+      error: null,
+    });
+
+    const files = Array.from({ length: 5 }, (_, i) => new File(["x"], `f${i}.pdf`, { type: "application/pdf" }));
+    const { result } = renderHook(() => useUploadDocumentsBatch(), { wrapper });
+    const res = await result.current.mutateAsync({
+      files,
+      entityType: "forklift",
+      entityId: "f-1",
+      concurrency: 2,
+      silent: true,
+    });
+
+    expect(currentOrganizationMock).toHaveBeenCalledTimes(1);
+    expect(getUserMock).toHaveBeenCalledTimes(1);
+    expect(maxConcurrent).toBeLessThanOrEqual(2);
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(insertMock.mock.calls[0][0]).toHaveLength(5);
+    expect(res.uploaded).toHaveLength(5);
+    expect(res.failed).toHaveLength(0);
+  });
+
+  it("revierte los objetos subidos si el INSERT en lote falla y captura error si rollback falla", async () => {
+    const dbError = new Error("batch insert failed");
+    const rollbackErr = { message: "remove failed" };
+    uploadMock.mockResolvedValue({ error: null });
+    insertMock.mockReturnValue({ data: null, error: dbError });
+    removeMock.mockResolvedValue({ error: rollbackErr });
+
+    const files = [new File(["a"], "a.pdf"), new File(["b"], "b.pdf")];
+    const { result } = renderHook(() => useUploadDocumentsBatch(), { wrapper });
+    const res = await result.current.mutateAsync({
+      files,
+      entityType: "damage_record",
+      entityId: "dmg-1",
+      silent: true,
+    });
+
+    expect(res.uploaded).toHaveLength(0);
+    expect(res.failed).toHaveLength(2);
+    expect(removeMock).toHaveBeenCalledTimes(1);
+    expect(removeMock.mock.calls[0][0]).toHaveLength(2);
+    expect(captureOperationalErrorMock).toHaveBeenCalledWith(rollbackErr, { phase: "mutation" });
   });
 });

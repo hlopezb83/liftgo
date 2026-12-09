@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 import {
   useMaintenancePolicies,
   useMaintenancePolicyOptions,
@@ -8,8 +10,17 @@ import {
   type MaintenancePolicy,
 } from "@/features/maintenance";
 import { useServerTodayMty } from "@/hooks/useServerTodayMty";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { notifyValidation } from "@/lib/ui/appFeedback";
 import { EMPTY_POLICY_FORM, type MaintenancePolicyFormValues } from "../components/maintenancePolicyFormTypes";
+
+const maintenancePolicySchema = z.object({
+  forklift_id: z.string().min(1, "Montacargas y proveedor son requeridos"),
+  provider_name: z.string().min(1, "Montacargas y proveedor son requeridos"),
+  monthly_cost: z.string(),
+  service_type: z.string(),
+  description: z.string(),
+});
 
 /**
  * Encapsula queries, opciones de equipo, mutaciones y estado de formulario para `MaintenancePoliciesTab`.
@@ -23,13 +34,22 @@ export function useMaintenancePoliciesTab() {
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<MaintenancePolicyFormValues>(EMPTY_POLICY_FORM);
-  const [baseline, setBaseline] = useState<MaintenancePolicyFormValues>(EMPTY_POLICY_FORM);
+  const rhf = useForm<MaintenancePolicyFormValues>({
+    resolver: typedZodResolver(maintenancePolicySchema),
+    defaultValues: EMPTY_POLICY_FORM,
+  });
+  const watched = useWatch({ control: rhf.control });
+  const form: MaintenancePolicyFormValues = {
+    forklift_id: watched.forklift_id ?? "",
+    provider_name: watched.provider_name ?? "",
+    monthly_cost: watched.monthly_cost ?? "",
+    service_type: watched.service_type ?? EMPTY_POLICY_FORM.service_type,
+    description: watched.description ?? "",
+  };
   const setField = (key: keyof MaintenancePolicyFormValues, value: string) =>
-    setForm((p) => ({ ...p, [key]: value }));
+    rhf.setValue(key, value, { shouldDirty: true });
 
   const options = useMaintenancePolicyOptions(todayYmd, editId, open);
-  const isDirty = JSON.stringify(form) !== JSON.stringify(baseline);
 
   const updateMutateRef = useRef(update.mutate);
   const delMutateRef = useRef(del.mutate);
@@ -40,8 +60,7 @@ export function useMaintenancePoliciesTab() {
 
   const openNew = () => {
     setEditId(null);
-    setForm(EMPTY_POLICY_FORM);
-    setBaseline(EMPTY_POLICY_FORM);
+    rhf.reset(EMPTY_POLICY_FORM);
     setOpen(true);
   };
 
@@ -54,10 +73,9 @@ export function useMaintenancePoliciesTab() {
       service_type: p.service_type,
       description: p.description ?? "",
     };
-    setForm(values);
-    setBaseline(values);
+    rhf.reset(values);
     setOpen(true);
-  }, []);
+  }, [rhf]);
 
   const canSave =
     !isLoading &&
@@ -70,22 +88,26 @@ export function useMaintenancePoliciesTab() {
       notifyValidation({ message: "Espera a que se verifiquen los montacargas y selecciona uno disponible para la póliza." });
       return;
     }
-    if (!form.forklift_id || !form.provider_name) {
-      notifyValidation({ message: "Montacargas y proveedor son requeridos" });
-      return;
-    }
-    const payload = {
-      forklift_id: form.forklift_id,
-      provider_name: form.provider_name,
-      monthly_cost: parseFloat(form.monthly_cost) || 0,
-      service_type: form.service_type || "Póliza de Mantenimiento",
-      description: form.description || undefined,
-    };
-    if (editId) {
-      update.mutate({ id: editId, ...payload }, { onSuccess: () => setOpen(false) });
-    } else {
-      create.mutate(payload, { onSuccess: () => setOpen(false) });
-    }
+    void rhf.handleSubmit(
+      (values) => {
+        const payload = {
+          forklift_id: values.forklift_id,
+          provider_name: values.provider_name,
+          monthly_cost: parseFloat(values.monthly_cost) || 0,
+          service_type: values.service_type || "Póliza de Mantenimiento",
+          description: values.description || undefined,
+        };
+        if (editId) {
+          update.mutate({ id: editId, ...payload }, { onSuccess: () => setOpen(false) });
+        } else {
+          create.mutate(payload, { onSuccess: () => setOpen(false) });
+        }
+      },
+      (errors) => {
+        const first = errors.forklift_id ?? errors.provider_name;
+        notifyValidation({ message: first?.message ?? "Montacargas y proveedor son requeridos" });
+      },
+    )();
   };
 
   const toggleActive = useCallback((p: MaintenancePolicy) => {
@@ -106,7 +128,7 @@ export function useMaintenancePoliciesTab() {
     setOpen,
     editId,
     form,
-    isDirty,
+    isDirty: rhf.formState.isDirty,
     isPending: create.isPending || update.isPending,
     canSave,
     setField,

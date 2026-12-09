@@ -112,7 +112,12 @@ function AvailabilityDateErrorAlert({ message }: { message: string }) {
   );
 }
 
-export function EquipmentAssignmentDialog({
+export function EquipmentAssignmentDialog(props: EquipmentAssignmentDialogProps) {
+  if (!props.open) return null;
+  return <EquipmentAssignmentDialogContent {...props} />;
+}
+
+function EquipmentAssignmentDialogContent({
   open, onOpenChange, startDate, endDate, rentalMeta, models, forklifts, onConfirm, isLoading,
 }: EquipmentAssignmentDialogProps) {
   const slots = buildAssignmentSlots(rentalMeta, models);

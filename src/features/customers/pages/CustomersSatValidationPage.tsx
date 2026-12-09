@@ -2,7 +2,7 @@
  * Validación masiva de la cartera contra el SAT (Constancia de Situación
  * Fiscal, vía el PAC). No consume timbre. Sólo Clientes con acceso `full`.
  */
-import { useState } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { ROUTES } from "@/app-routes/routes";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
@@ -19,8 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { buildUpdatedSearchHref, parseSatValidationSearch } from "@/lib/navigation/pageSearchSchemas";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import {
   useSatValidationOverview,
@@ -243,8 +245,9 @@ function SatValidationResults({ overview, page, onPageChange }: {
 }
 
 function SatValidationContent() {
-  const [page, setPage] = useState(1);
-  const [onlyPending, setOnlyPending] = useState(true);
+  const navigate = useNavigateTransition();
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const { page, onlyPending } = parseSatValidationSearch(rawSearch);
   const overview = useSatValidationOverview(page);
   const { data, isLoading, isError } = overview;
   const validate = useValidateCustomersTaxInfo();
@@ -252,6 +255,12 @@ function SatValidationContent() {
   const pending = data?.pending ?? 0;
   const batchCount = Math.min(VALIDATION_BATCH_LIMIT, onlyPending ? pending : total);
   const canRun = !isLoading && !isError && !validate.isPending && batchCount > 0;
+
+  const updateSearch = (updates: Record<string, string | undefined>) => {
+    navigate(buildUpdatedSearchHref(rawSearch, updates), { replace: true });
+  };
+  const setPage = (next: number) => updateSearch({ page: next > 1 ? String(next) : undefined });
+  const setOnlyPending = (next: boolean) => updateSearch({ onlyPending: next ? undefined : "false" });
 
   const run = () => {
     if (!canRun) return;

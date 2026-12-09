@@ -57,6 +57,32 @@ function handleInvoiceBusinessBlock(
   }
 }
 
+function quoteDependencyError(
+  quoteQuery: { isError: boolean; isSuccess: boolean },
+  sourceQuote: unknown,
+): boolean {
+  return quoteQuery.isError || (quoteQuery.isSuccess && !sourceQuote);
+}
+
+function isInvoicePrefillLoading({
+  isEdit,
+  extensionId,
+  damageId,
+  isPrefillingQuote,
+  isPrefillingExtension,
+}: {
+  isEdit: boolean;
+  extensionId: string | null;
+  damageId: string | null;
+  isPrefillingQuote: boolean;
+  isPrefillingExtension: boolean;
+}) {
+  if (isEdit) return false;
+  if (extensionId) return isPrefillingExtension;
+  if (damageId) return false;
+  return isPrefillingQuote;
+}
+
 export function useInvoiceFormLogic({
   id,
   fromQuoteId,
@@ -116,7 +142,12 @@ export function useInvoiceFormLogic({
     { existing, sourceQuote, assignments, forklifts, customers: sourceCustomer.prefillCustomers, isEdit, form, existingBookingIds, requestedQuoteId: fromQuoteId },
     { extensionId, damageId },
     chargeAvailability,
-    [quoteQuery, assignmentsQuery, { isError: equipment.isError, refetch: equipment.retry }, ...sourceCustomer.dependencies],
+    [
+      { isError: quoteDependencyError(quoteQuery, sourceQuote), refetch: quoteQuery.refetch },
+      assignmentsQuery,
+      { isError: equipment.isError, refetch: equipment.retry },
+      ...sourceCustomer.dependencies,
+    ],
   );
   const { handleCustomerSelect, handleBookingSelect, handleBookingsChange, isLoadingCharges, chargeSelectionError, retryChargeSelection } =
     useInvoiceFormHandlers({
@@ -149,9 +180,17 @@ export function useInvoiceFormLogic({
     bookingsQuery, invoiceBookingsQuery, quoteQuery, assignmentsQuery, sourceCustomer,
   });
 
+  const isPrefilling = isInvoicePrefillLoading({
+    isEdit,
+    extensionId,
+    damageId,
+    isPrefillingQuote: quotePrefill.isPrefilling,
+    isPrefillingExtension: isLoadingPrefill,
+  });
+
   return {
     form, isEdit, id, fromQuoteId, existing, invoiceRead,
-    isLoadingInvoice: isLoadingExisting, invoiceNumber: existing?.invoice_number ?? null, invoiceVersion,
+    isLoadingInvoice: isLoadingExisting, isPrefilling, invoiceNumber: existing?.invoice_number ?? null, invoiceVersion,
     customers: customerListQuery.data, customerListQuery, availableBookings, pickerBookings,
     bookingPicker: withEvidenceLoading(bookingPicker, periods),
     sourceQuote, sourceQuoteVersion: quotePrefill.sourceQuoteVersion, saleAssignmentGuard, serverSaleAssignmentBlock, extension,
