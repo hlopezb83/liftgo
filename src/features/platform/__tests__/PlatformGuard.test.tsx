@@ -16,10 +16,16 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => state }));
 vi.mock("@/features/auth", () => ({ useRecoveryStatus: () => state.recovery }));
 vi.mock("../hooks/usePlatformAccess", async (original) => ({ ...await original<typeof import("../hooks/usePlatformAccess")>(), usePlatformAccessStatus: () => state.operator }));
 vi.mock("@/lib/observability/identity", () => ({ syncSentryIdentity: vi.fn().mockReturnValue(1), clearSentryIdentity: vi.fn().mockReturnValue(true) }));
-vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ pathname: state.pathname, search: state.search }) }));
-vi.mock("@/lib/router-compat-ui", () => ({
-  Navigate: ({ to }: { to: string }) => <p>Destino: {to}</p>,
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => ({ pathname: state.pathname, searchStr: state.search }),
+  Navigate: ({ to, search }: { to: string; search?: Record<string, string> }) => {
+    const qs = search ? new URLSearchParams(search).toString() : "";
+    return <p>Destino: {qs ? `${to}?${qs}` : to}</p>;
+  },
+  Link: ({ to, search, children }: { to: string; search?: Record<string, string>; children: React.ReactNode }) => {
+    const qs = search ? new URLSearchParams(search).toString() : "";
+    return <a href={qs ? `${to}?${qs}` : to}>{children}</a>;
+  },
 }));
 import { PlatformGuard } from "../components/PlatformGuard";
 

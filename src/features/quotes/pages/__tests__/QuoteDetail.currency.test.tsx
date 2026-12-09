@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../hooks/quoteDetail/useQuoteDetailLogic", () => ({ useQuoteDetailLogic: mocks.detail }));
 vi.mock("../../hooks/quoteDetail/useQuoteSaleAssignmentStatus", () => ({ useQuoteSaleAssignmentStatus: mocks.assignments }));
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => mocks.navigate }));
-vi.mock("@/lib/router-compat", () => ({ useParams: () => ({ id: "fixture-quote" }) }));
+vi.mock("@tanstack/react-router", () => ({ useParams: () => ({ id: "fixture-quote" }) }));
 vi.mock("../../components/QuoteDetailActions", () => ({
   QuoteDetailActions: (props: unknown) => { mocks.actions(props); return null; },
 }));

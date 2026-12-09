@@ -7,8 +7,12 @@ const state = vi.hoisted(() => ({
   audit: vi.fn(),
   refetch: vi.fn(),
 }));
-vi.mock("@/lib/router-compat", () => ({
-  useSearchParams: () => [state.params, vi.fn()],
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useSearch: () => Object.fromEntries(state.params),
+}));
+vi.mock("@/hooks/useNavigateTransition", () => ({
+  useNavigateTransition: () => vi.fn(),
 }));
 vi.mock("../hooks/usePlatformOperator", () => ({
   usePlatformOrganizations: () => ({

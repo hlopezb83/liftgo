@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent as ReactFormEvent } from "react";
 import { AuthBrandPanel } from "@/components/branding/AuthBrandPanel";
 import { BrandLockup, GLOBAL_BRAND_NAME } from "@/components/BrandMark";
@@ -16,8 +17,6 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { getAuthErrorMessage } from "@/lib/auth/authErrorMessages";
-// eslint-disable-next-line no-restricted-imports -- required by liftgo/no-unwrapped-navigation
-import { Link } from "@/lib/router-compat-ui";
 import { dismissAuthError, notifyAuthError, notifySuccess } from "@/lib/ui/appFeedback";
 import { resolvePortalRedirect } from "../lib/portalRedirect";
 

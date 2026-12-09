@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { useConfirm } from "@/components/feedback/useConfirm";
@@ -8,7 +9,6 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { computeTotals, type LineItem } from "@/lib/domain/invoiceHelpers";
 import { hasLegacyVat, LEGACY_VAT_MESSAGE } from "@/lib/fiscal/legacyVat";
-import { useParams } from "@/lib/router-compat";
 import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { preserveQuoteChargeIdentities, quoteChargePreview } from "../../lib/quoteChargeIdentity";
 import { useQuote, useCreateQuote, useUpdateQuote } from "../useQuotes";
@@ -53,7 +53,7 @@ function quoteInitialState(id: string | undefined, quote: ReturnType<typeof useQ
 }
 
 export function useQuoteFormLogic() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const customerListQuery = useCustomers();
   const customers = customerListQuery.data;

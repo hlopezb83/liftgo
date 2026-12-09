@@ -1,8 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { DuplicateIcon, SuccessIcon, UserIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "@/lib/router-compat-ui";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 
 interface Props {
@@ -32,7 +32,8 @@ export function QuoteCustomerCard({ customerId, customerName, rfc, cp }: Props) 
       <CardContent className="space-y-1">
         {customerId && customerName ? (
           <Link
-            to={`/customers/${customerId}`}
+            to="/customers/$id"
+            params={{ id: customerId }}
             className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:underline"
           >
             {customerName}

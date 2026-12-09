@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   mechanics: [] as { id: string; name: string }[], access: "none", refetch: vi.fn(), mutate: vi.fn(),
 }));
 vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: (module: string, access: string) => module === "Configuración" && access === "full" && state.access === "full" }));
-vi.mock("@/lib/router-compat-ui", () => ({ Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a> }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a> }));
 vi.mock("@/components/feedback/useConfirm", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("../../hooks/useMaintenanceLabor", () => ({
   useMaintenanceLabor: () => ({ data: undefined, isLoading: false, isError: state.error, refetch: state.refetch }),

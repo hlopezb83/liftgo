@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -7,29 +8,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { countLabel } from "@/lib/format/countLabel";
-import { useSearchParams } from "@/lib/router-compat";
+import { buildUpdatedSearchHref } from "@/lib/navigation/pageSearchSchemas";
 import { SUPPORT_SEVERITIES, SUPPORT_STATUSES, supportListInputSchema, type SupportListInput } from "@/lib/support/platformSupport.types";
 import { PlatformSupportDetail } from "../components/PlatformSupportDetail";
 import { healthDate } from "../hooks/usePlatformHealth";
 import { usePlatformOrganizations } from "../hooks/usePlatformOperator";
 import { usePlatformSupportList } from "../hooks/usePlatformSupport";
 
-function parseSupportUrlStatus(params: URLSearchParams): SupportListInput["status"] {
-  const parsed = supportListInputSchema.safeParse({ status: params.get("status") });
+function parseSupportUrlStatus(rawStatus: unknown): SupportListInput["status"] {
+  const parsed = supportListInputSchema.safeParse({ status: rawStatus ?? null });
   return parsed.success ? (parsed.data.status ?? null) : null;
 }
 
-function replaceSupportStatusParam(previous: URLSearchParams, nextStatus: SupportListInput["status"]) {
-  const next = new URLSearchParams(previous);
-  if (nextStatus) next.set("status", nextStatus);
-  else next.delete("status");
-  return next;
-}
-
 function useSupportFilters() {
-  const [params, setParams] = useSearchParams();
-  const urlStatus = parseSupportUrlStatus(params);
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const navigate = useNavigateTransition();
+  const urlStatus = parseSupportUrlStatus(rawSearch.status);
   const [filters, setFilters] = useState<SupportListInput>({ search: "", offset: 0, status: null, severity: null });
   const [prevUrlStatus, setPrevUrlStatus] = useState(urlStatus);
   if (urlStatus !== prevUrlStatus) {
@@ -37,7 +33,7 @@ function useSupportFilters() {
     setFilters((prev) => ({ ...prev, offset: 0 }));
   }
   const setStatus = (nextStatus: SupportListInput["status"]) => {
-    setParams((previous) => replaceSupportStatusParam(previous, nextStatus), { replace: true });
+    navigate(buildUpdatedSearchHref(rawSearch, { status: nextStatus || undefined }), { replace: true });
     setFilters((prev) => ({ ...prev, offset: 0 }));
   };
   return { urlStatus, filters, setFilters, effectiveFilters: { ...filters, status: urlStatus }, setStatus };

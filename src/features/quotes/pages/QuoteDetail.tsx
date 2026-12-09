@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { NotesCard } from "@/components/domain/NotesCard";
 import { ReadOnlyLineItemsTable } from "@/components/domain/ReadOnlyLineItemsTable";
 import { TotalsSummary } from "@/components/domain/TotalsSummary";
@@ -8,7 +9,6 @@ import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useParams } from "@/lib/router-compat";
 import { AssignForkliftsCard } from "../components/AssignForkliftsCard";
 import { QuoteConversionDialogs } from "../components/QuoteConversionDialogs";
 import { QuoteCustomerCard } from "../components/QuoteCustomerCard";
@@ -58,7 +58,7 @@ function QuoteDetailFallback({
 }
 
 export default function QuoteDetail({ LegacyReview }: QuoteDetailProps) {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const logic = useQuoteDetailLogic(id);
 

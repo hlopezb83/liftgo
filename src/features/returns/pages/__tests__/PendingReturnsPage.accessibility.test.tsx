@@ -31,9 +31,25 @@ vi.mock("@/components/layout/ListPageLayout", () => ({
   ),
 }));
 // Conserva semántica nativa de enlaces; el router se valida en su propia suite.
-vi.mock("@/lib/router-compat-ui", () => ({
-  Link: forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }>(
-    ({ to, children, ...props }, ref) => <a href={to} ref={ref} {...props}>{children}</a>),
+vi.mock("@tanstack/react-router", () => ({
+  Link: forwardRef<
+    HTMLAnchorElement,
+    AnchorHTMLAttributes<HTMLAnchorElement> & {
+      to: string;
+      params?: Record<string, string>;
+      search?: Record<string, string>;
+    }
+  >(({ to, params, search, children, ...props }, ref) => {
+    let href = to;
+    if (params) {
+      for (const [k, v] of Object.entries(params)) href = href.replace(`$${k}`, v);
+    }
+    if (search) {
+      const qs = new URLSearchParams(search).toString();
+      if (qs) href += `?${qs}`;
+    }
+    return <a href={href} ref={ref} {...props}>{children}</a>;
+  }),
 }));
 
 beforeEach(() => {

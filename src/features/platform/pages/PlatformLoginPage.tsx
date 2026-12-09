@@ -1,16 +1,25 @@
+import { Navigate, useLocation } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { AuthPage, useRecoveryStatus } from "@/features/auth";
-import { useLocation } from "@/lib/router-compat";
-import { Navigate } from "@/lib/router-compat-ui";
 import { platformReturnDestination } from "../lib/platformNavigation";
+
+function toPlatformNavigateProps(destination: string) {
+  const [beforeHash, hash] = destination.split("#");
+  const [pathname, searchStr] = beforeHash.split("?");
+  return {
+    to: pathname as never,
+    search: searchStr ? (Object.fromEntries(new URLSearchParams(searchStr)) as never) : undefined,
+    hash: hash || undefined,
+  };
+}
 
 export default function PlatformLoginPage() {
   const { user, isLoading } = useAuth();
   const recovery = useRecoveryStatus();
-  const { search } = useLocation();
-  const destination = platformReturnDestination(search);
+  const { searchStr } = useLocation();
+  const destination = platformReturnDestination(searchStr);
   if (recovery !== "idle") {
     return (
       <Suspense fallback={<PlatformLoginLoading />}>
@@ -19,7 +28,7 @@ export default function PlatformLoginPage() {
     );
   }
   if (isLoading) return <PlatformLoginLoading />;
-  if (user) return <Navigate to={destination} replace />;
+  if (user) return <Navigate {...toPlatformNavigateProps(destination)} replace />;
   return (
     <Suspense fallback={<PlatformLoginLoading />}>
       <AuthPage platform destination={destination} />

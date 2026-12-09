@@ -6,8 +6,8 @@ import { STATUS_LABELS } from "@/lib/constants";
 import { toYMD } from "@/lib/date/toYMD";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatDateRange, nowMty, parseDateLocal } from "@/lib/utils";
-import { quoteStatusLabel as quoteLabel } from "../constants";
 import { isPublicoGeneral } from "../hooks/quoteDetail/useQuoteDetailData";
+import { quoteStatusLabel as quoteLabel } from "../lib/constants";
 import { formatQuoteTotal } from "../lib/quoteDisplay";
 
 // Definición externa de columnas del listado de cotizaciones. Extraído de

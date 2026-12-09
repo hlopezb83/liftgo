@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { parseISO, isValid, subMonths } from "date-fns";
 import { lazy, Suspense, useId, type ComponentType } from "react";
 import { DateRangePickerField } from "@/components/forms/DateRangePickerField";
@@ -9,8 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHasFinancialAccess } from "@/hooks/rbac";
+import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty, toYMD } from "@/lib/format/dateFormats";
-import { useSearchParams } from "@/lib/router-compat";
+import { buildUpdatedSearchHref } from "@/lib/navigation/pageSearchSchemas";
 import { nowMty } from "@/lib/utils";
 import type { DateRange } from "react-day-picker";
 
@@ -46,10 +48,11 @@ function readReportDate(value: string | null): Date | undefined {
   return isValid(date) && toYMD(date) === value ? date : undefined;
 }
 
-function readReportRange(params: URLSearchParams): DateRange {
-  const from = readReportDate(params.get("from"));
-  const to = readReportDate(params.get("to"));
-  return from && (!params.has("to") || (to && from <= to))
+function readReportRange(rawSearch: Record<string, unknown>): DateRange {
+  const from = readReportDate(typeof rawSearch.from === "string" ? rawSearch.from : null);
+  const to = readReportDate(typeof rawSearch.to === "string" ? rawSearch.to : null);
+  const hasTo = rawSearch.to !== undefined && rawSearch.to !== null;
+  return from && (!hasTo || (to && from <= to))
     ? { from, to }
     : { from: subMonths(nowMty(), 3), to: nowMty() };
 }
@@ -59,33 +62,30 @@ export default function ReportsPage() {
   // FIX-FE-12b: el tipo de reporte vive en la URL (sincronización bidireccional).
   // Antes se leía solo en mount: links a /reports?type=aging no hacían nada
   // estando ya en la página y el Select no actualizaba la URL.
-  const [searchParams, setSearchParams] = useSearchParams();
+  const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
+  const navigate = useNavigateTransition();
   const canSeeFinancialReports = useHasFinancialAccess();
   const visibleReportTypes = REPORT_TYPES.filter((type) => canSeeFinancialReports || OPERATIONAL_REPORT_TYPES.has(type.value));
-  const paramType = searchParams.get("type");
+  const paramType = typeof rawSearch.type === "string" ? rawSearch.type : null;
   const reportType = REPORT_TYPES.some((t) => t.value === paramType)
     ? (paramType as string)
     : "utilization";
   const isRestrictedReport = !canSeeFinancialReports && !OPERATIONAL_REPORT_TYPES.has(reportType);
   const setReportType = (value: string) => {
     if (!visibleReportTypes.some((type) => type.value === value)) return;
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set("type", value);
-      return next;
-    }, { replace: true });
+    navigate(buildUpdatedSearchHref(rawSearch, { type: value }), { replace: true });
   };
-  const dateRange = readReportRange(searchParams);
+  const dateRange = readReportRange(rawSearch);
   const setDateRange = (range: DateRange) => {
     const from = range.from;
     if (!from) return;
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set("from", toYMD(from));
-      if (range.to) next.set("to", toYMD(range.to));
-      else next.delete("to");
-      return next;
-    }, { replace: true, expectedPathname: "/reports" });
+    navigate(
+      buildUpdatedSearchHref(rawSearch, {
+        from: toYMD(from),
+        to: range.to ? toYMD(range.to) : undefined,
+      }),
+      { replace: true },
+    );
   };
   const startDate = dateRange?.from ?? subMonths(nowMty(), 3);
   const endDate = dateRange?.to ?? dateRange?.from ?? nowMty();

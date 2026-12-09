@@ -6,8 +6,13 @@ vi.mock("@/features/auth", () => ({
   useRecoveryStatus: () => state.recovery,
   AuthPage: ({ platform, destination }: { platform: boolean; destination: string }) => <p>Formulario: {platform ? "plataforma" : "ERP"} {destination}</p>,
 }));
-vi.mock("@/lib/router-compat", () => ({ useLocation: () => ({ search: state.search }) }));
-vi.mock("@/lib/router-compat-ui", () => ({ Navigate: ({ to }: { to: string }) => <p>Destino: {to}</p> }));
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => ({ searchStr: state.search }),
+  Navigate: ({ to, search, hash }: { to: string; search?: Record<string, string>; hash?: string }) => {
+    const qs = search ? new URLSearchParams(search).toString() : "";
+    return <p>Destino: {to}{qs ? `?${qs}` : ""}{hash ? `#${hash}` : ""}</p>;
+  },
+}));
 import PlatformLoginPage from "../pages/PlatformLoginPage";
 
 describe("login de plataforma", () => {

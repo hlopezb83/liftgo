@@ -34,7 +34,7 @@ LiftGo ERP es una aplicación web full-stack con renderizado en el servidor (SSR
 2. **Middlewares de TanStack Start (`src/start.ts`)**:
    - `requestMiddleware`: `[errorMiddleware, csrfMiddleware]` (protección CSRF para `serverFn`).
    - `functionMiddleware`: `[attachSupabaseAuth, functionErrorMiddleware]` (`src/lib/auth/authAttacher.ts` adjunta `Authorization: Bearer <token>` de la sesión a toda server function).
-3. **Router y Shell HTML (`src/router.tsx`, `src/routes/__root.tsx`)**: `getRouter()` crea un `QueryClient` por petición/sesión (`createAppQueryClient`), habilita `scrollRestoration` y serialización de búsqueda. `__root.tsx` define el shell HTML (`lang="es-MX"`), shim de `Intl.Locale` para `react-day-picker` v10, recuperación de chunks obsoletos (`recoverFromStaleChunk`), `ErrorBoundary`, `AppProviders` y `SentryNavigationSync`.
+3. **Router y Shell HTML (`src/router.tsx`, `src/routes/__root.tsx`)**: `getRouter()` crea un `QueryClient` por petición/sesión (`createAppQueryClient`), habilita `scrollRestoration` y serialización de búsqueda. `__root.tsx` invoca `installIntlLocaleShim()` (`@/lib/format/installIntlLocaleShim`, para `react-day-picker` v10) e `installStaleChunkRecovery()` (`@/lib/observability/installStaleChunkRecovery`), y define el shell HTML (`lang="es-MX"`), `ErrorBoundary`, `AppProviders` y `SentryNavigationSync`.
 4. **Identidad de Build (`vite.config.ts`, `wrangler.jsonc`)**: `releaseIdentityPlugin` ejecuta `prepareBuildIdentity` (`scripts/gen-version.mjs`) en el hook `config()` para inyectar `VITE_APP_VERSION` y `VITE_APP_SOURCE_ID`. `wrangler.jsonc` fija `keep_names: false` para no romper el script inline de `next-themes` con `__name`.
 
 ```mermaid

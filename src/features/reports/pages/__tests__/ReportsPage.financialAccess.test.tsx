@@ -5,8 +5,14 @@ import ReportsPage from "../ReportsPage";
 
 const state = vi.hoisted(() => ({ canSeeFinancials: false, params: new URLSearchParams(), financialMount: vi.fn() }));
 vi.mock("@/hooks/rbac", () => ({ useHasFinancialAccess: () => state.canSeeFinancials }));
-vi.mock("@/lib/router-compat", () => ({
-  useSearchParams: () => [state.params, (update: (previous: URLSearchParams) => URLSearchParams) => { state.params = update(state.params); }],
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useSearch: () => Object.fromEntries(state.params),
+}));
+vi.mock("@/hooks/useNavigateTransition", () => ({
+  useNavigateTransition: () => (to: string) => {
+    state.params = new URLSearchParams(to.startsWith("?") ? to : "");
+  },
 }));
 vi.mock("@/components/layout/PageTransition", () => ({ PageTransition: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/forms/DateRangePickerField", () => ({ DateRangePickerField: ({ dateRange, onSelect }: { dateRange: { from?: Date; to?: Date }; onSelect: (range: { from: Date; to?: Date }) => void }) => <div>

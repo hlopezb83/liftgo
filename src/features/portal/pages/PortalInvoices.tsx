@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -12,7 +13,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
-import { Link } from "@/lib/router-compat-ui";
 import { usePortalInvoicesPage, type PortalInvoiceRow } from "../hooks/useCustomerPortal";
 
 type Invoice = PortalInvoiceRow;
@@ -103,7 +103,8 @@ export default function PortalInvoices() {
             emptyMessage="Aún no tienes facturas. Cuando se emita tu primera factura aparecerá aquí. ¿Dudas? Contáctanos."
             renderCard={(inv) => (
               <Link
-                to={`/portal/invoices/${inv.id}`}
+                to="/portal/invoices/$id"
+                params={{ id: inv.id }}
                 className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <Card className="active:bg-accent/40">

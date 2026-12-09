@@ -1,6 +1,6 @@
+import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useParams } from "@/lib/router-compat";
 import { InvoiceNotFound, PaymentBody, PaymentQueryError } from "../components/PortalInvoicePaymentParts";
 import {
   usePortalInvoice,
@@ -10,7 +10,7 @@ import {
 import { usePortalPaymentIntents } from "../hooks/usePortalExtras";
 
 export default function PortalInvoicePayment() {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   // A3-01: capturar error/refetch de las 3 queries — sin esto un fallo de red
   // mostraba "Factura no encontrada" o un saldo falso en la pantalla de cobro
   // (riesgo de pago duplicado).

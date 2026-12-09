@@ -3,7 +3,7 @@ import { ROUTES } from "@/app-routes/routes";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { canConvertQuote } from "@/lib/rules/quotes";
 import { notifySuccess } from "@/lib/ui/appFeedback";
-import { quoteStatusLabel } from "../../constants";
+import { quoteStatusLabel } from "../../lib/constants";
 import { useUpdateQuote, useDeleteQuote } from "../useQuotes";
 import { useQuoteBookingCreator, type Assignment } from "./useQuoteBookingCreator";
 import { isPublicoGeneral } from "./useQuoteDetailData";

@@ -1,3 +1,4 @@
+import { useLocation, useParams } from "@tanstack/react-router";
 import { useMemo, useState, type ComponentType } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { DocumentAttachments } from "@/components/domain/DocumentAttachments";
@@ -17,7 +18,6 @@ import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { isFxMissing, sumMoney, toMxn } from "@/lib/money";
 import { getSupplierListBackTo } from "@/lib/navigation/customerInvoiceOrigins";
-import { useLocation, useParams } from "@/lib/router-compat";
 import { SupplierBankAccountsSection } from "../components/SupplierBankAccountsSection";
 import { SupplierContactCard } from "../components/SupplierContactCard";
 import { SupplierContactsSection } from "../components/SupplierContactsSection";
@@ -60,7 +60,7 @@ interface SupplierDetailPageProps {
 }
 
 export default function SupplierDetailPage({ BillDetailSheet }: SupplierDetailPageProps = {}) {
-  const { id } = useParams();
+  const { id } = useParams({ strict: false });
   const backNavigation = useSupplierListReturn();
   const { data: supplier, isLoading, isError, refetch } = useSupplier(id);
   const billsQuery = useSupplierLinkedBills(id);

@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { ListTruncationNotice } from "@/components/feedback/ListTruncationNotice";
@@ -10,7 +11,6 @@ import { useForkliftMap } from "@/features/fleet";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty, toYMD } from "@/lib/format/dateFormats";
-import { useSearchParams } from "@/lib/router-compat";
 import { visibleListRows } from "@/lib/supabase/constants";
 import { ReturnInspectionDialog } from "../components/return-inspection/ReturnInspectionDialog";
 import { ReturnInspectionMobileCard } from "../components/return-inspection/ReturnInspectionMobileCard";
@@ -63,15 +63,15 @@ const RETURN_INSPECTION_COLUMNS: ColumnDef<Inspection>[] = [
 export default function ReturnInspectionPage() {
   const canWrite = useHasModuleAccess("Entregas", "full");
   const navigate = useNavigateTransition();
-  const [searchParams] = useSearchParams();
+  const search = useSearch({ strict: false }) as Record<string, unknown>;
   const { forkliftMap } = useForkliftMap();
   const { data: inspectionsRaw, isLoading, isError, error, refetch } = useReturnInspections();
   const inspections = useMemo(() => visibleListRows(inspectionsRaw), [inspectionsRaw]);
 
   const [filterDate, setFilterDate] = useState<Date | undefined>();
 
-  const isEarlyReturn = searchParams.get("early") === "1";
-  const requestedBookingId = searchParams.get("booking_id");
+  const isEarlyReturn = search.early === "1";
+  const requestedBookingId = typeof search.booking_id === "string" ? search.booking_id : null;
   const returnable = useReturnableBookings({
     early: isEarlyReturn,
     bookingId: requestedBookingId,
