@@ -2,6 +2,7 @@
  * Guardas y pasos auxiliares de la administración de usuarios internos.
  * Sin cambios de reglas: mismas validaciones y mensajes que antes.
  */
+import { callAssertNotLastActiveAdminRpc } from "./userStatusRpc";
 import type { InviteUserInput } from "./userAdmin.functions";
 
 type Guards = typeof import("@/lib/server/adminGuards.server");
@@ -112,7 +113,8 @@ export async function assertResettableTarget(
 
 
 /**
- * El invariante "queda al menos un administrador activo" se evalúa POR empresa:
+ * El invariante "queda al menos un administrador activo" se evalúa POR empresa
+ * bajo locks `FOR UPDATE` en base de datos (`assert_not_last_active_admin`):
  * los admins de otras organizaciones no cubren a la empresa del objetivo.
  */
 export async function assertNotLastActiveAdmin(
@@ -121,43 +123,25 @@ export async function assertNotLastActiveAdmin(
   userId: string,
   organizationId: string,
 ): Promise<void> {
-  const { data: targetAdmin } = await admin
-    .from("user_roles")
-    .select("user_id")
-    .eq("user_id", userId)
-    .eq("role", "admin")
-    .maybeSingle();
+  const { error } = await callAssertNotLastActiveAdminRpc(admin, {
+    _target_user_id: userId,
+    _organization_id: organizationId,
+  });
+  if (!error) return;
 
-  if (!targetAdmin) return;
-
-  const { data: orgMembers } = await admin
-    .from("organization_memberships")
-    .select("auth_user_id")
-    .eq("organization_id", organizationId);
-  const memberIds = (orgMembers ?? []).map((m) => m.auth_user_id);
-
-  const { data: otherAdmins } = await admin
-    .from("user_roles")
-    .select("user_id")
-    .eq("role", "admin")
-    .neq("user_id", userId)
-    .in("user_id", memberIds.length > 0 ? memberIds : [userId]);
-
-  const otherIds = (otherAdmins ?? []).map((a) => a.user_id);
-  let activeOthers = 0;
-  if (otherIds.length > 0) {
-    const { count } = await admin
-      .from("profiles")
-      .select("user_id", { count: "exact", head: true })
-      .in("user_id", otherIds)
-      .eq("is_active", true);
-    activeOthers = count ?? 0;
-  }
-
-  if (activeOthers === 0) {
+  const message = error.message ?? "";
+  if (message.includes("LAST_ADMIN_CANNOT_BE_DEACTIVATED")) {
     throw new g.HttpError(
       400,
       "LAST_ADMIN_CANNOT_BE_DEACTIVATED: no puedes desactivar al último administrador activo.",
     );
   }
+  if (message.includes("TARGET_NOT_IN_ORGANIZATION")) {
+    throw new g.HttpError(404, "Usuario no encontrado en tu empresa");
+  }
+  console.error("[toggle-user-status] assert_not_last_active_admin failed:", error);
+  throw new g.HttpError(
+    500,
+    "No se pudo verificar si hay otro administrador activo en esta empresa.",
+  );
 }

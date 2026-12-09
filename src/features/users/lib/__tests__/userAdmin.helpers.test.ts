@@ -118,41 +118,42 @@ describe("userAdmin.helpers", () => {
     await expect(assertResettableTarget(g, admin, TARGET_ID, CALLER_ID, ORG_ID)).resolves.toBeUndefined();
   });
 
-  it("blocks deactivating the last active admin of the organization while allowing others", async () => {
+  it("delegates last-active-admin invariant to locked DB RPC and preserves error contracts", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const g = makeGuards();
-    const buildAdmin = (isAdmin: boolean, otherAdmins: string[], activeOthers: number) => ({
-      from: (table: string) => {
-        if (table === "user_roles") {
-          return {
-            select: () => ({
-              eq: (_col: string, val: string) => {
-                if (val === TARGET_ID) {
-                  return { eq: () => ({ maybeSingle: async () => ({ data: isAdmin ? { user_id: TARGET_ID } : null }) }) };
-                }
-                return {
-                  neq: () => ({
-                    in: async () => ({ data: otherAdmins.map((id) => ({ user_id: id })) }),
-                  }),
-                };
-              },
-            }),
-          };
-        }
-        if (table === "organization_memberships") {
-          return { select: () => ({ eq: async () => ({ data: [{ auth_user_id: TARGET_ID }, ...otherAdmins.map((id) => ({ auth_user_id: id }))] }) }) };
-        }
-        return { select: () => ({ in: () => ({ eq: async () => ({ count: activeOthers }) }) }) };
-      },
-    } as unknown as AdminClient);
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({
+        error: {
+          message: "LAST_ADMIN_CANNOT_BE_DEACTIVATED: no puedes desactivar al último administrador activo.",
+        },
+      })
+      .mockResolvedValueOnce({ error: { message: "TARGET_NOT_IN_ORGANIZATION" } })
+      .mockResolvedValueOnce({ error: { message: "connection lost" } });
 
-    await expect(assertNotLastActiveAdmin(g, buildAdmin(false, [], 0), TARGET_ID, ORG_ID)).resolves.toBeUndefined();
+    const admin = { rpc } as unknown as AdminClient;
+
+    await expect(assertNotLastActiveAdmin(g, admin, TARGET_ID, ORG_ID)).resolves.toBeUndefined();
+    expect(rpc).toHaveBeenCalledWith("assert_not_last_active_admin", {
+      _target_user_id: TARGET_ID,
+      _organization_id: ORG_ID,
+    });
+
     await expectHttpAsync(
-      () => assertNotLastActiveAdmin(g, buildAdmin(true, ["40000000-0000-4000-8000-000000000001"], 0), TARGET_ID, ORG_ID),
+      () => assertNotLastActiveAdmin(g, admin, TARGET_ID, ORG_ID),
       400,
-      /LAST_ADMIN_CANNOT_BE_DEACTIVATED/,
+      /LAST_ADMIN_CANNOT_BE_DEACTIVATED: no puedes desactivar al último administrador activo\./,
     );
-    await expect(
-      assertNotLastActiveAdmin(g, buildAdmin(true, ["40000000-0000-4000-8000-000000000001"], 1), TARGET_ID, ORG_ID),
-    ).resolves.toBeUndefined();
+    await expectHttpAsync(
+      () => assertNotLastActiveAdmin(g, admin, TARGET_ID, ORG_ID),
+      404,
+      /Usuario no encontrado en tu empresa/,
+    );
+    await expectHttpAsync(
+      () => assertNotLastActiveAdmin(g, admin, TARGET_ID, ORG_ID),
+      500,
+      /No se pudo verificar/,
+    );
+    errSpy.mockRestore();
   });
 });
