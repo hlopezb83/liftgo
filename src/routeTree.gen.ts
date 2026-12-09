@@ -12,7 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as MainRouteImport } from './routes/_main'
 import { Route as PortalRouteImport } from './routes/_portal'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as PlatformRouteImport } from './routes/platform'
+import { Route as PlatformRouteRouteImport } from './routes/platform/route'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as MainSplatRouteImport } from './routes/_main/$'
 import { Route as MainAccountsPayableRouteImport } from './routes/_main/accounts-payable'
@@ -40,17 +40,17 @@ import { Route as MainMrrRouteImport } from './routes/_main/mrr'
 import { Route as MainPaymentsRouteImport } from './routes/_main/payments'
 import { Route as MainProspectsRouteImport } from './routes/_main/prospects'
 import { Route as MainReportsRouteImport } from './routes/_main/reports'
-import { Route as PlatformIndexRouteImport } from './routes/platform.index'
-import { Route as PlatformAuditRouteImport } from './routes/platform.audit'
-import { Route as PlatformCatalogsRouteImport } from './routes/platform.catalogs'
-import { Route as PlatformFiscalJobsRouteImport } from './routes/platform.fiscal-jobs'
-import { Route as PlatformIntegrationsRouteImport } from './routes/platform.integrations'
-import { Route as PlatformMonitoringRouteImport } from './routes/platform.monitoring'
-import { Route as PlatformOperatorsRouteImport } from './routes/platform.operators'
-import { Route as PlatformOrganizationsRouteImport } from './routes/platform.organizations'
-import { Route as PlatformSecurityRouteImport } from './routes/platform.security'
-import { Route as PlatformSupportRouteImport } from './routes/platform.support'
-import { Route as PlatformLoginRouteImport } from './routes/platform_.login'
+import { Route as PlatformIndexRouteImport } from './routes/platform/index'
+import { Route as PlatformAuditRouteImport } from './routes/platform/audit'
+import { Route as PlatformCatalogsRouteImport } from './routes/platform/catalogs'
+import { Route as PlatformFiscalJobsRouteImport } from './routes/platform/fiscal-jobs'
+import { Route as PlatformIntegrationsRouteImport } from './routes/platform/integrations'
+import { Route as PlatformMonitoringRouteImport } from './routes/platform/monitoring'
+import { Route as PlatformOperatorsRouteImport } from './routes/platform/operators'
+import { Route as PlatformOrganizationsRouteImport } from './routes/platform/organizations'
+import { Route as PlatformSecurityRouteImport } from './routes/platform/security'
+import { Route as PlatformSupportRouteImport } from './routes/platform/support'
+import { Route as PlatformLoginRouteImport } from './routes/platform_/login'
 import { Route as PortalLoginRouteImport } from './routes/portal.login'
 import { Route as MainBookingsIndexRouteImport } from './routes/_main/bookings.index'
 import { Route as MainBookingsIdRouteImport } from './routes/_main/bookings.$id'
@@ -95,8 +95,8 @@ import { Route as PortalPortalEstadoCuentaRouteImport } from './routes/_portal/p
 import { Route as PortalPortalLeaderboardRouteImport } from './routes/_portal/portal.leaderboard'
 import { Route as PortalPortalMisReportesRouteImport } from './routes/_portal/portal.mis-reportes'
 import { Route as PortalPortalRentalsRouteImport } from './routes/_portal/portal.rentals'
-import { Route as PlatformCatalogsImportRouteImport } from './routes/platform.catalogs_.import'
-import { Route as PlatformOrganizationsOrganizationIdRouteImport } from './routes/platform.organizations_.$organizationId'
+import { Route as PlatformCatalogsImportRouteImport } from './routes/platform/catalogs_.import'
+import { Route as PlatformOrganizationsOrganizationIdRouteImport } from './routes/platform/organizations_.$organizationId'
 import { Route as MainContractsIdIndexRouteImport } from './routes/_main/contracts.$id.index'
 import { Route as MainContractsIdEditRouteImport } from './routes/_main/contracts.$id.edit'
 import { Route as MainFleetIdIndexRouteImport } from './routes/_main/fleet.$id.index'
@@ -125,7 +125,7 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PlatformRoute = PlatformRouteImport.update({
+const PlatformRouteRoute = PlatformRouteRouteImport.update({
   id: '/platform',
   path: '/platform',
   getParentRoute: () => rootRouteImport,
@@ -268,52 +268,52 @@ const MainReportsRoute = MainReportsRouteImport.update({
 const PlatformIndexRoute = PlatformIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformAuditRoute = PlatformAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformCatalogsRoute = PlatformCatalogsRouteImport.update({
   id: '/catalogs',
   path: '/catalogs',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformFiscalJobsRoute = PlatformFiscalJobsRouteImport.update({
   id: '/fiscal-jobs',
   path: '/fiscal-jobs',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformIntegrationsRoute = PlatformIntegrationsRouteImport.update({
   id: '/integrations',
   path: '/integrations',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformMonitoringRoute = PlatformMonitoringRouteImport.update({
   id: '/monitoring',
   path: '/monitoring',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformOperatorsRoute = PlatformOperatorsRouteImport.update({
   id: '/operators',
   path: '/operators',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformOrganizationsRoute = PlatformOrganizationsRouteImport.update({
   id: '/organizations',
   path: '/organizations',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformSecurityRoute = PlatformSecurityRouteImport.update({
   id: '/security',
   path: '/security',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformSupportRoute = PlatformSupportRouteImport.update({
   id: '/support',
   path: '/support',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformLoginRoute = PlatformLoginRouteImport.update({
   id: '/platform_/login',
@@ -551,13 +551,13 @@ const PortalPortalRentalsRoute = PortalPortalRentalsRouteImport.update({
 const PlatformCatalogsImportRoute = PlatformCatalogsImportRouteImport.update({
   id: '/catalogs_/import',
   path: '/catalogs/import',
-  getParentRoute: () => PlatformRoute,
+  getParentRoute: () => PlatformRouteRoute,
 } as any)
 const PlatformOrganizationsOrganizationIdRoute =
   PlatformOrganizationsOrganizationIdRouteImport.update({
     id: '/organizations_/$organizationId',
     path: '/organizations/$organizationId',
-    getParentRoute: () => PlatformRoute,
+    getParentRoute: () => PlatformRouteRoute,
   } as any)
 const MainContractsIdIndexRoute = MainContractsIdIndexRouteImport.update({
   id: '/contracts/$id/',
@@ -635,9 +635,9 @@ const PortalPortalInvoicesIdPagoRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/platform': typeof PlatformRouteRouteWithChildren
   '/': typeof MainIndexRoute
   '/auth': typeof AuthRoute
-  '/platform': typeof PlatformRouteWithChildren
   '/$': typeof MainSplatRoute
   '/accounts-payable': typeof MainAccountsPayableRoute
   '/activity': typeof MainActivityRoute
@@ -839,10 +839,10 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/platform': typeof PlatformRouteRouteWithChildren
   '/_main': typeof MainRouteWithChildren
   '/_portal': typeof PortalRouteWithChildren
   '/auth': typeof AuthRoute
-  '/platform': typeof PlatformRouteWithChildren
   '/_main/$': typeof MainSplatRoute
   '/_main/accounts-payable': typeof MainAccountsPayableRoute
   '/_main/activity': typeof MainActivityRoute
@@ -945,9 +945,9 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/platform'
     | '/'
     | '/auth'
-    | '/platform'
     | '/$'
     | '/accounts-payable'
     | '/activity'
@@ -1148,10 +1148,10 @@ export interface FileRouteTypes {
     | '/portal/invoices/$id'
   id:
     | '__root__'
+    | '/platform'
     | '/_main'
     | '/_portal'
     | '/auth'
-    | '/platform'
     | '/_main/$'
     | '/_main/accounts-payable'
     | '/_main/activity'
@@ -1253,10 +1253,10 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  PlatformRouteRoute: typeof PlatformRouteRouteWithChildren
   MainRoute: typeof MainRouteWithChildren
   PortalRoute: typeof PortalRouteWithChildren
   AuthRoute: typeof AuthRoute
-  PlatformRoute: typeof PlatformRouteWithChildren
   PlatformLoginRoute: typeof PlatformLoginRoute
   PortalLoginRoute: typeof PortalLoginRoute
   ApiPublicCronSyncBanxicoFxRoute: typeof ApiPublicCronSyncBanxicoFxRoute
@@ -1289,7 +1289,7 @@ declare module '@tanstack/react-router' {
       id: '/platform'
       path: '/platform'
       fullPath: '/platform'
-      preLoaderRoute: typeof PlatformRouteImport
+      preLoaderRoute: typeof PlatformRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_main/': {
@@ -1486,70 +1486,70 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/platform/'
       preLoaderRoute: typeof PlatformIndexRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/audit': {
       id: '/platform/audit'
       path: '/audit'
       fullPath: '/platform/audit'
       preLoaderRoute: typeof PlatformAuditRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/catalogs': {
       id: '/platform/catalogs'
       path: '/catalogs'
       fullPath: '/platform/catalogs'
       preLoaderRoute: typeof PlatformCatalogsRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/fiscal-jobs': {
       id: '/platform/fiscal-jobs'
       path: '/fiscal-jobs'
       fullPath: '/platform/fiscal-jobs'
       preLoaderRoute: typeof PlatformFiscalJobsRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/integrations': {
       id: '/platform/integrations'
       path: '/integrations'
       fullPath: '/platform/integrations'
       preLoaderRoute: typeof PlatformIntegrationsRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/monitoring': {
       id: '/platform/monitoring'
       path: '/monitoring'
       fullPath: '/platform/monitoring'
       preLoaderRoute: typeof PlatformMonitoringRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/operators': {
       id: '/platform/operators'
       path: '/operators'
       fullPath: '/platform/operators'
       preLoaderRoute: typeof PlatformOperatorsRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/organizations': {
       id: '/platform/organizations'
       path: '/organizations'
       fullPath: '/platform/organizations'
       preLoaderRoute: typeof PlatformOrganizationsRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/security': {
       id: '/platform/security'
       path: '/security'
       fullPath: '/platform/security'
       preLoaderRoute: typeof PlatformSecurityRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/support': {
       id: '/platform/support'
       path: '/support'
       fullPath: '/platform/support'
       preLoaderRoute: typeof PlatformSupportRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform_/login': {
       id: '/platform_/login'
@@ -1871,14 +1871,14 @@ declare module '@tanstack/react-router' {
       path: '/catalogs/import'
       fullPath: '/platform/catalogs/import'
       preLoaderRoute: typeof PlatformCatalogsImportRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/platform/organizations_/$organizationId': {
       id: '/platform/organizations_/$organizationId'
       path: '/organizations/$organizationId'
       fullPath: '/platform/organizations/$organizationId'
       preLoaderRoute: typeof PlatformOrganizationsOrganizationIdRouteImport
-      parentRoute: typeof PlatformRoute
+      parentRoute: typeof PlatformRouteRoute
     }
     '/_main/contracts/$id/': {
       id: '/_main/contracts/$id/'
@@ -1980,6 +1980,41 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface PlatformRouteRouteChildren {
+  PlatformAuditRoute: typeof PlatformAuditRoute
+  PlatformCatalogsRoute: typeof PlatformCatalogsRoute
+  PlatformFiscalJobsRoute: typeof PlatformFiscalJobsRoute
+  PlatformIntegrationsRoute: typeof PlatformIntegrationsRoute
+  PlatformMonitoringRoute: typeof PlatformMonitoringRoute
+  PlatformOperatorsRoute: typeof PlatformOperatorsRoute
+  PlatformOrganizationsRoute: typeof PlatformOrganizationsRoute
+  PlatformSecurityRoute: typeof PlatformSecurityRoute
+  PlatformSupportRoute: typeof PlatformSupportRoute
+  PlatformIndexRoute: typeof PlatformIndexRoute
+  PlatformCatalogsImportRoute: typeof PlatformCatalogsImportRoute
+  PlatformOrganizationsOrganizationIdRoute: typeof PlatformOrganizationsOrganizationIdRoute
+}
+
+const PlatformRouteRouteChildren: PlatformRouteRouteChildren = {
+  PlatformAuditRoute: PlatformAuditRoute,
+  PlatformCatalogsRoute: PlatformCatalogsRoute,
+  PlatformFiscalJobsRoute: PlatformFiscalJobsRoute,
+  PlatformIntegrationsRoute: PlatformIntegrationsRoute,
+  PlatformMonitoringRoute: PlatformMonitoringRoute,
+  PlatformOperatorsRoute: PlatformOperatorsRoute,
+  PlatformOrganizationsRoute: PlatformOrganizationsRoute,
+  PlatformSecurityRoute: PlatformSecurityRoute,
+  PlatformSupportRoute: PlatformSupportRoute,
+  PlatformIndexRoute: PlatformIndexRoute,
+  PlatformCatalogsImportRoute: PlatformCatalogsImportRoute,
+  PlatformOrganizationsOrganizationIdRoute:
+    PlatformOrganizationsOrganizationIdRoute,
+}
+
+const PlatformRouteRouteWithChildren = PlatformRouteRoute._addFileChildren(
+  PlatformRouteRouteChildren,
+)
 
 interface MainRouteChildren {
   MainSplatRoute: typeof MainSplatRoute
@@ -2165,46 +2200,11 @@ const PortalRouteChildren: PortalRouteChildren = {
 const PortalRouteWithChildren =
   PortalRoute._addFileChildren(PortalRouteChildren)
 
-interface PlatformRouteChildren {
-  PlatformAuditRoute: typeof PlatformAuditRoute
-  PlatformCatalogsRoute: typeof PlatformCatalogsRoute
-  PlatformFiscalJobsRoute: typeof PlatformFiscalJobsRoute
-  PlatformIntegrationsRoute: typeof PlatformIntegrationsRoute
-  PlatformMonitoringRoute: typeof PlatformMonitoringRoute
-  PlatformOperatorsRoute: typeof PlatformOperatorsRoute
-  PlatformOrganizationsRoute: typeof PlatformOrganizationsRoute
-  PlatformSecurityRoute: typeof PlatformSecurityRoute
-  PlatformSupportRoute: typeof PlatformSupportRoute
-  PlatformIndexRoute: typeof PlatformIndexRoute
-  PlatformCatalogsImportRoute: typeof PlatformCatalogsImportRoute
-  PlatformOrganizationsOrganizationIdRoute: typeof PlatformOrganizationsOrganizationIdRoute
-}
-
-const PlatformRouteChildren: PlatformRouteChildren = {
-  PlatformAuditRoute: PlatformAuditRoute,
-  PlatformCatalogsRoute: PlatformCatalogsRoute,
-  PlatformFiscalJobsRoute: PlatformFiscalJobsRoute,
-  PlatformIntegrationsRoute: PlatformIntegrationsRoute,
-  PlatformMonitoringRoute: PlatformMonitoringRoute,
-  PlatformOperatorsRoute: PlatformOperatorsRoute,
-  PlatformOrganizationsRoute: PlatformOrganizationsRoute,
-  PlatformSecurityRoute: PlatformSecurityRoute,
-  PlatformSupportRoute: PlatformSupportRoute,
-  PlatformIndexRoute: PlatformIndexRoute,
-  PlatformCatalogsImportRoute: PlatformCatalogsImportRoute,
-  PlatformOrganizationsOrganizationIdRoute:
-    PlatformOrganizationsOrganizationIdRoute,
-}
-
-const PlatformRouteWithChildren = PlatformRoute._addFileChildren(
-  PlatformRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
+  PlatformRouteRoute: PlatformRouteRouteWithChildren,
   MainRoute: MainRouteWithChildren,
   PortalRoute: PortalRouteWithChildren,
   AuthRoute: AuthRoute,
-  PlatformRoute: PlatformRouteWithChildren,
   PlatformLoginRoute: PlatformLoginRoute,
   PortalLoginRoute: PortalLoginRoute,
   ApiPublicCronSyncBanxicoFxRoute: ApiPublicCronSyncBanxicoFxRoute,
