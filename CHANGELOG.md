@@ -1,3 +1,9 @@
+## [8.59.5] - 2026-12-14
+
+- Actualización de seguridad: Node.js 26.13.0 → 26.15.0 LTS (`.node-version`, `.nvmrc` y piso de Node 26 en `engines`), Vite 8.3.6 → 8.3.8 (GHSA-p4f5-76q4-ffq7) y override de Rolldown 1.2.16 → 1.2.18, igual que el manifiesto oficial de Vite 8.3.8. `bun.lock` se regeneró con Bun 1.4.4 y sólo cambia en Vite, Rolldown y sus binarios.
+- La aserción de seguridad de dependencias exige Vite 8.3.8; no se eliminó ninguna. React, React DOM, TypeScript, el plugin de React, Bun y las demás dependencias no cambian. Sin cambios de backend, migraciones, datos ni lógica de negocio.
+- Verificación en Lovable (Node 26.15.0, Bun 1.4.4): instalación congelada, 39/39 pruebas de dependencias, ESLint, typecheck y build SSR/Workers aprobados. Vitest: 7,481 aprobadas y 10 fallidas, todas en `previewAuthStorage.test.ts`, que fallan igual con Vite 8.3.6 (fallo previo, ajeno a este cambio). Validación completa pendiente en CI.
+
 ## [8.59.4] - 2026-12-02
 
 - Se aplicó intacta la migración 0159 (Facturapi 6, Fase 5) y después el recibo portátil 0160, exclusivamente de aserciones, sin duplicar DDL ni escribir datos ni permisos.

@@ -18,7 +18,7 @@ const coreRequire = createRequire(require.resolve("@esbuild-kit/core-utils"));
 const typographyRequire = createRequire(require.resolve("@tailwindcss/typography"));
 
 test("Vite's exact declaration, override and installed consumer copies stay aligned", () => {
-  assert.equal(manifest.devDependencies.vite, "8.3.6");
+  assert.equal(manifest.devDependencies.vite, "8.3.8");
   assert.equal(manifest.overrides.vite, manifest.devDependencies.vite);
   for (const parent of [require, createRequire(require.resolve("vitest")),
     createRequire(require.resolve("@lovable.dev/vite-tanstack-config"))]) {

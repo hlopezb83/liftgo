@@ -18,7 +18,7 @@ Consulta las versiones y scripts exactos en `package.json`.
 
 ## Requisitos y comandos
 
-Desarrollo y CI usan Node.js **26.13.0 LTS** y Bun **1.4.4**. Los pines están en
+Desarrollo y CI usan Node.js **26.15.0 LTS** y Bun **1.4.4**. Los pines están en
 `.node-version`, `.nvmrc`, `.bun-version` y `package.json`; CI usa esas mismas
 versiones. Instala los runtimes oficiales o selecciónalos con tu gestor local
 de versiones y comprueba `node --version` y `bun --version` antes de instalar.
@@ -46,8 +46,8 @@ explícitamente. Bun sigue siendo el gestor de dependencias.
 
 El preview de Lovable observado el 30-oct-2026 usa Node **22.23.4** e ignora
 los pins del repositorio; el runtime del build de publicación no es observable.
-`engines.node` admite `^22.23.4 || ^24.22.1 || ^26.13.0` para conservar ese
-preview, mientras desarrollo/CI seleccionan 26.13.0. No se introducen APIs
+`engines.node` admite `^22.23.4 || ^24.22.1 || ^26.15.0` para conservar ese
+preview, mientras desarrollo/CI seleccionan 26.15.0. No se introducen APIs
 exclusivas de Node 26: la migración del host sigue sin verificar. El SSR
 desplegado es un Worker de Cloudflare, no un proceso Node 26; las funciones
 Edge conservan Deno **2.9.8**.
