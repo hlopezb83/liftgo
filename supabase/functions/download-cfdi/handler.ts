@@ -1,5 +1,6 @@
 // Pure handler for download-cfdi, deps-injected for testability.
 // SIN cambio de comportamiento observable respecto al Deno.serve original.
+import { enforceRateLimit } from "../_shared/auth.ts";
 import { handleCors } from "../_shared/cors.ts";
 import {
   createRequestDiagnostics,
@@ -18,7 +19,6 @@ import {
   type DlFormat,
   type DownloadCfdiDeps as BaseDownloadCfdiDeps,
   type DownloadSupabaseLike,
-  enforceRateLimitWithDeps,
   resolvePortalForRole,
 } from "./downloadAuthAndAccess.ts";
 
@@ -120,7 +120,7 @@ export async function handleDownloadCfdi(
     diag.authenticated({ userId: auth.userId, role: auth.role });
     const supabase = auth.supabase;
 
-    const limited = await enforceRateLimitWithDeps(
+    const limited = await enforceRateLimit(
       req,
       supabase,
       "download-cfdi",

@@ -1,4 +1,4 @@
-import { getCorsHeaders } from "../_shared/cors.ts";
+import { authenticateWithDeps } from "../_shared/authWithDeps.ts";
 import { jsonError } from "../_shared/http.ts";
 import {
   assertDocumentOrganization,
@@ -56,117 +56,23 @@ export async function authenticateDownload(
   | { ok: true; userId: string; role: string; supabase: DownloadSupabaseLike }
   | { ok: false; response: Response }
 > {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-  const callerClient = deps.createCallerClient();
-  const token = authHeader.replace("Bearer ", "");
-  const { data, error } = await callerClient.auth.getClaims(token);
-  if (error || !data?.claims) {
-    return { ok: false, response: jsonError(req, 401, "Unauthorized") };
-  }
-  const supabase = deps.createServiceClient();
-  const userId = data.claims.sub as string;
-
-  const profileRes = await supabase
-    .from("profiles")
-    .select("is_active")
-    .eq("user_id", userId)
-    .maybeSingle();
-  const profileErr = (profileRes as { error: unknown }).error;
-  if (profileErr) {
-    console.error(
-      "[auth] profiles lookup failed, fail-closed:",
-      (profileErr as { message?: string })?.message,
-    );
-    return {
-      ok: false,
-      response: jsonError(
-        req,
-        503,
-        "Servicio de verificación de cuenta no disponible. Reintenta en unos segundos.",
-      ),
-    };
-  }
-  const profile = (profileRes as { data: unknown }).data as
-    | { is_active: boolean | null }
-    | null;
-  if (!profile || profile.is_active !== true) {
-    return { ok: false, response: jsonError(req, 403, "Cuenta desactivada") };
-  }
-
-  const roleRes = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .in("role", ALLOWED_ROLES)
-    .maybeSingle();
-  const roleData = (roleRes as { data: unknown }).data as
-    | { role: string }
-    | null;
-  if (!roleData) {
-    return {
-      ok: false,
-      response: jsonError(req, 403, "Forbidden: insufficient role"),
-    };
-  }
-
-  return { ok: true, userId, role: roleData.role, supabase };
-}
-
-export async function enforceRateLimitWithDeps(
-  req: Request,
-  supabase: DownloadSupabaseLike,
-  bucket: string,
-  identifier: string,
-  maxRequests: number,
-  windowSeconds: number,
-): Promise<Response | null> {
-  const res = await supabase.rpc?.("check_and_record_rate_limit", {
-    _bucket: bucket,
-    _identifier: identifier,
-    _max_requests: maxRequests,
-    _window_seconds: windowSeconds,
+  const auth = await authenticateWithDeps({
+    req,
+    createCallerClient: () => deps.createCallerClient(),
+    createServiceClient: deps.createServiceClient,
+    allowedRoles: ALLOWED_ROLES,
+    allowServiceRole: false,
+    logTag: "[download-cfdi]",
   });
-  const error = res?.error;
-  if (error) {
-    console.error(
-      `[rateLimit:${bucket}] RPC error, fail-closed:`,
-      (error as { message?: string })?.message,
-    );
-    return new Response(
-      JSON.stringify({
-        error:
-          "Servicio de control de acceso no disponible. Reintenta en unos segundos.",
-      }),
-      {
-        status: 503,
-        headers: {
-          ...getCorsHeaders(req),
-          "Content-Type": "application/json",
-          "Retry-After": "30",
-        },
-      },
-    );
+  if (!auth.ok) {
+    return { ok: false, response: jsonError(req, auth.status, auth.message) };
   }
-  if (res?.data === false) {
-    return new Response(
-      JSON.stringify({
-        error:
-          `Demasiadas peticiones. Espera unos segundos antes de reintentar (límite ${maxRequests}/${windowSeconds}s).`,
-      }),
-      {
-        status: 429,
-        headers: {
-          ...getCorsHeaders(req),
-          "Content-Type": "application/json",
-          "Retry-After": String(windowSeconds),
-        },
-      },
-    );
-  }
-  return null;
+  return {
+    ok: true,
+    userId: auth.userId,
+    role: auth.role ?? "",
+    supabase: auth.supabase as DownloadSupabaseLike,
+  };
 }
 
 export async function resolvePortalForRole(

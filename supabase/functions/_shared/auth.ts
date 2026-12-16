@@ -122,25 +122,27 @@ export function generateSecurePassword(length = 20): string {
  */
 export async function enforceRateLimit(
   req: Request,
-  adminClient: SupabaseClient,
+  adminClient: Pick<SupabaseLike, "rpc">,
   bucket: string,
   identifier: string,
   maxRequests = 10,
   windowSeconds = 60,
 ): Promise<Response | null> {
-  const { data, error } = await adminClient.rpc("check_and_record_rate_limit", {
+  const res = await adminClient.rpc?.("check_and_record_rate_limit", {
     _bucket: bucket,
     _identifier: identifier,
     _max_requests: maxRequests,
     _window_seconds: windowSeconds,
   });
+  const data = res?.data;
+  const error = res?.error as { message?: string } | null | undefined;
 
   // SEC-M4: fail-closed. Si el RPC del rate limiter falla, rechazamos con 503
   // en vez de continuar sin límite.
-  if (error) {
+  if (!res || error) {
     console.error(
       `[rateLimit:${bucket}] RPC error, fail-closed:`,
-      error.message,
+      error?.message ?? "rpc_unavailable",
     );
     return new Response(
       JSON.stringify({

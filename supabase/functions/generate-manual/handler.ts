@@ -211,10 +211,7 @@ export async function handleGenerateManual<
 
     // SEC: la generación del manual consume muchos créditos de AI; mismo
     // límite que parse-csf (5 req / 60s por usuario).
-    const rateFn = deps.enforceRateLimit ??
-      (enforceRateLimit as unknown as NonNullable<
-        GenerateManualDeps<TClient>["enforceRateLimit"]
-      >);
+    const rateFn = deps.enforceRateLimit ?? enforceRateLimit;
     const limited = await rateFn(
       req,
       supabase,

@@ -1,4 +1,3 @@
-import "@/lib/forms/zodConfig";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { lazy, Suspense, type ReactNode } from "react";
 import { PageFallback } from "@/app-routes/RouteSkeletons";

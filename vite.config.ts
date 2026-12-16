@@ -7,7 +7,9 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import babel from "@rolldown/plugin-babel";
 import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
+import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import { prepareBuildIdentity } from "./scripts/gen-version.mjs";
 import type { NitroConfig, RolldownConfig } from "nitro/types";
@@ -58,6 +60,41 @@ const pdfOutput = {
         test: /[/\\]node_modules[/\\]@react-pdf[/\\]/,
         includeDependenciesRecursively: false,
         maxSize: 420_000,
+      },
+    ],
+  },
+};
+
+const clientOutput = {
+  strictExecutionOrder: true,
+  codeSplitting: {
+    groups: [
+      ...pdfOutput.codeSplitting.groups,
+      // `ui-utils` antes que `recharts` para evitar que utilidades compartidas caigan al chunk de gráficas.
+      {
+        name: "ui-utils",
+        test: /[/\\]node_modules[/\\](?:clsx|tailwind-merge|class-variance-authority)[/\\]/,
+        includeDependenciesRecursively: false,
+      },
+      {
+        name: "recharts",
+        test: /[/\\]node_modules[/\\](?:recharts|d3-[^/\\]+)[/\\]/,
+        includeDependenciesRecursively: false,
+      },
+      {
+        name: "radix",
+        test: /[/\\]node_modules[/\\]@radix-ui[/\\]/,
+        includeDependenciesRecursively: false,
+      },
+      {
+        name: "date-fns",
+        test: /[/\\]node_modules[/\\]date-fns[/\\]/,
+        includeDependenciesRecursively: false,
+      },
+      {
+        name: "icons",
+        test: /[/\\]node_modules[/\\]lucide-react[/\\]/,
+        includeDependenciesRecursively: false,
       },
     ],
   },
@@ -145,7 +182,7 @@ const lovableConfig = defineConfig({
       rolldownOptions: { output: pdfOutput },
     },
     environments: {
-      client: { build: { rolldownOptions: { output: pdfOutput } } },
+      client: { build: { rolldownOptions: { output: clientOutput } } },
     },
     build: {
       sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
@@ -158,6 +195,9 @@ const lovableConfig = defineConfig({
     },
     plugins: [
       releaseIdentityPlugin,
+      babel({
+        presets: [reactCompilerPreset({ target: "19" })],
+      }),
       pdfQueueEvents(),
       // ANALYZE=1 bun run build → /tmp/bundle-stats.html para auditorías de bundle.
       process.env.ANALYZE === "1" &&

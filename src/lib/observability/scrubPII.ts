@@ -1,4 +1,4 @@
-import { RFC_REGEX } from "@/lib/schemas/common";
+import { RFC_REGEX } from "@/lib/fiscal/rfcPattern";
 import { sanitizeRoute } from "./routeContext";
 
 const REDACTED = "[REDACTED]";

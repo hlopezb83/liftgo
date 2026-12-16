@@ -19,6 +19,7 @@
  *   campo antes de correr el pipe):
  *     `type Values = z.input<typeof schema>`.
  */
+import "@/lib/forms/zodConfig";
 import { zodResolver as hookformZodResolver } from "@hookform/resolvers/zod";
 import type { FieldValues, Resolver } from "react-hook-form";
 

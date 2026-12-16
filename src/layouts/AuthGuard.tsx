@@ -59,7 +59,7 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const location = useLocation();
   const inPortal = location.pathname === "/portal" || location.pathname.startsWith("/portal/");
   const recovery = useRecoveryStatus();
-  const platform = usePlatformOperatorStatus();
+  const platform = usePlatformOperatorStatus(!inPortal);
   const platformDestination = platformEntryDestination(location.pathname, location.searchStr);
   // Warm permissions in parallel with organization verification and user role so
   // RoleGuard/HomeRedirect avoid a serial waterfall after OrganizationGate resolves.
