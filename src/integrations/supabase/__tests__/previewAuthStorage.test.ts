@@ -21,8 +21,8 @@ function surface(host: string, framed = true, ancestor = "https://lovable.dev") 
   vi.stubGlobal("location", { hostname: host, ancestorOrigins: [ancestor] });
   vi.stubGlobal("document", { referrer: "" });
   vi.stubGlobal("localStorage", local);
-  return { local, parent, reply: (data: unknown, origin = ancestor) => {
-    for (const listener of listeners) listener({ data, origin });
+  return { local, parent, reply: (data: unknown, origin = ancestor, source: unknown = parent) => {
+    for (const listener of listeners) listener({ data, origin, source });
   } };
 }
 
@@ -87,6 +87,8 @@ describe("published preview auth storage boundary", () => {
     expect(origin).toBe("https://lovable.dev");
     expect(request).toMatchObject({ projectId: PROJECT, type: "lovable-preview-auth:get" });
     reply({ type: "lovable-preview-auth:result", requestId: request.requestId, ok: true, value: "untrusted" }, "https://evil.example");
+    expect(local.getItem("synthetic-session")).toBe("synthetic-value");
+    reply({ type: "lovable-preview-auth:result", requestId: request.requestId, ok: true, value: "wrong-source" }, "https://lovable.dev", {});
     expect(local.getItem("synthetic-session")).toBe("synthetic-value");
     reply({ type: "lovable-preview-auth:result", requestId: request.requestId, ok: true, value: "" });
     expect(await result).toBeNull();
