@@ -1,6 +1,5 @@
 // Endpoint heredado: la ruta preferida es src/lib/feedbackAi.functions.ts.
 // Se conserva endurecido (alcance por empresa) para consumidores antiguos.
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 import { aiChatCompletion } from "../_shared/ai.ts";
 import { enforceRateLimit, requireRole } from "../_shared/auth.ts";
 import {
@@ -23,15 +22,7 @@ function handle(req: Request): Promise<Response> {
         adminClient: auth.adminClient as unknown as SupabaseLike,
       };
     },
-    enforceRateLimit: (request, admin, bucket, id, max, windowSeconds) =>
-      enforceRateLimit(
-        request,
-        admin as unknown as SupabaseClient,
-        bucket,
-        id,
-        max,
-        windowSeconds,
-      ),
+    enforceRateLimit,
     aiChat: aiChatCompletion,
     diagnostics: {
       identify: setVerifiedEdgeIdentity,

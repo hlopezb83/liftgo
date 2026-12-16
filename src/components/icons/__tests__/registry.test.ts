@@ -23,7 +23,7 @@ const CANONICAL_ALIASES = [
   "CalendarIcon", "OverdueIcon", "ClockIcon", "UserIcon", "UsersIcon",
   "CompanyIcon", "SupplierIcon", "SecurityIcon", "InventoryIcon",
   "WaitingPartsIcon", "HistoryIcon", "PhoneIcon", "EmailIcon", "LocationIcon",
-  "BankIcon", "DealIcon", "StampIcon", "SignIcon", "DeliveryIcon",
+  "BankIcon", "StampIcon", "SignIcon", "DeliveryIcon",
   "VerifiedDocIcon", "SettingsIcon", "DashboardIcon",
   "ChartIcon", "TrendingUpIcon", "TrendingDownIcon", "TargetIcon",
   "TrophyIcon", "ActivityIcon", "StarIcon", "HelpIcon", "KeyIcon",

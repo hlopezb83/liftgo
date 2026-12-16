@@ -12,9 +12,11 @@
  * Zod 4: usamos los validadores top-level (`z.email`, `z.uuid`, etc.) por su
  * mejor tree-shaking y por evitar los helpers deprecados de `z.string()`.
  */
+import "@/lib/forms/zodConfig";
 import { z } from "zod";
 import { isValidRegimenFiscalCode, regimenAplicaPersona, tipoPersonaFromRfc } from "@/lib/fiscal/regimenFiscal";
 import { hasValidRfcChecksum } from "@/lib/fiscal/rfcChecksum";
+import { RFC_REGEX } from "@/lib/fiscal/rfcPattern";
 
 // ---------------------------------------------------------------------------
 // Email opcional — acepta cadena vacía o email válido.
@@ -40,7 +42,7 @@ export const optionalEmail = () =>
 // Persona moral: 12 caracteres. Persona física: 13.
 // ---------------------------------------------------------------------------
 
-export const RFC_REGEX = /^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/;
+
 
 /**
  * RFC opcional. Trim + uppercase para normalizar entrada del usuario.

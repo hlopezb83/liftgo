@@ -1,4 +1,4 @@
-import { RFC_REGEX } from "@/lib/schemas/common";
+import { RFC_REGEX } from "@/lib/fiscal/rfcPattern";
 import type { PlatformOrganizationDetail } from "./platformOrganizationDetail.types";
 
 export interface ReadinessItem {

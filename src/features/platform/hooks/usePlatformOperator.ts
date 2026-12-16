@@ -30,14 +30,13 @@ import type {
 } from "../lib/platformOperators.types";
 
 /** `true` sólo si el servidor confirma que el usuario es operador activo. */
-export function usePlatformOperatorStatus() {
+export function usePlatformOperatorStatus(enabled = true) {
   const { user } = useAuth();
   return useQuery({
     queryKey: platformKeys.operator(user?.id),
-    enabled: !!user?.id,
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
-    refetchInterval: 60_000,
+    enabled: enabled && !!user?.id,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
     meta: { silent: true },
     queryFn: async () => {
       const result = await getPlatformOperatorStatusFn();

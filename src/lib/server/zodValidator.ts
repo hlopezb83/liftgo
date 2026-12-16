@@ -1,3 +1,4 @@
+import "@/lib/forms/zodConfig";
 import type { z } from "zod";
 
 /**

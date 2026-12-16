@@ -67,7 +67,7 @@ function makeDeps(opts: {
     ...(opts.service ?? {}),
     selects: {
       profiles: { data: { is_active: true }, error: null },
-      user_roles: { data: { role: opts.role ?? "admin" }, error: null },
+      user_roles: { data: [{ role: opts.role ?? "admin" }], error: null },
       organization_memberships: {
         data: [{ organization_id: ORG_ID, member_type: "internal" }],
         error: null,
@@ -372,7 +372,7 @@ function makePortalDeps(opts: {
   const service = buildSupabaseMock({
     selects: {
       profiles: { data: { is_active: true }, error: null },
-      user_roles: { data: { role: "customer" }, error: null },
+      user_roles: { data: [{ role: "customer" }], error: null },
       organizations: {
         data: [{ id: ORG_ID, is_active: true }, { id: OTHER_ORG_ID }],
         error: null,
