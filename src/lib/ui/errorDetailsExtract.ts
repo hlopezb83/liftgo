@@ -81,13 +81,6 @@ function detailsFromError(error: Error): ExtractedErrorDetails {
       code: i.code,
     }));
   }
-  if (isObject(error)) {
-    const pg = error as unknown as Partial<PostgrestLike> & { status?: number };
-    if (pg.code) out.code = pg.code;
-    if (pg.hint) out.hint = pg.hint;
-    if (pg.details) out.details = pg.details;
-    if (typeof pg.status === "number") out.status = pg.status;
-  }
   return withMetadata(withMetadata(out, error), cause);
 }
 

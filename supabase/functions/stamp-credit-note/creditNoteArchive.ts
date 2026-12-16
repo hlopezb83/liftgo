@@ -1,15 +1,13 @@
+import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import {
   binaryToBytes,
   binaryToText,
   type FacturapiClient,
 } from "../_shared/facturapi/client.ts";
 import { computeStampVariance } from "../_shared/money.ts";
-import { organizationStoragePath } from "../_shared/storagePath.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 
-const BUCKET = "cfdi-files";
-
-export async function archiveCreditNoteFiles(params: {
+export function archiveCreditNoteFiles(params: {
   supabase: SupabaseLike;
   client: FacturapiClient;
   organizationIdRaw: unknown;
@@ -25,63 +23,17 @@ export async function archiveCreditNoteFiles(params: {
     facturApiId,
     cfdiUuid,
   } = params;
-  let xmlPath: string | null = null;
-  let pdfPath: string | null = null;
-
-  try {
-    const xml = await binaryToText(
-      await client.invoices.downloadXml(facturApiId),
-    );
-    const path = organizationStoragePath(
-      organizationIdRaw,
-      `credit-notes/${creditNoteId}/${cfdiUuid}.xml`,
-    );
-    const { error: upErr } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, new Blob([xml], { type: "application/xml" }), {
-        contentType: "application/xml",
-        upsert: true,
-      });
-    if (!upErr) xmlPath = path;
-    else {
-      console.error("[stamp-credit-note] archive xml upload failed", {
-        credit_note_id: creditNoteId,
-        err: upErr,
-      });
-    }
-  } catch (e) {
-    console.error("[stamp-credit-note] archive xml failed", {
-      credit_note_id: creditNoteId,
-      err: e instanceof Error ? e.message : String(e),
-    });
-  }
-
-  try {
-    const bytes = await binaryToBytes(
-      await client.invoices.downloadPdf(facturApiId),
-    );
-    const path = organizationStoragePath(
-      organizationIdRaw,
-      `credit-notes/${creditNoteId}/${cfdiUuid}.pdf`,
-    );
-    const { error: upErr } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, bytes, { contentType: "application/pdf", upsert: true });
-    if (!upErr) pdfPath = path;
-    else {
-      console.error("[stamp-credit-note] archive pdf upload failed", {
-        credit_note_id: creditNoteId,
-        err: upErr,
-      });
-    }
-  } catch (e) {
-    console.error("[stamp-credit-note] archive pdf failed", {
-      credit_note_id: creditNoteId,
-      err: e instanceof Error ? e.message : String(e),
-    });
-  }
-
-  return { xmlPath, pdfPath };
+  return archiveCfdiFiles({
+    supabase,
+    downloadXml: async () =>
+      binaryToText(await client.invoices.downloadXml(facturApiId)),
+    downloadPdf: async () =>
+      binaryToBytes(await client.invoices.downloadPdf(facturApiId)),
+    organizationIdRaw,
+    basePath: `credit-notes/${creditNoteId}/${cfdiUuid}`,
+    logTag: "[stamp-credit-note]",
+    logContext: { credit_note_id: creditNoteId },
+  });
 }
 
 export function evaluateCreditNoteVariance(

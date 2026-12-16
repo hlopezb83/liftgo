@@ -5,11 +5,9 @@ import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { callRpc } from "@/lib/rpc";
 import type { BillingSecretsStatus } from "./queryKeys";
 
-const sel = (s: string): string => s;
 
-const COMPANY_SETTINGS_COLUMNS = sel(
-  "id, rfc, razon_social, regimen_fiscal, lugar_expedicion, created_at, updated_at, facturapi_mode, cxp_approval_threshold_mxn, cash_initial_balance, cash_safety_buffer, allow_e2e_seed, maintenance_buffer_days",
-);
+const COMPANY_SETTINGS_COLUMNS: string = 
+  "id, rfc, razon_social, regimen_fiscal, lugar_expedicion, created_at, updated_at, facturapi_mode, cxp_approval_threshold_mxn, cash_initial_balance, cash_safety_buffer, allow_e2e_seed, maintenance_buffer_days";
 
 /**
  * Multi-organización (tramo 3): `company_settings` está aislada por RLS a la

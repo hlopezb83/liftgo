@@ -1,18 +1,11 @@
 import { lazy, Suspense, useId, useState } from "react";
 import { dateMatchModifiers, type Matcher } from "react-day-picker";
 import { DateHintNote } from "@/components/forms/DateHintNote";
+import { DatePickerDialogShell } from "@/components/forms/DatePickerDialogShell";
 import { MaskedDateInput } from "@/components/forms/MaskedDateInput";
 import { CalendarIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMtyCalendarDate } from "@/lib/date/mtyCalendarDate";
@@ -139,49 +132,32 @@ export function DatePickerField({
           </DialogTrigger>
         </div>
 
-        <DialogContent className="max-w-fit p-0 gap-0">
-          <DialogHeader className="px-5 pt-5 pb-3 border-b">
-            <DialogTitle className="text-base">{label.replace(/\s*\*\s*$/, "")}</DialogTitle>
-            <DialogDescription aria-live="polite" className="text-sm text-muted-foreground font-mono mt-1">{liveLabel}</DialogDescription>
-          </DialogHeader>
-          <div className="p-3">
-            <Suspense fallback={<Skeleton className="h-[290px] w-[280px]" />}>
-              <LazyCalendar
-                mode="single"
-                selected={localDate}
-                month={calendarMonth}
-                onMonthChange={setCalendarMonth}
-                onSelect={(d) => setLocalDate(normalize(d))}
-                disabled={disabled}
-                captionLayout={captionLayout}
-                startMonth={startMonth}
-                endMonth={endMonth}
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige al teclado al control principal al abrir.
-                autoFocus
-                className="pointer-events-auto"
-              />
-            </Suspense>
-          </div>
-          <DialogFooter className="px-5 py-3 border-t flex-row justify-between sm:justify-between gap-2 max-md:[&_button]:min-h-11">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setLocalDate(undefined)}
-              disabled={!localDate}
-            >
-              Limpiar
-            </Button>
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-                Cancelar
-              </Button>
-              <Button type="button" size="sm" onClick={handleApply} disabled={!!required && !localDate}>
-                Aplicar
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
+        <DatePickerDialogShell
+          title={label}
+          liveLabel={liveLabel}
+          canClear={!!localDate}
+          canApply={!required || !!localDate}
+          onClear={() => setLocalDate(undefined)}
+          onCancel={() => setOpen(false)}
+          onApply={handleApply}
+        >
+          <Suspense fallback={<Skeleton className="h-[290px] w-[280px]" />}>
+            <LazyCalendar
+              mode="single"
+              selected={localDate}
+              month={calendarMonth}
+              onMonthChange={setCalendarMonth}
+              onSelect={(d) => setLocalDate(normalize(d))}
+              disabled={disabled}
+              captionLayout={captionLayout}
+              startMonth={startMonth}
+              endMonth={endMonth}
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige al teclado al control principal al abrir.
+              autoFocus
+              className="pointer-events-auto"
+            />
+          </Suspense>
+        </DatePickerDialogShell>
       </Dialog>
       <DateHintNote date={date} id={noteId} />
       {description && <p id={descriptionId} className="text-xs text-muted-foreground">{description}</p>}

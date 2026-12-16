@@ -28,19 +28,11 @@ export class MaintenancePartUnconfirmedError extends Error {
   }
 }
 
-// Local contract for migration0146; generated Supabase types stay unchanged.
-type ConsumptionRpc = (name: "add_maintenance_part_quantity", args: {
-  p_maintenance_log_id: string;
-  p_part_id: string;
-  p_quantity: number;
-}) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
-
 export async function addMaintenancePartQuantity(input: AddMaintenancePartInput): Promise<MaintenancePartReceipt> {
   if (!Number.isSafeInteger(input.quantity_used) || input.quantity_used <= 0) {
     throw Object.assign(new Error("La cantidad adicional debe ser un entero mayor que cero."), { code: "23514" });
   }
-  const rpc = supabase.rpc.bind(supabase) as unknown as ConsumptionRpc;
-  const result = await Promise.resolve(rpc("add_maintenance_part_quantity", {
+  const result = await Promise.resolve(supabase.rpc("add_maintenance_part_quantity", {
     p_maintenance_log_id: input.maintenance_log_id,
     p_part_id: input.part_id,
     p_quantity: input.quantity_used,

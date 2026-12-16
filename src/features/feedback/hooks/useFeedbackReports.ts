@@ -7,15 +7,14 @@ import { callRpc } from "@/lib/rpc";
 import { feedbackHistoryKeys, feedbackLeaderboardKeys, feedbackReportKeys } from "../lib/queryKeys";
 import type { FeedbackStatus } from "../lib/constants";
 
-const sel = (s: string): string => s;
 
-const FEEDBACK_REPORT_COLUMNS = sel(
+const FEEDBACK_REPORT_COLUMNS: string = 
   "id, folio, reporter_id, reporter_type, reporter_name, type, module, severity, title, description, screenshot_url, context_json, status, points_awarded, admin_notes, resolved_at, created_at, updated_at"
-);
+;
 
-const FEEDBACK_STATUS_HISTORY_COLUMNS = sel(
+const FEEDBACK_STATUS_HISTORY_COLUMNS: string = 
   "id, report_id, from_status, to_status, changed_by, comment, changed_at"
-);
+;
 
 export type FeedbackReport = Tables<"feedback_reports">;
 

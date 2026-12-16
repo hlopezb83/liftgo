@@ -4,16 +4,14 @@
  * Portados 1:1 desde `supabase/functions/_shared/validate.ts`: mismas reglas,
  * mismos límites. Son funciones puras, sin acceso a base ni a Storage.
  */
+import { isValidUuid } from "@/lib/isValidUuid";
 import type { AppRole } from "./httpError";
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const EMAIL_RE =
   /^[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 export function isUUID(v: unknown): v is string {
-  return typeof v === "string" && UUID_RE.test(v);
+  return isValidUuid(v);
 }
 
 export function isEmail(v: unknown): v is string {

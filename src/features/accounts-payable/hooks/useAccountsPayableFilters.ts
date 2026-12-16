@@ -66,11 +66,11 @@ export function useAccountsPayableFilters(bills: SupplierBillListItem[], options
     isStale,
   } = useTableFilters<SupplierBillListItem, {
     search: { type: "text"; fields: (keyof SupplierBillListItem)[]; accessors: ((b: SupplierBillListItem) => string)[] };
-    status: { type: "enum"; field: "status"; options: string[] };
+    status: { type: "enum"; field: "status"; options: readonly string[] };
     supplierId: { type: "enum"; field: "supplier_id"; options: string[] };
     category: { type: "enum"; field: "category"; options: string[] };
     month: { type: "month"; accessor: (b: SupplierBillListItem) => string };
-    approval: { type: "enum"; field: "approval_status"; options: string[] };
+    approval: { type: "enum"; field: "approval_status"; options: readonly string[] };
     rep: { type: "enum"; options: string[] };
   }>({
     items: bills,
@@ -81,11 +81,11 @@ export function useAccountsPayableFilters(bills: SupplierBillListItem[], options
         fields: ["bill_number", "cfdi_uuid", "folio", "description"],
         accessors: [(b) => b.suppliers?.name ?? ""],
       },
-      status: { type: "enum", field: "status", options: SUPPLIER_BILL_STATUSES as unknown as string[] },
+      status: { type: "enum", field: "status", options: SUPPLIER_BILL_STATUSES },
       supplierId: { type: "enum", field: "supplier_id", options: supplierOptions },
       category: { type: "enum", field: "category", options: Object.keys(EXPENSE_CATEGORY_LABELS) },
       month: { type: "month", accessor: (b) => b.issue_date },
-      approval: { type: "enum", field: "approval_status", options: APPROVAL_STATUSES as unknown as string[] },
+      approval: { type: "enum", field: "approval_status", options: APPROVAL_STATUSES },
       rep: { type: "enum", options: [...REP_OPTIONS] },
     },
   });

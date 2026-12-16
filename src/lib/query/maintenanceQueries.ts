@@ -6,12 +6,10 @@ import { e2eVisibilityFilter, LIST_FETCH_LIMIT } from "@/lib/supabase/constants"
 export type MaintenanceLog = Tables<"maintenance_logs">;
 
 // v7.216.0 (C6): columnas explícitas.
-const sel = (s: string): string => s;
-const MAINTENANCE_LOG_COLUMNS = sel(
+const MAINTENANCE_LOG_COLUMNS: string = 
   "id, forklift_id, supplier_id, service_type, description, cost, manual_cost, " +
   "performed_at, performed_by, next_service_date, work_status, " +
-  "deleted_at, deleted_by, created_at, updated_at",
-);
+  "deleted_at, deleted_by, created_at, updated_at";
 
 export const maintenanceLogQueries = defineEntityQueries<"maintenance_logs", MaintenanceLog[], never>(
   "maintenance_logs",

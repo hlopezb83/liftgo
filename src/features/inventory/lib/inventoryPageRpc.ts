@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { typedRpc } from "@/lib/rpc";
 import type { PartInventory } from "../hooks/usePartsInventory";
 
 /** Local contracts for migrations 0132/0142/0147; generated DB types stay untouched. */
@@ -15,14 +16,8 @@ export interface InventoryPageRpcArgs {
   /** Required-mode overload: maintenance/full, positive stock before count and range. */
   p_maintenance_stock?: true;
 }
-type RpcResult = { data: unknown; error: { message: string; code?: string } | null };
-type RpcQuery = PromiseLike<RpcResult> & { abortSignal(signal: AbortSignal): PromiseLike<RpcResult> };
-type PageRpc = (fn: "get_inventory_page", args: InventoryPageRpcArgs) => RpcQuery;
-
 export function callInventoryPageRpc(args: InventoryPageRpcArgs, signal: AbortSignal) {
-  // Same authenticated SDK client, without weakening the generated schema globally.
-  const rpc = supabase.rpc.bind(supabase) as unknown as PageRpc;
-  return rpc("get_inventory_page", args).abortSignal(signal);
+  return typedRpc(supabase, "get_inventory_page", args).abortSignal(signal);
 }
 
 export const inventoryItemSchema = z.object({

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidUuid } from "@/lib/isValidUuid";
 
 /**
  * Schema del formulario de cancelación de CFDI.
@@ -16,9 +17,6 @@ import { z } from "zod";
  */
 const REBILL_REASON_MIN = 5;
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export const cancelCfdiSchema = z
   .object({
     motive: z.string().min(1),
@@ -28,7 +26,7 @@ export const cancelCfdiSchema = z
     rebillReason: z.string().default(""),
   })
   .refine(
-    (v) => v.motive !== "01" || UUID_RE.test(v.substitutionUuid.trim()),
+    (v) => v.motive !== "01" || isValidUuid(v.substitutionUuid.trim()),
     {
       path: ["substitutionUuid"],
       message: "UUID inválido",

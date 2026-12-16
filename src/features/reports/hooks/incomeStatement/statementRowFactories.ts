@@ -7,7 +7,7 @@ import {
   EXPENSE_CATEGORY_LABELS, DIRECT_COST_CATEGORIES, OPERATING_EXPENSE_GROUPS,
 } from "./types";
 
-interface RowTotals {
+export interface RowTotals {
   revenue: number; revenueRentalBooked: number; revenueRentalUnbooked: number; revenueSales: number;
   revenueOtherServices: number;
   revenueDamageRecovery: number;

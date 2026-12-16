@@ -1,15 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ForkliftBrief, PortalPage, RpcPagePayload } from "./customerPortal.types";
 
-const sel = (s: string): string => s;
 
-export const PORTAL_CUSTOMER_COLUMNS = sel("id, name, rfc, domicilio_fiscal_cp");
-export const PORTAL_BOOKING_COLUMNS = sel("id, forklift_id, start_date, end_date, status");
+export const PORTAL_CUSTOMER_COLUMNS: string = "id, name, rfc, domicilio_fiscal_cp";
+export const PORTAL_BOOKING_COLUMNS: string = "id, forklift_id, start_date, end_date, status";
 // v7.216.0 (C6): columnas explícitas — sólo las que consume la UI del portal
 // (PortalStatement, PortalInvoiceDetail, PortalInvoicePayment).
-export const PORTAL_PAYMENT_COLUMNS = sel(
-  "id, invoice_id, payment_date, payment_method, reference_number, amount, invoices(invoice_number)",
-);
+export const PORTAL_PAYMENT_COLUMNS: string = 
+  "id, invoice_id, payment_date, payment_method, reference_number, amount, invoices(invoice_number)";
 
 export function parseRpcPage<T>(data: unknown): PortalPage<T> {
   const payload = (data ?? {}) as RpcPagePayload<T>;

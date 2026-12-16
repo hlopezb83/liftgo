@@ -5,9 +5,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { mechanicKeys } from "../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
-const MECHANIC_COLUMNS = sel("id, name, phone, email, specialization, is_active, notes, created_at, updated_at");
+const MECHANIC_COLUMNS: string = "id, name, phone, email, specialization, is_active, notes, created_at, updated_at";
 
 export type Mechanic = Tables<"mechanics">;
 

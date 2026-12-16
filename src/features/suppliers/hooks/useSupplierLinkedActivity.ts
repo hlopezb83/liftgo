@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { maintenanceLogKeys, supplierBillKeys } from "@/lib/query/entityKeys";
 import { e2eVisibilityFilter, LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
+import { fetchAllPages } from "@/lib/supabase/fetchAllPages";
 
 export type SupplierLinkedBill = Pick<Tables<"supplier_bills">,
   "id" | "supplier_id" | "organization_id" | "issue_date" | "category" | "description" | "total" | "currency" | "exchange_rate" | "status"
@@ -23,19 +24,18 @@ async function readSupplierPages<T extends SupplierRow>(
   readPage: (from: number, supplier: string, organization: string) => PromiseLike<{ data: T[] | null; error: unknown }>,
 ): Promise<T[]> {
   if (!supplierId || !organizationId) throw new Error("No se pudo verificar el proveedor y su empresa.");
-  const rows: T[] = [];
-  for (let from = 0; ; from += LIST_PAGE_LIMIT) {
-    signal.throwIfAborted();
-    const { data, error } = await readPage(from, supplierId, organizationId);
-    signal.throwIfAborted();
-    if (error) throw error;
-    const page = data ?? [];
-    if (page.some(row => row.supplier_id !== supplierId || row.organization_id !== organizationId)) {
-      throw new Error("El historial recibido no corresponde al proveedor de esta empresa.");
-    }
-    rows.push(...page);
-    if (page.length < LIST_PAGE_LIMIT) return rows;
-  }
+  return fetchAllPages<T>(
+    (from) => readPage(from, supplierId, organizationId),
+    {
+      pageSize: LIST_PAGE_LIMIT,
+      signal,
+      onPage: (page) => {
+        if (page.some((row) => row.supplier_id !== supplierId || row.organization_id !== organizationId)) {
+          throw new Error("El historial recibido no corresponde al proveedor de esta empresa.");
+        }
+      },
+    },
+  );
 }
 
 export function supplierLinkedBillsOptions(supplierId: string | undefined, organizationId: string | undefined) {

@@ -6,11 +6,10 @@ import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { CLABE_REGEX, isValidClabe } from "@/lib/schemas";
 import { supplierBankAccountKeys } from "../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
-const SUPPLIER_BANK_ACCOUNT_COLUMNS = sel(
+const SUPPLIER_BANK_ACCOUNT_COLUMNS: string = 
   "id, supplier_id, bank_name, account_holder, account_number, clabe, currency, notes, is_primary, created_at, updated_at"
-);
+;
 
 export type SupplierBankAccount = Database["public"]["Tables"]["supplier_bank_accounts"]["Row"];
 type SupplierBankAccountValues = {

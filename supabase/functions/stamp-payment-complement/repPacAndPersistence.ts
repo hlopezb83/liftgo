@@ -1,3 +1,4 @@
+import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
   binaryToBytes,
@@ -14,11 +15,9 @@ import {
 } from "../_shared/facturapi/withTimeout.ts";
 import { jsonError, jsonResponse } from "../_shared/http.ts";
 import { assignRepFolio, repFolioPendingMessage } from "../_shared/repFolio.ts";
-import { organizationStoragePath } from "../_shared/storagePath.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import type { PreparedRepContext } from "./repPreparation.ts";
 
-const BUCKET = "cfdi-files";
 const AMBIGUOUS_4XX = new Set([408, 409, 425, 429]);
 
 type RawRepDoc = {
@@ -77,7 +76,7 @@ async function handleRepCreateError(params: {
   );
 }
 
-async function archiveRepFiles(params: {
+function archiveRepFiles(params: {
   supabase: SupabaseLike;
   client: FacturapiClient;
   organizationIdRaw: unknown;
@@ -93,46 +92,17 @@ async function archiveRepFiles(params: {
     repId,
     repUuid,
   } = params;
-  let xmlPath: string | null = null;
-  let pdfPath: string | null = null;
-
-  try {
-    const xmlTxt = await binaryToText(
-      await client.invoices.downloadXml(repId),
-    );
-    const p = organizationStoragePath(
-      organizationIdRaw,
-      `${invoiceIdRaw}/rep-${repUuid}.xml`,
-    );
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(
-      p,
-      new Blob([xmlTxt], { type: "application/xml" }),
-      { contentType: "application/xml", upsert: true },
-    );
-    if (!upErr) xmlPath = p;
-  } catch (e) {
-    console.error("REP XML download failed:", e);
-  }
-
-  try {
-    const pdfBytes = await binaryToBytes(
-      await client.invoices.downloadPdf(repId),
-    );
-    const p = organizationStoragePath(
-      organizationIdRaw,
-      `${invoiceIdRaw}/rep-${repUuid}.pdf`,
-    );
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(
-      p,
-      pdfBytes,
-      { contentType: "application/pdf", upsert: true },
-    );
-    if (!upErr) pdfPath = p;
-  } catch (e) {
-    console.error("REP PDF download failed:", e);
-  }
-
-  return { xmlPath, pdfPath };
+  return archiveCfdiFiles({
+    supabase,
+    downloadXml: async () =>
+      binaryToText(await client.invoices.downloadXml(repId)),
+    downloadPdf: async () =>
+      binaryToBytes(await client.invoices.downloadPdf(repId)),
+    organizationIdRaw,
+    basePath: `${invoiceIdRaw}/rep-${repUuid}`,
+    logTag: "[stamp-payment-complement]",
+    logContext: { rep_id: repId },
+  });
 }
 
 async function persistNonHitRepStamp({

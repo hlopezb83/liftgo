@@ -44,10 +44,9 @@ const userManualQueries = defineEntityQueries<
   list: (filter) => async () => {
     const selectedVersion = (filter?.selectedVersion as string | null | undefined) ?? null;
     // v7.216.0 (C6): columnas explícitas.
-    const sel = (s: string): string => s;
     let q = supabase
       .from("user_manual")
-      .select(sel("id, version, content, generated_at, updated_at"));
+      .select("id, version, content, generated_at, updated_at");
 
     if (selectedVersion) {
       q = q.eq("id", selectedVersion);
@@ -61,7 +60,7 @@ const userManualQueries = defineEntityQueries<
     const row = data as unknown as { id: string; version: string; content: unknown; generated_at: string; updated_at: string };
     return {
       ...row,
-      content: parseJsonbArray<ManualSection>(row.content as never),
+      content: parseJsonbArray<ManualSection>(row.content),
     } as UserManual;
   },
 });

@@ -82,7 +82,7 @@ export default function QuoteDetail({ LegacyReview }: QuoteDetailProps) {
     );
   }
 
-  const currency = (quote as unknown as { currency?: string }).currency;
+  const currency = quote.currency;
   const showAssignCard = isSale && quote.status === "accepted";
   const canInvoice = !isSale || assignmentStatus.isComplete;
   const invoiceBlockedReason = assignmentStatus.isComplete

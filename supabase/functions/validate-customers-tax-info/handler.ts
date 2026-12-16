@@ -1,19 +1,12 @@
 // Validación masiva de la cartera de clientes contra la Constancia de
 // Situación Fiscal del SAT (vía el endpoint de validación del PAC).
 // No consume timbre. Sólo Admin / Administrativo.
-//
-// Procesa por lotes con pausa entre llamadas para no saturar al PAC y guarda
-// el resultado en `organization_customers.sat_validation_*`. Cada corrida atiende primero
-// a los clientes nunca validados o validados hace más tiempo, de modo que
-// llamadas sucesivas recorren toda la cartera.
 import { handleCors } from "../_shared/cors.ts";
 import { jsonResponse } from "../_shared/http.ts";
-import { sanitizeLegalName } from "../_shared/sanitizeLegalName.ts";
-import { loadFacturapiConfigOutcome } from "../_shared/facturapi/client.ts";
+import { loadOrgFacturapiApiKey } from "../_shared/facturapi/receptorValidation.ts";
 import {
   RFC_PUBLICO_GENERAL,
   type TaxIdValidationError,
-  validateTaxIdWithPac,
 } from "../_shared/facturapi/validateTaxId.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import {
@@ -25,13 +18,17 @@ import {
   createRequestDiagnostics,
   type EdgeDiagnostics,
 } from "../_shared/edgeDiagnostics.ts";
-import { type CustomerRow, missingFieldErrors } from "./customerFields.ts";
+import {
+  type CustomerRow,
+  type OrganizationCustomerLink,
+  type ValidateCustomersSummary,
+  validateCustomerWithPac,
+} from "./customerFields.ts";
 
 export type { SupabaseLike };
 
 const DEFAULT_LIMIT = 40;
 const MAX_LIMIT = 150;
-const DELAY_MS = 150;
 
 export interface ValidateCustomersDeps {
   createCallerClient: (authHeader: string) => CallerLike;
@@ -42,32 +39,136 @@ export interface ValidateCustomersDeps {
   diagnostics?: EdgeDiagnostics;
 }
 
-/** Fila cruda de `organization_customers`: datos fiscales por empresa. */
-interface OrganizationCustomerLink {
-  customer_id: string;
-  alias: string | null;
-  customers: { name: string };
-  razon_social: string | null;
-  rfc: string | null;
-  regimen_fiscal: string | null;
-  domicilio_fiscal_cp: string | null;
-  sat_validation_status: string;
-  sat_validated_at: string | null;
-  updated_at: string;
+async function loadPendingCustomers(params: {
+  supabase: SupabaseLike;
+  organizationId: string;
+  onlyPending: boolean;
+  limit: number;
+  diagnostics: ReturnType<typeof createRequestDiagnostics>;
+}): Promise<
+  | { ok: true; customers: CustomerRow[] }
+  | { ok: false; status: number; message: string }
+> {
+  const { supabase, organizationId, onlyPending, limit, diagnostics } = params;
+  let linksQuery = supabase
+    .from("organization_customers")
+    .select(
+      "customer_id,alias,razon_social,rfc,regimen_fiscal,domicilio_fiscal_cp,sat_validation_status,sat_validated_at,updated_at,customers!inner(name,deleted_at)",
+    )
+    .eq("organization_id", organizationId)
+    .eq("status", "active")
+    .is("customers.deleted_at", null)
+    .not("rfc", "is", null)
+    .neq("rfc", "")
+    .neq("rfc", RFC_PUBLICO_GENERAL);
+  if (onlyPending) {
+    linksQuery = linksQuery.eq("sat_validation_status", "not_validated");
+  }
+  const { data: links, error: linksErr } = await linksQuery
+    .order("sat_validated_at", { ascending: true, nullsFirst: true })
+    .limit(limit);
+  if (linksErr) {
+    diagnostics.capture(linksErr, 500);
+    console.error(
+      "[validate-customers-tax-info] organization_customers query failed",
+    );
+    return {
+      ok: false,
+      status: 500,
+      message: "No se pudo leer la cartera de clientes",
+    };
+  }
+  const orgLinks = (links ?? []) as OrganizationCustomerLink[];
+  return {
+    ok: true,
+    customers: orgLinks.map((link) => ({
+      id: link.customer_id,
+      name: link.alias || link.customers.name,
+      relation_updated_at: link.updated_at,
+      rfc: link.rfc,
+      razon_social: link.razon_social,
+      regimen_fiscal: link.regimen_fiscal,
+      domicilio_fiscal_cp: link.domicilio_fiscal_cp,
+    })),
+  };
 }
 
-interface ValidateCustomersSummary {
-  processed: number;
-  valid: number;
-  mismatch: number;
-  error: number;
-  remaining: number;
-  results: Array<{
-    customer_id: string;
-    name: string;
-    status: "valid" | "mismatch" | "error";
-    errors: TaxIdValidationError[];
-  }>;
+async function persistCustomerValidation(params: {
+  supabase: SupabaseLike;
+  organizationId: string;
+  customer: CustomerRow;
+  status: "valid" | "mismatch" | "error";
+  errors: TaxIdValidationError[];
+  diagnostics: ReturnType<typeof createRequestDiagnostics>;
+}): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+  const { supabase, organizationId, customer, status, errors, diagnostics } =
+    params;
+  const { data: saved, error: saveError } = await supabase
+    .from("organization_customers")
+    .update({
+      sat_validation_status: status,
+      sat_validated_at: new Date().toISOString(),
+      sat_validation_errors: errors,
+    })
+    .eq("organization_id", organizationId)
+    .eq("customer_id", customer.id)
+    .eq("status", "active")
+    .eq("updated_at", customer.relation_updated_at)
+    .select("customer_id");
+  if (saveError) {
+    diagnostics.capture(saveError, 500);
+    console.error("[validate-customers-tax-info] save failed");
+    return {
+      ok: false,
+      status: 500,
+      message: "No se pudo guardar la validación fiscal",
+    };
+  }
+  if (!Array.isArray(saved) || saved.length !== 1) {
+    return {
+      ok: false,
+      status: 409,
+      message:
+        "La ficha fiscal cambió durante la validación. Vuelve a intentarlo.",
+    };
+  }
+  return { ok: true };
+}
+
+async function countRemainingPending(
+  supabase: SupabaseLike,
+  organizationId: string,
+  diagnostics: ReturnType<typeof createRequestDiagnostics>,
+): Promise<
+  { ok: true; remaining: number } | {
+    ok: false;
+    status: number;
+    message: string;
+  }
+> {
+  const { count, error: countError } = await supabase
+    .from("organization_customers")
+    .select("customer_id, customers!inner(id)", {
+      count: "exact",
+      head: true,
+    })
+    .eq("organization_id", organizationId)
+    .eq("status", "active")
+    .is("customers.deleted_at", null)
+    .not("rfc", "is", null)
+    .neq("rfc", "")
+    .neq("rfc", RFC_PUBLICO_GENERAL)
+    .eq("sat_validation_status", "not_validated");
+  if (countError) {
+    diagnostics.capture(countError, 500);
+    console.error("[validate-customers-tax-info] remaining query failed");
+    return {
+      ok: false,
+      status: 500,
+      message: "No se pudo contar la cartera pendiente",
+    };
+  }
+  return { ok: true, remaining: count ?? 0 };
 }
 
 export async function handleValidateCustomers(
@@ -92,22 +193,15 @@ export async function handleValidateCustomers(
       onAuthenticated: diagnostics.authenticated,
     });
     if (!auth.ok) return json({ error: auth.message }, auth.status);
-    const supabase = auth.supabase;
-
-    // Multiempresa · Fase 1: una operación masiva SIEMPRE opera acotada a la
-    // organización del caller. Un JWT service_role no hereda organización de
-    // ningún usuario, así que no puede correr esta validación sin una forma
-    // confiable de derivarla (no existe cron que use este endpoint hoy).
     if (auth.isServiceRole) {
       return json({
         error:
           "Esta operación requiere una sesión de usuario con empresa asignada; no está disponible para procesos automáticos.",
       }, 403);
     }
-    const orgRes = await resolveCallerOrganization(supabase, auth.userId);
-    if (!orgRes.ok) {
-      return json({ error: orgRes.message }, orgRes.status);
-    }
+
+    const orgRes = await resolveCallerOrganization(auth.supabase, auth.userId);
+    if (!orgRes.ok) return json({ error: orgRes.message }, orgRes.status);
     const organizationId = orgRes.organizationId;
     diagnostics.organization(organizationId);
 
@@ -116,52 +210,22 @@ export async function handleValidateCustomers(
     const limit = Number.isFinite(rawLimit)
       ? Math.min(Math.max(Math.trunc(rawLimit), 1), MAX_LIMIT)
       : DEFAULT_LIMIT;
-    const onlyPending = body?.only_pending === true;
 
-    const cfgOutcome = await loadFacturapiConfigOutcome({
-      admin: supabase,
+    const cfg = await loadOrgFacturapiApiKey({
+      admin: auth.supabase,
       env: deps.env,
       organizationId,
     });
-    if (!cfgOutcome.ok) {
-      return json({ error: cfgOutcome.message }, cfgOutcome.status);
-    }
-    const { apiKey } = cfgOutcome;
-    if (!apiKey) {
-      return json({
-        error:
-          `No hay una llave de Facturapi configurada para tu empresa (organization_id: ${organizationId}).`,
-      }, 400);
-    }
+    if (!cfg.ok) return json({ error: cfg.message }, cfg.status);
 
-    // La identidad global aporta sólo el nombre de respaldo. Ficha fiscal,
-    // resultado y llave del PAC pertenecen a la empresa del caller.
-    let linksQuery = supabase
-      .from("organization_customers")
-      .select(
-        "customer_id,alias,razon_social,rfc,regimen_fiscal,domicilio_fiscal_cp,sat_validation_status,sat_validated_at,updated_at,customers!inner(name,deleted_at)",
-      )
-      .eq("organization_id", organizationId)
-      .eq("status", "active")
-      .is("customers.deleted_at", null)
-      .not("rfc", "is", null)
-      .neq("rfc", "")
-      .neq("rfc", RFC_PUBLICO_GENERAL);
-    if (onlyPending) {
-      linksQuery = linksQuery.eq("sat_validation_status", "not_validated");
-    }
-    const { data: links, error: linksErr } = await linksQuery
-      .order("sat_validated_at", { ascending: true, nullsFirst: true })
-      .limit(limit);
-    if (linksErr) {
-      diagnostics.capture(linksErr, 500);
-      console.error(
-        "[validate-customers-tax-info] organization_customers query failed",
-      );
-      return json({ error: "No se pudo leer la cartera de clientes" }, 500);
-    }
-
-    const orgLinks = (links ?? []) as OrganizationCustomerLink[];
+    const loaded = await loadPendingCustomers({
+      supabase: auth.supabase,
+      organizationId,
+      onlyPending: body?.only_pending === true,
+      limit,
+      diagnostics,
+    });
+    if (!loaded.ok) return json({ error: loaded.message }, loaded.status);
 
     const summary: ValidateCustomersSummary = {
       processed: 0,
@@ -171,83 +235,25 @@ export async function handleValidateCustomers(
       remaining: 0,
       results: [],
     };
+    if (loaded.customers.length === 0) return json(summary, 200);
 
-    if (orgLinks.length === 0) {
-      return json(summary, 200);
-    }
-
-    const customers = orgLinks.map((link) => ({
-      id: link.customer_id,
-      name: link.alias || link.customers.name,
-      relation_updated_at: link.updated_at,
-      rfc: link.rfc,
-      razon_social: link.razon_social,
-      regimen_fiscal: link.regimen_fiscal,
-      domicilio_fiscal_cp: link.domicilio_fiscal_cp,
-    } satisfies CustomerRow));
-    for (const c of customers) {
-      let status: "valid" | "mismatch" | "error" = "error";
-      let errors: TaxIdValidationError[] = missingFieldErrors(c);
-
-      if (errors.length === 0) {
-        const outcome = await validateTaxIdWithPac(
-          {
-            tax_id: String(c.rfc).trim().toUpperCase(),
-            legal_name: sanitizeLegalName(
-              String(c.razon_social || c.name || ""),
-            ),
-            tax_system: String(c.regimen_fiscal).trim(),
-            zip: String(c.domicilio_fiscal_cp).trim(),
-          },
-          apiKey,
-          deps.fetchImpl,
-        );
-
-        if (outcome.kind === "valid") {
-          status = "valid";
-          errors = [];
-        } else if (outcome.kind === "mismatch") {
-          status = "mismatch";
-          errors = outcome.errors;
-        } else if (outcome.kind === "timeout") {
-          diagnostics.capture(new Error("PAC validation timed out"), 504);
-          status = "error";
-          errors = [{ path: "", message: outcome.message, code: "TIMEOUT" }];
-        } else {
-          diagnostics.capture(new Error("PAC validation request failed"), 502);
-          status = "error";
-          errors = [{
-            path: "",
-            message: `El PAC respondió ${outcome.status}`,
-            code: "PAC_ERROR",
-          }];
-        }
-        await sleep(DELAY_MS);
-      }
-
-      const { data: saved, error: saveError } = await supabase
-        .from("organization_customers")
-        .update({
-          sat_validation_status: status,
-          sat_validated_at: new Date().toISOString(),
-          sat_validation_errors: errors,
-        })
-        .eq("organization_id", organizationId)
-        .eq("customer_id", c.id)
-        .eq("status", "active")
-        .eq("updated_at", c.relation_updated_at)
-        .select("customer_id");
-      if (saveError) {
-        diagnostics.capture(saveError, 500);
-        console.error("[validate-customers-tax-info] save failed");
-        return json({ error: "No se pudo guardar la validación fiscal" }, 500);
-      }
-      if (!Array.isArray(saved) || saved.length !== 1) {
-        return json({
-          error:
-            "La ficha fiscal cambió durante la validación. Vuelve a intentarlo.",
-        }, 409);
-      }
+    for (const c of loaded.customers) {
+      const { status, errors } = await validateCustomerWithPac({
+        customer: c,
+        apiKey: cfg.apiKey,
+        fetchImpl: deps.fetchImpl,
+        diagnostics,
+        sleep,
+      });
+      const saved = await persistCustomerValidation({
+        supabase: auth.supabase,
+        organizationId,
+        customer: c,
+        status,
+        errors,
+        diagnostics,
+      });
+      if (!saved.ok) return json({ error: saved.message }, saved.status);
 
       summary.processed += 1;
       summary[status] += 1;
@@ -259,26 +265,13 @@ export async function handleValidateCustomers(
       });
     }
 
-    const { count, error: countError } = await supabase
-      .from("organization_customers")
-      .select("customer_id, customers!inner(id)", {
-        count: "exact",
-        head: true,
-      })
-      .eq("organization_id", organizationId)
-      .eq("status", "active")
-      .is("customers.deleted_at", null)
-      .not("rfc", "is", null)
-      .neq("rfc", "")
-      .neq("rfc", RFC_PUBLICO_GENERAL)
-      .eq("sat_validation_status", "not_validated");
-    if (countError) {
-      diagnostics.capture(countError, 500);
-      console.error("[validate-customers-tax-info] remaining query failed");
-      return json({ error: "No se pudo contar la cartera pendiente" }, 500);
-    }
-    summary.remaining = count ?? 0;
-
+    const rem = await countRemainingPending(
+      auth.supabase,
+      organizationId,
+      diagnostics,
+    );
+    if (!rem.ok) return json({ error: rem.message }, rem.status);
+    summary.remaining = rem.remaining;
     return json(summary, 200);
   } catch (err) {
     diagnostics.capture(err, 500);
