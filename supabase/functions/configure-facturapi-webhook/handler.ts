@@ -221,11 +221,11 @@ async function connectWebhook(
   }
   const { error } = await fromOrgTable(admin, "facturapi_webhook_settings")
     .upsert({
-    ...binding,
-    organization_id: organizationId,
-    mode,
-    webhook_id: id,
-  }, { onConflict: "organization_id,mode" });
+      ...binding,
+      organization_id: organizationId,
+      mode,
+      webhook_id: id,
+    }, { onConflict: "organization_id,mode" });
   if (error?.code === "23505") {
     return json({ error: "El webhook ya está vinculado a otra empresa." }, 409);
   }
