@@ -55,8 +55,6 @@ const LEGACY_EDGE_FUNCTIONS_COMPLEXITY = [
 
 const LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN = [
   "supabase/functions/_shared/edgeSentry.ts",
-  "supabase/functions/validate-customers-tax-info/handler.ts",
-  "supabase/functions/validate-receptor-tax-info/handler.ts",
 ];
 
 const ROUTER_COMPAT_RESTRICTION = {

@@ -1,16 +1,13 @@
-import { flexRender, type RowData } from "@tanstack/react-table";
 import type { TableRowAction } from "@/components/dataTable/v2/types";
 import { EmptyRow } from "@/components/feedback/EmptyRow";
-import { Checkbox } from "@/components/ui/checkbox";
-import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { TableBody, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { resolveColumnKind } from "./columnKind";
-import { DataTableRowAction } from "./DataTableRowAction";
-import { canActivateTableRow } from "./rowInteraction";
-import { alignClass } from "./sorting";
+import { DataTableRowCells } from "./DataTableRowCells";
+import { buildRowHandlers } from "./rowInteraction";
 import { useRowHoverIntent } from "./useRowHoverIntent";
 import type { LiftgoRow } from "./types";
-import type { MouseEvent, ReactNode } from "react";
+import type { RowData } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 
 interface Props<T extends RowData> {
   rows: LiftgoRow<T>[];
@@ -28,33 +25,6 @@ interface Props<T extends RowData> {
   rowAction?: TableRowAction<T>;
   rowClassName?: (item: T) => string | undefined;
   onRowHover?: (item: T) => void;
-}
-
-interface RowHandlerCtx<T> {
-  onRowClick?: (item: T) => void;
-  onRowHover?: (item: T) => void;
-  armHover: (item: T) => void;
-  disarmHover: () => void;
-}
-
-function buildRowHandlers<T>(item: T, ctx: RowHandlerCtx<T>) {
-  const { onRowClick, onRowHover, armHover, disarmHover } = ctx;
-  const clickHandlers = onRowClick
-    ? {
-        onClick: (event: MouseEvent<HTMLTableRowElement>) => {
-          if (canActivateTableRow(event)) onRowClick(item);
-        },
-      }
-    : {};
-  const hoverHandlers = onRowHover
-    ? {
-        onMouseEnter: () => armHover(item),
-        onMouseLeave: disarmHover,
-        onFocus: () => armHover(item),
-        onBlur: disarmHover,
-      }
-    : {};
-  return { ...clickHandlers, ...hoverHandlers };
 }
 
 export function DataTableBodyV2<T extends RowData>({
@@ -97,35 +67,13 @@ export function DataTableBodyV2<T extends RowData>({
             )}
             {...buildRowHandlers(item, { onRowClick, onRowHover, armHover, disarmHover })}
           >
-            {showSelection && (
-              <TableCell className="w-10 px-3" onClick={(e) => e.stopPropagation()}>
-                <Checkbox
-                  checked={isSelected}
-                  disabled={!row.getCanSelect()}
-                  onCheckedChange={(value) => row.toggleSelected(!!value)}
-                  aria-label="Seleccionar fila"
-                />
-              </TableCell>
-            )}
-            {row.getVisibleCells().map((cell) => {
-              const meta = cell.column.columnDef.meta;
-              const { align, kindClassName } = resolveColumnKind(meta);
-              return (
-                <TableCell
-                  key={cell.id}
-                  className={cn(
-                    alignClass[align],
-                    kindClassName,
-                    meta?.hideOnMobile && "hidden md:table-cell",
-                    meta?.cellClassName,
-                  )}
-                >
-                  <DataTableRowAction item={item} columnId={cell.column.id} action={rowAction} onActivate={onRowClick}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </DataTableRowAction>
-                </TableCell>
-              );
-            })}
+            <DataTableRowCells
+              row={row}
+              showSelection={showSelection}
+              isSelected={isSelected}
+              rowAction={rowAction}
+              onRowClick={onRowClick}
+            />
           </TableRow>
         );
       })}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { typedRpc } from "@/lib/rpc";
 
 export type DepositStatus = "held" | "applied" | "returned";
 export type ContractDepositSnapshot = {
@@ -35,16 +36,9 @@ const snapshotSchema = z.object({
   deposit_notes: z.string().nullable(),
 });
 
-// Local contract for migration 0143; generated Supabase types stay untouched.
-type DepositRpc = (name: "set_contract_deposit_status_checked", args: {
-  p_contract_id: string; p_expected_updated_at: string; p_status: DepositStatus;
-  p_amount: number | null; p_notes: string | null;
-}) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
-
 export async function setContractDeposit(input: SetContractDepositInput): Promise<ContractDepositSnapshot> {
   if (!input.expectedUpdatedAt) throw new ContractDepositConflictError();
-  const rpc = supabase.rpc.bind(supabase) as unknown as DepositRpc;
-  const { data, error } = await rpc("set_contract_deposit_status_checked", {
+  const { data, error } = await typedRpc(supabase, "set_contract_deposit_status_checked", {
     p_contract_id: input.contractId,
     p_expected_updated_at: input.expectedUpdatedAt,
     p_status: input.status,

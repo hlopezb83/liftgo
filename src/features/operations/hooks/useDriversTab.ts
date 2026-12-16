@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useCallback } from "react";
 import { z } from "zod";
-import { useDrivers, useCreateDriver, useUpdateDriver, useDeleteDriver, type Driver } from "@/features/fleet";
+import { useCreateDriver, useDeleteDriver, useDrivers, useUpdateDriver, type Driver } from "@/features/fleet";
 import { typedZodResolver } from "@/lib/forms/zodResolver";
-import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { validateDriverForm } from "../lib/driverFormValidation";
+import { usePersonnelCatalogTab } from "./usePersonnelCatalogTab";
 
 const driverFormSchema = z
   .object({
@@ -33,6 +32,21 @@ const EMPTY_DRIVER_FORM: DriverFormState = {
   notes: "",
 };
 
+const normalizeWatched = (watched: Partial<DriverFormState>): DriverFormState => ({
+  name: watched.name ?? "",
+  phone: watched.phone ?? "",
+  email: watched.email ?? "",
+  license_number: watched.license_number ?? "",
+  is_active: watched.is_active ?? true,
+  notes: watched.notes ?? "",
+});
+
+const MESSAGES = {
+  created: "Conductor agregado",
+  updated: "Conductor actualizado",
+  deleted: "Conductor eliminado",
+};
+
 /**
  * Encapsula queries, mutaciones, estado de formulario y manejo de foco para `DriversTab`.
  */
@@ -42,106 +56,47 @@ export function useDriversTab(canWrite: boolean) {
   const update = useUpdateDriver();
   const del = useDeleteDriver();
 
-  const panelRef = useRef<HTMLDivElement>(null);
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLButtonElement>(null);
-
-  const [open, setOpen] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const rhf = useForm<DriverFormState>({
-    resolver: typedZodResolver(driverFormSchema),
-    defaultValues: EMPTY_DRIVER_FORM,
-  });
-  const watched = useWatch({ control: rhf.control });
-  const form: DriverFormState = {
-    name: watched.name ?? "",
-    phone: watched.phone ?? "",
-    email: watched.email ?? "",
-    license_number: watched.license_number ?? "",
-    is_active: watched.is_active ?? true,
-    notes: watched.notes ?? "",
-  };
-  const setField = (key: keyof DriverFormState, value: string | boolean) =>
-    rhf.setValue(key, value as never, { shouldDirty: true });
-
-  const delMutateRef = useRef(del.mutate);
-  useEffect(() => {
-    delMutateRef.current = del.mutate;
-  });
-
-  const openNew = () => {
-    if (!canWrite) return;
-    openerRef.current = addButtonRef.current;
-    setEditId(null);
-    rhf.reset(EMPTY_DRIVER_FORM);
-    setOpen(true);
-  };
-
-  const openEdit = useCallback((d: Driver, opener: HTMLButtonElement) => {
-    if (!canWrite) return;
-    openerRef.current = opener;
-    setEditId(d.id);
-    const values: DriverFormState = {
+  const itemToForm = useCallback(
+    (d: Driver): DriverFormState => ({
       name: d.name,
       phone: d.phone ?? "",
       email: d.email ?? "",
       license_number: d.license_number ?? "",
       is_active: d.is_active,
       notes: d.notes ?? "",
-    };
-    rhf.reset(values);
-    setOpen(true);
-  }, [canWrite, rhf]);
+    }),
+    [],
+  );
 
-  const handleDelete = useCallback((id: string) => {
-    if (!canWrite) return;
-    delMutateRef.current(id, { onSuccess: () => notifySuccess("Conductor eliminado") });
-  }, [canWrite]);
+  const formToPayload = useCallback(
+    (values: DriverFormState) => ({
+      name: values.name.trim(),
+      phone: values.phone || null,
+      email: values.email || null,
+      license_number: values.license_number || null,
+      is_active: values.is_active,
+      notes: values.notes || null,
+    }),
+    [],
+  );
 
-  const handleSubmit = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!canWrite || create.isPending || update.isPending) return;
-    void rhf.handleSubmit(
-      (values) => {
-        const payload = {
-          name: values.name.trim(),
-          phone: values.phone || null,
-          email: values.email || null,
-          license_number: values.license_number || null,
-          is_active: values.is_active,
-          notes: values.notes || null,
-        };
-        if (editId) {
-          update.mutate({ id: editId, ...payload }, { onSuccess: () => { notifySuccess("Conductor actualizado"); setOpen(false); } });
-        } else {
-          create.mutate(payload, { onSuccess: () => { notifySuccess("Conductor agregado"); setOpen(false); } });
-        }
-      },
-      (errors) => {
-        const first = errors.name ?? errors.email;
-        if (first?.message) notifyValidation({ message: first.message });
-      },
-    )(e);
-  };
-
-  return {
-    drivers,
+  const tab = usePersonnelCatalogTab({
+    canWrite,
+    items: drivers,
     isLoading,
     isError,
     refetch,
-    panelRef,
-    addButtonRef,
-    openerRef,
-    open,
-    setOpen,
-    editId,
-    form,
-    isDirty: rhf.formState.isDirty,
-    isPending: create.isPending || update.isPending,
-    setField,
-    openNew,
-    openEdit,
-    handleDelete,
-    handleSubmit,
-  };
+    create,
+    update,
+    del,
+    resolver: typedZodResolver(driverFormSchema),
+    emptyForm: EMPTY_DRIVER_FORM,
+    normalizeWatched,
+    itemToForm,
+    formToPayload,
+    firstError: (errors) => (errors.name ?? errors.email)?.message,
+    messages: MESSAGES,
+  });
+
+  return { ...tab, drivers: tab.items };
 }

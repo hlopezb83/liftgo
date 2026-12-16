@@ -159,17 +159,12 @@ export const classifyFeedbackReportFn = createServerFn({ method: "POST" })
       60,
     );
 
-    const parsed = z
-      .object({ report_id: z.uuid(), force: z.boolean().optional().default(false) })
-      .safeParse(data);
-    if (!parsed.success) throw new g.HttpError(400, "Invalid body");
-
     const { data: report, error: reportErr } = await admin
       .from("feedback_reports")
       .select(
         "id, organization_id, type, title, description, module, severity, reporter_type, context_json",
       )
-      .eq("id", parsed.data.report_id)
+      .eq("id", data.report_id)
       .eq("organization_id", organizationId)
       .maybeSingle();
     if (reportErr || !report) {
@@ -179,7 +174,7 @@ export const classifyFeedbackReportFn = createServerFn({ method: "POST" })
     const ctx = (report.context_json ?? {}) as Record<string, unknown>;
 
     // N-46: reclasificar exige force:true.
-    if (ctx["ai_classification"] != null && parsed.data.force !== true) {
+    if (ctx["ai_classification"] != null && data.force !== true) {
       throw new g.HttpError(
         409,
         "El reporte ya tiene clasificación AI; reintenta con force: true",

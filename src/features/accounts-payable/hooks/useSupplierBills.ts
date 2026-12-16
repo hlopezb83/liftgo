@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
+import { fetchAllPages } from "@/lib/supabase/fetchAllPages";
 import type { SupplierRepStatus } from "../lib/supplierRepConstants";
 
 type Row = Database["public"]["Tables"]["supplier_bills"]["Row"];
@@ -70,48 +71,34 @@ const BILL_LIST_COLUMNS =
   "id, bill_number, supplier_id, cfdi_uuid, folio, serie, issue_date, due_date, subtotal, tax_amount, retention_isr, retention_iva, total, currency, exchange_rate, payment_method_sat, payment_form_sat, cfdi_use, category, description, status, balance, xml_url, pdf_url, cfdi_xml_url, receptor_rfc, tipo_comprobante, coverage_start, coverage_end, notes, created_by, created_at, updated_at, approval_status, approved_by, approved_at, rejected_by, rejected_at, approval_notes, payment_in_progress_at, suppliers(id, name)";
 
 async function fetchList(signal: AbortSignal): Promise<SupplierBillListItem[]> {
-  const fetchAllBills = async () => {
-    const rows: SupplierBillListItem[] = [];
-    for (let from = 0; ; from += LIST_PAGE_LIMIT) {
-      signal.throwIfAborted();
-      const { data, error } = await supabase
-        .from("supplier_bills")
-        .select(BILL_LIST_COLUMNS)
-        .order("issue_date", { ascending: false })
-        .order("id", { ascending: true })
-        .range(from, from + LIST_PAGE_LIMIT - 1)
-        .abortSignal(signal)
-        .returns<SupplierBillListItem[]>();
-      // A response may finish just before cancellation reaches the transport.
-      // Never consume it or request the next page once the query is aborted.
-      signal.throwIfAborted();
-      if (error) throw error;
-      const page = data ?? [];
-      rows.push(...page);
-      if (page.length < LIST_PAGE_LIMIT) return rows;
-    }
-  };
+  const fetchAllBills = () =>
+    fetchAllPages<SupplierBillListItem>(
+      (from, to) =>
+        supabase
+          .from("supplier_bills")
+          .select(BILL_LIST_COLUMNS)
+          .order("issue_date", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to)
+          .abortSignal(signal)
+          .returns<SupplierBillListItem[]>(),
+      { pageSize: LIST_PAGE_LIMIT, signal },
+    );
 
-  const fetchAllPayments = async () => {
-    const rows: PaymentRepRow[] = [];
-    for (let from = 0; ; from += LIST_PAGE_LIMIT) {
-      signal.throwIfAborted();
-      const { data, error } = await supabase
-        .from("supplier_payments")
-        // Todos los pagos alimentan tanto el resumen REP como los KPIs.
-        .select("id, bill_id, rep_required, rep_status, payment_date, amount")
-        .order("payment_date", { ascending: false })
-        .order("id", { ascending: true })
-        .range(from, from + LIST_PAGE_LIMIT - 1)
-        .abortSignal(signal)
-        .returns<Array<PaymentRepRow & { id: string }>>();
-      signal.throwIfAborted();
-      if (error) throw error;
-      const page = data ?? [];
-      rows.push(...page);
-      if (page.length < LIST_PAGE_LIMIT) return rows;
-    }
-  };
+  const fetchAllPayments = () =>
+    fetchAllPages<PaymentRepRow & { id: string }>(
+      (from, to) =>
+        supabase
+          .from("supplier_payments")
+          // Todos los pagos alimentan tanto el resumen REP como los KPIs.
+          .select("id, bill_id, rep_required, rep_status, payment_date, amount")
+          .order("payment_date", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to)
+          .abortSignal(signal)
+          .returns<Array<PaymentRepRow & { id: string }>>(),
+      { pageSize: LIST_PAGE_LIMIT, signal },
+    );
 
   const [bills, payments] = await Promise.all([fetchAllBills(), fetchAllPayments()]);
 
@@ -179,28 +166,22 @@ export function useAgingBills() {
   return useQuery({
     queryKey: [...supplierBillQueries.keys.lists(), "aging"] as const,
     staleTime: 30_000,
-    queryFn: async ({ signal }) => {
-      const rows: AgingBillRow[] = [];
-      for (let from = 0; ; from += LIST_PAGE_LIMIT) {
-        signal.throwIfAborted();
-        const { data, error } = await supabase
-          .from("supplier_bills")
-          .select(
-            "id, supplier_id, balance, currency, exchange_rate, due_date, status, approval_status, suppliers(name)",
-          )
-          .gt("balance", 0)
-          .not("status", "in", "(cancelled,draft)")
-          .or("approval_status.is.null,approval_status.neq.rejected")
-          .order("id", { ascending: true })
-          .range(from, from + LIST_PAGE_LIMIT - 1)
-          .abortSignal(signal)
-          .returns<AgingBillRow[]>();
-        signal.throwIfAborted();
-        if (error) throw error;
-        const page = data ?? [];
-        rows.push(...page);
-        if (page.length < LIST_PAGE_LIMIT) return rows;
-      }
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<AgingBillRow>(
+        (from, to) =>
+          supabase
+            .from("supplier_bills")
+            .select(
+              "id, supplier_id, balance, currency, exchange_rate, due_date, status, approval_status, suppliers(name)",
+            )
+            .gt("balance", 0)
+            .not("status", "in", "(cancelled,draft)")
+            .or("approval_status.is.null,approval_status.neq.rejected")
+            .order("id", { ascending: true })
+            .range(from, to)
+            .abortSignal(signal)
+            .returns<AgingBillRow[]>(),
+        { pageSize: LIST_PAGE_LIMIT, signal },
+      ),
   });
 }

@@ -5,12 +5,14 @@ import {
 } from "../_shared/cfdiRetryQueue.ts";
 import { describeFacturapiError } from "../_shared/facturapi/client.ts";
 import { classifyPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
+import {
+  isFacturapiTimeout,
+  sdkCallWithTimeout,
+} from "../_shared/facturapi/withTimeout.ts";
 import { stampOutcome } from "../_shared/stampOutcome.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import type { InvoiceGateway } from "./invoiceGateway.ts";
 import type { ClaimControls, JsonResponder } from "./preStampValidation.ts";
-
-const FACTURAPI_TIMEOUT_MS = 30_000;
 
 export interface PacStampSuccess {
   facturApiInvoice: Record<string, unknown>;
@@ -18,34 +20,6 @@ export interface PacStampSuccess {
   cfdiUuid: string;
   facturApiSeries: string | null;
   facturApiFolio: string | null;
-}
-
-async function createPacInvoiceWithTimeout(
-  gateway: InvoiceGateway,
-  payload: Record<string, unknown>,
-): Promise<{ id: string; uuid?: string; status?: string }> {
-  const stampAbort = new AbortController();
-  let rejectOnTimeout: ((err: unknown) => void) | undefined;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    rejectOnTimeout = reject;
-  });
-  const stampTimeoutId = setTimeout(() => {
-    stampAbort.abort(new Error("Facturapi request timed out"));
-    rejectOnTimeout?.(
-      Object.assign(new Error("Facturapi request timed out"), {
-        status: 504,
-        code: "TIMEOUT",
-      }),
-    );
-  }, FACTURAPI_TIMEOUT_MS);
-  try {
-    return (await Promise.race([
-      gateway.create(payload, { signal: stampAbort.signal }),
-      timeoutPromise,
-    ])) as { id: string; uuid?: string; status?: string };
-  } finally {
-    clearTimeout(stampTimeoutId);
-  }
 }
 
 async function handlePacCreateError(params: {
@@ -59,7 +33,7 @@ async function handlePacCreateError(params: {
 }): Promise<Response> {
   const { err, supabase, invoiceId, apiKey, mode, body, json } = params;
   const desc = describeFacturapiError(err);
-  const isTimeout = (desc as { code?: string }).code === "TIMEOUT" ||
+  const isTimeout = isFacturapiTimeout(err) ||
     (err as { code?: string })?.code === "TIMEOUT";
   console.error("[stamp-cfdi] facturapi rejected", {
     invoice_id: invoiceId,
@@ -213,7 +187,9 @@ export async function executePacStamp(params: {
 
   let facturApiInvoice: { id: string; uuid?: string; status?: string };
   try {
-    facturApiInvoice = await createPacInvoiceWithTimeout(gateway, payload);
+    facturApiInvoice = await sdkCallWithTimeout(
+      (signal) => gateway.create(payload, { signal }),
+    ) as { id: string; uuid?: string; status?: string };
   } catch (err) {
     return {
       ok: false,

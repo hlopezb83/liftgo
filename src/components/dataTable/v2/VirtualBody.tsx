@@ -1,17 +1,14 @@
-import { flexRender, type RowData } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, type ReactNode, type Ref } from "react";
+import { useRef, type ReactNode } from "react";
 import type { TableRowAction } from "@/components/dataTable/v2/types";
 import { EmptyRow } from "@/components/feedback/EmptyRow";
-import { Checkbox } from "@/components/ui/checkbox";
-import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { TableBody, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { resolveColumnKind } from "./columnKind";
-import { DataTableRowAction } from "./DataTableRowAction";
-import { canActivateTableRow } from "./rowInteraction";
-import { alignClass } from "./sorting";
+import { DataTableRowCells } from "./DataTableRowCells";
+import { buildRowHandlers } from "./rowInteraction";
 import { useRowHoverIntent } from "./useRowHoverIntent";
 import type { LiftgoRow } from "./types";
+import type { RowData } from "@tanstack/react-table";
 
 interface Props<T extends RowData> {
   rows: LiftgoRow<T>[];
@@ -42,7 +39,7 @@ export function VirtualBody<T extends RowData>({
   maxHeight = 600,
 }: Props<T>): ReactNode {
   const selectedIds = new Set(selectionKey ? selectionKey.split(",") : []);
-  const parentRef = useRef<HTMLDivElement>(null);
+  const parentRef = useRef<HTMLTableSectionElement>(null);
   const { arm: armHover, disarm: disarmHover } = useRowHoverIntent(onRowHover);
   // `useVirtualizer` retorna una API imperativa que muta internamente y no puede
   // memoizarse por el React Compiler. Es un patrón oficial de TanStack Virtual.
@@ -69,7 +66,7 @@ export function VirtualBody<T extends RowData>({
 
   return (
     <TableBody
-      ref={parentRef as unknown as Ref<HTMLTableSectionElement>}
+      ref={parentRef}
       style={{ display: "block", maxHeight, overflow: "auto" }}
     >
       {paddingTop > 0 && (
@@ -92,41 +89,15 @@ export function VirtualBody<T extends RowData>({
               rowClassName?.(item),
             )}
             style={{ display: "table", width: "100%" }}
-            onClick={onRowClick ? (event) => { if (canActivateTableRow(event)) onRowClick(item); } : undefined}
-            onMouseEnter={onRowHover ? () => armHover(item) : undefined}
-            onMouseLeave={onRowHover ? disarmHover : undefined}
-            onFocus={onRowHover ? () => armHover(item) : undefined}
-            onBlur={onRowHover ? disarmHover : undefined}
+            {...buildRowHandlers(item, { onRowClick, onRowHover, armHover, disarmHover })}
           >
-            {showSelection && (
-              <TableCell className="w-10 px-3" onClick={(e) => e.stopPropagation()}>
-                <Checkbox
-                  checked={isSelected}
-                  disabled={!row.getCanSelect()}
-                  onCheckedChange={(value) => row.toggleSelected(!!value)}
-                  aria-label="Seleccionar fila"
-                />
-              </TableCell>
-            )}
-            {row.getVisibleCells().map((cell) => {
-              const meta = cell.column.columnDef.meta;
-              const { align, kindClassName } = resolveColumnKind(meta);
-              return (
-                <TableCell
-                  key={cell.id}
-                  className={cn(
-                    alignClass[align],
-                    kindClassName,
-                    meta?.hideOnMobile && "hidden md:table-cell",
-                    meta?.cellClassName,
-                  )}
-                >
-                  <DataTableRowAction item={item} columnId={cell.column.id} action={rowAction} onActivate={onRowClick}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </DataTableRowAction>
-                </TableCell>
-              );
-            })}
+            <DataTableRowCells
+              row={row}
+              showSelection={showSelection}
+              isSelected={isSelected}
+              rowAction={rowAction}
+              onRowClick={onRowClick}
+            />
           </TableRow>
         );
       })}

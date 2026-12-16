@@ -3,33 +3,19 @@ import { DEPRECIATION_ROUNDING_LABEL, depreciationRoundingAdjustment } from "./d
 import {
   buildStatementRows, buildBreakdownRows, buildCsvRows, buildComparisonValues,
   buildExpenseDetailBreakdown, buildDepreciationBreakdownRows,
+  type RowTotals,
 } from "./statementRowFactories";
 import {
   type MonthData, type ComparisonRow, type YearTotals, type ExpenseCategory,
   DIRECT_COST_CATEGORIES, OPERATING_EXPENSE_GROUPS, EXPENSE_CATEGORY_LABELS,
 } from "./types";
 
-interface Totals {
-  revenue: number; revenueRentalBooked: number; revenueRentalUnbooked: number; revenueSales: number;
-  revenueOtherServices: number;
-  revenueDamageRecovery: number;
-  creditNotes: number;
-  maintenanceCost: number; damageCost: number; depreciation: number;
-  depreciationRented: number; depreciationIdle: number;
-  cogsForkliftSales: number;
-  expenses: MonthData["expenses"];
-  grossProfit: number; grossMargin: number | null;
-  totalExpenses: number;
-  profitBeforeDepreciation: number; marginBeforeDepreciation: number | null;
-  netProfit: number; margin: number | null;
-}
-
 const EXPENSE_DETAIL_CATEGORIES: ExpenseCategory[] = [
   ...DIRECT_COST_CATEGORIES,
   ...OPERATING_EXPENSE_GROUPS.flatMap((g) => g.categories),
 ];
 
-export function useStatementRows(filteredData: MonthData[], totals: Totals) {
+export function useStatementRows(filteredData: MonthData[], totals: RowTotals) {
   const statementRows = buildStatementRows(filteredData, totals);
   const csvRows = buildCsvRows(statementRows, filteredData);
   const depreciationBreakdownRows = buildDepreciationBreakdownRows(filteredData, totals.depreciation);

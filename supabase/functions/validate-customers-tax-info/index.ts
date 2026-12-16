@@ -1,22 +1,11 @@
-import type { CallerLike } from "../_shared/authWithDeps.ts";
-import {
-  captureEdgeError,
-  setVerifiedEdgeIdentity,
-  wrapEdgeFunction,
-} from "../_shared/edgeSentry.ts";
-import { getAdminClient, getCallerClient } from "../_shared/supabaseClients.ts";
-import { handleValidateCustomers, type SupabaseLike } from "./handler.ts";
+import { createEdgeClientDeps } from "../_shared/edgeClientDeps.ts";
+import { wrapEdgeFunction } from "../_shared/edgeSentry.ts";
+import { handleValidateCustomers } from "./handler.ts";
 
 function handle(req: Request): Promise<Response> {
   return handleValidateCustomers(req, {
-    createCallerClient: () => getCallerClient(req) as unknown as CallerLike,
-    createServiceClient: () => getAdminClient() as unknown as SupabaseLike,
+    ...createEdgeClientDeps(req),
     fetchImpl: fetch,
-    env: (k) => Deno.env.get(k),
-    diagnostics: {
-      identify: setVerifiedEdgeIdentity,
-      capture: captureEdgeError,
-    },
   });
 }
 

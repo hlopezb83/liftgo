@@ -6,6 +6,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * `/customers/:id`) a Postgres, que respondía con un error SQL crudo de tipo
  * UUID inválido y disparaba varios toasts de error en cascada.
  */
-export function isValidUuid(value: string | null | undefined): value is string {
+export function isValidUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_RE.test(value);
 }

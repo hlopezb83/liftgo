@@ -13,21 +13,20 @@ import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { e2eVisibilityFilter, LIST_FETCH_LIMIT, LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
 import { customerKeys } from "../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
 // Nota: el listado se usa como fuente para prellenar formularios de factura,
 // cotización y contrato. Debe incluir los campos fiscales (razón social, RFC,
 // régimen, uso CFDI, CP fiscal), dirección y representante legal para que el
 // auto-fill no borre datos previamente cargados. Ver hallazgos QA v7.163.x.
-const CUSTOMER_LIST_COLUMNS = sel(
+const CUSTOMER_LIST_COLUMNS: string = 
   "id, name, company, rfc, email, phone, contact_person, address, razon_social, regimen_fiscal, uso_cfdi, domicilio_fiscal_cp, representante_legal, tax_rate, created_by_organization_id"
-);
+;
 
 // M-11a: `version` es indispensable para el bloqueo optimista del formulario
 // de edición (trigger `bump_version_optimistic` la incrementa en cada UPDATE).
-const CUSTOMER_DETAIL_COLUMNS = sel(
+const CUSTOMER_DETAIL_COLUMNS: string = 
   "id, name, company, email, phone, address, notes, website, contact_person, rfc, regimen_fiscal, uso_cfdi, domicilio_fiscal_cp, representante_legal, tax_rate, tax_id, user_id, version, created_at, updated_at, created_by_organization_id"
-);
+;
 
 /**
  * Tramo 9 multiempresa: la cartera de clientes se lee a través de la relación

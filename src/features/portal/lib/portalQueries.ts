@@ -11,15 +11,12 @@ import type {
  * Evita que supabase-js parse el string de `.select(...)` a nivel de tipos.
  * Usado junto con `.returns<T>()` según la guía de performance del query builder.
  */
-const sel = (s: string): string => s;
 
-const QUOTE_LIST_COLUMNS = sel(
-  "id, quote_number, status, valid_until, total, currency, created_at",
-);
+const QUOTE_LIST_COLUMNS: string = 
+  "id, quote_number, status, valid_until, total, currency, created_at";
 
-const QUOTE_DETAIL_COLUMNS = sel(
-  "id, quote_number, status, valid_until, total, currency, created_at, subtotal, tax_rate, tax_amount, line_items, accepted_at",
-);
+const QUOTE_DETAIL_COLUMNS: string = 
+  "id, quote_number, status, valid_until, total, currency, created_at, subtotal, tax_rate, tax_amount, line_items, accepted_at";
 
 const portalQuotesQueries = defineEntityQueries<
   "portal_quotes",

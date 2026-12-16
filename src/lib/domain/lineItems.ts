@@ -25,7 +25,7 @@ export interface RentalLineMeta {
  * Json is structurally incompatible with our domain types, so we narrow
  * via `unknown` exactly once here instead of in every consumer.
  */
-function narrowJsonArray<T>(json: Json | null | undefined): T[] {
+function narrowJsonArray<T>(json: unknown): T[] {
   if (!Array.isArray(json)) return [];
   return json as unknown as T[];
 }
@@ -41,7 +41,7 @@ export function parseRentalMeta(json: Json | null | undefined): RentalLineMeta[]
 }
 
 /** Generic helper for any JSONB-stored array column. Returns [] when not an array. */
-export function parseJsonbArray<T>(json: Json | null | undefined): T[] {
+export function parseJsonbArray<T>(json: unknown): T[] {
   return narrowJsonArray<T>(json);
 }
 

@@ -5,11 +5,10 @@ import type { Database } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { supplierContactKeys } from "../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
-const SUPPLIER_CONTACT_COLUMNS = sel(
+const SUPPLIER_CONTACT_COLUMNS: string = 
   "id, supplier_id, name, email, phone, role, is_primary, notes, created_at, updated_at"
-);
+;
 
 export type SupplierContact = Database["public"]["Tables"]["supplier_contacts"]["Row"];
 type SupplierContactValues = {

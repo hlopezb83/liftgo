@@ -5,9 +5,8 @@ import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { LIST_FETCH_LIMIT } from "@/lib/supabase/constants";
 import { maintenancePartKeys } from "../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
-const PART_COLUMNS = sel("id, catalog_part_id, name, sku, category, stock_quantity, min_stock_level, unit_cost, location, is_active, created_at, updated_at");
+const PART_COLUMNS: string = "id, catalog_part_id, name, sku, category, stock_quantity, min_stock_level, unit_cost, location, is_active, created_at, updated_at";
 
 export type PartInventory = Tables<"parts_inventory">;
 export type PartCatalog = Tables<"parts_catalog">;

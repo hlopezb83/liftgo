@@ -25,16 +25,20 @@ vi.mock("@/lib/rbac", async (orig) => ({
   getAccessLevel: () => state.access,
 }));
 
-vi.mock("@/features/audit", () => ({
-  useAuditLogs: () => ({ data: state.noData ? undefined : state.empty ? [] : logs, isLoading: state.loading,
-    isError: state.error, isSuccess: !state.error && !state.loading, isFetching: state.fetching, refetch: state.retry }),
-  AuditLogDetailDialog: () => null,
-  HIDDEN_DIFF_FIELDS: new Set<string>(),
-  formatAuditValue: (_f: string, v: unknown) => String(v),
-  formatTimestamp: () => "01/02/2026 10:00",
-  translateAction: () => "Actualizó",
-  translateField: (f: string) => f,
-}));
+vi.mock("@/features/audit", async (orig) => {
+  const actual = await orig<typeof import("@/features/audit")>();
+  return {
+    ...actual,
+    useAuditLogs: () => ({ data: state.noData ? undefined : state.empty ? [] : logs, isLoading: state.loading,
+      isError: state.error, isSuccess: !state.error && !state.loading, isFetching: state.fetching, refetch: state.retry }),
+    AuditLogDetailDialog: () => null,
+    HIDDEN_DIFF_FIELDS: new Set<string>(),
+    formatAuditValue: (_f: string, v: unknown) => String(v),
+    formatTimestamp: () => "01/02/2026 10:00",
+    translateAction: () => "Actualizó",
+    translateField: (f: string) => f,
+  };
+});
 
 import { ProspectHistoryCard } from "../ProspectHistoryCard";
 

@@ -1,97 +1,11 @@
+import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import { describeFacturapiError } from "../_shared/facturapi/client.ts";
 import { computeStampVariance } from "../_shared/money.ts";
 import { stampOutcome } from "../_shared/stampOutcome.ts";
-import { organizationStoragePath } from "../_shared/storagePath.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import type { InvoiceGateway } from "./invoiceGateway.ts";
 import type { PacStampSuccess } from "./pacExecution.ts";
 import type { JsonResponder } from "./preStampValidation.ts";
-
-async function archiveXmlFile(params: {
-  supabase: SupabaseLike;
-  gateway: InvoiceGateway;
-  organizationIdRaw: unknown;
-  invoiceId: string;
-  facturApiId: string;
-  cfdiUuid: string;
-}): Promise<{ cfdiXml: string | null; xmlStoragePath: string | null }> {
-  const {
-    supabase,
-    gateway,
-    organizationIdRaw,
-    invoiceId,
-    facturApiId,
-    cfdiUuid,
-  } = params;
-  let cfdiXml: string | null = null;
-  let xmlStoragePath: string | null = null;
-  try {
-    cfdiXml = await gateway.downloadXml(facturApiId);
-    const path = organizationStoragePath(
-      organizationIdRaw,
-      `${invoiceId}/${cfdiUuid}.xml`,
-    );
-    const { error: upErr } = await supabase.storage.from("cfdi-files").upload(
-      path,
-      new Blob([cfdiXml], { type: "application/xml" }),
-      { contentType: "application/xml", upsert: true },
-    );
-    if (!upErr) xmlStoragePath = path;
-    else {
-      console.error("[stamp-cfdi] archive xml upload failed", {
-        invoice_id: invoiceId,
-        err: upErr,
-      });
-    }
-  } catch (err) {
-    console.error("[stamp-cfdi] archive xml failed", {
-      invoice_id: invoiceId,
-      err: describeFacturapiError(err),
-    });
-  }
-  return { cfdiXml, xmlStoragePath };
-}
-
-async function archivePdfFile(params: {
-  supabase: SupabaseLike;
-  gateway: InvoiceGateway;
-  organizationIdRaw: unknown;
-  invoiceId: string;
-  facturApiId: string;
-  cfdiUuid: string;
-}): Promise<string | null> {
-  const {
-    supabase,
-    gateway,
-    organizationIdRaw,
-    invoiceId,
-    facturApiId,
-    cfdiUuid,
-  } = params;
-  try {
-    const pdfBytes = await gateway.downloadPdf(facturApiId);
-    const path = organizationStoragePath(
-      organizationIdRaw,
-      `${invoiceId}/${cfdiUuid}.pdf`,
-    );
-    const { error: upErr } = await supabase.storage.from("cfdi-files").upload(
-      path,
-      pdfBytes,
-      { contentType: "application/pdf", upsert: true },
-    );
-    if (!upErr) return path;
-    console.error("[stamp-cfdi] archive pdf upload failed", {
-      invoice_id: invoiceId,
-      err: upErr,
-    });
-  } catch (err) {
-    console.error("[stamp-cfdi] archive pdf failed", {
-      invoice_id: invoiceId,
-      err: describeFacturapiError(err),
-    });
-  }
-  return null;
-}
 
 function evaluateVariance(
   invoiceId: string,
@@ -186,21 +100,19 @@ export async function finalizeStampedInvoice(params: {
     facturApiFolio,
   } = stamped;
 
-  const { cfdiXml, xmlStoragePath } = await archiveXmlFile({
+  const {
+    cfdiXml,
+    xmlPath: xmlStoragePath,
+    pdfPath: pdfStoragePath,
+  } = await archiveCfdiFiles({
     supabase,
-    gateway,
+    downloadXml: () => gateway.downloadXml(facturApiId),
+    downloadPdf: () => gateway.downloadPdf(facturApiId),
     organizationIdRaw: inv.organization_id,
-    invoiceId,
-    facturApiId,
-    cfdiUuid,
-  });
-  const pdfStoragePath = await archivePdfFile({
-    supabase,
-    gateway,
-    organizationIdRaw: inv.organization_id,
-    invoiceId,
-    facturApiId,
-    cfdiUuid,
+    basePath: `${invoiceId}/${cfdiUuid}`,
+    logTag: "[stamp-cfdi]",
+    logContext: { invoice_id: invoiceId },
+    formatError: describeFacturapiError,
   });
 
   const { varianceCheck, hasVariance, varianceMessage } = evaluateVariance(

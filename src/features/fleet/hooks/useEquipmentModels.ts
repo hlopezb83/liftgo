@@ -5,15 +5,12 @@ import type { Tables } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { equipmentModelKeys } from "../lib/queryKeys";
 
-const sel = (value: string): string => value;
 
-const EQUIPMENT_MODEL_COLUMNS = sel(
-  "id, catalog_model_id, local_alias, is_active, manufacturer, model, default_capacity_kg, default_mast_height_m, default_fuel_type, created_at, updated_at, default_daily_rate, default_weekly_rate, default_monthly_rate, is_e2e, e2e_scope, organization_id",
-);
+const EQUIPMENT_MODEL_COLUMNS: string = 
+  "id, catalog_model_id, local_alias, is_active, manufacturer, model, default_capacity_kg, default_mast_height_m, default_fuel_type, created_at, updated_at, default_daily_rate, default_weekly_rate, default_monthly_rate, is_e2e, e2e_scope, organization_id";
 
-const CATALOG_COLUMNS = sel(
-  "id, manufacturer, model, capacity_kg, mast_height_m, fuel_type, specifications, image_url, spec_sheet_url, is_active, source_organization_id, source_record_id, created_by, updated_by, created_at, updated_at",
-);
+const CATALOG_COLUMNS: string = 
+  "id, manufacturer, model, capacity_kg, mast_height_m, fuel_type, specifications, image_url, spec_sheet_url, is_active, source_organization_id, source_record_id, created_by, updated_by, created_at, updated_at";
 
 export type EquipmentModel = Tables<"equipment_models">;
 export type EquipmentModelCatalog = Tables<"equipment_model_catalog">;

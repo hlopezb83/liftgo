@@ -1,16 +1,9 @@
 import { lazy, Suspense, useId, useState } from "react";
+import { DatePickerDialogShell } from "@/components/forms/DatePickerDialogShell";
 import { MaskedDateInput } from "@/components/forms/MaskedDateInput";
 import { CalendarIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile, useIsTabletOrBelow } from "@/hooks/use-mobile";
@@ -79,40 +72,6 @@ function RangeFieldHeading({
         </DialogTrigger>
       )}
     </div>
-  );
-}
-
-
-function DateRangeFooter({
-  localRange,
-  required,
-  onClear,
-  onCancel,
-  onApply,
-}: {
-  localRange?: DateRange;
-  required?: boolean;
-  onClear: () => void;
-  onCancel: () => void;
-  onApply: () => void;
-}) {
-  const canApply = (!!localRange?.from && !!localRange?.to) || (!required && !localRange?.from && !localRange?.to);
-  return (
-    <DialogFooter className="px-4 py-3 border-t flex-row flex-wrap justify-between sm:px-5 sm:justify-between gap-2 max-md:[&_button]:min-h-11">
-      <Button type="button" variant="ghost" size="sm" onClick={onClear} disabled={!localRange?.from && !localRange?.to}>
-        Limpiar
-      </Button>
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-          Cancelar
-        </Button>
-        {/* R10-FE-02: Aplicar explícito — cubre rangos de un día (from==to)
-            que ya no se auto-aplican, y da salida clara en móvil. */}
-        <Button type="button" size="sm" onClick={onApply} disabled={!canApply}>
-          Aplicar
-        </Button>
-      </div>
-    </DialogFooter>
   );
 }
 
@@ -254,43 +213,41 @@ function RangeDialogBody({
   onApply: () => void;
 }) {
   const months = singleMonth ? 1 : 2;
+  const canApply = (!!localRange?.from && !!localRange?.to) || (!required && !localRange?.from && !localRange?.to);
   return (
     // El ancho se fija (no `max-w-fit`) para que el diálogo no se re-centre
     // al cambiar la etiqueta viva: el reflow provocaba clics inestables.
     // V26-05: `min-w-[22rem]` (352px) ganaba a `max-w-[95vw]` y a 320px el
     // diálogo se salía de pantalla. El mínimo ahora está acotado al viewport.
-    <DialogContent className="w-[calc(100vw-2rem)] max-w-[22rem] lg:max-w-[36rem] p-0 gap-0">
-      <DialogHeader className="px-4 pt-5 pb-3 border-b sm:px-5">
-        <DialogTitle className="text-base">{label.replace(/\s*\*\s*$/, "")}</DialogTitle>
-        <DialogDescription aria-live="polite" className="text-sm text-muted-foreground font-mono mt-1 h-5 whitespace-nowrap overflow-hidden text-ellipsis">
-          {liveLabel}
-        </DialogDescription>
-
-      </DialogHeader>
-      <div className="p-2 sm:p-3 overflow-x-auto">
-        <Suspense fallback={<Skeleton className="h-[290px] w-[280px]" />}>
-          <LazyCalendar
-            mode="range"
-            selected={localRange}
-            defaultMonth={localRange?.from ?? nowMty()}
-            onSelect={onCalendarSelect}
-            // R12-FE-03 (P2 r11): con un rango ya completo, el siguiente clic
-            // reinicia la selección (rdp v10 fusionaba con el `from` viejo).
-            resetOnSelect
-            numberOfMonths={months}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige el teclado al control principal al abrir.
-            autoFocus
-            className="pointer-events-auto"
-          />
-        </Suspense>
-      </div>
-      <DateRangeFooter
-        localRange={localRange}
-        required={required}
-        onClear={onClear}
-        onCancel={onCancel}
-        onApply={onApply}
-      />
-    </DialogContent>
+    <DatePickerDialogShell
+      title={label}
+      liveLabel={liveLabel}
+      canClear={!!localRange?.from || !!localRange?.to}
+      canApply={canApply}
+      onClear={onClear}
+      onCancel={onCancel}
+      onApply={onApply}
+      contentClassName="w-[calc(100vw-2rem)] max-w-[22rem] lg:max-w-[36rem] p-0 gap-0"
+      headerClassName="px-4 pt-5 pb-3 border-b sm:px-5"
+      descriptionClassName="text-sm text-muted-foreground font-mono mt-1 h-5 whitespace-nowrap overflow-hidden text-ellipsis"
+      bodyClassName="p-2 sm:p-3 overflow-x-auto"
+      footerClassName="px-4 py-3 border-t flex-row flex-wrap justify-between sm:px-5 sm:justify-between gap-2 max-md:[&_button]:min-h-11"
+    >
+      <Suspense fallback={<Skeleton className="h-[290px] w-[280px]" />}>
+        <LazyCalendar
+          mode="range"
+          selected={localRange}
+          defaultMonth={localRange?.from ?? nowMty()}
+          onSelect={onCalendarSelect}
+          // R12-FE-03 (P2 r11): con un rango ya completo, el siguiente clic
+          // reinicia la selección (rdp v10 fusionaba con el `from` viejo).
+          resetOnSelect
+          numberOfMonths={months}
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige el teclado al control principal al abrir.
+          autoFocus
+          className="pointer-events-auto"
+        />
+      </Suspense>
+    </DatePickerDialogShell>
   );
 }

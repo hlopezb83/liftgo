@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { typedRpc } from "@/lib/rpc";
 import type { AdminClient } from "@/lib/server/guards/httpError";
 
 /**
@@ -27,26 +28,12 @@ const toggleUserStatusRpcResultSchema = z.object({
 export type ToggleUserStatusRpcResult = z.infer<typeof toggleUserStatusRpcResultSchema>;
 
 type RpcError = { message: string; code?: string } | null;
-type RpcResult = { data?: unknown; error: RpcError };
-type UntypedAdminRpc = (
-  fn: string,
-  args: Record<string, unknown>,
-) => PromiseLike<RpcResult>;
-
-function invokeAdminRpc(
-  admin: Pick<AdminClient, "rpc">,
-  fn: string,
-  args: Record<string, unknown>,
-): PromiseLike<RpcResult> {
-  const rpc = admin.rpc.bind(admin) as unknown as UntypedAdminRpc;
-  return rpc(fn, args);
-}
 
 export async function callAssertNotLastActiveAdminRpc(
   admin: Pick<AdminClient, "rpc">,
   args: AssertNotLastActiveAdminRpcArgs,
 ): Promise<{ error: RpcError }> {
-  const { error } = await invokeAdminRpc(admin, "assert_not_last_active_admin", {
+  const { error } = await typedRpc(admin, "assert_not_last_active_admin", {
     _target_user_id: args._target_user_id,
     _organization_id: args._organization_id,
   });
@@ -57,7 +44,7 @@ export async function callAssertAndToggleUserStatusRpc(
   admin: Pick<AdminClient, "rpc">,
   args: AssertAndToggleUserStatusRpcArgs,
 ): Promise<{ data: ToggleUserStatusRpcResult | null; error: RpcError }> {
-  const { data, error } = await invokeAdminRpc(admin, "assert_and_toggle_user_status", {
+  const { data, error } = await typedRpc(admin, "assert_and_toggle_user_status", {
     _target_user_id: args._target_user_id,
     _organization_id: args._organization_id,
     _is_active: args._is_active,

@@ -5,15 +5,12 @@ import type {
   PortalPaymentIntentRow,
 } from "./paymentIntentsQueryKeys";
 
-const sel = (s: string): string => s;
 
-const PAYMENT_INTENT_PORTAL_COLUMNS = sel(
-  "id, invoice_id, customer_id, amount, transfer_date, tracking_key, status, review_notes",
-);
+const PAYMENT_INTENT_PORTAL_COLUMNS: string = 
+  "id, invoice_id, customer_id, amount, transfer_date, tracking_key, status, review_notes";
 
-const PAYMENT_INTENT_ADMIN_COLUMNS = sel(
-  "id, invoice_id, customer_id, amount, transfer_date, tracking_key, status, sender_bank, sender_last4, proof_url, review_notes",
-);
+const PAYMENT_INTENT_ADMIN_COLUMNS: string = 
+  "id, invoice_id, customer_id, amount, transfer_date, tracking_key, status, sender_bank, sender_last4, proof_url, review_notes";
 
 async function fetchPaymentIntents(
   invoiceId: string | undefined,

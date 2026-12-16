@@ -21,18 +21,10 @@ type ExchangeRateRpcs = {
   };
 };
 
-type RpcResult = { data: unknown; error: { message: string; code?: string } | null };
-type UntypedRpc = (fn: string, args: Record<string, unknown>) => PromiseLike<RpcResult>;
-
-/**
- * Local typed contract for `get_effective_exchange_rate` (migration 0153).
- * Never edit `src/integrations/supabase/types.ts` directly for pending migrations.
- */
 export async function callEffectiveExchangeRateRpc(
   args: ExchangeRateRpcs["get_effective_exchange_rate"],
 ): Promise<EffectiveExchangeRateRow | null> {
-  const rpc = supabase.rpc.bind(supabase) as unknown as UntypedRpc;
-  const { data, error } = await rpc("get_effective_exchange_rate", args);
+  const { data, error } = await supabase.rpc("get_effective_exchange_rate", args);
   if (error) {
     throw new Error(error.message || "Error al consultar el tipo de cambio Banxico");
   }

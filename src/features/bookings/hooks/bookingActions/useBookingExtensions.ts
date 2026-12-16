@@ -6,16 +6,13 @@ import { fleetKeys, forkliftKeys } from "@/lib/query/entityKeys";
 import { bookingKeys } from "../../lib/queryKeys";
 import type { ExtensionLinkedInvoice, ExtensionRebillAuthorization } from "../../lib/extensionBilling";
 
-const sel = (s: string): string => s;
 
-const BOOKING_EXTENSION_COLUMNS = sel(
-  "id, booking_id, original_end_date, new_end_date, reason, created_at, invoice_id, billed_at, pending_invoice_id",
-);
+const BOOKING_EXTENSION_COLUMNS: string = 
+  "id, booking_id, original_end_date, new_end_date, reason, created_at, invoice_id, billed_at, pending_invoice_id";
 
 /** Estado fiscal de la factura ligada: distingue «Facturada» de «Factura cancelada». */
-const BOOKING_EXTENSION_LIST_COLUMNS = sel(
-  `${BOOKING_EXTENSION_COLUMNS}, invoice:invoices!booking_extensions_invoice_id_fkey(status, cfdi_status, cancellation_status, cfdi_uuid)`,
-);
+const BOOKING_EXTENSION_LIST_COLUMNS: string = 
+  `${BOOKING_EXTENSION_COLUMNS}, invoice:invoices!booking_extensions_invoice_id_fkey(status, cfdi_status, cancellation_status, cfdi_uuid)`;
 
 export type BookingExtensionListRow = Tables<"booking_extensions"> & {
   invoice: ExtensionLinkedInvoice | null;
@@ -41,17 +38,6 @@ export function useBookingExtensions(bookingId?: string) {
   });
 }
 
-type UntypedFrom = (table: string) => {
-  select: (columns: string) => {
-    in: (column: string, values: string[]) => {
-      eq: (column: string, value: string) => PromiseLike<{
-        data: ExtensionRebillAuthorization[] | null;
-        error: { message: string } | null;
-      }>;
-    };
-  };
-};
-
 /**
  * Autorizaciones pendientes de liberación para las extensiones de la reserva
  * (registradas al cancelar su factura). Es informativo: si no se puede leer,
@@ -65,14 +51,13 @@ export function useExtensionRebillAuthorizations(bookingId: string | undefined, 
     refetchOnMount: "always",
     retry: false,
     queryFn: async () => {
-      // Tabla posterior a los tipos generados: mismo cliente y sesión.
-      const from = supabase.from.bind(supabase) as unknown as UntypedFrom;
-      const { data, error } = await from("extension_rebill_authorizations")
+      const { data, error } = await supabase
+        .from("extension_rebill_authorizations")
         .select("extension_id, status")
         .in("extension_id", extensionIds)
         .eq("status", "pending");
       if (error) return [];
-      return data ?? [];
+      return (data ?? []) as ExtensionRebillAuthorization[];
     },
   });
 }

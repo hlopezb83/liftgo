@@ -4,9 +4,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { quoteAssignedForkliftKeys } from "../../../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
-const QUOTE_ASSIGNED_FORKLIFT_COLUMNS = sel("id, quote_id, forklift_id, line_index, created_at");
+const QUOTE_ASSIGNED_FORKLIFT_COLUMNS: string = "id, quote_id, forklift_id, line_index, created_at";
 
 type QuoteAssignedForklift = Tables<"quote_assigned_forklifts">;
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mockCreateServerFn } from "@/test/mockCreateServerFn";
 
 const state = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
@@ -10,24 +11,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => {
-    let validatorFn: ((data: unknown) => unknown) | undefined;
-    const builder = {
-      middleware: () => builder,
-      validator: (fn: (data: unknown) => unknown) => {
-        validatorFn = fn;
-        return builder;
-      },
-      handler: (fn: (ctx: { data: unknown; context: unknown }) => unknown) => {
-        const validate = validatorFn;
-        return async (input: { data: unknown; context: unknown }) => {
-          const validated = validate ? validate(input?.data) : input?.data;
-          return fn({ ...input, data: validated });
-        };
-      },
-    };
-    return builder;
-  },
+  createServerFn: mockCreateServerFn,
 }));
 
 vi.mock("@/integrations/supabase/auth-middleware", () => ({

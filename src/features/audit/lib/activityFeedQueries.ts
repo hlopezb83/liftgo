@@ -13,10 +13,8 @@ export interface ActivityFilters {
 
 export type ActivityFeedRow = Database["public"]["Tables"]["activity_feed"]["Row"];
 
-const sel = (s: string): string => s;
-const ACTIVITY_COLUMNS = sel(
-  "id, actor_id, actor_name, actor_role, entity_type, entity_id, event_type, title, description, created_at, is_e2e",
-);
+const ACTIVITY_COLUMNS: string = 
+  "id, actor_id, actor_name, actor_role, entity_type, entity_id, event_type, title, description, created_at, is_e2e";
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null;

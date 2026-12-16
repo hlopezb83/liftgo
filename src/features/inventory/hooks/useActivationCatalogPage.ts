@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchSupabaseServerPage } from "@/lib/query/serverPage";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { partInventoryKeys } from "../lib/queryKeys";
 import type { PartCatalog } from "./usePartsInventory";
@@ -21,33 +22,21 @@ function catalogQuery(search: string, head = false) {
   return query;
 }
 
-async function fetchCatalogPage(search: string, page: number, signal: AbortSignal, recoverRange = true): Promise<{
-  items: ActivationCatalogPart[]; totalCount: number; pageIndex: number;
-}> {
-  const { data, count, error } = await catalogQuery(search).order("sku").order("id")
-    .range(page * ACTIVATION_CATALOG_PAGE_SIZE, (page + 1) * ACTIVATION_CATALOG_PAGE_SIZE - 1)
-    .abortSignal(signal);
-  if (error?.code === "PGRST103" && recoverRange && page > 0) {
-    // An offset can disappear while the dialog is open. Recount successfully
-    // before correcting it; permission/network errors must never become empty.
-    const result = await catalogQuery(search, true).abortSignal(signal);
-    if (result.error) throw result.error;
-    if (result.count === null) throw error;
-    const lastPage = Math.max(0, Math.ceil(result.count / ACTIVATION_CATALOG_PAGE_SIZE) - 1);
-    if (lastPage >= page) throw error;
-    return fetchCatalogPage(search, lastPage, signal, false);
-  }
-  if (error) throw error;
-  if (count === null) throw new Error("No se pudo verificar el tamaño del catálogo.");
-  return { items: data ?? [], totalCount: count, pageIndex: page };
-}
-
 export async function fetchActivationCatalogPage(
   organizationId: string, { search, page, selectedId }: Omit<Options, "open">, signal: AbortSignal,
 ) {
-  let result = await fetchCatalogPage(search, page, signal);
-  const pageIndex = Math.min(result.pageIndex, Math.max(0, Math.ceil(result.totalCount / ACTIVATION_CATALOG_PAGE_SIZE) - 1));
-  if (pageIndex !== result.pageIndex) result = await fetchCatalogPage(search, pageIndex, signal);
+  const result = await fetchSupabaseServerPage<ActivationCatalogPart>({
+    page,
+    pageSize: ACTIVATION_CATALOG_PAGE_SIZE,
+    fetchPage: (pageIndex) =>
+      catalogQuery(search)
+        .order("sku")
+        .order("id")
+        .range(pageIndex * ACTIVATION_CATALOG_PAGE_SIZE, (pageIndex + 1) * ACTIVATION_CATALOG_PAGE_SIZE - 1)
+        .abortSignal(signal),
+    fetchCount: () => catalogQuery(search, true).abortSignal(signal),
+    countErrorMessage: "No se pudo verificar el tamaño del catálogo.",
+  });
   let selected: ActivationCatalogPart | null = result.items.find((part) => part.id === selectedId) ?? null;
   if (selectedId && !selected) {
     const { data, error } = await supabase.from("parts_catalog").select("id,sku,name")

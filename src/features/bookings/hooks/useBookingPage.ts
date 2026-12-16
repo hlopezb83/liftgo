@@ -3,6 +3,7 @@ import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { supabase } from "@/integrations/supabase/client";
 import { BOOKING_STATUSES } from "@/lib/constants";
 import { todayKeyMty } from "@/lib/format/dateFormats";
+import { fetchSupabaseServerPage } from "@/lib/query/serverPage";
 import { e2eVisibilityFilter } from "@/lib/supabase/constants";
 import { bookingSearchFilter } from "../lib/bookingSearchFilter";
 import { bookingKeys } from "../lib/queryKeys";
@@ -62,26 +63,13 @@ export function bookingPageQueryOptions(organizationId: string | undefined, inpu
         for (const sort of sorting) query = query.order(sortColumns[sort.id], { ascending: !sort.desc, nullsFirst: false });
         return query.order("id", { ascending: true }).range(pageIndex * filters.pageSize, (pageIndex + 1) * filters.pageSize - 1);
       };
-      let pageIndex = filters.pageIndex;
-      let response = await fetchPage(pageIndex);
-      if (response.error?.code === "PGRST103") {
-        // A deleted last page can return 416; recover only after a successful count.
-        const countResponse = await filteredQuery(true);
-        if (countResponse.error) throw countResponse.error;
-        if (countResponse.count === null) throw new Error("No se pudo contar las reservas.");
-        pageIndex = Math.min(pageIndex, Math.max(0, Math.ceil(countResponse.count / filters.pageSize) - 1));
-        response = await fetchPage(pageIndex);
-      }
-      if (response.error) throw response.error;
-      if (response.count === null) throw new Error("No se pudo contar las reservas.");
-      const lastPage = Math.max(0, Math.ceil(response.count / filters.pageSize) - 1);
-      if (pageIndex > lastPage) {
-        pageIndex = lastPage;
-        response = await fetchPage(pageIndex);
-        if (response.error) throw response.error;
-        if (response.count === null) throw new Error("No se pudo contar las reservas.");
-      }
-      return { items: response.data ?? [], totalCount: response.count, pageIndex };
+      return fetchSupabaseServerPage({
+        page: filters.pageIndex,
+        pageSize: filters.pageSize,
+        fetchPage,
+        fetchCount: () => filteredQuery(true),
+        countErrorMessage: "No se pudo contar las reservas.",
+      });
     },
   });
 }

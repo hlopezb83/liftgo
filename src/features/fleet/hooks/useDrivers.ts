@@ -6,9 +6,8 @@ import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { driverKeys } from "../lib/queryKeys";
 
-const sel = (s: string): string => s;
 
-const DRIVER_COLUMNS = sel("id, name, phone, email, license_number, is_active, notes, created_at, updated_at");
+const DRIVER_COLUMNS: string = "id, name, phone, email, license_number, is_active, notes, created_at, updated_at";
 
 export type Driver = Tables<"drivers">;
 

@@ -42,7 +42,7 @@ describe("parseRentalMeta", () => {
 describe("parseJsonbArray", () => {
   it("es genérico y tolerante a non-arrays", () => {
     expect(parseJsonbArray<number>(null)).toEqual([]);
-    expect(parseJsonbArray<{ x: number }>([{ x: 1 }] as never)).toEqual([{ x: 1 }]);
+    expect(parseJsonbArray<{ x: number }>([{ x: 1 }])).toEqual([{ x: 1 }]);
   });
 });
 

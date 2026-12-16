@@ -21,11 +21,10 @@ export const INVOICE_PAGE_SIZE = 100;
 
 // v7.216.0 (C6): columnas explícitas para reducir payload y evitar re-parseo
 // costoso de tipos por `supabase-js` cuando el builder se reasigna.
-const sel = (s: string): string => s;
 // R-Perf P0-2: el detalle carga columnas completas (incluye `cfdi_xml` ~8-12KB
 // y `line_items` JSONB pesado); la lista NUNCA los renderiza y arrastraba 6-10x
 // el payload de red + inflaba el costo de `dataVersion` en la tabla.
-const INVOICE_COLUMNS = sel(
+const INVOICE_COLUMNS: string = 
   "id, invoice_number, folio, serie, customer_id, customer_name, booking_id, quote_id, " +
   "status, cfdi_status, cfdi_uuid, cfdi_pdf_url, cfdi_xml_url, cfdi_xml, cfdi_error_message, cfdi_xml_pending, " +
   "cancellation_status, cancellation_motive, cancellation_reason, cancelled_at, substitution_uuid, " +
@@ -35,8 +34,7 @@ const INVOICE_COLUMNS = sel(
   "receptor_rfc, receptor_razon_social, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp, " +
   "line_items, subtotal, tax_rate, tax_amount, total, notes, version, " +
   "billing_period_start, billing_period_end, issued_at, due_date, paid_at, " +
-  "e2e_scope, is_e2e, created_at, updated_at",
-);
+  "e2e_scope, is_e2e, created_at, updated_at";
 // Sin `cfdi_xml` ni `line_items`. Suficiente para render de listas + filtros.
 // Consumidores que necesiten esos campos deben cargar el detalle por id.
 const INVOICE_LIST_FIELDS = [

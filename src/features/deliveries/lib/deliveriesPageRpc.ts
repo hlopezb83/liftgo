@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { typedRpc } from "@/lib/rpc";
 
 /** Local contract for migration 0144, without editing generated Supabase types. */
 export interface DeliveriesPageRpcArgs {
@@ -12,12 +13,8 @@ export interface DeliveriesPageRpcArgs {
   p_page_size: number;
   p_sort: { id: string; desc: boolean }[];
 }
-type RpcResult = { data: unknown; error: { message: string; code?: string } | null };
-type RpcQuery = PromiseLike<RpcResult> & { abortSignal(signal: AbortSignal): PromiseLike<RpcResult> };
-type PageRpc = (fn: "get_deliveries_page", args: DeliveriesPageRpcArgs) => RpcQuery;
 export function callDeliveriesPageRpc(args: DeliveriesPageRpcArgs, signal: AbortSignal) {
-  const rpc = supabase.rpc.bind(supabase) as unknown as PageRpc;
-  return rpc("get_deliveries_page", args).abortSignal(signal);
+  return typedRpc(supabase, "get_deliveries_page", args).abortSignal(signal);
 }
 
 const reconciliationSchema = z.object({

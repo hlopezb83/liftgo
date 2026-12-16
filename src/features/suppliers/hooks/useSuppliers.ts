@@ -8,11 +8,10 @@ import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { LIST_FETCH_LIMIT, LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
 
-const sel = (s: string): string => s;
 
-const SUPPLIER_COLUMNS = sel(
+const SUPPLIER_COLUMNS: string = 
   "id, name, contact_person, email, phone, website, address, rfc, regimen_fiscal, category, notes, default_payment_terms_days, created_at, updated_at"
-);
+;
 
 export interface Supplier {
   id: string;

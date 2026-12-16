@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { isValidClabe } from "@/lib/schemas";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
+import { fetchAllPages } from "@/lib/supabase/fetchAllPages";
 
 export interface ExportablePayable {
   id: string;
@@ -41,9 +42,8 @@ export const exportablePayableQueries = defineEntityQueries<
 >("exportable_payables", {
   staleTime: 30_000,
   list: () => async () => {
-    const fetchAllBills = async () => {
-      const rows: Array<Parameters<typeof toExportable>[0]> = [];
-      for (let from = 0; ; from += LIST_PAGE_LIMIT) {
+    const fetchAllBills = () =>
+      fetchAllPages<Parameters<typeof toExportable>[0]>(async (from, to) => {
         const { data, error } = await supabase
           .from("supplier_bills")
           .select("id, bill_number, supplier_id, due_date, balance, currency, exchange_rate, description, payment_in_progress_at, suppliers(name, rfc)")
@@ -55,29 +55,20 @@ export const exportablePayableQueries = defineEntityQueries<
           .gt("balance", 0)
           .order("due_date", { ascending: true, nullsFirst: false })
           .order("id", { ascending: true })
-          .range(from, from + LIST_PAGE_LIMIT - 1);
-        if (error) throw error;
-        const page = (data ?? []) as unknown as Array<Parameters<typeof toExportable>[0]>;
-        rows.push(...page);
-        if (page.length < LIST_PAGE_LIMIT) return rows;
-      }
-    };
+          .range(from, to);
+        return { data: data as unknown as Array<Parameters<typeof toExportable>[0]> | null, error };
+      }, { pageSize: LIST_PAGE_LIMIT });
 
-    const fetchAllBanks = async () => {
-      const rows: BankAccountRow[] = [];
-      for (let from = 0; ; from += LIST_PAGE_LIMIT) {
+    const fetchAllBanks = () =>
+      fetchAllPages<BankAccountRow>(async (from, to) => {
         const { data, error } = await supabase
           .from("supplier_bank_accounts")
           .select("supplier_id, bank_name, clabe, account_number, account_holder, is_primary, created_at")
           .order("supplier_id", { ascending: true })
           .order("created_at", { ascending: true })
-          .range(from, from + LIST_PAGE_LIMIT - 1);
-        if (error) throw error;
-        const page = (data ?? []) as unknown as BankAccountRow[];
-        rows.push(...page);
-        if (page.length < LIST_PAGE_LIMIT) return rows;
-      }
-    };
+          .range(from, to);
+        return { data: data as unknown as BankAccountRow[] | null, error };
+      }, { pageSize: LIST_PAGE_LIMIT });
 
     const [bills, bankAccounts] = await Promise.all([fetchAllBills(), fetchAllBanks()]);
 
