@@ -142,10 +142,9 @@ test('invalid export shapes fail before a client can be constructed', () => {
   }
 });
 
-test('all five CJS integration entry points resolve the shared helper without executing their bodies', () => {
+test('all four CJS integration entry points resolve the shared helper without executing their bodies', () => {
   const files = [
     ['scripts/tests/recurring-invoice-locking.test.cjs', '../lib/postgres-factory.cjs'],
-    ['scripts/test-invoice-settlement-reconciliation.cjs', './lib/postgres-factory.cjs'],
     ['scripts/tests/reports/income-statement-documents.cjs', '../../lib/postgres-factory.cjs'],
     ['scripts/tests/reports/income-statement-calculations.cjs', '../../lib/postgres-factory.cjs'],
     ['scripts/tests/operations/run-completed-recurring-lifecycle.cjs', '../../lib/postgres-factory.cjs'],

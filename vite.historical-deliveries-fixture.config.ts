@@ -3,14 +3,10 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const fixtures = resolve("tests/historical-deliveries-browser/fixtures.tsx");
 export default defineConfig({
   envDir: false,
   plugins: [react(), tailwindcss()],
   resolve: { alias: [
-    { find: "@/features/users", replacement: fixtures },
-    { find: "@/hooks/rbac", replacement: fixtures },
-    { find: "@/lib/router-compat-ui", replacement: fixtures },
     { find: "@", replacement: resolve("src") },
   ] },
   build: {

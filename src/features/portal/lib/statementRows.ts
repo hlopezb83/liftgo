@@ -1,5 +1,5 @@
 import { isFxMissing } from "@/lib/fx/isFxMissing";
-import { sumMoney, toMxn } from "@/lib/money";
+import { toMxn } from "@/lib/money";
 
 /** Tolerancia monetaria del portal (menos de un centavo no es saldo). */
 export const BALANCE_EPSILON = 0.009;
@@ -66,37 +66,4 @@ export function buildStatementRows<I extends StatementInvoiceLike, P extends { i
       balanceMxn: conv(balance),
     };
   });
-}
-
-export interface StatementTotals {
-  invoiced: number;
-  paid: number;
-  credited: number;
-  balance: number;
-  fxMissingCount: number;
-}
-
-/** Totales MXN excluyendo las filas sin tipo de cambio (y contándolas). */
-export function sumStatementTotals(
-  rows: ReadonlyArray<StatementRow<StatementInvoiceLike, unknown>>,
-): StatementTotals {
-  const usable = rows.filter((r) => !r.fxMissing);
-  return {
-    invoiced: sumMoney(usable.map((r) => r.totalMxn)),
-    paid: sumMoney(usable.map((r) => r.paidMxn)),
-    credited: sumMoney(usable.map((r) => r.creditedMxn)),
-    balance: sumMoney(usable.map((r) => r.balanceMxn)),
-    fxMissingCount: rows.length - usable.length,
-  };
-}
-
-/**
- * Filtro "Solo con saldo": se basa en el saldo MXN cuando existe. Las filas sin
- * tipo de cambio caen a su saldo en moneda original para no desaparecer del
- * listado (el usuario debe verlas para pedir la corrección).
- */
-export function filterWithBalance<R extends { balance: number; balanceMxn: number | null }>(
-  rows: ReadonlyArray<R>,
-): R[] {
-  return rows.filter((r) => (r.balanceMxn ?? r.balance) > BALANCE_EPSILON);
 }

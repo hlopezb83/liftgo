@@ -1,4 +1,4 @@
-import type { OrgQueryClient } from "../orgContext.ts";
+import { fromOrgTable, type OrgQueryClient } from "../orgContext.ts";
 import type { FacturapiMode } from "./client.ts";
 
 export interface WebhookScope {
@@ -30,7 +30,9 @@ export async function resolveStoredFacturapiWebhookBinding(
   facturapiOrganizationId: string,
   mode: FacturapiMode,
 ): Promise<WebhookBinding | null> {
-  const { data, error } = await admin.from("facturapi_webhook_settings")
+  const { data, error } = await fromOrgTable<
+    ScopeRow & { signing_secret: string }
+  >(admin, "facturapi_webhook_settings")
     .select(
       "organization_id,facturapi_organization_id,mode,signing_secret,organizations!inner(is_active)",
     )
@@ -47,7 +49,7 @@ export async function listStoredFacturapiWebhookScopes(
   admin: OrgQueryClient,
   organizationId?: string | null,
 ): Promise<WebhookScope[]> {
-  let query = admin.from("facturapi_webhook_settings")
+  let query = fromOrgTable<ScopeRow[]>(admin, "facturapi_webhook_settings")
     .select(
       "organization_id,facturapi_organization_id,mode,organizations!inner(is_active)",
     )

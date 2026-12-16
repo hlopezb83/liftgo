@@ -5,6 +5,7 @@ import {
 import { handleCors } from "../_shared/cors.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import {
+  fromOrgTable,
   type OrgQueryClient,
   resolveCallerOrganization,
 } from "../_shared/orgContext.ts";
@@ -134,7 +135,9 @@ async function listConfiguration(
   url: string,
   testOnly: boolean,
 ) {
-  const { data, error } = await admin.from("facturapi_webhook_settings")
+  const { data, error } = await fromOrgTable<
+    Array<{ mode: FacturapiMode; webhook_id: string }>
+  >(admin, "facturapi_webhook_settings")
     .select("mode,webhook_id").eq("organization_id", organizationId);
   if (error) throw new Error("Webhook settings unavailable");
   const rows = (data ?? []) as Array<
@@ -216,12 +219,13 @@ async function connectWebhook(
   if (typeof binding === "string") {
     return json({ code: binding, error: bindingErrors[binding] }, 422);
   }
-  const { error } = await admin.from("facturapi_webhook_settings").upsert({
-    ...binding,
-    organization_id: organizationId,
-    mode,
-    webhook_id: id,
-  }, { onConflict: "organization_id,mode" });
+  const { error } = await fromOrgTable(admin, "facturapi_webhook_settings")
+    .upsert({
+      ...binding,
+      organization_id: organizationId,
+      mode,
+      webhook_id: id,
+    }, { onConflict: "organization_id,mode" });
   if (error?.code === "23505") {
     return json({ error: "El webhook ya está vinculado a otra empresa." }, 409);
   }

@@ -41,7 +41,6 @@ function makeRequest(
 function makeDeps(opts: {
   service?: MockConfig;
   env?: Record<string, string>;
-  fetchImpl?: typeof fetch;
   callerClaims?: ({ sub?: string } & Record<string, unknown>) | null;
 }) {
   const caller = buildSupabaseMock({
@@ -66,7 +65,6 @@ function makeDeps(opts: {
   const deps: CancelCreditNoteDeps = {
     createCallerClient: () => caller.client,
     createServiceClient: () => service.client,
-    fetchImpl: opts.fetchImpl ?? globalThis.fetch,
     env: (k) => env[k],
   };
   return { deps, serviceState: service };
@@ -225,7 +223,6 @@ Deno.test("cancel-credit-note: happy path llama a Facturapi DELETE y acepta", as
   try {
     const { deps, serviceState } = makeDeps({
       env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-      fetchImpl: globalThis.fetch,
       service: {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
@@ -281,7 +278,6 @@ Deno.test("cancel-credit-note: Facturapi 500 devuelve 502", async () => {
   try {
     const { deps } = makeDeps({
       env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-      fetchImpl: globalThis.fetch,
       service: {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },

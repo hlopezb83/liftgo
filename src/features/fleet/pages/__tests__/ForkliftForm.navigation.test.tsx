@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmProvider } from "@/components/feedback/ConfirmProvider";
-import { useLocation, useNavigate } from "@/lib/router-compat";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import ForkliftForm from "../ForkliftForm";
 
@@ -30,7 +30,7 @@ function RouteContent() {
   const navigate = useNavigate();
   return <>
     <output data-testid="path">{location.pathname}</output>
-    <button onClick={() => navigate("/fleet")}>Abrir listado</button>
+    <button onClick={() => navigate({ to: "/fleet" })}>Abrir listado</button>
     {location.pathname.endsWith("/edit") ? <ForkliftForm /> : <p>Ficha del equipo</p>}
   </>;
 }

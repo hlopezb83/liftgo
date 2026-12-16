@@ -9,10 +9,6 @@ import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { resolveVatRatePercent, toMxn } from "@/lib/money";
 import type { CashFlowItem } from "./cashFlowUtils";
 
-// Re-export para preservar retro-compatibilidad con importadores existentes.
-// La implementación canónica vive en `@/lib/money`.
-export { toMxn };
-
 export interface InvoiceRow {
   id: string;
   invoice_number: string;
@@ -40,32 +36,6 @@ export interface BillRow {
   currency: string | null;
   exchange_rate: number | string | null;
   suppliers: { name: string } | { name: string }[] | null;
-}
-
-export interface PaymentRow {
-  invoice_id: string;
-  amount: number | string;
-  currency: string | null;
-  exchange_rate: number | string | null;
-}
-
-
-/**
- * A2-1 (auditoría QA): DEPRECADO para el cash flow. Sumaba `p.amount` crudo
- * asumiendo que el pago siempre viene en la moneda de la factura, lo cual la
- * base de datos NO garantiza (`trg_payments_currency_matches_invoice` admite
- * cruce con tipo de cambio). Un pago de $850 MXN a una factura USD contaba
- * como 850 USD y subestimaba (o desaparecía) el saldo proyectado.
- *
- * El saldo canónico ahora viene de `v_invoices_with_balance.balance_mxn`.
- * Se conserva sólo por retro-compatibilidad de importadores externos.
- */
-export function buildPaidByInvoice(payments: ReadonlyArray<PaymentRow>): Map<string, number> {
-  const map = new Map<string, number>();
-  for (const p of payments) {
-    map.set(p.invoice_id, (map.get(p.invoice_id) ?? 0) + Number(p.amount));
-  }
-  return map;
 }
 
 /**

@@ -11,7 +11,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { supplierBillFormSchema } from "../hooks/useSupplierBillForm";
 import { supplierPaymentSchema } from "../lib/supplierPaymentSchema";
 
@@ -20,7 +20,7 @@ async function runResolver<T extends z.ZodType>(
   schema: T,
   values: unknown,
 ) {
-  const resolver = zodResolver(schema as never);
+  const resolver = typedZodResolver(schema as never);
   return resolver(
     values as never,
     undefined,

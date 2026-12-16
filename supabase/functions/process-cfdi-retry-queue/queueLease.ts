@@ -1,4 +1,4 @@
-import type { OrgQueryClient } from "../_shared/orgContext.ts";
+import { fromOrgTable, type OrgQueryClient } from "../_shared/orgContext.ts";
 
 export type QueueSnapshot = {
   id: string;
@@ -32,7 +32,9 @@ export async function claimQueueLease(
   if (!row.organization_id || !row.updated_at) {
     throw new QueueMutationError("queue_write_error");
   }
-  const { data, error } = await admin.from("cfdi_retry_queue")
+  const { data, error } = await fromOrgTable<
+    { id?: string; updated_at?: string }
+  >(admin, "cfdi_retry_queue")
     .update({ status: "processing", updated_at: claimedAt })
     .eq("id", row.id).eq("organization_id", row.organization_id)
     .eq("status", row.status).eq("updated_at", row.updated_at)
@@ -58,7 +60,10 @@ export async function markOwnedQueueRow(
   lease: QueueLease,
   patch: Record<string, unknown>,
 ): Promise<void> {
-  const { data, error } = await admin.from("cfdi_retry_queue")
+  const { data, error } = await fromOrgTable<{ id?: string }>(
+    admin,
+    "cfdi_retry_queue",
+  )
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq("id", lease.id).eq("organization_id", lease.organizationId)
     .eq("status", "processing").eq("updated_at", lease.updatedAt)
@@ -71,7 +76,10 @@ export async function assertOwnedQueue(
   admin: OrgQueryClient,
   lease: QueueLease,
 ): Promise<void> {
-  const { data, error } = await admin.from("cfdi_retry_queue").select("id")
+  const { data, error } = await fromOrgTable<{ id?: string }>(
+    admin,
+    "cfdi_retry_queue",
+  ).select("id")
     .eq("id", lease.id).eq("organization_id", lease.organizationId)
     .eq("status", "processing").eq("updated_at", lease.updatedAt).maybeSingle();
   if (error) throw new QueueMutationError("queue_write_error");

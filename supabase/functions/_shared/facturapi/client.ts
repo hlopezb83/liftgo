@@ -13,7 +13,6 @@ export {
   type FacturapiConfigOutcome,
   getFacturapiConfigForOrganization,
   isFacturapiConfigError,
-  isSoleLegacyOrganization,
   loadFacturapiConfigOutcome,
 } from "./orgCredentials.ts";
 

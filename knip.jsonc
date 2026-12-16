@@ -4,17 +4,10 @@
     // Limpieza manual documentada; nunca se ejecuta durante el análisis.
     "scripts/cleanup-e2e.ts",
     // Verificaciones locales y archivos lanzados como argumentos de subprocess.
-    "scripts/tests/obsolete-vat.postgres.mjs",
-    "scripts/tests/sale-quote-guard-model.mjs",
     "scripts/tests/fiscal/vitest.config.ts",
     "scripts/tests/contract-deposit/deposit.integration.mjs",
-    "scripts/tests/contract-deposit/run-local-postgres.mjs",
     "scripts/tests/deliveries-page/deliveries.integration.mjs",
-    "scripts/tests/deliveries-page/run-local-postgres.mjs",
     "scripts/tests/inventory/inventory-page.integration.mjs",
-    "scripts/tests/maintenance/consumption-concurrency.mjs",
-    "scripts/tests/operations/run-completed-recurring-lifecycle.cjs",
-    "scripts/tests/operations/run-operational-corrections.mjs",
     "scripts/tests/quotes/quotes-page.integration.mjs",
     // Edge functions desplegadas en Supabase: son entrypoints propios,
     // no las importa src/ (cron, webhooks y llamadas invoke las referencian).
@@ -43,8 +36,7 @@
     "seroval",
     "seroval-plugins",
     // drizzle-kit carga el ORM en tiempo de ejecución para `migrate` (CI RLS/A-B).
-    "drizzle-orm",
-    "@tailwindcss/postcss"
+    "drizzle-orm"
   ],
   "ignoreIssues": {
     // These contract tests inspect intentional transitive resolutions.

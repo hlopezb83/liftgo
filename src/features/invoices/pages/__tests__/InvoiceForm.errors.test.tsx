@@ -21,9 +21,9 @@ vi.mock("../../hooks/useDamagePrefill", () => ({ useDamagePrefill: () => ({ bloc
 vi.mock("../../hooks/useInvoiceFormLogic", async () => {
   const { useForm } = await import("react-hook-form");
   const { buildEmptyInvoiceValues, invoiceFormSchema } = await import("../../lib/invoiceFormSchema");
-  const { zodResolver } = await import("@/lib/forms/zodResolver");
+  const { typedZodResolver } = await import("@/lib/forms/zodResolver");
   return { useInvoiceFormLogic: function useFixtureForm() {
-    const form = useForm({ resolver: zodResolver(invoiceFormSchema), shouldFocusError: false,
+    const form = useForm({ resolver: typedZodResolver(invoiceFormSchema), shouldFocusError: false,
       defaultValues: { ...buildEmptyInvoiceValues(), customerId: fixture.customerId,
         lineItems: [{ description: "Renta", quantity: 1, unit_price: 100, total: 100 }, { description: "", quantity: 1, unit_price: 100, total: 100 }] } });
     return { form, saveInvoice: { mutate: fixture.save, isPending: false }, isEdit: false, isPending: false,

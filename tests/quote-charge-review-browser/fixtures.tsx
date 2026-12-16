@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { LegacyChargeReview } from "../../src/features/invoices/lib/quoteChargeLegacyReview";
 
 const params = new URLSearchParams(location.search);
@@ -20,7 +20,6 @@ function fixture(): LegacyChargeReview {
   };
 }
 export function useUserRole() { return { data: role }; }
-export function Link({ to, children, ...props }: { to: string; children: ReactNode; className?: string }) { return <a href={to} {...props}>{children}</a>; }
 
 /** Only the data boundary is replaced. Dialog, form, validation and focus are real. */
 export function useQuoteChargeLegacyReview() {

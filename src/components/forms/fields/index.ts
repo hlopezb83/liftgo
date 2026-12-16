@@ -8,7 +8,7 @@
  * Uso mínimo:
  *
  * ```tsx
- * const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) });
+ * const form = useForm<z.infer<typeof schema>>({ resolver: typedZodResolver(schema) });
  * return (
  *   <Form {...form}>
  *     <form onSubmit={form.handleSubmit(onSubmit)}>

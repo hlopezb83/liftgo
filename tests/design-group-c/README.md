@@ -39,8 +39,8 @@ Usar dependencias ya preparadas y un solo worker. Configurar `SMOKE_CHROMIUM_PAT
 Primero compilar el checkout aislado con valores ficticios explicitos y prebuild habilitado. La generacion local actualiza public/version.json y public/changelog-recent.json: respaldarlos y restaurarlos segun el protocolo, sin bump ni incluirlos en commits UI. Despues ejecutar:
 
 ```text
-node node_modules/typescript/bin/tsc --noEmit -p tsconfig.group-c-design.json
-node node_modules/eslint/bin/eslint.js --config eslint.group-c-design.config.mjs tests/design-group-c playwright.group-c-component.config.ts playwright.group-c-design.config.ts vite.group-c-fixture.config.ts
+node node_modules/typescript/bin/tsc --noEmit -p tsconfig.browser-tests.json
+node node_modules/eslint/bin/eslint.js tests/design-group-c playwright.group-c-component.config.ts playwright.group-c-design.config.ts vite.group-c-fixture.config.ts
 node node_modules/@playwright/test/cli.js test --config playwright.group-c-component.config.ts
 node node_modules/@playwright/test/cli.js test --config playwright.group-c-design.config.ts
 ```

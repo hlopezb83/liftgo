@@ -7,7 +7,7 @@ import {
   type EdgeDiagnostics,
 } from "../_shared/edgeDiagnostics.ts";
 import { jsonError, jsonResponse } from "../_shared/http.ts";
-import type { OrgQueryClient } from "../_shared/orgContext.ts";
+import { fromOrgTable, type OrgQueryClient } from "../_shared/orgContext.ts";
 import { getAdminClient } from "../_shared/supabaseClients.ts";
 import {
   generateForPolicies,
@@ -148,8 +148,10 @@ export async function handleRecurringMaintenance<
     });
 
     const currentMonth = (deps.currentMonth ?? currentMonthMonterrey)();
-    let policiesQuery = supabase
-      .from("maintenance_policies")
+    let policiesQuery = fromOrgTable<MaintenancePolicyRow[]>(
+      supabase,
+      "maintenance_policies",
+    )
       .select(
         "*, organization_id, forklifts!inner(id, status, name, organization_id)",
       )

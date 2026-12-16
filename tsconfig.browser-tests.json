@@ -1,6 +1,11 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/lib/router-compat": ["./tests/design-group-c/component/navigation.ts"],
+      "@/lib/forms/zodResolver": ["./tests/design-group-c/component/zodResolverShim.ts"]
+    },
     "types": [
       "vite/client",
       "node"

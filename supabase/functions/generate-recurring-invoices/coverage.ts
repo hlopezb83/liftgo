@@ -62,8 +62,8 @@ export function pendingCanonicalPeriodsFromCoverage(
   const canonicalStart = (month: number) =>
     month === firstMonth ? startDate : toIsoDate(monthDate(month));
   const canonicalEnd = (month: number) =>
-    end && ordinal(end) === month
-      ? endDate!
+    endDate && end && ordinal(end) === month
+      ? endDate
       : toIsoDate(lastOfMonth(monthDate(month)));
   // Undated/invalid live history blocks the whole booking. One review row is
   // sufficient, and no guessed cursor or pending count is returned.

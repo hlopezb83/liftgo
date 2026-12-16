@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 import type { Booking } from "@/features/bookings";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { initialReturnInspectionForm, returnInspectionSchema, type ReturnInspectionFormValues } from "../../../lib/returnInspectionSchema";
 import { ReturnInspectionDialog } from "../ReturnInspectionDialog";
 
@@ -15,7 +15,7 @@ vi.mock("@/components/forms/DragDropImageUploader", () => ({ DragDropImageUpload
 function Harness({ loading = false, error = false, rows = [] as Booking[], serverError = false }) {
   const form = useForm<ReturnInspectionFormValues>({
     defaultValues: { ...initialReturnInspectionForm, bookingId: rows[0]?.id ?? "" },
-    resolver: zodResolver(returnInspectionSchema),
+    resolver: typedZodResolver(returnInspectionSchema),
   });
   useEffect(() => {
     if (serverError) form.setError("root.server", { message: "La reserva cambió; revisa los datos" });

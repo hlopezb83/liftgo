@@ -73,7 +73,7 @@ export async function validateTaxIdWithPac(
     };
   }
 
-  let parsed: Record<string, unknown> = {};
+  let parsed: Record<string, unknown>;
   try {
     parsed = JSON.parse(rawText) as Record<string, unknown>;
   } catch {

@@ -9,7 +9,7 @@ import { afterEach, describe, it, expect } from "vitest";
 import { useTableViewState } from "@/hooks/filters/useTableViewState";
 import { useLiftgoTable } from "@/components/dataTable/v2/useLiftgoTable";
 import { useTableFilters } from "@/hooks/filters/useTableFilters";
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { TestRouter } from "@/test/router";
 import { DetailPageHeader } from "@/components/layout/DetailPageHeader";

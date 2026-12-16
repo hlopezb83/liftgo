@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { DateField } from "../DateField";
 
 const schema = z.object({ date: z.date({ error: "Selecciona una fecha válida" }) });
@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 function Field({ disabledDateMessage }: { disabledDateMessage?: (date: Date) => string | null }) {
   const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+    resolver: typedZodResolver(schema),
     defaultValues: { date: new Date(2026, 8, 30) },
   });
   return <Form {...form}><form onSubmit={form.handleSubmit(() => {})}>

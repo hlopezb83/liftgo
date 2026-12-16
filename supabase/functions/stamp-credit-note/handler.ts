@@ -26,7 +26,6 @@ export type { SupabaseLike };
 export interface StampCreditNoteDeps {
   createCallerClient: (authHeader: string) => SupabaseLike;
   createServiceClient: () => SupabaseLike;
-  fetchImpl: typeof fetch;
   env: (k: string) => string | undefined;
   diagnostics?: EdgeDiagnostics;
 }

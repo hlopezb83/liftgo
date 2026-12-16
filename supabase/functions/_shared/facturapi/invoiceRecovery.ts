@@ -52,11 +52,12 @@ export async function lookupPacInvoice(
     return result;
   };
   if (knownId) {
-    if (typeof resource.retrieve !== "function") {
+    const retrieve = resource.retrieve;
+    if (typeof retrieve !== "function") {
       return { kind: "lookup_failed" };
     }
     const invoice = await retryOnFacturapi5xx(() =>
-      resource.retrieve!.call(resource, knownId)
+      retrieve.call(resource, knownId)
     );
     if ((invoice as { id?: unknown })?.id !== knownId) {
       return { kind: "lookup_failed" };
@@ -67,9 +68,10 @@ export async function lookupPacInvoice(
     }
     return classifyMatching(invoice);
   }
-  if (typeof resource.list !== "function") return { kind: "lookup_failed" };
+  const list = resource.list;
+  if (typeof list !== "function") return { kind: "lookup_failed" };
   const response = await retryOnFacturapi5xx(() =>
-    resource.list!.call(resource, { external_id: externalId, limit: 100 })
+    list.call(resource, { external_id: externalId, limit: 100 })
   );
   const data = (response as { data?: unknown })?.data;
   if (!Array.isArray(data)) return { kind: "lookup_failed" };

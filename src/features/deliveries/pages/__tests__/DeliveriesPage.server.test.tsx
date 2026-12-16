@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DetailPageHeader } from "@/components/layout/DetailPageHeader";
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import type { DeliveriesFilters } from "../../hooks/useDeliveriesPage";
 import DeliveriesPage from "../DeliveriesPage";
@@ -42,7 +42,7 @@ function Harness() {
   const location = useLocation();
   return <>
     {location.pathname === "/deliveries" ? <DeliveriesPage /> : <DetailPageHeader title="Detalle" backTo="/deliveries" />}
-    <output data-testid="url">{location.pathname}{location.search}</output>
+    <output data-testid="url">{location.pathname}{location.searchStr}</output>
   </>;
 }
 function mount(origin = "/deliveries") {

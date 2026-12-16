@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { Form } from "@/components/ui/form";
 import { buildFromInvoice, type ExistingInvoice } from "../../../hooks/invoiceForm/invoiceFormBuilders";
 import { useInvoiceFormSubmit } from "../../../hooks/invoiceForm/useInvoiceFormSubmit";
@@ -61,7 +61,7 @@ function Harness({ existing, onSubmit, onPayload, trace }: {
 }) {
   const form = useForm<InvoiceFormValues>({
     defaultValues: buildEmptyInvoiceValues(),
-    resolver: zodResolver(invoiceFormSchema),
+    resolver: typedZodResolver(invoiceFormSchema),
   });
   const { buildPayload } = useInvoiceFormSubmit();
   const cfdi = useWatch({ control: form.control, name: "cfdi" });

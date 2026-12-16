@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { TestRouter } from "@/test/router";
-import { forkliftFormSchema, type ForkliftFormData } from "../../lib/forkliftFormSchema";
+import { forkliftFormSchema } from "../../lib/forkliftFormSchema";
 import ForkliftForm from "../ForkliftForm";
 
 const state = vi.hoisted(() => ({
@@ -14,8 +14,8 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks/useNavigateTransition", () => ({ useNavigateTransition: () => state.navigate }));
 vi.mock("../../hooks/useForkliftFormLogic", () => ({
   useForkliftFormLogic: () => {
-    const form = useForm<ForkliftFormData>({
-      resolver: zodResolver(forkliftFormSchema),
+    const form = useForm({
+      resolver: typedZodResolver(forkliftFormSchema),
       defaultValues: {
         name: state.name, manufacturer: "QA - Fabricante de equipos", model: "QA - Modelo de elevación",
         year: "2026", capacity_kg: "2500", mast_height_m: "4", fuel_type: "Diesel",

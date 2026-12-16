@@ -1,5 +1,5 @@
 import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
-import type { OrgQueryClient } from "../_shared/orgContext.ts";
+import { fromOrgTable, type OrgQueryClient } from "../_shared/orgContext.ts";
 import type { PacLookup } from "../_shared/facturapi/invoiceRecovery.ts";
 import { assertOwnedQueue, type QueueLease } from "./queueLease.ts";
 
@@ -55,7 +55,9 @@ export async function saveRecoveredInvoice(
   }
   let result;
   try {
-    result = await admin.from("invoices").update(patch)
+    result = await fromOrgTable<{ id?: string }>(admin, "invoices").update(
+      patch,
+    )
       .eq("id", invoiceId).eq("organization_id", lease.organizationId)
       .eq("updated_at", invoice.updated_at).eq(
         "cfdi_status",

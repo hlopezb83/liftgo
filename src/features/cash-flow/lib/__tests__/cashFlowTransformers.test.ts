@@ -1,44 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
-  toMxn,
-  buildPaidByInvoice,
   invoiceToItem,
   billToItem,
 } from "../cashFlowTransformers";
 
 describe("cashFlowTransformers", () => {
-  describe("toMxn", () => {
-    it("retorna el monto sin cambios si la moneda es MXN", () => {
-      expect(toMxn(100, "MXN", 20)).toBe(100);
-    });
-    it("convierte USD a MXN usando el tipo de cambio", () => {
-      expect(toMxn(100, "USD", 18.5)).toBe(1850);
-    });
-    it("retorna el monto sin cambios si el tipo de cambio es 0 o nulo", () => {
-      expect(toMxn(100, "USD", 0)).toBe(100);
-      expect(toMxn(100, "USD", null)).toBe(100);
-    });
-    it("trata moneda nula como MXN", () => {
-      expect(toMxn(50, null, 18)).toBe(50);
-    });
-  });
-
-  describe("buildPaidByInvoice", () => {
-    // Fix 6.4: los pagos se suman EN MONEDA DEL DOCUMENTO (sin convertir a
-    // MXN individualmente) — el Fix 3.2 garantiza que siempre coinciden con
-    // la moneda de la factura, así que sumar el monto crudo es correcto y
-    // evita mezclar tipos de cambio distintos.
-    it("agrupa pagos por invoice_id en moneda del documento", () => {
-      const map = buildPaidByInvoice([
-        { invoice_id: "a", amount: 100, currency: "MXN", exchange_rate: null },
-        { invoice_id: "a", amount: 50, currency: "USD", exchange_rate: 20 },
-        { invoice_id: "b", amount: 30, currency: "MXN", exchange_rate: null },
-      ]);
-      expect(map.get("a")).toBe(150);
-      expect(map.get("b")).toBe(30);
-    });
-  });
-
   describe("invoiceToItem", () => {
     // A2-1: el saldo viene ya calculado y convertido a MXN por
     // `v_invoices_with_balance.balance_mxn` (FX-aware, NCs timbradas

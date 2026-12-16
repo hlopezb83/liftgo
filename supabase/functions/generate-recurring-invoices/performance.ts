@@ -120,9 +120,10 @@ export function createRecurringPerformance(options: {
           totalMs,
           phases: Object.fromEntries(measured),
           counts: Object.fromEntries(
-            counters.filter((counter) => totals.has(counter)).map((
-              counter,
-            ) => [counter, totals.get(counter)!]),
+            counters.flatMap((counter) => {
+              const val = totals.get(counter);
+              return val !== undefined ? [[counter, val] as const] : [];
+            }),
           ),
         });
       } catch {

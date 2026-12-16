@@ -1,6 +1,16 @@
 import { isUUID } from "../validate.ts";
 import { sha256 } from "../sha256.ts";
-import type { OrgQueryClient } from "../orgContext.ts";
+import { fromOrgTable, type OrgQueryClient } from "../orgContext.ts";
+
+interface PlatformFiscalJobRow {
+  organization_id?: string;
+  document_id?: string;
+  operation?: string;
+  mode_at_enqueue?: string;
+  key_fingerprint?: string;
+  config_source?: string;
+  removed?: boolean;
+}
 import {
   type FacturapiMode,
   getFacturapiConfigForOrganization,
@@ -67,7 +77,10 @@ export async function assertFiscalRetryLease(
     throw new FiscalRetryContextError("changed");
   }
   try {
-    const queue = await input.admin.from("cfdi_retry_queue").select("id")
+    const queue = await fromOrgTable<{ id: string }>(
+      input.admin,
+      "cfdi_retry_queue",
+    ).select("id")
       .eq("id", context.id).eq("organization_id", input.organizationId)
       .eq("invoice_id", input.documentId).eq("operation", input.operation)
       .eq("status", "processing").eq("updated_at", context.token).maybeSingle();
@@ -88,7 +101,10 @@ export async function assertFiscalRetryContext(
   const queueId = await assertFiscalRetryLease(input);
   if (!queueId) return;
   try {
-    const metadata = await input.admin.from("platform_fiscal_jobs")
+    const metadata = await fromOrgTable<PlatformFiscalJobRow>(
+      input.admin,
+      "platform_fiscal_jobs",
+    )
       .select(
         "organization_id, document_id, operation, mode_at_enqueue, key_fingerprint, config_source, removed",
       )

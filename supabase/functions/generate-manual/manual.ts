@@ -4,9 +4,29 @@
 // y el insert reciben un cliente inyectable y una organización ya resuelta
 // desde `organization_memberships` (nunca del payload).
 
+interface ManualQueryBuilder {
+  select(columns?: string): {
+    eq(column: string, value: unknown): {
+      order(column: string, opts: { ascending: boolean }): {
+        limit(n: number): {
+          maybeSingle(): PromiseLike<unknown>;
+        };
+      };
+    };
+  };
+  insert(row: Record<string, unknown>): {
+    select(): {
+      single(): PromiseLike<unknown>;
+    };
+  };
+}
+
 export interface ManualClientLike {
-  // deno-lint-ignore no-explicit-any
-  from(table: string): any;
+  from(table: string): unknown;
+}
+
+function fromManual(client: ManualClientLike): ManualQueryBuilder {
+  return client.from("user_manual") as ManualQueryBuilder;
 }
 
 export interface ManualInsertResult {
@@ -28,8 +48,7 @@ export async function nextManualVersion(
   if (!organizationId) {
     return { ok: false, message: "Organización no resuelta" };
   }
-  const res = await client
-    .from("user_manual")
+  const res = await fromManual(client)
     .select("version")
     .eq("organization_id", organizationId)
     .order("generated_at", { ascending: false })
@@ -57,8 +76,7 @@ export async function insertManual(
   if (!version.ok) return { ok: false, status: 500, message: version.message };
 
   const now = new Date().toISOString();
-  const res = await client
-    .from("user_manual")
+  const res = await fromManual(client)
     .insert({
       organization_id: organizationId,
       version: version.version,

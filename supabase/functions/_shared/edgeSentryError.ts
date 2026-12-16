@@ -3,11 +3,11 @@ export function expectedEdgeFailure(
   error: unknown,
   responseStatus?: number,
 ): boolean {
-  const suppliedStatus =
-    Number.isInteger(responseStatus) && responseStatus! >= 100 &&
-      responseStatus! <= 599
-      ? responseStatus
-      : undefined;
+  const suppliedStatus = typeof responseStatus === "number" &&
+      Number.isInteger(responseStatus) && responseStatus >= 100 &&
+      responseStatus <= 599
+    ? responseStatus
+    : undefined;
   const status = suppliedStatus ??
     (error && typeof error === "object"
       ? Object.getOwnPropertyDescriptor(error, "status")?.value

@@ -31,24 +31,6 @@ export const SidebarGroupLabel = ({ className, asChild = false, ref, ...props }:
 };
 SidebarGroupLabel.displayName = "SidebarGroupLabel";
 
-export const SidebarGroupAction = ({ className, asChild = false, ref, ...props }: ComponentProps<"button"> & { asChild?: boolean } & { ref?: Ref<HTMLButtonElement> }) => {
-  const Comp = asChild ? Slot : "button";
-  return (
-    <Comp
-      ref={ref}
-      data-sidebar="group-action"
-      className={cn(
-        "absolute right-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground outline-none ring-sidebar-ring transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-        "after:absolute after:-inset-2 after:md:hidden",
-        "group-data-[collapsible=icon]:hidden",
-        className,
-      )}
-      {...props}
-    />
-  );
-};
-SidebarGroupAction.displayName = "SidebarGroupAction";
-
 export const SidebarGroupContent = ({ className, ref, ...props }: ComponentProps<"div"> & { ref?: Ref<HTMLDivElement> }) => {
   return (
     <div ref={ref} data-sidebar="group-content" className={cn("w-full text-sm", className)} {...props} />
