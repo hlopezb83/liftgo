@@ -6,7 +6,10 @@ import { InvoicePaymentSummary } from "../InvoicePaymentSummary";
 
 const mocks = vi.hoisted(() => ({ canWrite: false, stamp: vi.fn(), refresh: vi.fn(), editDialogProps: vi.fn() }));
 vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
-vi.mock("@/features/bank-reconciliation", () => ({ ReconciliationBadge: () => null }));
+vi.mock("@/features/bank-reconciliation", () => ({
+  ReconciliationBadge: () => null,
+  useReconciliationStatusMap: () => ({ data: undefined }),
+}));
 vi.mock("../../../hooks/cfdi/usePaymentComplement", () => ({
   useStampPaymentComplement: () => ({ mutate: mocks.stamp, isPending: false }),
 }));

@@ -43,7 +43,7 @@ vi.mock("@/components/dataTable/v2", () => ({
 }));
 vi.mock("@/features/bookings", () => ({
   BOOKINGS_RANGE_LIMIT: 500,
-  useBookingsRange: () => state.detail,
+  useForkliftBookingsRange: () => state.detail,
 }));
 vi.mock("../hooks/useUtilizationReportData", () => ({
   useUtilizationByUnitReport: () => ({

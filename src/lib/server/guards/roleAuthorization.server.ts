@@ -21,25 +21,24 @@ export async function requireRole(
   roles: AppRole[],
 ): Promise<AuthorizedCaller> {
   // SEC-M2: un JWT sigue siendo válido aunque la cuenta esté desactivada.
-  const { data: active, error: activeErr } = await caller.rpc(
-    "is_active_user",
-    { _user_id: userId },
-  );
-  if (activeErr) {
-    console.error("[guards] is_active_user falló, fail-closed:", activeErr.message);
+  const [activeRes, ...roleResults] = await Promise.all([
+    caller.rpc("is_active_user", { _user_id: userId }),
+    ...roles.map((role) =>
+      caller.rpc("has_role", { _user_id: userId, _role: role })
+    ),
+  ]);
+  if (activeRes.error) {
+    console.error("[guards] is_active_user falló, fail-closed:", activeRes.error.message);
     throw new HttpError(
       503,
       "Servicio de verificación de cuenta no disponible. Reintenta en unos segundos.",
     );
   }
-  if (active === false) throw new HttpError(403, "Cuenta desactivada");
+  if (activeRes.data === false) throw new HttpError(403, "Cuenta desactivada");
 
   let matched: AppRole | null = null;
-  for (const role of roles) {
-    const { data: ok, error } = await caller.rpc("has_role", {
-      _user_id: userId,
-      _role: role,
-    });
+  for (let i = 0; i < roles.length; i++) {
+    const { data: ok, error } = roleResults[i];
     if (error) {
       console.error("[guards] has_role falló, fail-closed:", error.message);
       throw new HttpError(
@@ -48,7 +47,7 @@ export async function requireRole(
       );
     }
     if (ok === true) {
-      matched = role;
+      matched = roles[i];
       break;
     }
   }

@@ -4,7 +4,7 @@ import { toYMD } from "@/lib/date/toYMD";
 import { isFxMissing } from "@/lib/fx/isFxMissing";
 import { sumMoney, toMxn } from "@/lib/money";
 import { nowMty } from "@/lib/utils";
-import { useSupplierBills } from "./useSupplierBills";
+import { useAgingBills } from "./useSupplierBills";
 
 export interface AgingRow {
   supplierId: string;
@@ -44,7 +44,7 @@ function bucketKey(overdueDays: number): keyof Omit<AgingRow, "supplierId" | "su
 const EMPTY_TOTALS: AgingTotals = { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, no_due: 0, total: 0 };
 
 export function useAgingReport() {
-  const { data, isLoading, isError, refetch } = useSupplierBills();
+  const { data, isLoading, isError, refetch } = useAgingBills();
 
   const { rows, totals, fxMissingCount, noDueDateCount } = (() => {
     const todayYmd = toYMD(nowMty()) ?? "";

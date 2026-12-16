@@ -41,8 +41,13 @@ export function AuthSnapshotSync(): null {
     };
   }, [user, role, organizationId, cache]);
 
-  // Lee la versión actual desde /version.json (~50 bytes vs ~380KB del changelog).
+  // Lee la versión actual desde VITE_APP_VERSION (fallback a /version.json en dev sin prebuild).
   useEffect(() => {
+    const buildVersion = import.meta.env.VITE_APP_VERSION as string | undefined;
+    if (buildVersion) {
+      setAppVersion(buildVersion);
+      return;
+    }
     let cancelled = false;
     fetch("/version.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))

@@ -74,7 +74,7 @@ export async function resolveStampFiscalConfig(params: {
 
   const { data: company, error: companyErr } = await supabase
     .from("company_settings")
-    .select("*")
+    .select("facturapi_mode")
     .eq("organization_id", organizationId)
     .maybeSingle();
   if (companyErr) {

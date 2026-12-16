@@ -2,7 +2,11 @@
 // Re-exporta la API consumida por otras features.
 // Generado automáticamente; ampliar manualmente si hace falta.
 export { ReconciliationBadge } from "./components/ReconciliationBadge";
-export { useReconciliationStatus } from "./hooks/useReconciliationStatus";
+export {
+  useReconciliationStatus,
+  useReconciliationStatusMap,
+  type ReconciliationStatus,
+} from "./hooks/useReconciliationStatus";
 
 // v7.218.0 · ARQ2-A5
 export { bankLineKeys } from "./lib/queryKeys";

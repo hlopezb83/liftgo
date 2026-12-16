@@ -153,7 +153,7 @@ export async function handleRecurringMaintenance<
       "maintenance_policies",
     )
       .select(
-        "*, organization_id, forklifts!inner(id, status, name, organization_id)",
+        "id, organization_id, forklift_id, service_type, description, provider_name, monthly_cost, last_generated_month, forklifts!inner(id, status, name, organization_id)",
       )
       .eq("is_active", true);
     if (scopeOrganizationId !== null) {

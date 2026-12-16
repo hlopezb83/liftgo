@@ -1,5 +1,4 @@
 import { type StatementProfile, XML_PROFILES } from "../../lib/bankReconciliationConstants";
-import { parseBankCsv } from "../../lib/csvParsers";
 import { decodeStatementFile } from "../../lib/decodeStatementFile";
 import { parseBankXml, type XmlFieldMapping } from "../../lib/xmlParsers";
 import { MAX_PARSED_LINES } from "./limits";
@@ -53,6 +52,7 @@ export async function runStatementAnalysis(
   const useXml = shouldUseXml(text, profile, file.name);
   // Los parsers reciben el límite y cortan antes del bucle de hashes.
   if (!useXml) {
+    const { parseBankCsv } = await import("../../lib/csvParsers");
     const parsed = await parseBankCsv(text, profile, MAX_PARSED_LINES);
     return { useXml: false, parsed, effectiveMapping: {}, availableFields: [] };
   }

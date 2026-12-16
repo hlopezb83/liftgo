@@ -2,8 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useRouterState } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";
-import { lazy, Suspense, useEffect } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
+import { useEffect } from "react";
 import { ConfirmProvider } from "@/components/feedback/ConfirmProvider";
 import { ErrorDetailsDialog } from "@/components/ui/ErrorDetailsDialog";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -12,10 +11,9 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { clearSentryIdentity, syncSentryIdentity } from "@/lib/observability/identity";
 import { AuthQueryCacheSync } from "@/lib/ui/AuthQueryCacheSync";
 import { setAppVersion } from "@/lib/ui/errorReport";
+import { WorkspaceProviders } from "./WorkspaceProviders";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-
-const WorkspaceProviders = lazy(() => import("./WorkspaceProviders").then((module) => ({ default: module.WorkspaceProviders })));
 
 function AuthRouteSentrySync(): null {
   const { user } = useAuth();
@@ -62,9 +60,7 @@ export function AppProviders({ queryClient, children }: { queryClient: QueryClie
                 {children}
               </>
             ) : (
-              <Suspense fallback={<PageFallback />}>
-                <WorkspaceProviders><ConfirmProvider>{children}</ConfirmProvider></WorkspaceProviders>
-              </Suspense>
+              <WorkspaceProviders><ConfirmProvider>{children}</ConfirmProvider></WorkspaceProviders>
             )}
           </TooltipProvider>
         </AuthProvider>

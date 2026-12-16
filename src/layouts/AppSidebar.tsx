@@ -9,7 +9,7 @@ import { SidebarNavSection } from "@/layouts/sidebar/SidebarNavSection";
 import { SidebarQuickCreate } from "@/layouts/sidebar/SidebarQuickCreate";
 import { SidebarUserFooter } from "@/layouts/sidebar/SidebarUserFooter";
 
-export function AppSidebar() {
+export function AppSidebar({ onOpenChangePassword }: { onOpenChangePassword: () => void }) {
   const { user, signOut } = useAuth();
   const { data: role } = useUserRole();
   const { data: organizationName } = useSidebarOrganizationName();
@@ -30,6 +30,7 @@ export function AppSidebar() {
         role={role ?? undefined}
         currentVersion={currentVersion}
         onSignOut={signOut}
+        onOpenChangePassword={onOpenChangePassword}
       />
     </Sidebar>
   );

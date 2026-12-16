@@ -34,13 +34,15 @@ export async function loadSecondaryQueues(
   selection: SelectionContext,
   stuckAll: StuckInvoice[],
 ) {
-  const pay = await selectStuckPayments(selection);
+  const [pay, folio, nc, pdf] = await Promise.all([
+    selectStuckPayments(selection),
+    selectRepFolios(selection),
+    selectStuckCreditNotes(selection),
+    selectCreditNotePdfs(selection),
+  ]);
   logErr("[reconcile-stamping] payments fetch failed", pay.error);
-  const folio = await selectRepFolios(selection);
   logErr("[reconcile-stamping] rep folio fetch failed", folio.error);
-  const nc = await selectStuckCreditNotes(selection);
   logErr("[reconcile-stamping] credit_notes fetch failed", nc.error);
-  const pdf = await selectCreditNotePdfs(selection);
   logErr("[reconcile-stamping] NC PDF selection failed", pdf.error);
 
   return {

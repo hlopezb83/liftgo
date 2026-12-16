@@ -1,3 +1,4 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { useState } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
@@ -17,7 +18,12 @@ import {
   useReconciliationData,
   type ReconciliationFilters,
 } from "../hooks/reconciliation/useReconciliationData";
-import { downloadReconciliationXlsx } from "../lib/reconciliationExport";
+type ReconciliationRows = Parameters<typeof import("../lib/reconciliationExport").downloadReconciliationXlsx>[0];
+
+const downloadReconciliationXlsxClient = createClientOnlyFn(async (rows: ReconciliationRows) => {
+  const { downloadReconciliationXlsx } = await import("../lib/reconciliationExport");
+  return downloadReconciliationXlsx(rows);
+});
 
 function defaultFilters(): ReconciliationFilters {
   const today = nowMty();
@@ -64,7 +70,7 @@ export default function InvoicesReconciliation() {
         actions={
           <Button
             variant="outline"
-            onClick={() => { void downloadReconciliationXlsx(rows); }}
+            onClick={() => { void downloadReconciliationXlsxClient(rows); }}
             disabled={rows.length === 0 || isError}
           >
             <DownloadIcon className="h-4 w-4 mr-2" /> Exportar XLSX

@@ -13,6 +13,9 @@ vi.mock("../BillApprovalSection", () => ({ BillApprovalSection: () => <p>Fixture
 vi.mock("../CancelSupplierBillDialog", () => ({ CancelSupplierBillDialog: () => null }));
 vi.mock("../SupplierBillFormDialog", () => ({ SupplierBillFormDialog: () => null }));
 vi.mock("../SupplierPaymentRow", () => ({ SupplierPaymentRow: () => <p>Fixture applied payment</p> }));
+vi.mock("@/features/bank-reconciliation", () => ({
+  useReconciliationStatusMap: () => ({ data: undefined }),
+}));
 vi.mock("../../hooks/useRegisterSupplierPayment", () => ({
   useRegisterSupplierPayment: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));

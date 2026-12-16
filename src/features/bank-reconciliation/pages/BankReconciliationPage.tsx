@@ -91,6 +91,7 @@ function AccountWorkspaceSection({
         virtualized
         status={status}
         search={search}
+        appliedSearch={debouncedSearch}
         onStatusChange={onStatusChange}
         onSearchChange={onSearchChange}
       />

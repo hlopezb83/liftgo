@@ -186,7 +186,9 @@ export async function handleClassifyFeedbackReport(
 
     const { data: reportRow, error: reportErr } = await admin
       .from("feedback_reports")
-      .select("*")
+      .select(
+        "id, organization_id, type, title, description, module, severity, reporter_type, context_json",
+      )
       .eq("id", parsed.data.report_id)
       .eq("organization_id", organizationId)
       .maybeSingle();

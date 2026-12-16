@@ -30,6 +30,7 @@ export {
   useBooking,
   useBookings,
   useBookingsRange,
+  useForkliftBookingsRange,
 } from "./hooks/useBookings";
 export { rentalDaysInclusive } from "./lib/rentalDays";
 export { allowsRecurringBilling } from "./lib/recurringBillingEligibility";

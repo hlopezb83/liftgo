@@ -1,6 +1,6 @@
 import { SpinnerIcon, OpenLinkIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ReconciliationBadge } from "@/features/bank-reconciliation";
+import { ReconciliationBadge, type ReconciliationStatus } from "@/features/bank-reconciliation";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
 import { openStoredFile } from "@/lib/storage/openStorageFile";
@@ -19,16 +19,25 @@ interface Props {
   billId: string;
   currency: string;
   billCancelled?: boolean;
+  reconciliationStatus?: ReconciliationStatus | null;
 }
 
-function PaymentHeader({ p, currency }: { p: SupplierPayment; currency: string }) {
+function PaymentHeader({
+  p,
+  currency,
+  reconciliationStatus,
+}: {
+  p: SupplierPayment;
+  currency: string;
+  reconciliationStatus?: ReconciliationStatus | null;
+}) {
   return (
     <>
       <div className="flex items-center justify-between">
         <span className="font-medium">{formatDateMty(p.payment_date)}</span>
         <span className="font-mono font-bold">{formatCurrencyWithCode(Number(p.amount), currency)}</span>
       </div>
-      <ReconciliationBadge supplierPaymentId={p.id} />
+      <ReconciliationBadge supplierPaymentId={p.id} status={reconciliationStatus} />
       <p className="text-muted-foreground">
         {p.payment_method ? PAYMENT_METHOD_LABELS[p.payment_method] ?? p.payment_method : "—"}
         {p.reference && <> · ref. {p.reference}</>}
@@ -47,13 +56,19 @@ function PaymentHeader({ p, currency }: { p: SupplierPayment; currency: string }
   );
 }
 
-export function SupplierPaymentRow({ payment: p, billId, currency, billCancelled = false }: Props) {
+export function SupplierPaymentRow({
+  payment: p,
+  billId,
+  currency,
+  billCancelled = false,
+  reconciliationStatus,
+}: Props) {
   const a = useSupplierPaymentActions(p, billId, billCancelled);
   const anyPending = a.reject.isPending || a.reset.isPending || a.deletePayment.isPending;
 
   return (
     <div className="rounded-md border p-2 text-xs space-y-1">
-      <PaymentHeader p={p} currency={currency} />
+      <PaymentHeader p={p} currency={currency} reconciliationStatus={reconciliationStatus} />
 
       <SupplierPaymentRepSection
         payment={p}

@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   canWrite: true, isPending: false, mutate: vi.fn(), config: vi.fn(), pacBoundary: vi.fn(), blocked: new Set<string>(),
 }));
 vi.mock("@/hooks/rbac", () => ({ useHasModuleAccess: () => mocks.canWrite }));
-vi.mock("@/features/bank-reconciliation", () => ({ ReconciliationBadge: () => null }));
+vi.mock("@/features/bank-reconciliation", () => ({
+  ReconciliationBadge: () => null,
+  useReconciliationStatusMap: () => ({ data: undefined }),
+}));
 vi.mock("../cfdi/usePaymentComplement", () => ({
   useStampPaymentComplement: () => ({ mutate: mocks.mutate, isPending: mocks.isPending, retryBlockedPaymentIds: mocks.blocked }),
   useCancelPaymentComplement: () => ({ mutate: vi.fn(), isPending: false }),

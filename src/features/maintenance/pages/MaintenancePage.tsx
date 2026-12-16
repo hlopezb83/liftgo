@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useLiftgoTable } from "@/components/dataTable/v2";
 import { ListTruncationNotice } from "@/components/feedback/ListTruncationNotice";
 import { MaintenanceIcon } from "@/components/icons";
@@ -17,7 +17,9 @@ import { MaintenanceDetailSheet } from "../components/MaintenanceDetailSheet";
 import { MaintenanceFiltersBar } from "../components/MaintenanceFiltersBar";
 import { MaintenanceFormDialog } from "../components/MaintenanceFormDialog";
 import { MaintenanceGenerationResultDialog } from "../components/MaintenanceGenerationResultDialog";
-import { MaintenanceKanban } from "../components/MaintenanceKanban";
+const MaintenanceKanban = lazy(() =>
+  import("../components/MaintenanceKanban").then((m) => ({ default: m.MaintenanceKanban })),
+);
 import { MaintenancePageActions } from "../components/MaintenancePageActions";
 import { MaintenanceMobileCard } from "../components/MaintenanceRow";
 import { useGenerateRecurringMaintenance } from "../hooks/useGenerateRecurringMaintenance";
@@ -80,7 +82,11 @@ export default function MaintenancePage() {
   });
 
   const isBoard = viewMode === "board";
-  const kanbanContent = isBoard ? <MaintenanceKanban logs={filtered} archived={showArchived} canWrite={canWrite} /> : undefined;
+  const kanbanContent = isBoard ? (
+    <Suspense fallback={null}>
+      <MaintenanceKanban logs={filtered} archived={showArchived} canWrite={canWrite} />
+    </Suspense>
+  ) : undefined;
 
 
   const { summary, exportDisabledReason } = getMaintenanceSummary(isError, isLoading, filtered);

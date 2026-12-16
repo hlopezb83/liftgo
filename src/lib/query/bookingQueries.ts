@@ -6,10 +6,13 @@ import { e2eVisibilityFilter, LIST_FETCH_LIMIT } from "@/lib/supabase/constants"
 type BookingListRow = Awaited<ReturnType<typeof fetchBookingList>>[number];
 type BookingDetailRow = Awaited<ReturnType<typeof fetchBookingDetail>>;
 
+export const BOOKING_SELECT =
+  "id, organization_id, booking_number, customer_id, customer_name, customer_contact, forklift_id, start_date, end_date, status, return_status, currency, tipo_cambio, daily_rate, weekly_rate, monthly_rate, last_billed_date, recurring_billing, quote_id, quote_rental_line_index, site_contact_name, site_contact_phone, is_e2e, e2e_scope, version, created_at, updated_at, forklifts(name, model)";
+
 export async function fetchBookingList(forkliftId?: string) {
   let query = supabase
     .from("bookings")
-    .select("*, forklifts(name, model)")
+    .select(BOOKING_SELECT)
     .or(e2eVisibilityFilter())
     .order("start_date", { ascending: false })
     .limit(LIST_FETCH_LIMIT);

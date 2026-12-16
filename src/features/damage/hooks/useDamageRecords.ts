@@ -20,7 +20,9 @@ async function fetchDamageList(archived = false) {
   // poder detectar truncamiento aguas arriba.
   let q = supabase
     .from("damage_records")
-    .select("*, forklifts(name, model), customers(name)")
+    .select(
+      "id, organization_id, booking_id, customer_id, forklift_id, inspection_id, invoice_id, maintenance_log_id, description, estimated_cost, actual_cost, actual_cost_recorded_at, actual_cost_source, previous_forklift_status, status, reported_by, repaired_at, deleted_at, deleted_by, created_at, updated_at, forklifts(name, model), customers(name)",
+    )
     .order("created_at", { ascending: false })
     .limit(LIST_FETCH_LIMIT);
   // R5-A6: vista de archivados para poder restaurarlos.

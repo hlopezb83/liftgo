@@ -2,15 +2,21 @@ import { SuccessIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatDateMty } from "@/lib/format/dateFormats";
-import { useReconciliationStatus } from "../hooks/useReconciliationStatus";
+import { useReconciliationStatus, type ReconciliationStatus } from "../hooks/useReconciliationStatus";
 
 interface Props {
   paymentId?: string | null;
   supplierPaymentId?: string | null;
+  status?: ReconciliationStatus | null;
 }
 
-export function ReconciliationBadge({ paymentId, supplierPaymentId }: Props) {
-  const { data } = useReconciliationStatus({ paymentId, supplierPaymentId });
+export function ReconciliationBadge({ paymentId, supplierPaymentId, status }: Props) {
+  const { data: queried } = useReconciliationStatus({
+    paymentId,
+    supplierPaymentId,
+    enabled: status === undefined,
+  });
+  const data = status !== undefined ? status : queried;
   if (!data) return null;
   const last4 = data.bank_last4 ? ` ····${data.bank_last4}` : "";
   return (

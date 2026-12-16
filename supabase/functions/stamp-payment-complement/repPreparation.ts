@@ -234,7 +234,9 @@ export async function claimAndPrepareRep(params: {
 
   const { data: payment, error: payErr } = await supabase
     .from("payments")
-    .select("*")
+    .select(
+      "organization_id, invoice_id, amount, rep_cfdi_status, rep_facturapi_id, rep_facturapi_env, rep_cfdi_uuid, payment_form_sat, payment_date, currency, exchange_rate",
+    )
     .eq("id", paymentId)
     .single();
   if (payErr || !payment) {

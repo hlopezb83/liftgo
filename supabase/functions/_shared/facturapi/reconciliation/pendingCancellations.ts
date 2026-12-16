@@ -34,12 +34,13 @@ async function selectCancellationBatch(
       .not(target.reference, "is", null)
       .order("id", { ascending: true });
 
-  const count = await selection().limit(1);
-  if (count.error) return null;
-  const size = count.count ?? 0;
+  const first = await selection().range(0, FALLBACK_BATCH_SIZE - 1);
+  if (first.error) return null;
+  const size = first.count ?? 0;
   if (!size) return [];
   const start = (window % Math.ceil(size / FALLBACK_BATCH_SIZE)) *
     FALLBACK_BATCH_SIZE;
+  if (start === 0) return first.data ?? [];
   const { data, error } = await selection()
     .range(start, start + FALLBACK_BATCH_SIZE - 1);
   return error ? null : data ?? [];
@@ -92,9 +93,15 @@ async function refreshCancellationScope(
   getClient: () => Promise<FacturapiClient>,
 ) {
   const results: ReconciliationResult[] = [];
-  for (const type of ["I", "E", "P"] as const) {
+  if (outOfBudget()) return results;
+  const batches = await Promise.all(
+    (["I", "E", "P"] as const).map((type) =>
+      selectCancellationBatch(admin, type, scope, window)
+    ),
+  );
+  for (const [idx, type] of (["I", "E", "P"] as const).entries()) {
     if (outOfBudget()) return results;
-    const batch = await selectCancellationBatch(admin, type, scope, window);
+    const batch = batches[idx];
     if (!batch) {
       results.push({
         invoice_id: "unknown",

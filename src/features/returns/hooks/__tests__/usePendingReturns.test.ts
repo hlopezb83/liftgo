@@ -12,6 +12,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 vi.mock("@/lib/format/dateFormats", () => ({ todayKeyMty: () => "2026-09-24" }));
 
+import { BOOKING_SELECT } from "@/lib/query/bookingQueries";
 import { usePendingReturns } from "../usePendingReturns";
 
 beforeEach(() => { calls = []; });
@@ -23,7 +24,7 @@ describe("usePendingReturns", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(calls).toEqual(expect.arrayContaining([
-      { method: "select", args: ["*, forklifts(name, model), deliveries!deliveries_booking_id_fkey!inner(id)"] },
+      { method: "select", args: [`${BOOKING_SELECT}, deliveries!deliveries_booking_id_fkey!inner(id)`] },
       { method: "or", args: [EXCLUDE_E2E_FILTER] },
       { method: "eq", args: ["status", "confirmed"] },
       { method: "is", args: ["return_status", null] },
