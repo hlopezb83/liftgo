@@ -17,6 +17,7 @@ interface Props {
   virtualized?: boolean;
   status: BankLineStatus | "all";
   search: string;
+  appliedSearch?: string;
   onStatusChange: (status: BankLineStatus | "all") => void;
   onSearchChange: (search: string) => void;
 }
@@ -31,7 +32,7 @@ const STATUS_OPTIONS = [
 
 export function BankReconciliationWorkspace({
   lines, bankAccountId, currency, isLoading, virtualized, canWrite,
-  status, search, onStatusChange, onSearchChange,
+  status, search, appliedSearch, onStatusChange, onSearchChange,
 }: Props) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "posted_date", desc: true }]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -105,7 +106,7 @@ export function BankReconciliationWorkspace({
   const table = (
     <BankStatementLinesTable
       canWrite={canWrite}
-      key={JSON.stringify([bankAccountId, status, search])}
+      key={JSON.stringify([bankAccountId, status, appliedSearch ?? search])}
       sorting={sorting}
       onSortingChange={setSorting}
       lines={visible}

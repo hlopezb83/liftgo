@@ -89,26 +89,28 @@ export function useContractFinancialSummary(bookingId: string) {
     queryKey: invoiceKeys.list({ booking_id: bookingId }),
     enabled: !!bookingId,
     queryFn: async () => {
-      // Ruta directa: facturas simples con booking_id propio.
-      const { data: direct, error: directErr, count: directCount } = await supabase
-        .from("invoices")
-        // M-14: se selecciona `subtotal` (sin IVA) porque el consumidor lo
-        // compara contra el revenue esperado del contrato, que es sin IVA.
-        // Comparar contra `total` (con IVA) inflaba lo facturado.
-        .select("id, subtotal, status, line_items, moneda, tipo_cambio", { count: "exact" })
-        .eq("booking_id", bookingId)
-        .in("status", [...ISSUED_INVOICE_STATUSES])
-        .limit(1001);
+      // Ruta directa (facturas simples) + ruta pivote (facturas multi-reserva) en paralelo.
+      const [
+        { data: direct, error: directErr, count: directCount },
+        { data: pivot, error: pivotErr, count: pivotCount },
+      ] = await Promise.all([
+        supabase
+          .from("invoices")
+          // M-14: se selecciona `subtotal` (sin IVA) porque el consumidor lo
+          // compara contra el revenue esperado del contrato, que es sin IVA.
+          // Comparar contra `total` (con IVA) inflaba lo facturado.
+          .select("id, subtotal, status, line_items, moneda, tipo_cambio", { count: "exact" })
+          .eq("booking_id", bookingId)
+          .in("status", [...ISSUED_INVOICE_STATUSES])
+          .limit(1001),
+        supabase
+          .from("invoice_bookings")
+          .select("invoice_id, line_index, invoices(id, subtotal, status, line_items, moneda, tipo_cambio)", { count: "exact" })
+          .eq("booking_id", bookingId)
+          .limit(1001),
+      ]);
       if (directErr) throw directErr;
       requireComplete(directCount, direct, "No se pudieron verificar todas las facturas de la reserva.");
-
-      // F3: facturas multi-reserva solo ligadas vía la tabla pivote
-      // `invoice_bookings` (reservas 2..n de una factura combinada).
-      const { data: pivot, error: pivotErr, count: pivotCount } = await supabase
-        .from("invoice_bookings")
-        .select("invoice_id, line_index, invoices(id, subtotal, status, line_items, moneda, tipo_cambio)", { count: "exact" })
-        .eq("booking_id", bookingId)
-        .limit(1001);
       if (pivotErr) throw pivotErr;
       requireComplete(pivotCount, pivot, "No se pudieron verificar los vínculos de todas las facturas.");
 

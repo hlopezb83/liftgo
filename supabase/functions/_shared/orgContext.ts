@@ -206,14 +206,24 @@ export async function resolvePortalAccess(
 ): Promise<PortalAccessResult> {
   if (!userId) return { ok: false, status: 401, message: "Unauthorized" };
 
-  const accRes = await fromOrgTable<Array<Record<string, unknown>>>(
-    admin,
-    "customer_portal_accounts",
-  )
-    .select("organization_id, customer_id, status")
-    .eq("auth_user_id", userId)
-    .eq("status", "active")
-    .limit(2);
+  const [accRes, memRes] = await Promise.all([
+    fromOrgTable<Array<Record<string, unknown>>>(
+      admin,
+      "customer_portal_accounts",
+    )
+      .select("organization_id, customer_id, status")
+      .eq("auth_user_id", userId)
+      .eq("status", "active")
+      .limit(2),
+    fromOrgTable<Array<Record<string, unknown>>>(
+      admin,
+      "organization_memberships",
+    )
+      .select("organization_id, member_type")
+      .eq("auth_user_id", userId)
+      .eq("member_type", "portal")
+      .limit(2),
+  ]);
   if ((accRes as { error?: unknown })?.error) {
     return { ok: false, status: 503, message: PORTAL_LOOKUP_UNAVAILABLE };
   }
@@ -230,14 +240,6 @@ export async function resolvePortalAccess(
     return { ok: false, status: 403, message: PORTAL_ACCOUNT_INVALID };
   }
 
-  const memRes = await fromOrgTable<Array<Record<string, unknown>>>(
-    admin,
-    "organization_memberships",
-  )
-    .select("organization_id, member_type")
-    .eq("auth_user_id", userId)
-    .eq("member_type", "portal")
-    .limit(2);
   if ((memRes as { error?: unknown })?.error) {
     return { ok: false, status: 503, message: PORTAL_LOOKUP_UNAVAILABLE };
   }

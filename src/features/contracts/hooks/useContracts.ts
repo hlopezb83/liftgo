@@ -20,10 +20,13 @@ function mapRow<T extends ContractRelations>(row: T): T & { customer_name?: stri
   };
 }
 
+const CONTRACT_LIST_COLUMNS =
+  "id, organization_id, contract_number, booking_id, customer_id, forklift_id, start_date, end_date, daily_rate, weekly_rate, monthly_rate, deposit_amount, deposit_status, deposit_settled_amount, deposit_settled_at, deposit_notes, extra_hour_rate, late_interest_rate, max_hours_per_month, payment_frequency, contract_city, usage_location, status, signed_at, signed_by, legal_template_version_id, witness_1, witness_2, notes, created_at, updated_at, customers(name), forklifts(name)";
+
 async function fetchList() {
   const { data, error } = await supabase
     .from("contracts")
-    .select("*, customers(name), forklifts(name)")
+    .select(CONTRACT_LIST_COLUMNS)
     .order("created_at", { ascending: false })
     .limit(LIST_FETCH_LIMIT);
   if (error) throw error;
@@ -59,7 +62,7 @@ export function useContractsIncremental() {
     queryFn: async ({ pageParam }): Promise<Awaited<ReturnType<typeof fetchList>>> => {
       const { data, error } = await supabase
         .from("contracts")
-        .select("*, customers(name), forklifts(name)")
+        .select(CONTRACT_LIST_COLUMNS)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(pageParam * LIST_PAGE_LIMIT, pageParam * LIST_PAGE_LIMIT + LIST_PAGE_LIMIT);

@@ -1,14 +1,20 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { callRpc } from "@/lib/rpc";
-import { downloadPaymentsXlsx } from "../lib/buildPaymentsXlsx";
 import { paymentBatchExportRows, paymentBatchSnapshotSchema } from "../lib/paymentBatchSnapshot";
+import type { PaymentExportRow } from "../lib/buildPaymentsXlsx";
+
+const downloadPaymentsXlsxClient = createClientOnlyFn(async (rows: PaymentExportRow[], batchId?: string) => {
+  const { downloadPaymentsXlsx } = await import("../lib/buildPaymentsXlsx");
+  return downloadPaymentsXlsx(rows, batchId);
+});
 
 async function downloadPaymentBatch(batchId: string): Promise<string> {
   const snapshot = paymentBatchSnapshotSchema.parse(
     await callRpc<unknown>("get_supplier_payment_batch_snapshot", { p_batch_id: batchId }),
   );
   if (snapshot.id !== batchId) throw new Error("El lote recibido no corresponde a la descarga.");
-  return downloadPaymentsXlsx(paymentBatchExportRows(snapshot), snapshot.id);
+  return downloadPaymentsXlsxClient(paymentBatchExportRows(snapshot), snapshot.id);
 }
 
 export function useDownloadPaymentBatch() {

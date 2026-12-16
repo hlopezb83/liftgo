@@ -44,7 +44,12 @@ export function bookingPageQueryOptions(organizationId: string | undefined, inpu
     queryFn: async ({ signal }) => {
       if (!organizationId) throw new Error("No se pudo verificar la empresa.");
       const filteredQuery = (head = false) => {
-        let query = supabase.from("bookings").select("*, forklifts(name, model)", { count: "exact", head })
+        let query = supabase
+          .from("bookings")
+          .select(
+            "id, organization_id, booking_number, customer_id, customer_name, customer_contact, forklift_id, start_date, end_date, status, return_status, currency, tipo_cambio, daily_rate, weekly_rate, monthly_rate, last_billed_date, recurring_billing, quote_id, quote_rental_line_index, site_contact_name, site_contact_phone, is_e2e, e2e_scope, version, created_at, updated_at, forklifts(name, model)",
+            { count: "exact", head },
+          )
           .eq("organization_id", organizationId).or(visibility);
         if (filters.upcoming) query = query.eq("status", "confirmed").gte("start_date", today);
         else if (filters.status !== "all") query = query.eq("status", filters.status);

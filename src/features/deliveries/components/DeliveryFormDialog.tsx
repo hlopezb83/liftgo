@@ -43,7 +43,7 @@ function isTemporaryDriverListFailure(error: unknown) {
 
 function useDeliveryFieldOptions(open: boolean, bookingId: string, context?: DeliveryBookingContext) {
   const { bookingQuery, bookings, forkliftOptions } = useDeliveryFormOptions(open, bookingId, context);
-  const driversQuery = useActiveDrivers();
+  const driversQuery = useActiveDrivers(open);
   const driversCached = driversQuery.isRefetchError && !driversQuery.isPlaceholderData && isTemporaryDriverListFailure(driversQuery.error);
   return {
     forklifts: forkliftOptions,

@@ -51,6 +51,11 @@ function revealSupplierBillControl(field: HTMLElement) {
 
 
 export function SupplierBillFormDialog(props: Props) {
+  if (!props.open) return null;
+  return <SupplierBillFormScope {...props} />;
+}
+
+function SupplierBillFormScope(props: Props) {
   const identity = useVerifiedIdentityScope();
   // Each opening owns its draft and pending import, including identity changes.
   const sessionKey = JSON.stringify([identity, props.open, props.bill?.id, !!props.overrides]);

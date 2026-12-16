@@ -44,6 +44,19 @@ export function ReportDamageDialog({ open: openProp, onOpenChange }: ReportDamag
     setInternalOpen(v);
     onOpenChange?.(v);
   };
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <WarnIcon className="h-4 w-4 mr-2" />
+        Reportar daño
+      </Button>
+      {open ? <ReportDamageDialogContent open={open} setOpen={setOpen} /> : null}
+    </>
+  );
+}
+
+function ReportDamageDialogContent({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const forklifts = useForklifts();
   const customers = useCustomers();
   const { form, previews, onDrop, removePreview, reset, handleSubmit, isProcessing } =
@@ -62,12 +75,7 @@ export function ReportDamageDialog({ open: openProp, onOpenChange }: ReportDamag
   ];
 
   return (
-    <>
-      <Button onClick={() => setOpen(true)}>
-        <WarnIcon className="h-4 w-4 mr-2" />
-        Reportar daño
-      </Button>
-      <FormDialog
+    <FormDialog
       isPending={isProcessing}
       isDirty={form.formState.isDirty || previews.length > 0}
       open={open} onOpenChange={(v) => { setOpen(v); if (!v) reset(); }} width="md" title="Reportar daño manual">
@@ -121,6 +129,5 @@ export function ReportDamageDialog({ open: openProp, onOpenChange }: ReportDamag
           </form>
         </Form>
       </FormDialog>
-    </>
   );
 }

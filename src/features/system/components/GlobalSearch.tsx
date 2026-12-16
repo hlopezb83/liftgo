@@ -130,7 +130,7 @@ function searchIsLoading(input: string, debouncedInput: string, query: ReturnTyp
     (query.isFetching || (input.trim().length >= 2 && (input !== debouncedInput || query.isPending))));
 }
 
-export function GlobalSearch() {
+export function GlobalSearch({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
   const canSeeFinancials = useHasFinancialAccess();
   const canSearchQuotes = useHasModuleAccess("Cotizaciones", "read");
   const { data: role, isError: roleError } = useUserRole();
@@ -138,7 +138,7 @@ export function GlobalSearch() {
   const perms = roleError || permissionsError ? undefined : permissionData;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const navigatingRef = useRef(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [input, setInput] = useState("");
   const debouncedInput = useDebouncedValue(input, 200);
   const navigate = useNavigateTransition();

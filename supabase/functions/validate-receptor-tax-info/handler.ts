@@ -14,6 +14,7 @@ import {
   type CallerLike,
 } from "../_shared/authWithDeps.ts";
 import {
+  assertDocumentOrganization,
   resolveCallerOrganization,
   resolveDocumentOrganization,
 } from "../_shared/orgContext.ts";
@@ -84,7 +85,9 @@ export async function handleValidateReceptor(
 
     let invoiceQuery = supabase
       .from("invoices")
-      .select("*")
+      .select(
+        "id, organization_id, customer_id, customer_name, receptor_rfc, receptor_razon_social, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp",
+      )
       .eq("id", invoice_id);
     if (scopedOrgId) {
       invoiceQuery = invoiceQuery.eq("organization_id", scopedOrgId);
@@ -99,12 +102,23 @@ export async function handleValidateReceptor(
     // (membresía del caller + organization_id de la factura leída en BD),
     // nunca del body de la petición. Rechazamos ANTES de leer secretos o
     // llamar al PAC.
-    const orgRes = await resolveDocumentOrganization({
-      admin: supabase,
-      userId: auth.userId,
-      isServiceRole: auth.isServiceRole,
-      documentOrganizationId: inv.organization_id as string | null | undefined,
-    });
+    const orgRes = scopedOrgId !== null
+      ? assertDocumentOrganization({
+        callerOrganizationId: scopedOrgId,
+        documentOrganizationId: inv.organization_id as
+          | string
+          | null
+          | undefined,
+      })
+      : await resolveDocumentOrganization({
+        admin: supabase,
+        userId: auth.userId,
+        isServiceRole: auth.isServiceRole,
+        documentOrganizationId: inv.organization_id as
+          | string
+          | null
+          | undefined,
+      });
     if (!orgRes.ok) {
       return json({ error: orgRes.message }, orgRes.status);
     }

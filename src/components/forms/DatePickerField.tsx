@@ -1,10 +1,9 @@
-import { useId, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { dateMatchModifiers, type Matcher } from "react-day-picker";
 import { DateHintNote } from "@/components/forms/DateHintNote";
 import { MaskedDateInput } from "@/components/forms/MaskedDateInput";
 import { CalendarIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
@@ -15,9 +14,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatMtyCalendarDate } from "@/lib/date/mtyCalendarDate";
 import { cn, nowMty } from "@/lib/utils";
 import { RequiredMark } from "./RequiredMark";
+
+const LazyCalendar = lazy(() =>
+  import("@/components/ui/calendar").then((m) => ({ default: m.Calendar })),
+);
 
 const SHORTCUTS_HINT = "Atajos: H = hoy · + / − ajustan el segmento · ← → cambian de segmento";
 
@@ -141,20 +145,22 @@ export function DatePickerField({
             <DialogDescription aria-live="polite" className="text-sm text-muted-foreground font-mono mt-1">{liveLabel}</DialogDescription>
           </DialogHeader>
           <div className="p-3">
-            <Calendar
-              mode="single"
-              selected={localDate}
-              month={calendarMonth}
-              onMonthChange={setCalendarMonth}
-              onSelect={(d) => setLocalDate(normalize(d))}
-              disabled={disabled}
-              captionLayout={captionLayout}
-              startMonth={startMonth}
-              endMonth={endMonth}
-              // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige al teclado al control principal al abrir.
-              autoFocus
-              className="pointer-events-auto"
-            />
+            <Suspense fallback={<Skeleton className="h-[290px] w-[280px]" />}>
+              <LazyCalendar
+                mode="single"
+                selected={localDate}
+                month={calendarMonth}
+                onMonthChange={setCalendarMonth}
+                onSelect={(d) => setLocalDate(normalize(d))}
+                disabled={disabled}
+                captionLayout={captionLayout}
+                startMonth={startMonth}
+                endMonth={endMonth}
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige al teclado al control principal al abrir.
+                autoFocus
+                className="pointer-events-auto"
+              />
+            </Suspense>
           </div>
           <DialogFooter className="px-5 py-3 border-t flex-row justify-between sm:justify-between gap-2 max-md:[&_button]:min-h-11">
             <Button

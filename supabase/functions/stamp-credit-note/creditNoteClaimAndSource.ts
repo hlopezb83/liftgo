@@ -52,7 +52,9 @@ async function checkInitialCreditNoteState(
 > {
   const { data: nc, error: ncErr } = await supabase
     .from("credit_notes")
-    .select("*")
+    .select(
+      "id, organization_id, invoice_id, credit_note_number, cfdi_status, cfdi_uuid, facturapi_invoice_id, facturapi_env, currency, total, subtotal, tax_amount, tax_rate, line_items, motive, reason_text",
+    )
     .eq("id", creditNoteId)
     .single();
   if (ncErr || !nc) {
@@ -127,7 +129,9 @@ async function verifySourceInvoiceAndOvercredit(
 > {
   const { data: invoice, error: invErr } = await supabase
     .from("invoices")
-    .select("*")
+    .select(
+      "id, organization_id, invoice_number, status, cfdi_status, cfdi_uuid, facturapi_invoice_id, facturapi_env, customer_id, customer_name, subtotal, tax_amount, tax_rate, total, line_items, forma_pago, metodo_pago, uso_cfdi, moneda, tipo_cambio, receptor_rfc, receptor_razon_social, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp",
+    )
     .eq("id", ncRow.invoice_id)
     .single();
   if (invErr || !invoice) {

@@ -54,26 +54,30 @@ async function fetchQueueBatch(
   nowIso: string,
   staleCutoff: string,
 ): Promise<{ ok: true; queue: QueueRow[] } | { ok: false }> {
-  const { data: pendingRows, error } = await admin
-    .from("cfdi_retry_queue")
-    .select(QUEUE_COLUMNS)
-    .eq("status", "pending")
-    .lte("next_retry_at", nowIso)
-    .order("next_retry_at", { ascending: true })
-    .limit(RUN_PENDING_LIMIT);
+  const [
+    { data: pendingRows, error },
+    { data: staleRows, error: staleErr },
+  ] = await Promise.all([
+    admin
+      .from("cfdi_retry_queue")
+      .select(QUEUE_COLUMNS)
+      .eq("status", "pending")
+      .lte("next_retry_at", nowIso)
+      .order("next_retry_at", { ascending: true })
+      .limit(RUN_PENDING_LIMIT),
+    admin
+      .from("cfdi_retry_queue")
+      .select(QUEUE_COLUMNS)
+      .eq("status", "processing")
+      .lt("updated_at", staleCutoff)
+      .order("updated_at", { ascending: true })
+      .limit(RUN_STALE_LIMIT),
+  ]);
 
   if (error) {
     console.error("[process-cfdi-retry-queue] fetch failed", error);
     return { ok: false };
   }
-
-  const { data: staleRows, error: staleErr } = await admin
-    .from("cfdi_retry_queue")
-    .select(QUEUE_COLUMNS)
-    .eq("status", "processing")
-    .lt("updated_at", staleCutoff)
-    .order("updated_at", { ascending: true })
-    .limit(RUN_STALE_LIMIT);
 
   if (staleErr) {
     console.error(

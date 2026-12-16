@@ -253,15 +253,18 @@ export async function handleStorageMigration(
       plan.referencedPathsByBucket,
     );
     const skipOwnerLookup = input.mode === "delete_sources";
-    const ownerIndex = skipOwnerLookup
-      ? buildOrphanOwnerIndex([])
-      : await loadOrphanOwnerIndex(
-        admin,
-        collectOrphanOwnerLookupKeys(unreferencedUnscoped),
-      );
-    const manualResolutions = skipOwnerLookup
-      ? new Map<string, ManualResolutionRecord>()
-      : await loadManualResolutions(admin, unreferencedUnscoped);
+    const [ownerIndex, manualResolutions] = skipOwnerLookup
+      ? [
+        buildOrphanOwnerIndex([]),
+        new Map<string, ManualResolutionRecord>(),
+      ]
+      : await Promise.all([
+        loadOrphanOwnerIndex(
+          admin,
+          collectOrphanOwnerLookupKeys(unreferencedUnscoped),
+        ),
+        loadManualResolutions(admin, unreferencedUnscoped),
+      ]);
     const orphans = collectOrphanCandidates(
       plan.organizationIds,
       unreferencedUnscoped,

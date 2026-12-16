@@ -38,7 +38,7 @@ export function MaintenanceDetailSheet({ log, open, onOpenChange, forkliftName, 
   // (el RPC lo valida en el servidor, aqui evitamos el intento fallido).
   const { data: role } = useUserRole();
   const canWrite = useHasModuleAccess("Mantenimiento", "full");
-  const { data: suppliers } = useSuppliers();
+  const { data: suppliers } = useSuppliers({ enabled: open && !!log });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const laborDraft = useLaborDraftGuard(log?.id, open);

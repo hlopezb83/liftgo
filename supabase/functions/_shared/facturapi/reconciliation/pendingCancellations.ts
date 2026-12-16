@@ -92,9 +92,15 @@ async function refreshCancellationScope(
   getClient: () => Promise<FacturapiClient>,
 ) {
   const results: ReconciliationResult[] = [];
-  for (const type of ["I", "E", "P"] as const) {
+  if (outOfBudget()) return results;
+  const batches = await Promise.all(
+    (["I", "E", "P"] as const).map((type) =>
+      selectCancellationBatch(admin, type, scope, window)
+    ),
+  );
+  for (const [idx, type] of (["I", "E", "P"] as const).entries()) {
     if (outOfBudget()) return results;
-    const batch = await selectCancellationBatch(admin, type, scope, window);
+    const batch = batches[idx];
     if (!batch) {
       results.push({
         invoice_id: "unknown",

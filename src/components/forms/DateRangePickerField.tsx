@@ -1,8 +1,7 @@
-import { useId, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { MaskedDateInput } from "@/components/forms/MaskedDateInput";
 import { CalendarIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
@@ -13,12 +12,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile, useIsTabletOrBelow } from "@/hooks/use-mobile";
 import { formatMtyCalendarDate } from "@/lib/date/mtyCalendarDate";
 import { nowMty } from "@/lib/utils";
 import { isPartialRange, nextRangeState, normalizeRange } from "./dateRangeState";
 import { RequiredMark } from "./RequiredMark";
 import type { DateRange } from "react-day-picker";
+
+const LazyCalendar = lazy(() =>
+  import("@/components/ui/calendar").then((m) => ({ default: m.Calendar })),
+);
 
 interface DateRangePickerFieldProps {
   label: string;
@@ -264,19 +268,21 @@ function RangeDialogBody({
 
       </DialogHeader>
       <div className="p-2 sm:p-3 overflow-x-auto">
-        <Calendar
-          mode="range"
-          selected={localRange}
-          defaultMonth={localRange?.from ?? nowMty()}
-          onSelect={onCalendarSelect}
-          // R12-FE-03 (P2 r11): con un rango ya completo, el siguiente clic
-          // reinicia la selección (rdp v10 fusionaba con el `from` viejo).
-          resetOnSelect
-          numberOfMonths={months}
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige el teclado al control principal al abrir.
-          autoFocus
-          className="pointer-events-auto"
-        />
+        <Suspense fallback={<Skeleton className="h-[290px] w-[280px]" />}>
+          <LazyCalendar
+            mode="range"
+            selected={localRange}
+            defaultMonth={localRange?.from ?? nowMty()}
+            onSelect={onCalendarSelect}
+            // R12-FE-03 (P2 r11): con un rango ya completo, el siguiente clic
+            // reinicia la selección (rdp v10 fusionaba con el `from` viejo).
+            resetOnSelect
+            numberOfMonths={months}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- El calendario vive dentro de un Dialog modal; auto-focus dirige el teclado al control principal al abrir.
+            autoFocus
+            className="pointer-events-auto"
+          />
+        </Suspense>
       </div>
       <DateRangeFooter
         localRange={localRange}

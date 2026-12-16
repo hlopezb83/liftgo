@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { LogOut, KeyIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { SidebarFooter, useSidebar } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NavLink } from "@/layouts/NavLink";
-import { ChangePasswordDialog } from "@/layouts/sidebar/ChangePasswordDialog";
 import { getUserInitials } from "@/layouts/sidebar/userIdentity";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { AppRole } from "@/lib/rbac";
@@ -15,6 +13,7 @@ interface SidebarUserFooterProps {
   role?: AppRole;
   currentVersion?: string | null;
   onSignOut: () => void;
+  onOpenChangePassword: () => void;
 }
 
 function IconAction({
@@ -50,8 +49,13 @@ function IconAction({
   );
 }
 
-export function SidebarUserFooter({ email, role, currentVersion, onSignOut }: SidebarUserFooterProps) {
-  const [pwDialogOpen, setPwDialogOpen] = useState(false);
+export function SidebarUserFooter({
+  email,
+  role,
+  currentVersion,
+  onSignOut,
+  onOpenChangePassword,
+}: SidebarUserFooterProps) {
   const { isMobile } = useSidebar();
 
   return (
@@ -76,7 +80,7 @@ export function SidebarUserFooter({ email, role, currentVersion, onSignOut }: Si
       <div className="flex items-center justify-between gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0.5">
         <div className="flex items-center gap-0.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-0.5">
           <ThemeToggle />
-          <IconAction label="Cambiar contraseña" onClick={() => setPwDialogOpen(true)} isMobile={isMobile}>
+          <IconAction label="Cambiar contraseña" onClick={onOpenChangePassword} isMobile={isMobile}>
             <KeyIcon className="h-4 w-4" />
           </IconAction>
           <IconAction label="Cerrar sesión" onClick={onSignOut} isMobile={isMobile}>
@@ -89,8 +93,6 @@ export function SidebarUserFooter({ email, role, currentVersion, onSignOut }: Si
           </NavLink>
         )}
       </div>
-
-      <ChangePasswordDialog open={pwDialogOpen} onOpenChange={setPwDialogOpen} />
     </SidebarFooter>
   );
 }

@@ -36,11 +36,11 @@ export function useDrivers() {
   return useQuery(driverQueries.list());
 }
 
-export function useActiveDrivers() {
+export function useActiveDrivers(enabled = true) {
   const identity = useVerifiedIdentityScope();
   return useQuery({
     ...driverQueries.list({ active: true, identity }),
-    enabled: identity !== null,
+    enabled: enabled && identity !== null,
   });
 }
 

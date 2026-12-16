@@ -4,7 +4,7 @@ import { BlockedActionButton } from "@/components/feedback/BlockedActionButton";
 import { EditIcon, StampIcon, DocumentIcon, FileCode2, ErrorIcon, RefreshIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ReconciliationBadge } from "@/features/bank-reconciliation";
+import { ReconciliationBadge, type ReconciliationStatus } from "@/features/bank-reconciliation";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatDateMty } from "@/lib/format/dateFormats";
@@ -57,7 +57,9 @@ async function downloadRep(paymentId: string, format: CfdiFormat) {
   }
 }
 
-const BASE_PAYMENT_COLUMNS: ColumnDef<Payment>[] = [
+const createBasePaymentColumns = (
+  reconciliationMap?: ReadonlyMap<string, ReconciliationStatus>,
+): ColumnDef<Payment>[] => [
   {
     id: "payment_date", header: "Fecha", accessorKey: "payment_date",
     cell: ({ row }) => <span className="text-sm">{formatDateMty(row.original.payment_date)}</span>,
@@ -74,9 +76,12 @@ const BASE_PAYMENT_COLUMNS: ColumnDef<Payment>[] = [
     id: "amount", header: "Monto", accessorFn: (p) => Number(p.amount), meta: { kind: "number" },
     cell: ({ row }) => {
       const currency = (row.original as Payment & { currency?: string | null }).currency ?? "MXN";
+      const status = reconciliationMap
+        ? (reconciliationMap.get(row.original.id) ?? null)
+        : undefined;
       return (
         <div className="flex items-center justify-end gap-2">
-          <ReconciliationBadge paymentId={row.original.id} />
+          <ReconciliationBadge paymentId={row.original.id} status={status} />
           <span className="font-mono">{formatCurrencyWithCode(Number(row.original.amount), currency)}</span>
         </div>
       );
@@ -88,7 +93,11 @@ const BASE_PAYMENT_COLUMNS: ColumnDef<Payment>[] = [
  * Construye columnas de la tabla de pagos + estado de edición.
  * Aísla la lógica de las acciones REP (timbrar/cancelar/descargar).
  */
-export function usePaymentHistoryColumns(ppdStamped: boolean, allowRepMutations: boolean = ppdStamped) {
+export function usePaymentHistoryColumns(
+  ppdStamped: boolean,
+  allowRepMutations: boolean = ppdStamped,
+  reconciliationMap?: ReadonlyMap<string, ReconciliationStatus>,
+) {
   const canWrite = useHasModuleAccess("Facturas", "full");
   const canMutateRep = canWrite && allowRepMutations;
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
@@ -116,7 +125,7 @@ export function usePaymentHistoryColumns(ppdStamped: boolean, allowRepMutations:
   }, []);
 
   const columns = useMemo<ColumnDef<Payment>[]>(() => {
-    const cols: ColumnDef<Payment>[] = [...BASE_PAYMENT_COLUMNS];
+    const cols: ColumnDef<Payment>[] = [...createBasePaymentColumns(reconciliationMap)];
 
     if (ppdStamped) {
       cols.push({
@@ -206,6 +215,7 @@ export function usePaymentHistoryColumns(ppdStamped: boolean, allowRepMutations:
     isRefreshPending,
     handleStampRep,
     handleRefreshRepCancel,
+    reconciliationMap,
   ]);
 
   return { columns, canWrite, editingPayment, setEditingPayment, cancelRepPaymentId, setCancelRepPaymentId };

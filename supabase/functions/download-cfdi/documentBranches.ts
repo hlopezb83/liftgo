@@ -148,7 +148,7 @@ async function verifyRepParentInvoice(
   invoiceId: string | null,
   repOrganizationId: string,
 ): Promise<Response | null> {
-  const { req, supabase, userId, portal } = ctx;
+  const { req, supabase, portal } = ctx;
   const { data: repInv, error: repInvErr } = await supabase
     .from("invoices")
     .select("customer_id, organization_id")
@@ -161,15 +161,14 @@ async function verifyRepParentInvoice(
       "No se pudo verificar la factura relacionada. Reintenta en unos segundos.",
     );
   }
-  const repInvOrgCheck = await checkDocumentOrganization(
-    req,
-    supabase,
-    userId,
-    repInv?.organization_id,
-    portal,
-  );
-  if (!repInvOrgCheck.ok) return repInvOrgCheck.response;
-  if (repInvOrgCheck.organizationId !== repOrganizationId) {
+  if (!repInv?.organization_id) {
+    return jsonError(
+      req,
+      403,
+      "El documento no tiene empresa asignada; no se puede operar sobre él.",
+    );
+  }
+  if (repInv.organization_id !== repOrganizationId) {
     return jsonError(req, 403, "El documento pertenece a otra empresa.");
   }
   return requireCustomerOwnership(req, portal, repInv?.customer_id);

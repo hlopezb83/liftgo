@@ -6,7 +6,7 @@ import { DownloadIcon, WarnIcon } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BOOKINGS_RANGE_LIMIT, rentalDaysInclusive, useBookingsRange } from "@/features/bookings";
+import { BOOKINGS_RANGE_LIMIT, rentalDaysInclusive, useForkliftBookingsRange } from "@/features/bookings";
 import { chartGridProps } from "@/lib/charts/chartTheme";
 import { exportToCsv } from "@/lib/exportCsv";
 import { notifyError } from "@/lib/ui/appFeedback";
@@ -21,7 +21,7 @@ interface Props {
 }
 
 type Row = { id: string; name: string; bookedDays: number; totalDays: number; utilization: number };
-type RangeBooking = NonNullable<ReturnType<typeof useBookingsRange>["data"]>[number];
+type RangeBooking = NonNullable<ReturnType<typeof useForkliftBookingsRange>["data"]>[number];
 const EMPTY_UNIT_ROWS: Row[] = [];
 const EMPTY_BOOKINGS_RAW: RangeBooking[] = [];
 const EMPTY_CLAMPED_BOOKINGS: ClampedBooking[] = [];
@@ -161,8 +161,9 @@ export function UtilizationReport({ startDate, endDate }: Props) {
   // FIX-FE-01: agregación server-side vía RPC (useBookings/useForklifts están
   // capados a 501 filas). La unión de días anti-traslape vive en SQL.
   const { data = EMPTY_UNIT_ROWS, isError, isFetching, refetch } = useUtilizationByUnitReport(startDate, endDate);
-  // Drilldown: solo reservas que se traslapan con el rango (filtro server-side).
-  const { data: bookingsRaw = EMPTY_BOOKINGS_RAW, isPending: bookingsPending, isError: bookingsError, isFetching: bookingsFetching, refetch: refetchBookings } = useBookingsRange(startDate, endDate);
+  const [selected, setSelected] = useState<Row | null>(null);
+  // Drilldown: solo reservas del equipo seleccionado en el rango (evita cargar todo el rango al abrir el reporte).
+  const { data: bookingsRaw = EMPTY_BOOKINGS_RAW, isPending: bookingsPending, isError: bookingsError, isFetching: bookingsFetching, refetch: refetchBookings } = useForkliftBookingsRange(selected?.id ?? null, startDate, endDate);
   // R2 Bajo 13b: el drilldown está capado a BOOKINGS_RANGE_LIMIT reservas; antes
   // solo había un console.warn invisible para el usuario. Recortar y avisar.
   const rangeTruncated = bookingsRaw.length > BOOKINGS_RANGE_LIMIT;
@@ -170,7 +171,6 @@ export function UtilizationReport({ startDate, endDate }: Props) {
     const sliced = rangeTruncated ? bookingsRaw.slice(0, BOOKINGS_RANGE_LIMIT) : bookingsRaw;
     return sliced.map(toDrilldownBooking);
   }, [bookingsRaw, rangeTruncated]);
-  const [selected, setSelected] = useState<Row | null>(null);
   const totalDaysRange = data[0]?.totalDays ?? Math.max(rentalDaysInclusive(startDate, endDate), 1);
 
   const selectedBookings = useMemo(

@@ -162,3 +162,45 @@ export { supplierBillKeys } from "@/lib/query/entityKeys";
 export function useSupplierBills() {
   return useQuery(supplierBillQueries.list());
 }
+
+export interface AgingBillRow {
+  id: string;
+  supplier_id: string | null;
+  balance: number;
+  currency: string | null;
+  exchange_rate: number | null;
+  due_date: string | null;
+  status: string;
+  approval_status: string | null;
+  suppliers: { name: string } | null;
+}
+
+export function useAgingBills() {
+  return useQuery({
+    queryKey: [...supplierBillQueries.keys.lists(), "aging"] as const,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const rows: AgingBillRow[] = [];
+      for (let from = 0; ; from += LIST_PAGE_LIMIT) {
+        signal.throwIfAborted();
+        const { data, error } = await supabase
+          .from("supplier_bills")
+          .select(
+            "id, supplier_id, balance, currency, exchange_rate, due_date, status, approval_status, suppliers(name)",
+          )
+          .gt("balance", 0)
+          .not("status", "in", "(cancelled,draft)")
+          .or("approval_status.is.null,approval_status.neq.rejected")
+          .order("id", { ascending: true })
+          .range(from, from + LIST_PAGE_LIMIT - 1)
+          .abortSignal(signal)
+          .returns<AgingBillRow[]>();
+        signal.throwIfAborted();
+        if (error) throw error;
+        const page = data ?? [];
+        rows.push(...page);
+        if (page.length < LIST_PAGE_LIMIT) return rows;
+      }
+    },
+  });
+}

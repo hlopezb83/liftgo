@@ -66,8 +66,11 @@ const suppliersQueries = defineEntityQueries<"suppliers", Supplier[], Supplier |
   },
 });
 
-export function useSuppliers() {
-  return useQuery(suppliersQueries.list());
+export function useSuppliers(options?: { enabled?: boolean }) {
+  return useQuery({
+    ...suppliersQueries.list(),
+    enabled: options?.enabled ?? true,
+  });
 }
 
 export function useSuppliersIncremental() {

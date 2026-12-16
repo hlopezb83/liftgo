@@ -151,7 +151,7 @@ export async function resolveOrganizationContext(
 ): Promise<OrganizationContextResult> {
   const membership = await client
     .from("organization_memberships")
-    .select("organization_id, member_type")
+    .select("organization_id, member_type, organizations(id, is_active)")
     // Se piden 2 filas a propósito: más de una membresía es ambigüedad, no éxito.
     .eq("auth_user_id", userId)
     .limit(2);
@@ -179,8 +179,29 @@ export async function resolveOrganizationContext(
     return { status: "no_membership", reason: "no_membership" };
   }
 
-  // Tramo 9: empresa suspendida → sin acceso para internos y portal por igual.
-  const inactive = await assertOrganizationActive(client, organizationId);
+  const embeddedOrg = row["organizations"] as
+    | Record<string, unknown>
+    | Array<Record<string, unknown>>
+    | null
+    | undefined;
+  const orgRow = Array.isArray(embeddedOrg) ? embeddedOrg[0] : embeddedOrg;
+  const checkOrgActive = async (): Promise<OrganizationContextMissing | null> => {
+    if (orgRow !== undefined) {
+      if (
+        !orgRow ||
+        str(orgRow["id"]) !== organizationId ||
+        orgRow["is_active"] !== true
+      ) {
+        return { status: "no_membership", reason: "organization_inactive" };
+      }
+      return null;
+    }
+    return assertOrganizationActive(client, organizationId);
+  };
+
+  // Tramo 9: empresa suspendida → sin acceso para internos y portal por igual,
+  // negando antes de consultar la cuenta del portal.
+  const inactive = await checkOrgActive();
   if (inactive) return inactive;
 
   if (memberType === "internal") {

@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { DataTableV2, useLiftgoTable } from "@/components/dataTable/v2";
 import { WarnIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useReconciliationStatusMap } from "@/features/bank-reconciliation";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
@@ -74,7 +76,9 @@ function PaymentSummaryCard({
 export function InvoicePaymentSummary({
   totalPaid, balance, payments, ppdStamped = false, allowRepMutations = ppdStamped, creditedAmount = 0, currency = "MXN", exchangeRate,
 }: Props) {
-  const { columns, canWrite, editingPayment, setEditingPayment, cancelRepPaymentId, setCancelRepPaymentId } = usePaymentHistoryColumns(ppdStamped, allowRepMutations);
+  const paymentIds = useMemo(() => payments.map((p) => p.id), [payments]);
+  const { data: reconciliationMap } = useReconciliationStatusMap({ paymentIds });
+  const { columns, canWrite, editingPayment, setEditingPayment, cancelRepPaymentId, setCancelRepPaymentId } = usePaymentHistoryColumns(ppdStamped, allowRepMutations, reconciliationMap);
 
   const table = useLiftgoTable<Payment>({
     data: payments,

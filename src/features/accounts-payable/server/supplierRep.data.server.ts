@@ -14,13 +14,16 @@ export async function loadPaymentAndBill(
   organizationId: string,
   force: boolean | undefined,
 ) {
-  const { data: payment, error: payErr } = await supabase
+  const { data: row, error: payErr } = await supabase
     .from("supplier_payments")
-    .select("id, bill_id, organization_id, amount, rep_status, rep_required, rep_cfdi_uuid")
+    .select(
+      "id, bill_id, organization_id, amount, rep_status, rep_required, rep_cfdi_uuid, supplier_bills(id, organization_id, cfdi_uuid, supplier_id, payment_method_sat, suppliers(rfc, name))",
+    )
     .eq("id", paymentId)
     .eq("organization_id", organizationId)
     .single();
-  if (payErr || !payment) throw new HttpError(404, "Pago no encontrado");
+  if (payErr || !row) throw new HttpError(404, "Pago no encontrado");
+  const { supplier_bills: bill, ...payment } = row;
   if (!payment.rep_required) {
     throw new HttpError(400, "Este pago no requiere REP");
   }
@@ -31,13 +34,9 @@ export async function loadPaymentAndBill(
     );
   }
 
-  const { data: bill } = await supabase
-    .from("supplier_bills")
-    .select("id, organization_id, cfdi_uuid, supplier_id, payment_method_sat, suppliers(rfc, name)")
-    .eq("id", payment.bill_id)
-    .eq("organization_id", organizationId)
-    .single();
-  if (!bill) throw new HttpError(404, "Factura no encontrada");
+  if (!bill || bill.organization_id !== organizationId) {
+    throw new HttpError(404, "Factura no encontrada");
+  }
   if (!bill.cfdi_uuid) {
     throw new HttpError(400, "La factura no tiene UUID CFDI");
   }

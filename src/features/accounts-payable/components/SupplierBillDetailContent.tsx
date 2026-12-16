@@ -1,7 +1,8 @@
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Separator } from "@/components/ui/separator";
+import { useReconciliationStatusMap } from "@/features/bank-reconciliation";
 import { RoleGuard } from "@/layouts/RoleGuard";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
@@ -118,6 +119,8 @@ function BillMetadataRows({ bill }: { bill: DetailBill }) {
 }
 
 function PaymentsList({ bill }: { bill: DetailBill }) {
+  const supplierPaymentIds = useMemo(() => bill.payments.map((p) => p.id), [bill.payments]);
+  const { data: reconciliationMap } = useReconciliationStatusMap({ supplierPaymentIds });
   return (
     <div>
       <p className="text-xs font-semibold text-muted-foreground mb-2">
@@ -128,7 +131,14 @@ function PaymentsList({ bill }: { bill: DetailBill }) {
       ) : (
         <div className="space-y-2">
           {bill.payments.map((p) => (
-            <SupplierPaymentRow key={p.id} payment={p as Parameters<typeof SupplierPaymentRow>[0]["payment"]} billId={bill.id} currency={bill.currency} billCancelled={bill.status === "cancelled"} />
+            <SupplierPaymentRow
+              key={p.id}
+              payment={p as Parameters<typeof SupplierPaymentRow>[0]["payment"]}
+              billId={bill.id}
+              currency={bill.currency}
+              billCancelled={bill.status === "cancelled"}
+              reconciliationStatus={reconciliationMap ? (reconciliationMap.get(p.id) ?? null) : undefined}
+            />
           ))}
         </div>
       )}

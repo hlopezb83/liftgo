@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DocumentIcon, SearchIcon } from "@/components/icons";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,10 @@ interface Props {
 
 export function ManualSections({ search, onSearchChange, sections }: Props) {
   const [openSections, setOpenSections] = useState<string[]>([]);
+  const renderedById = useMemo(
+    () => new Map(sections.map((section) => [section.id, renderSafeMarkdown(section.content)])),
+    [sections],
+  );
   return (
     <>
       <div className="relative">
@@ -45,7 +49,7 @@ export function ManualSections({ search, onSearchChange, sections }: Props) {
                 </span>
               </AccordionTrigger>
               <AccordionContent>
-                <div dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(section.content) }} />
+                <div dangerouslySetInnerHTML={{ __html: renderedById.get(section.id) ?? "" }} />
               </AccordionContent>
             </AccordionItem>
           ))}

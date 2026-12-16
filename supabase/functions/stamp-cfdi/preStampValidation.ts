@@ -181,7 +181,9 @@ export async function validateAndClaimInvoice(params: {
 
   const { data: invoice, error: invErr } = await supabase
     .from("invoices")
-    .select("*")
+    .select(
+      "id, organization_id, invoice_number, invoice_type, serie, folio, status, cfdi_status, cfdi_uuid, facturapi_invoice_id, facturapi_env, stamping_attempts, booking_id, quote_id, customer_id, customer_name, issued_at, due_date, billing_period_start, billing_period_end, subtotal, tax_amount, tax_rate, total, line_items, forma_pago, metodo_pago, uso_cfdi, moneda, tipo_cambio, receptor_rfc, receptor_razon_social, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp, global_periodicity, global_months, global_year, substitution_uuid, cancellation_status, notes, is_e2e",
+    )
     .eq("id", invoiceId)
     .single();
   if (invErr || !invoice) {

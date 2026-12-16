@@ -12,6 +12,9 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: createSupabaseChain
     return responses.shift() ?? { data: [], count: 1001, error: null };
   } },
 }) }));
+const EXPECTED_BOOKING_SELECT =
+  "id, organization_id, booking_number, customer_id, customer_name, customer_contact, forklift_id, start_date, end_date, status, return_status, currency, tipo_cambio, daily_rate, weekly_rate, monthly_rate, last_billed_date, recurring_billing, quote_id, quote_rental_line_index, site_contact_name, site_contact_phone, is_e2e, e2e_scope, version, created_at, updated_at, forklifts(name, model)";
+
 const filters: BookingPageFilters = { q: "", status: "all", upcoming: false, pageIndex: 30, pageSize: 25, sorting: [] };
 const query = (overrides: Partial<BookingPageFilters> = {}) => bookingPageQueryOptions("org-a", { ...filters, ...overrides });
 beforeEach(() => { requests = []; responses = []; });
@@ -43,7 +46,7 @@ describe("booking pages", () => {
     const data = await client.fetchQuery(query({ sorting: [{ id: "customer_name", desc: false }] }));
     expect(data).toEqual({ items: [{ id: "booking-751" }], totalCount: 1001, pageIndex: 30 });
     expect(requests[0]).toContainEqual({ method: "eq", args: ["organization_id", "org-a"] });
-    expect(requests[0]).toContainEqual({ method: "select", args: ["*, forklifts(name, model)", { count: "exact", head: false }] });
+    expect(requests[0]).toContainEqual({ method: "select", args: [EXPECTED_BOOKING_SELECT, { count: "exact", head: false }] });
     expect(requests[0].slice(-3)).toEqual([
       { method: "order", args: ["customer_name", { ascending: true, nullsFirst: false }] },
       { method: "order", args: ["id", { ascending: true }] },
@@ -59,7 +62,7 @@ describe("booking pages", () => {
     ];
     const data = await new QueryClient().fetchQuery(query());
     expect(data.pageIndex).toBe(1);
-    expect(requests[1]).toContainEqual({ method: "select", args: ["*, forklifts(name, model)", { count: "exact", head: true }] });
+    expect(requests[1]).toContainEqual({ method: "select", args: [EXPECTED_BOOKING_SELECT, { count: "exact", head: true }] });
     expect(requests[2]).toContainEqual({ method: "range", args: [25, 49] });
   });
 

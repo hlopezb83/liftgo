@@ -5,7 +5,7 @@ import { useFakeTimeMty } from "@/test/helpers/time";
 
 const useSupplierBillsMock = vi.fn();
 vi.mock("../useSupplierBills", () => ({
-  useSupplierBills: () => useSupplierBillsMock(),
+  useAgingBills: () => useSupplierBillsMock(),
 }));
 
 import { useAgingReport } from "../useAgingReport";

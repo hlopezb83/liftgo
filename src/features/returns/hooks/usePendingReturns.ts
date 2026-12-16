@@ -28,7 +28,9 @@ async function fetchPendingReturns(): Promise<BookingWithForklift[]> {
   const today = todayKeyMty();
   const { data, error } = await supabase
     .from("bookings")
-    .select("*, forklifts(name, model), deliveries!deliveries_booking_id_fkey!inner(id)")
+    .select(
+      "id, organization_id, booking_number, customer_id, customer_name, customer_contact, forklift_id, start_date, end_date, status, return_status, currency, tipo_cambio, daily_rate, weekly_rate, monthly_rate, last_billed_date, recurring_billing, quote_id, quote_rental_line_index, site_contact_name, site_contact_phone, is_e2e, e2e_scope, version, created_at, updated_at, forklifts(name, model), deliveries!deliveries_booking_id_fkey!inner(id)",
+    )
     .or(e2eVisibilityFilter())
     .eq("status", "confirmed")
     .is("return_status", null)

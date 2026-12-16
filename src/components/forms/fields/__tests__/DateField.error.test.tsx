@@ -63,7 +63,7 @@ describe("DateField: error de fecha único", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abrir calendario de Fecha de inspección" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Aplicar" })).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole("button", { name: /30 de septiembre/i }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: /30 de septiembre/i }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Fecha de inspección" })).toHaveValue("30/09/2026"));
     expect(screen.queryByText("Esta fecha no está permitida")).not.toBeInTheDocument();
