@@ -22,7 +22,11 @@ interface ManualQueryBuilder {
 }
 
 export interface ManualClientLike {
-  from(table: string): ManualQueryBuilder;
+  from(table: string): unknown;
+}
+
+function fromManual(client: ManualClientLike): ManualQueryBuilder {
+  return client.from("user_manual") as ManualQueryBuilder;
 }
 
 export interface ManualInsertResult {
@@ -44,8 +48,7 @@ export async function nextManualVersion(
   if (!organizationId) {
     return { ok: false, message: "Organización no resuelta" };
   }
-  const res = await client
-    .from("user_manual")
+  const res = await fromManual(client)
     .select("version")
     .eq("organization_id", organizationId)
     .order("generated_at", { ascending: false })
@@ -73,8 +76,7 @@ export async function insertManual(
   if (!version.ok) return { ok: false, status: 500, message: version.message };
 
   const now = new Date().toISOString();
-  const res = await client
-    .from("user_manual")
+  const res = await fromManual(client)
     .insert({
       organization_id: organizationId,
       version: version.version,

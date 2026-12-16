@@ -13,18 +13,33 @@
 // (`enforce_organization_write_context`, policies RESTRICTIVE `org_scope_isolation`);
 // es la capa equivalente para el código que corre con service_role.
 
-interface OrgFilterBuilder {
-  select(columns: string): OrgFilterBuilder;
-  eq(column: string, value: unknown): OrgFilterBuilder;
-  limit(count: number): PromiseLike<{ data: unknown; error: unknown }>;
+interface OrgQueryResult<T = unknown> {
+  data: T | null;
+  error: { code?: string; message?: string } | null;
+}
+
+interface OrgTableBuilder<T = unknown> extends PromiseLike<OrgQueryResult<T>> {
+  select(columns?: string): OrgTableBuilder<T>;
+  update(patch: Record<string, unknown>): OrgTableBuilder<T>;
+  upsert(
+    row: Record<string, unknown>,
+    opts?: Record<string, unknown>,
+  ): PromiseLike<OrgQueryResult<T>>;
+  eq(column: string, value: unknown): OrgTableBuilder<T>;
+  is(column: string, value: unknown): OrgTableBuilder<T>;
+  limit(count: number): PromiseLike<OrgQueryResult<T>>;
+  maybeSingle(): PromiseLike<OrgQueryResult<T>>;
 }
 
 export interface OrgQueryClient {
   from: (table: string) => unknown;
 }
 
-function fromTable(admin: OrgQueryClient, table: string): OrgFilterBuilder {
-  return admin.from(table) as OrgFilterBuilder;
+export function fromOrgTable<T = Record<string, unknown>>(
+  admin: OrgQueryClient,
+  table: string,
+): OrgTableBuilder<T> {
+  return admin.from(table) as OrgTableBuilder<T>;
 }
 
 interface OrgContextOk {
@@ -62,7 +77,10 @@ export async function resolveCallerOrganization(
   if (!userId) {
     return { ok: false, status: 401, message: "Unauthorized" };
   }
-  const res = await fromTable(admin, "organization_memberships")
+  const res = await fromOrgTable<Array<Record<string, unknown>>>(
+    admin,
+    "organization_memberships",
+  )
     .select("organization_id, member_type")
     .eq("auth_user_id", userId)
     .eq("member_type", "internal")
@@ -87,7 +105,10 @@ export async function resolveCallerOrganization(
   if (!organizationId) {
     return { ok: false, status: 403, message: ORG_MISSING_MEMBERSHIP };
   }
-  const organization = await fromTable(admin, "organizations")
+  const organization = await fromOrgTable<Array<Record<string, unknown>>>(
+    admin,
+    "organizations",
+  )
     .select("is_active").eq("id", organizationId).limit(1);
   if (organization?.error) {
     return { ok: false, status: 503, message: ORG_LOOKUP_UNAVAILABLE };
@@ -185,7 +206,10 @@ export async function resolvePortalAccess(
 ): Promise<PortalAccessResult> {
   if (!userId) return { ok: false, status: 401, message: "Unauthorized" };
 
-  const accRes = await fromTable(admin, "customer_portal_accounts")
+  const accRes = await fromOrgTable<Array<Record<string, unknown>>>(
+    admin,
+    "customer_portal_accounts",
+  )
     .select("organization_id, customer_id, status")
     .eq("auth_user_id", userId)
     .eq("status", "active")
@@ -206,7 +230,10 @@ export async function resolvePortalAccess(
     return { ok: false, status: 403, message: PORTAL_ACCOUNT_INVALID };
   }
 
-  const memRes = await fromTable(admin, "organization_memberships")
+  const memRes = await fromOrgTable<Array<Record<string, unknown>>>(
+    admin,
+    "organization_memberships",
+  )
     .select("organization_id, member_type")
     .eq("auth_user_id", userId)
     .eq("member_type", "portal")
@@ -226,7 +253,10 @@ export async function resolvePortalAccess(
 
   // La cuenta y la membresía pueden permanecer activas al suspender la empresa.
   // No permitir documentos, Storage ni PAC sin verificar su estado actual.
-  const organization = await fromTable(admin, "organizations")
+  const organization = await fromOrgTable<Array<Record<string, unknown>>>(
+    admin,
+    "organizations",
+  )
     .select("is_active").eq("id", organizationId).limit(1);
   if (organization?.error) {
     return { ok: false, status: 503, message: PORTAL_LOOKUP_UNAVAILABLE };
