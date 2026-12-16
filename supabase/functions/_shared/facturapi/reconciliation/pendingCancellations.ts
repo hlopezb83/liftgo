@@ -34,13 +34,12 @@ async function selectCancellationBatch(
       .not(target.reference, "is", null)
       .order("id", { ascending: true });
 
-  const first = await selection().range(0, FALLBACK_BATCH_SIZE - 1);
-  if (first.error) return null;
-  const size = first.count ?? 0;
+  const count = await selection().limit(1);
+  if (count.error) return null;
+  const size = count.count ?? 0;
   if (!size) return [];
   const start = (window % Math.ceil(size / FALLBACK_BATCH_SIZE)) *
     FALLBACK_BATCH_SIZE;
-  if (start === 0) return first.data ?? [];
   const { data, error } = await selection()
     .range(start, start + FALLBACK_BATCH_SIZE - 1);
   return error ? null : data ?? [];

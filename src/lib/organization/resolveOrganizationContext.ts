@@ -199,17 +199,14 @@ export async function resolveOrganizationContext(
     return assertOrganizationActive(client, organizationId);
   };
 
+  // Tramo 9: empresa suspendida → sin acceso para internos y portal por igual,
+  // negando antes de consultar la cuenta del portal.
+  const inactive = await checkOrgActive();
+  if (inactive) return inactive;
+
   if (memberType === "internal") {
-    // Tramo 9: empresa suspendida → sin acceso para internos y portal por igual.
-    const inactive = await checkOrgActive();
-    if (inactive) return inactive;
     return { status: "ready", organizationId, memberType, customerId: null };
   }
 
-  const [inactive, portalResult] = await Promise.all([
-    checkOrgActive(),
-    resolvePortalAccount(client, userId, organizationId),
-  ]);
-  if (inactive) return inactive;
-  return portalResult;
+  return resolvePortalAccount(client, userId, organizationId);
 }
