@@ -6,7 +6,6 @@ import {
   type FacturapiConfigError,
   getFacturapiConfigForOrganization,
   isFacturapiConfigError,
-  isSoleLegacyOrganization,
   loadFacturapiConfigOutcome,
 } from "./client.ts";
 
@@ -325,15 +324,6 @@ Deno.test("fallback legado de entorno sólo con una única organización", async
   assertEquals(legacy.fromEnvFallback, true);
 });
 
-Deno.test("isSoleLegacyOrganization es falso con dos empresas", async () => {
-  const admin = adminFor({
-    company_settings: [],
-    billing_secrets: [],
-    organizations: [{ id: ORG_A }, { id: ORG_B }],
-  });
-  assertEquals(await isSoleLegacyOrganization(admin, ORG_A), false);
-});
-
 Deno.test("modeOverride evita releer company_settings", async () => {
   const admin = adminFor({
     company_settings: [],
@@ -394,17 +384,4 @@ Deno.test("organizations ilegible se reporta como 503 sin llave de entorno", asy
   if (outcome.ok) return;
   assertEquals(outcome.status, 503);
   assertEquals(outcome.code, "config_read_error");
-});
-
-// Semántica booleana conservada para otros consumidores: fail-closed.
-Deno.test("isSoleLegacyOrganization conserva false ante error de lectura", async () => {
-  const admin = adminFor(
-    {
-      company_settings: [],
-      billing_secrets: [],
-      organizations: [{ id: ORG_A }],
-    },
-    { organizations: { message: "db down" } },
-  );
-  assertEquals(await isSoleLegacyOrganization(admin, ORG_A), false);
 });

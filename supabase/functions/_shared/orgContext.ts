@@ -13,9 +13,19 @@
 // (`enforce_organization_write_context`, policies RESTRICTIVE `org_scope_isolation`);
 // es la capa equivalente para el código que corre con service_role.
 
+interface OrgFilterBuilder
+  extends PromiseLike<{ data: unknown; error: unknown }> {
+  eq(column: string, value: unknown): OrgFilterBuilder;
+  order(column: string, options?: { ascending?: boolean }): OrgFilterBuilder;
+  limit(count: number): OrgFilterBuilder;
+  maybeSingle(): PromiseLike<{ data: unknown; error: unknown }>;
+  single(): PromiseLike<{ data: unknown; error: unknown }>;
+}
+
 export interface OrgQueryClient {
-  // deno-lint-ignore no-explicit-any
-  from: (table: string) => any;
+  from: (table: string) => {
+    select(columns: string): OrgFilterBuilder;
+  };
 }
 
 interface OrgContextOk {

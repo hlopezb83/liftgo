@@ -153,9 +153,10 @@ export function createEdgeObserver(config: Options) {
     } catch { /* No serializar el error de telemetría. */ }
   }
   async function flush() {
-    if (!client || !state.getStore()?.delivery.reported) return;
-    const pending = settleWithinBudget(() => client!.flush(250)).catch(() =>
-      undefined
+    const activeClient = client;
+    if (!activeClient || !state.getStore()?.delivery.reported) return;
+    const pending = settleWithinBudget(() => activeClient.flush(250)).catch(
+      () => undefined,
     );
     try {
       if (config.waitUntil) {
@@ -266,7 +267,8 @@ export function createEdgeObserver(config: Options) {
   }
   async function close() {
     state.disable();
-    if (client) await settleWithinBudget(() => client!.close(250));
+    const activeClient = client;
+    if (activeClient) await settleWithinBudget(() => activeClient.close(250));
   }
   return { wrap, capture, setIdentity, withJob, close };
 }

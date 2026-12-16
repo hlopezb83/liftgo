@@ -4,9 +4,25 @@
 // y el insert reciben un cliente inyectable y una organización ya resuelta
 // desde `organization_memberships` (nunca del payload).
 
+interface ManualQueryBuilder {
+  select(columns?: string): {
+    eq(column: string, value: unknown): {
+      order(column: string, opts: { ascending: boolean }): {
+        limit(n: number): {
+          maybeSingle(): PromiseLike<unknown>;
+        };
+      };
+    };
+  };
+  insert(row: Record<string, unknown>): {
+    select(): {
+      single(): PromiseLike<unknown>;
+    };
+  };
+}
+
 export interface ManualClientLike {
-  // deno-lint-ignore no-explicit-any
-  from(table: string): any;
+  from(table: string): ManualQueryBuilder;
 }
 
 export interface ManualInsertResult {

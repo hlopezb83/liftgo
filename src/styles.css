@@ -37,7 +37,6 @@
      * navy sigue siendo el color estructural (sidebar, gráficas, Gantt). */
     --primary: 38 48% 30%;
     --primary-foreground: 0 0% 100%;
-    --brand-navy: 220 45% 20%;
 
     --secondary: 30 16% 93%;
     --secondary-foreground: 30 14% 18%;
@@ -75,8 +74,6 @@
     --ring: 38 55% 38%;
 
     --radius: 0.75rem;
-
-    --accent-gold: 38 40% 50%;
 
     --sidebar-background: 220 40% 14%;
     --sidebar-foreground: 220 10% 80%;
@@ -137,7 +134,6 @@
 
     --primary: 38 50% 48%;
     --primary-foreground: 220 30% 8%;
-    --brand-navy: 220 45% 25%;
 
     --secondary: 220 25% 18%;
     --secondary-foreground: 220 10% 90%;
@@ -188,7 +184,6 @@
   --color-foreground: hsl(var(--foreground));
 
   --color-primary: hsl(var(--primary));
-  --color-brand-navy: hsl(var(--brand-navy));
   --color-primary-foreground: hsl(var(--primary-foreground));
 
   --color-secondary: hsl(var(--secondary));
@@ -219,8 +214,6 @@
   --color-info-foreground: hsl(var(--info-foreground));
   --color-info-text: hsl(var(--info-text));
 
-  --color-accent-gold: hsl(var(--accent-gold));
-
   --color-sidebar: hsl(var(--sidebar-background));
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
@@ -240,11 +233,6 @@
   --color-status-draft: hsl(var(--status-draft));
   --color-status-warning: hsl(var(--status-warning));
 
-  --color-crm-new: hsl(var(--crm-stage-new));
-  --color-crm-contacted: hsl(var(--crm-stage-contacted));
-  --color-crm-quoted: hsl(var(--crm-stage-quoted));
-  --color-crm-negotiating: hsl(var(--crm-stage-negotiating));
-
   --color-gantt-1: hsl(var(--gantt-1));
   --color-gantt-2: hsl(var(--gantt-2));
   --color-gantt-3: hsl(var(--gantt-3));
@@ -262,7 +250,6 @@
 
   /* R12 UI/UX Fase 3: escala de elevación corta con tinte cálido, en vez
    * de sombras neutras planas. */
-  --shadow-2xs: 0 1px 1px hsl(30 20% 12% / 0.04);
   --shadow-xs: 0 1px 2px hsl(30 20% 12% / 0.06);
   --shadow-sm: 0 1px 2px hsl(30 20% 12% / 0.06), 0 1px 3px hsl(30 20% 12% / 0.05);
   --shadow-md: 0 2px 4px hsl(30 20% 12% / 0.06), 0 4px 12px hsl(30 20% 12% / 0.07);
@@ -310,15 +297,6 @@
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
-}
-
-/* Container utility (replaces v3 `theme.container`). */
-@utility container {
-  margin-inline: auto;
-  padding-inline: 2rem;
-  @media (min-width: 1400px) {
-    max-width: 1400px;
-  }
 }
 
 /* v4 preserves v3 default border color via compatibility layer,

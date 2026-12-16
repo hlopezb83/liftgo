@@ -53,7 +53,8 @@ export function createRepXmlParser(parseXml: (xml: string) => XmlNode) {
     // inside comments/CDATA too). This is a resource guard, not an XML lexer.
     let markup = 0;
     for (const character of xml) {
-      if (!isXmlCharacter(character.codePointAt(0)!)) return null;
+      const codePoint = character.codePointAt(0);
+      if (codePoint === undefined || !isXmlCharacter(codePoint)) return null;
       if (character === "<" && ++markup > REP_MAX_XML_NODES) return null;
     }
     // xmldom does not reject every XML 1.0 character-reference violation.
@@ -80,7 +81,8 @@ export function createRepXmlParser(parseXml: (xml: string) => XmlNode) {
       const pending = [{ node: document, depth: 0 }];
       let count = 0;
       while (pending.length) {
-        const current = pending.pop()!;
+        const current = pending.pop();
+        if (!current) break;
         if (++count > REP_MAX_XML_NODES || current.depth > REP_MAX_XML_DEPTH) {
           return null;
         }

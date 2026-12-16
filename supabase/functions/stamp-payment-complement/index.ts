@@ -10,7 +10,6 @@ function handle(req: Request): Promise<Response> {
   return handleStampPaymentComplement(req, {
     createCallerClient: () => getCallerClient(req) as unknown as SupabaseLike,
     createServiceClient: () => getAdminClient() as unknown as SupabaseLike,
-    fetchImpl: fetch,
     env: (k) => Deno.env.get(k),
     diagnostics: {
       identify: setVerifiedEdgeIdentity,

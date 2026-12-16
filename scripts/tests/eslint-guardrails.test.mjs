@@ -141,8 +141,6 @@ const allowed = [
   ['calendar exception', 'src/features/calendar/lib/guardrail.ts', 'import { format } from "date-fns";'],
   ['cash-flow exception', 'src/features/cash-flow/lib/guardrail.ts', 'import { es } from "date-fns/locale";'],
   ['navigation implementation', 'src/hooks/useNavigateTransition.ts', 'import { useNavigate } from "react-router-dom";'],
-  ['router compat implementation', 'src/lib/router-compat.ts', 'import { useNavigate } from "@tanstack/react-router";'],
-  ['router compat UI implementation', 'src/lib/router-compat-ui.tsx', 'import { Link } from "@tanstack/react-router";'],
   ['auth navigation', 'src/features/auth/hooks/useGuardrailSentinel.ts', 'import { useNavigate } from "react-router";'],
   ['monetary domain', 'src/lib/domain/invoiceTotals.ts', 'export const total = 2 * 3;'],
   ['unprotected nested form scope stays unchanged', 'src/features/invoices/hooks/invoiceForm/nested/sentinel.ts', 'export const total = 2 * 3;'],

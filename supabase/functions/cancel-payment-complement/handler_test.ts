@@ -124,7 +124,6 @@ function makeRequest(
 function makeDeps(opts: {
   service?: MockConfig;
   env?: Record<string, string>;
-  fetchImpl?: typeof fetch;
   callerClaims?: ({ sub?: string } & Record<string, unknown>) | null;
 }): {
   deps: CancelRepDeps;
@@ -154,7 +153,6 @@ function makeDeps(opts: {
     deps: {
       createCallerClient: () => caller.client,
       createServiceClient: () => service.client,
-      fetchImpl: opts.fetchImpl ?? globalThis.fetch,
       env: (k) => env[k],
     },
   };

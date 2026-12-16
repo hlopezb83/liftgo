@@ -1,22 +1,5 @@
-import type { ComponentProps, ElementRef, Ref } from "react";
+import type { ComponentProps, Ref } from "react";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-
-export const SidebarInput = ({ className, ref, ...props }: ComponentProps<typeof Input> & { ref?: Ref<ElementRef<typeof Input>> }) => {
-  return (
-    <Input
-    ref={ref}
-    data-sidebar="input"
-    className={cn(
-      "h-8 w-full bg-background shadow-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-      className,
-    )}
-    {...props}
-  />
-  );
-};
-SidebarInput.displayName = "SidebarInput";
 
 export const SidebarHeader = ({ className, ref, ...props }: ComponentProps<"div"> & { ref?: Ref<HTMLDivElement> }) => {
   return (
@@ -31,18 +14,6 @@ export const SidebarFooter = ({ className, ref, ...props }: ComponentProps<"div"
   );
 };
 SidebarFooter.displayName = "SidebarFooter";
-
-export const SidebarSeparator = ({ className, ref, ...props }: ComponentProps<typeof Separator> & { ref?: Ref<ElementRef<typeof Separator>> }) => {
-  return (
-    <Separator
-    ref={ref}
-    data-sidebar="separator"
-    className={cn("mx-2 w-auto bg-sidebar-border", className)}
-    {...props}
-  />
-  );
-};
-SidebarSeparator.displayName = "SidebarSeparator";
 
 export const SidebarContent = ({ className, ref, ...props }: ComponentProps<"div"> & { ref?: Ref<HTMLDivElement> }) => {
   return (

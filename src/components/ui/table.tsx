@@ -86,11 +86,4 @@ const TableCell = ({ className, ref, ...props }: TdHTMLAttributes<HTMLTableCellE
 };
 TableCell.displayName = "TableCell";
 
-const TableCaption = ({ className, ref, ...props }: HTMLAttributes<HTMLTableCaptionElement> & { ref?: Ref<HTMLTableCaptionElement> }) => {
-  return (
-    <caption ref={ref} className={cn("mt-4 text-sm text-muted-foreground", className)} {...props} />
-  );
-};
-TableCaption.displayName = "TableCaption";
-
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell };

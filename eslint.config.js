@@ -35,23 +35,6 @@ const UNUSED_VARS_OPTIONS = {
   ignoreRestSiblings: true,
 };
 
-const LEGACY_EDGE_FUNCTIONS_NO_EXPLICIT_ANY = [
-  "supabase/functions/_shared/orgContext.ts",
-  "supabase/functions/generate-manual/manual.ts",
-];
-
-const LEGACY_EDGE_FUNCTIONS_NO_NON_NULL = [
-  "supabase/functions/_shared/edgeSentry.ts",
-  "supabase/functions/_shared/edgeSentryError.ts",
-  "supabase/functions/_shared/edgeSentryPrivacy.ts",
-  "supabase/functions/_shared/facturapi/invoiceRecovery.ts",
-  "supabase/functions/_shared/supabaseClients.ts",
-  "supabase/functions/_shared/supplierRepXmlCore.ts",
-  "supabase/functions/generate-recurring-invoices/coverage.ts",
-  "supabase/functions/generate-recurring-invoices/invoiceHistory.ts",
-  "supabase/functions/generate-recurring-invoices/performance.ts",
-];
-
 const LEGACY_EDGE_FUNCTIONS_COMPLEXITY = [
   "supabase/functions/_shared/ai.ts",
   "supabase/functions/_shared/edgeSentry.ts",
@@ -74,10 +57,6 @@ const LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN = [
   "supabase/functions/_shared/edgeSentry.ts",
   "supabase/functions/validate-customers-tax-info/handler.ts",
   "supabase/functions/validate-receptor-tax-info/handler.ts",
-];
-
-const LEGACY_EDGE_FUNCTIONS_NO_USELESS_ASSIGNMENT = [
-  "supabase/functions/_shared/facturapi/validateTaxId.ts",
 ];
 
 const ROUTER_COMPAT_RESTRICTION = {
@@ -115,7 +94,6 @@ export default tseslint.config(
       "src/integrations/supabase/previewAuthStorage.ts",
       "src/integrations/supabase/client.server.ts",
       "src/integrations/supabase/auth-middleware.ts",
-      "src/integrations/supabase/auth-attacher.ts",
       "scripts/**",
       // Scripts locales de auditoría visual (no forman parte del bundle).
       "audit_*.ts",
@@ -377,8 +355,6 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/hooks/useNavigateTransition.ts",
-      "src/lib/router-compat.ts",
-      "src/lib/router-compat-ui.tsx",
       "src/components/ui/**",
       "src/features/auth/**",
       "**/__tests__/**",
@@ -456,24 +432,12 @@ export default tseslint.config(
   },
   // Línea base explícita por regla para módulos legacy de Edge Functions.
   {
-    files: LEGACY_EDGE_FUNCTIONS_NO_EXPLICIT_ANY,
-    rules: { "@typescript-eslint/no-explicit-any": "off" },
-  },
-  {
-    files: LEGACY_EDGE_FUNCTIONS_NO_NON_NULL,
-    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
-  },
-  {
     files: LEGACY_EDGE_FUNCTIONS_COMPLEXITY,
     rules: { complexity: "off" },
   },
   {
     files: LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN,
     rules: { "max-lines-per-function": "off" },
-  },
-  {
-    files: LEGACY_EDGE_FUNCTIONS_NO_USELESS_ASSIGNMENT,
-    rules: { "no-useless-assignment": "off" },
   },
   {
     files: ["tests/inventory-design/**/*.{ts,tsx}", "tests/e2e/**/*.{ts,tsx}", "tests/multi-tenant-ab/**/*.{ts,tsx}", "tests/mobile/**/*.{ts,tsx}"],
@@ -492,6 +456,24 @@ export default tseslint.config(
     },
   },
   {
+    files: ["tests/design-group-c/**/*.{ts,tsx,mjs}", "*.group-c-*.config.ts", "tests/offlineTeardown.ts", "tests/offlineTeardown.test.mjs"],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    languageOptions: { globals: { ...globals.nodeBuiltin, ...globals.browser } },
+    plugins: { playwright },
+    rules: {
+      ...playwright.configs["flat/recommended"].rules,
+      "playwright/no-conditional-in-test": "off",
+      "playwright/expect-expect": "off",
+      "playwright/prefer-web-first-assertions": "warn",
+      "playwright/no-nth-methods": "off",
+    },
+  },
+  {
+    files: ["tests/offlineTeardown.ts"],
+    // Teardown drains intercepted requests; this is not an application readiness assertion.
+    rules: { "playwright/no-networkidle": "off" },
+  },
+  {
     files: ["src/routes/**/*.{ts,tsx}"],
     rules: {
       "react-refresh/only-export-components": "off",
@@ -507,9 +489,6 @@ export default tseslint.config(
     // Guardrail: bloquear nuevos imports de shims legacy (router-compat* y zodResolver sin tipar).
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
-      "src/lib/router-compat.ts",
-      "src/lib/router-compat-ui.tsx",
-      "src/lib/router-compat-url.ts",
       "src/lib/forms/zodResolver.ts",
       "**/__tests__/**",
       "**/*.test.{ts,tsx}",

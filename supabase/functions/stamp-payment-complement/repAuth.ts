@@ -4,7 +4,6 @@ import type { SupabaseLike } from "../_shared/types.ts";
 export interface StampPaymentComplementDeps {
   createCallerClient: (authHeader: string) => SupabaseLike;
   createServiceClient: () => SupabaseLike;
-  fetchImpl: typeof fetch;
   env: (k: string) => string | undefined;
 }
 

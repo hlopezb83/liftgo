@@ -3,7 +3,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Form } from "@/components/ui/form";
 import { toYMD } from "@/lib/date/toYMD";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { InvoiceDetailsCard } from "../invoice-form/InvoiceDetailsCard";
 import { buildEmptyInvoiceValues, invoiceFormSchema, type InvoiceFormValues } from "../../lib/invoiceFormSchema";
 
@@ -15,7 +15,7 @@ vi.mock("../invoice-form/MultiBookingSelector", () => ({ MultiBookingSelector: (
 
 function InvoiceFormHarness() {
   const form = useForm<InvoiceFormValues>({
-    resolver: zodResolver(invoiceFormSchema),
+    resolver: typedZodResolver(invoiceFormSchema),
     defaultValues: {
       ...buildEmptyInvoiceValues(),
       customerId: "synthetic-customer",

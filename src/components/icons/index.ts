@@ -135,7 +135,6 @@ export {
   CalendarPlus,
   Camera,
   ChevronsUpDown,
-  Circle,
   ClipboardCheck,
   ClipboardList,
   CreditCard,

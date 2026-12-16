@@ -59,14 +59,6 @@ async function authenticateRequest(
   };
 }
 
-/** Valida el JWT del caller. Devuelve userId + adminClient (service role). */
-export function requireAuth(req: Request): Promise<AuthResult> {
-  return authenticateRequest(req, {
-    allowedRoles: null,
-    allowServiceRole: false,
-  });
-}
-
 /** Valida el JWT y exige que el caller tenga uno de los roles indicados. */
 export function requireRole(
   req: Request,
@@ -97,23 +89,6 @@ export function requireServiceOrRole(
     allowedRoles: roles,
     allowServiceRole: true,
   });
-}
-
-/**
- * Genera una contraseña segura usando rejection sampling para evitar el bias
- * que introduce `% charset.length` cuando 256 no es múltiplo del tamaño del charset.
- */
-export function generateSecurePassword(length = 20): string {
-  const charset =
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
-  const max = Math.floor(256 / charset.length) * charset.length;
-  const out: string[] = [];
-  const buf = new Uint8Array(1);
-  while (out.length < length) {
-    crypto.getRandomValues(buf);
-    if (buf[0] < max) out.push(charset[buf[0] % charset.length]);
-  }
-  return out.join("");
 }
 
 /**

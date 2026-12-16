@@ -301,19 +301,6 @@ export async function loadFacturapiConfigOutcome(input: {
   }
 }
 
-export async function isSoleLegacyOrganization(
-  admin: SupabaseAdminClient,
-  organizationId: string,
-): Promise<boolean> {
-  const res = await asOrgQueryClient(admin)
-    .from("organizations")
-    .select("id")
-    .limit(2);
-  if (res?.error) return false;
-  const rows = (res?.data ?? []) as Array<{ id?: string }>;
-  return rows.length === 1 && rows[0]?.id === organizationId;
-}
-
 /**
  * 8.8.8: variante ESTRICTA usada por el resolver de configuración fiscal.
  */

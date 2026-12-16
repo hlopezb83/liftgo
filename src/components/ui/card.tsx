@@ -36,11 +36,4 @@ const CardContent = ({ className, ref, ...props }: HTMLAttributes<HTMLDivElement
 };
 CardContent.displayName = "CardContent";
 
-const CardFooter = ({ className, ref, ...props }: HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> }) => {
-  return (
-    <div ref={ref} className={cn("flex items-center p-6 pt-0", className)} {...props} />
-  );
-};
-CardFooter.displayName = "CardFooter";
-
-export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent };
+export { Card, CardHeader, CardTitle, CardDescription, CardContent };

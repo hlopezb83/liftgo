@@ -1,12 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import BookingDetail from "@/features/bookings/pages/BookingDetail";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { useLocation, useSearchParams } from "@/lib/router-compat";
 import { parseSearch, stringifySearch } from "@/lib/navigation/searchSerialization";
 import { GanttRow } from "../../components/GanttRow";
 import CalendarPage from "../CalendarPage";
@@ -56,7 +55,7 @@ vi.mock("../../components/GanttChart", () => ({
 
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="live-url">{location.pathname}{location.search}</output>;
+  return <output data-testid="live-url">{location.pathname}{location.searchStr}</output>;
 }
 
 function NavigationShell() {
@@ -71,10 +70,15 @@ function NavigationShell() {
 }
 
 function QueuedCalendarQuery({ capture }: { capture: (writer: () => void) => void }) {
-  const [, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const router = useRouter();
   useEffect(() => {
-    capture(() => setParams({ date: "2026-12-18" }, { replace: true, expectedPathname: "/calendar" }));
-  }, [capture, setParams]);
+    capture(() => {
+      if (router.state.location.pathname === "/calendar") {
+        void navigate({ to: "/calendar", search: { date: "2026-12-18" }, replace: true });
+      }
+    });
+  }, [capture, navigate, router]);
   return null;
 }
 

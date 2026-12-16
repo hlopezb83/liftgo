@@ -44,7 +44,6 @@ function makeDeps(opts: {
   caller?: MockConfig;
   service?: MockConfig;
   env?: Record<string, string>;
-  fetchImpl?: typeof fetch;
 }): {
   deps: StampCreditNoteDeps;
   serviceState: ReturnType<typeof buildSupabaseMock>;
@@ -83,7 +82,6 @@ function makeDeps(opts: {
     deps: {
       createCallerClient: () => caller.client,
       createServiceClient: () => service.client,
-      fetchImpl: opts.fetchImpl ?? globalThis.fetch,
       env: (k) => env[k],
     },
   };

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useEffect, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { ConfirmProvider } from "@/components/feedback/ConfirmProvider";
-import { useLocation, useNavigate } from "@/lib/router-compat";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import { useUnsavedChangesGuard } from "../useUnsavedChangesGuard";
 
@@ -24,9 +24,9 @@ function Harness({ dirty, searchGuard = false }: { dirty: boolean; searchGuard?:
   const location = useLocation();
   return (
     <div>
-      <span data-testid="path">{location.pathname}{location.search}</span>
+      <span data-testid="path">{location.pathname}{location.searchStr}</span>
       <span data-testid="tick">{tick}</span>
-      <button type="button" onClick={() => navigate(searchGuard ? "/?extension_id=B" : "/other")}>
+      <button type="button" onClick={() => navigate(searchGuard ? { to: "/", search: { extension_id: "B" } } : { to: "/other" as "/" })}>
         Ir a otra
       </button>
     </div>

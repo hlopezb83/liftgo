@@ -55,11 +55,8 @@ nuevo entra en ellas.
 
 | Lista | Exime de | Archivos |
 | --- | --- | --- |
-| `LEGACY_EDGE_FUNCTIONS_NO_EXPLICIT_ANY` | `no-explicit-any` en Edge | 2 |
-| `LEGACY_EDGE_FUNCTIONS_NO_NON_NULL` | `no-non-null-assertion` en Edge | 9 |
 | `LEGACY_EDGE_FUNCTIONS_COMPLEXITY` | `complexity` en Edge | 15 |
 | `LEGACY_EDGE_FUNCTIONS_MAX_LINES_PER_FN` | `max-lines-per-function` en Edge | 3 |
-| `LEGACY_EDGE_FUNCTIONS_NO_USELESS_ASSIGNMENT` | `no-useless-assignment` en Edge | 1 |
 
 Cierre de la ola 5 (`fix/wave5-final-burndown`): los 142 archivos de las tres
 listas legacy (`LEGACY_ROUTER_COMPAT_ONLY_BASELINE`,

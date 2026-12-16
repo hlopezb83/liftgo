@@ -33,10 +33,12 @@ function safeFrame(frame: StackFrame): StackFrame {
   return {
     filename,
     function: fn,
-    lineno: Number.isSafeInteger(frame.lineno) && frame.lineno! > 0
+    lineno: typeof frame.lineno === "number" && Number.isSafeInteger(frame.lineno) &&
+        frame.lineno > 0
       ? frame.lineno
       : undefined,
-    colno: Number.isSafeInteger(frame.colno) && frame.colno! >= 0
+    colno: typeof frame.colno === "number" && Number.isSafeInteger(frame.colno) &&
+        frame.colno >= 0
       ? frame.colno
       : undefined,
     in_app: typeof frame.in_app === "boolean" ? frame.in_app : undefined,

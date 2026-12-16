@@ -5,30 +5,20 @@
  * `@/components/ui/sidebar` sigue resolviendo aquí sin cambios.
  */
 export { SidebarProvider, useSidebar } from "./context";
-export { Sidebar, SidebarTrigger, SidebarRail, SidebarInset } from "./Sidebar";
+export { Sidebar, SidebarTrigger } from "./Sidebar";
 export {
-  SidebarInput,
   SidebarHeader,
   SidebarFooter,
-  SidebarSeparator,
   SidebarContent,
 } from "./SidebarSections";
 export {
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarGroupAction,
   SidebarGroupContent,
 } from "./SidebarGroup";
 export {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarMenuAction,
   SidebarMenuBadge,
-  SidebarMenuSkeleton,
 } from "./SidebarMenu";
-export {
-  SidebarMenuSub,
-  SidebarMenuSubItem,
-  SidebarMenuSubButton,
-} from "./SidebarMenuSub";

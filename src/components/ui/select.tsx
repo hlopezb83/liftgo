@@ -115,13 +115,6 @@ const SelectItem = ({ className, children, ref, ...props }: ComponentPropsWithou
 };
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
-const SelectSeparator = ({ className, ref, ...props }: ComponentPropsWithoutRef<typeof SelectPrimitive.Separator> & { ref?: Ref<ElementRef<typeof SelectPrimitive.Separator>> }) => {
-  return (
-    <SelectPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-muted", className)} {...props} />
-  );
-};
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
-
 export {
   Select,
   SelectGroup,
@@ -130,7 +123,6 @@ export {
   SelectContent,
   SelectLabel,
   SelectItem,
-  SelectSeparator,
   SelectScrollUpButton,
   SelectScrollDownButton,
 };

@@ -249,9 +249,6 @@ export async function handleRequest(
     const { body } = parsed;
 
     if (isCron && !body.preview) {
-      console.log(
-        "[generate-recurring-invoices] cron generation disabled (manual-only policy)",
-      );
       return jsonResponse(req, {
         success: true,
         skipped: "automatic_generation_disabled",

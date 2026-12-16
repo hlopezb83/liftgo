@@ -49,9 +49,8 @@ export async function handleValidateReceptor(
 ): Promise<Response> {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
-  const json = (body: unknown, status: number, _headers?: unknown) =>
+  const json = (body: unknown, status: number) =>
     jsonResponse(req, body, { status });
-  const jsonHeaders = undefined;
   const diagnostics = createRequestDiagnostics(deps.diagnostics);
 
   try {
@@ -64,25 +63,21 @@ export async function handleValidateReceptor(
       onAuthenticated: diagnostics.authenticated,
     });
     if (!auth.ok) {
-      return json({ error: auth.message }, auth.status, jsonHeaders);
+      return json({ error: auth.message }, auth.status);
     }
     const supabase = auth.supabase;
 
     const body = await req.json().catch(() => null);
     const invoice_id = body?.invoice_id;
     if (!isUUID(invoice_id)) {
-      return json({ error: "invoice_id must be UUID" }, 400, jsonHeaders);
+      return json({ error: "invoice_id must be UUID" }, 400);
     }
 
     let scopedOrgId: string | null = null;
     if (!auth.isServiceRole) {
       const callerOrg = await resolveCallerOrganization(supabase, auth.userId);
       if (!callerOrg.ok) {
-        return json(
-          { error: callerOrg.message },
-          callerOrg.status,
-          jsonHeaders,
-        );
+        return json({ error: callerOrg.message }, callerOrg.status);
       }
       scopedOrgId = callerOrg.organizationId;
     }
@@ -96,7 +91,7 @@ export async function handleValidateReceptor(
     }
     const { data: invoice, error: invErr } = await invoiceQuery.single();
     if (invErr || !invoice) {
-      return json({ error: "Invoice not found" }, 404, jsonHeaders);
+      return json({ error: "Invoice not found" }, 404);
     }
     const inv = invoice as Record<string, unknown>;
 
@@ -111,7 +106,7 @@ export async function handleValidateReceptor(
       documentOrganizationId: inv.organization_id as string | null | undefined,
     });
     if (!orgRes.ok) {
-      return json({ error: orgRes.message }, orgRes.status, jsonHeaders);
+      return json({ error: orgRes.message }, orgRes.status);
     }
     diagnostics.organization(orgRes.organizationId);
 
@@ -121,11 +116,7 @@ export async function handleValidateReceptor(
       organizationId: orgRes.organizationId,
     });
     if (!cfgOutcome.ok) {
-      return json(
-        { error: cfgOutcome.message },
-        cfgOutcome.status,
-        jsonHeaders,
-      );
+      return json({ error: cfgOutcome.message }, cfgOutcome.status);
     }
     const { apiKey } = cfgOutcome;
     if (!apiKey) {
@@ -135,7 +126,6 @@ export async function handleValidateReceptor(
             `No hay una llave de Facturapi configurada para tu empresa (organization_id: ${orgRes.organizationId}).`,
         },
         400,
-        jsonHeaders,
       );
     }
 
@@ -156,7 +146,6 @@ export async function handleValidateReceptor(
           sent,
         },
         400,
-        jsonHeaders,
       );
     }
 
@@ -169,7 +158,6 @@ export async function handleValidateReceptor(
           note: "Público en General no se valida contra SAT.",
         } as ValidationResult,
         200,
-        jsonHeaders,
       );
     }
 
@@ -186,7 +174,6 @@ export async function handleValidateReceptor(
           transient: true,
         },
         504,
-        jsonHeaders,
       );
     }
 
@@ -199,7 +186,6 @@ export async function handleValidateReceptor(
           sent,
         },
         502,
-        jsonHeaders,
       );
     }
 
@@ -209,10 +195,10 @@ export async function handleValidateReceptor(
       sent,
     };
 
-    return json(result, 200, jsonHeaders);
+    return json(result, 200);
   } catch (err) {
     diagnostics.capture(err, 500);
     console.error("[validate-receptor-tax-info] unexpected failure");
-    return json({ error: "Internal server error" }, 500, jsonHeaders);
+    return json({ error: "Internal server error" }, 500);
   }
 }

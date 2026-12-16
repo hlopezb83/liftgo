@@ -22,6 +22,7 @@ export default defineConfig({
       { find: "@/lib/rbac", replacement: fixture("users.ts") },
       { find: "@/hooks/useNavigateTransition", replacement: fixture("navigation.ts") },
       { find: "@/lib/router-compat", replacement: fixture("navigation.ts") },
+      { find: "@/lib/forms/zodResolver", replacement: fixture("zodResolverShim.ts") },
       { find: "@", replacement: resolve("src") },
     ],
   },

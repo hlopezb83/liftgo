@@ -96,7 +96,6 @@ function makeRequest(
 function makeDeps(opts: {
   service?: MockConfig;
   env?: Record<string, string>;
-  fetchImpl?: typeof fetch;
   callerClaims?: ({ sub?: string } & Record<string, unknown>) | null;
 }) {
   const caller = buildSupabaseMock({
@@ -121,7 +120,6 @@ function makeDeps(opts: {
   const deps: CancelCfdiDeps = {
     createCallerClient: () => caller.client,
     createServiceClient: () => service.client,
-    fetchImpl: opts.fetchImpl ?? globalThis.fetch,
     env: (k) => env[k],
   };
   return { deps, serviceState: service };
@@ -291,7 +289,6 @@ Deno.test("cancel-cfdi: happy path llama a Facturapi DELETE y acepta", async () 
   try {
     const { deps, serviceState } = makeDeps({
       env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-      fetchImpl: globalThis.fetch,
       service: {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
@@ -348,7 +345,6 @@ for (const satStatus of ["pending", "verifying", "rejected", "expired"]) {
     try {
       const { deps, serviceState } = makeDeps({
         env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-        fetchImpl: globalThis.fetch,
         service: {
           selects: {
             user_roles: { data: [{ role: "admin" }], error: null },
@@ -412,7 +408,6 @@ Deno.test("cancel-cfdi: Facturapi 500 devuelve 502", async () => {
   try {
     const { deps } = makeDeps({
       env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-      fetchImpl: globalThis.fetch,
       service: {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
@@ -622,7 +617,6 @@ Deno.test("cancel-cfdi: BL-44 Facturapi 500 encola reintento con payload plano",
   try {
     const { deps, serviceState } = makeDeps({
       env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-      fetchImpl: globalThis.fetch,
       service: {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },
@@ -686,7 +680,6 @@ Deno.test("cancel-cfdi: BL-44 Facturapi 400 (negocio) NO encola reintento", asyn
   try {
     const { deps, serviceState } = makeDeps({
       env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
-      fetchImpl: globalThis.fetch,
       service: {
         selects: {
           user_roles: { data: [{ role: "admin" }], error: null },

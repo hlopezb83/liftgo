@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { z } from "zod";
-import { typedZodResolver, zodResolver } from "../zodResolver";
+import { typedZodResolver } from "../zodResolver";
 
 const schema = z.object({
   count: z.string().default("0").transform(Number),
@@ -34,15 +34,5 @@ describe("typedZodResolver opt-in", () => {
     const submitted = vi.fn();
     await act(async () => result.current.handleSubmit(submitted)());
     expect(submitted.mock.calls[0][0]).toEqual({ count: 0, label: "reset" });
-  });
-
-  it("retains the legacy facade for callers not yet migrated", async () => {
-    const legacySchema = z.object({ label: z.string() });
-    const { result } = renderHook(() => useForm<z.output<typeof legacySchema>>({
-      resolver: zodResolver(legacySchema), defaultValues: { label: "legacy" },
-    }));
-    const submitted = vi.fn();
-    await act(async () => result.current.handleSubmit(submitted)());
-    expect(submitted.mock.calls[0][0]).toEqual({ label: "legacy" });
   });
 });

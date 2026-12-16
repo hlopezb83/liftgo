@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Form } from "@/components/ui/form";
-import { zodResolver } from "@/lib/forms/zodResolver";
+import { typedZodResolver } from "@/lib/forms/zodResolver";
 import { toYMD } from "@/lib/date/toYMD";
 import { buildEmptyInvoiceValues, invoiceFormSchema, type InvoiceFormValues } from "../../../lib/invoiceFormSchema";
 import { InvoiceDetailsCard } from "../InvoiceDetailsCard";
@@ -13,7 +13,7 @@ vi.mock("../MultiBookingSelector", () => ({ MultiBookingSelector: () => null }))
 
 function Harness({ submit }: { submit: (values: InvoiceFormValues) => void }) {
   const form = useForm<InvoiceFormValues>({
-    resolver: zodResolver(invoiceFormSchema),
+    resolver: typedZodResolver(invoiceFormSchema),
     defaultValues: { ...buildEmptyInvoiceValues(), customerId: "qa-customer", customerName: "QA", issueDate: new Date(2026, 9, 1), lineItems: [{ description: "QA servicio", quantity: 1, unit_price: 100, total: 100 }] },
   });
   return <Form {...form}><form aria-label="Factura QA" onSubmit={form.handleSubmit(submit)}>

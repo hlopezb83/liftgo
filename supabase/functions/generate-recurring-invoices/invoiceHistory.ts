@@ -46,17 +46,16 @@ export function mergedInvoicePeriods(
     return Number.isFinite(date.getTime()) &&
       date.toISOString().slice(0, 10) === value;
   };
-  if (
-    invoices.some((invoice) =>
-      !validDate(invoice.billing_period_start) ||
-      !validDate(invoice.billing_period_end) ||
-      invoice.billing_period_start! > invoice.billing_period_end!
-    )
-  ) return null;
-  const sorted = invoices.map((invoice) => ({
-    start: invoice.billing_period_start!,
-    end: invoice.billing_period_end!,
-  })).sort((a, b) => a.start.localeCompare(b.start));
+  const sorted: Array<{ start: string; end: string }> = [];
+  for (const invoice of invoices) {
+    const start = invoice.billing_period_start;
+    const end = invoice.billing_period_end;
+    if (!start || !end || !validDate(start) || !validDate(end) || start > end) {
+      return null;
+    }
+    sorted.push({ start, end });
+  }
+  sorted.sort((a, b) => a.start.localeCompare(b.start));
   const merged: Array<{ start: string; end: string }> = [];
   for (const interval of sorted) {
     const previous = merged.at(-1);

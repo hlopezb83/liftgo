@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ElementRef, HTMLAttributes, Ref } from "react";
+import type { ComponentPropsWithoutRef, ElementRef, Ref } from "react";
 import { type DialogProps } from "@radix-ui/react-dialog";
 import { Command as CommandPrimitive } from "cmdk";
 import { SearchIcon } from "@/components/icons";
@@ -102,15 +102,6 @@ const CommandGroup = ({
 
 CommandGroup.displayName = CommandPrimitive.Group.displayName;
 
-const CommandSeparator = ({
-  className,
-  ref,
-  ...props
-}: ComponentPropsWithoutRef<typeof CommandPrimitive.Separator> & {
-  ref?: Ref<ElementRef<typeof CommandPrimitive.Separator>>;
-}) => <CommandPrimitive.Separator ref={ref} className={cn("-mx-1 h-px bg-border", className)} {...props} />;
-CommandSeparator.displayName = CommandPrimitive.Separator.displayName;
-
 const CommandItem = ({
   className,
   ref,
@@ -130,12 +121,6 @@ const CommandItem = ({
 
 CommandItem.displayName = CommandPrimitive.Item.displayName;
 
-
-const CommandShortcut = ({ className, ...props }: HTMLAttributes<HTMLSpanElement>) => {
-  return <span className={cn("ml-auto text-xs tracking-widest text-muted-foreground", className)} {...props} />;
-};
-CommandShortcut.displayName = "CommandShortcut";
-
 export {
   Command,
   CommandDialog,
@@ -144,6 +129,4 @@ export {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandShortcut,
-  CommandSeparator,
 };

@@ -7,15 +7,21 @@ import {
   type SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 
+function requireEnv(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing required env var: ${name}`);
+  return value;
+}
+
 function getSupabaseEnv(): {
   url: string;
   anonKey: string;
   serviceKey: string;
 } {
   return {
-    url: Deno.env.get("SUPABASE_URL")!,
-    anonKey: Deno.env.get("SUPABASE_ANON_KEY")!,
-    serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    url: requireEnv("SUPABASE_URL"),
+    anonKey: requireEnv("SUPABASE_ANON_KEY"),
+    serviceKey: requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
   };
 }
 

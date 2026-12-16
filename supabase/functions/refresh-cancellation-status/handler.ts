@@ -16,7 +16,6 @@ import {
 export interface RefreshCancellationDeps {
   createCallerClient: (authHeader: string) => SupabaseLike;
   createServiceClient: () => SupabaseLike;
-  fetchImpl: typeof fetch;
   env: (key: string) => string | undefined;
 }
 
