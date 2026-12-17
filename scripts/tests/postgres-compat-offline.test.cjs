@@ -21,8 +21,8 @@ before(() => {
   mock.method(net.Socket.prototype, 'connect', () => { throw new Error('Network forbidden in offline Postgres contracts'); });
   assert.equal(JSON.parse(fs.readFileSync(path.join(path.dirname(sessionFile), '../package.json'))).version, '0.45.4');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'bun.lock'), 'utf8').replace(/,(\s*[}\]])/g, '$1'));
-  assert.equal(lock.packages.postgres[0], 'postgres@4.1.0');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).devDependencies.postgres, '4.1.0');
+  assert.equal(lock.packages.postgres[0], 'postgres@4.3.0');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).devDependencies.postgres, '4.3.0');
   ({ PostgresJsSession } = installedRequire('drizzle-orm/postgres-js/session'));
   ({ PgDialect } = installedRequire('drizzle-orm/pg-core/dialect'));
   ({ sql } = installedRequire('drizzle-orm/sql'));
@@ -30,10 +30,10 @@ before(() => {
 });
 after(() => mock.restoreAll());
 
-test('installed Postgres 4.1 ESM and normalized CJS factories construct offline', async () => {
+test('installed Postgres 4.3 ESM and normalized CJS factories construct offline', async () => {
   const entry = installedRequire.resolve('postgres');
   const installed = JSON.parse(fs.readFileSync(path.join(path.dirname(entry), '../package.json')));
-  assert.equal(installed.version, '4.1.0');
+  assert.equal(installed.version, '4.3.0');
   const namespace = installedRequire('postgres');
   const { default: esm } = await import(pathToFileURL(entry).href);
   assert.equal(postgresFactory(namespace), esm);
@@ -64,7 +64,7 @@ test('installed Postgres 4.1 ESM and normalized CJS factories construct offline'
   assert.equal(net.Socket.prototype.connect.mock.callCount(), 0, 'No database connection attempted');
 });
 
-test('Postgres 4.1 honors PGSSLMODE without overriding explicit TLS options', async () => {
+test('Postgres 4.3 honors PGSSLMODE without overriding explicit TLS options', async () => {
   const original = process.env.PGSSLMODE;
   const factory = postgresFactory(installedRequire('postgres'));
   const clients = [];
@@ -113,7 +113,7 @@ function driver(postgresImport) {
 }
 
 test('v3 factory identity and attached helpers survive without eager client creation', t => {
-  t.diagnostic(`process.version=${process.version}; postgres.lock=4.1.0; drizzle=0.45.4; fixture=MODELED_V3_FACTORY; DB=NOT_RUN`);
+  t.diagnostic(`process.version=${process.version}; postgres.lock=4.3.0; drizzle=0.45.4; fixture=MODELED_V3_FACTORY; DB=NOT_RUN`);
   let calls = 0;
   const result = Object.freeze({ synthetic: true });
   const factory = () => { calls++; return result; };
