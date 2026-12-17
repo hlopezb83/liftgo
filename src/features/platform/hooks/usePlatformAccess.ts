@@ -30,16 +30,17 @@ export function usePlatformCapabilities() {
 export function canAccessPlatformRoute(access: PlatformAccess, pathname: string): boolean {
   const can = (capability: PlatformCapability) => access.capabilities.includes(capability);
   if (!access.isOperator) return false;
-  if (pathname === "/platform/security") return true;
-  if (pathname === "/platform/operators") return can("operators.read");
-  if (pathname === "/platform/integrations") return can("integrations.read");
-  if (pathname === "/platform/fiscal-jobs") return can("integrations.read");
-  if (pathname === "/platform/monitoring") return can("monitoring.read");
-  if (pathname === "/platform/support") return can("support.read");
-  if (pathname.startsWith("/platform/organizations/")) return can("organizations.details");
-  if (pathname === "/platform/organizations") return can("organizations.read");
-  if (pathname.startsWith("/platform/catalogs/import")) return can("catalogs.import") || can("templates.import");
-  if (pathname.startsWith("/platform/catalogs")) return can("catalogs.read") || can("templates.read");
-  if (pathname.startsWith("/platform/audit")) return can("audit.read");
-  return pathname.replace(/\/$/, "") === "/platform";
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (normalizedPath === "/platform/security") return true;
+  if (normalizedPath === "/platform/operators") return can("operators.read");
+  if (normalizedPath === "/platform/integrations") return can("integrations.read");
+  if (normalizedPath === "/platform/fiscal-jobs") return can("integrations.read");
+  if (normalizedPath === "/platform/monitoring") return can("monitoring.read");
+  if (normalizedPath === "/platform/support") return can("support.read");
+  if (normalizedPath.startsWith("/platform/organizations/")) return can("organizations.details");
+  if (normalizedPath === "/platform/organizations") return can("organizations.read");
+  if (normalizedPath.startsWith("/platform/catalogs/import")) return can("catalogs.import") || can("templates.import");
+  if (normalizedPath.startsWith("/platform/catalogs")) return can("catalogs.read") || can("templates.read");
+  if (normalizedPath.startsWith("/platform/audit")) return can("audit.read");
+  return normalizedPath === "/platform";
 }

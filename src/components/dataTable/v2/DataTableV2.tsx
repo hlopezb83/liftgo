@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { TableRowAction } from "@/components/dataTable/v2/types";
 import { TableSkeleton } from "@/components/feedback/TableSkeleton";
 import { MobileCardList } from "@/components/layout/MobileCardList";
@@ -64,6 +64,7 @@ export function DataTableV2<T extends RowData>({
   // antes divergía (<768px) y entre 768–1023px la página mostraba tarjetas
   // mientras un DataTableV2 directo seguía en tabla.
   const isTabletOrBelow = useIsTabletOrBelow();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const rows = table.getRowModel().rows;
   const columnCount = table.getAllLeafColumns().length;
 
@@ -105,9 +106,9 @@ export function DataTableV2<T extends RowData>({
   return (
     <div className="space-y-2">
       {toolbar}
-      <Table className={className} wrapperClassName="max-h-[75dvh]">
+      <Table className={className} wrapperClassName="max-h-[75dvh]" wrapperRef={scrollContainerRef}>
         <DataTableHeaderV2 table={table} showSelection={enableRowSelection} />
-        {useVirtual ? <VirtualBody {...bodyProps} /> : <DataTableBodyV2 {...bodyProps} />}
+        {useVirtual ? <VirtualBody {...bodyProps} scrollRef={scrollContainerRef} /> : <DataTableBodyV2 {...bodyProps} />}
         {footer}
       </Table>
     </div>

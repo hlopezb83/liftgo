@@ -30,28 +30,37 @@ export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, cla
   }, []);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    setPreviews((prev) => {
-      const room = Math.max(maxFiles - prev.length, 0);
-      const accepted = acceptedFiles.slice(0, room);
-      if (acceptedFiles.length > room) {
-        notifyError({
-          error: new Error("max_files"),
-          title: `Sólo se pueden adjuntar ${maxFiles} fotos`,
-          description: "Se descartaron las fotos excedentes.",
-          severity: "warning",
-        });
-      }
-      const added = accepted.map((file) => ({
-        id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
-        file,
-        url: URL.createObjectURL(file),
-      }));
-      return [...prev, ...added];
+    const room = Math.max(maxFiles - previewsRef.current.length, 0);
+    const accepted = acceptedFiles.slice(0, room);
+    if (acceptedFiles.length > room) {
+      notifyError({
+        error: new Error("max_files"),
+        title: `Sólo se pueden adjuntar ${maxFiles} fotos`,
+        description: "Se descartaron las fotos excedentes.",
+        severity: "warning",
+      });
+    }
+    if (accepted.length === 0) return;
+    const added = accepted.map((file) => ({
+      id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setPreviews((prev) => [...prev, ...added]);
+  }, [maxFiles]);
+
+  const onDropRejected = useCallback(() => {
+    notifyError({
+      error: new Error("drop_rejected"),
+      title: "Archivo no válido o límite excedido",
+      description: `Adjunta imágenes PNG, JPG, WEBP o HEIC (máx. ${maxFiles}).`,
+      severity: "warning",
     });
   }, [maxFiles]);
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDropAccepted: onDrop,
+    onDropRejected,
     accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp", ".heic"] },
     maxFiles,
     multiple: true,

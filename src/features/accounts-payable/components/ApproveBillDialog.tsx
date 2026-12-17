@@ -13,13 +13,24 @@ interface Props {
 
 export function ApproveBillDialog({ open, onOpenChange, billId, billNumber }: Props) {
   // Segregación de funciones: el backend rechaza aprobar tu propia factura.
-  const [block, setBlock] = useState<BusinessBlock | null>(null);
-  const approve = useApproveSupplierBill({ onBusinessBlock: setBlock });
+  const [blockState, setBlockState] = useState<{ billId: string; block: BusinessBlock | null }>({
+    billId,
+    block: null,
+  });
+  const block = blockState.billId === billId ? blockState.block : null;
+  const approve = useApproveSupplierBill({
+    onBusinessBlock: (b) => setBlockState({ billId, block: b }),
+  });
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setBlockState({ billId, block: null });
+    onOpenChange(next);
+  };
 
   return (
     <ReasonFormDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       isPending={approve.isPending}
       title={`Aprobar factura ${billNumber}`}
       description="Al aprobar, la factura quedará habilitada para registrar pagos."
@@ -28,10 +39,10 @@ export function ApproveBillDialog({ open, onOpenChange, billId, billNumber }: Pr
       submitLabel="Aprobar"
       submitPendingLabel="Aprobando…"
       onSubmit={(notes) => {
-        setBlock(null);
+        setBlockState({ billId, block: null });
         approve.mutate(
           { billId, notes: notes || undefined },
-          { onSuccess: () => onOpenChange(false) },
+          { onSuccess: () => handleOpenChange(false) },
         );
       }}
     />

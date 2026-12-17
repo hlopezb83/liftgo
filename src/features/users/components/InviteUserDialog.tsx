@@ -5,7 +5,6 @@ import { FormDialog, FormDialogFooter } from "@/components/forms/FormDialog";
 import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButton";
 import { UserPlus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -157,10 +156,7 @@ function InviteUserFields({
 export function InviteUserDialog({ onCreated, open: openProp, onOpenChange }: InviteUserDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = openProp ?? internalOpen;
-  const setOpen = (v: boolean) => {
-    setInternalOpen(v);
-    onOpenChange?.(v);
-  };
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const inviteUser = useInviteUser();
 
@@ -168,6 +164,14 @@ export function InviteUserDialog({ onCreated, open: openProp, onOpenChange }: In
     resolver: typedZodResolver(inviteUserSchema),
     defaultValues: DEFAULT_INVITE_VALUES,
   });
+  const setOpen = (v: boolean) => {
+    setInternalOpen(v);
+    onOpenChange?.(v);
+    if (!v) {
+      form.reset(DEFAULT_INVITE_VALUES);
+      setShowPassword(false);
+    }
+  };
   const [fullName = "", email = "", password = "", role = "dispatcher"] = useWatch({
     control: form.control,
     name: ["fullName", "email", "password", "role"],
@@ -204,15 +208,21 @@ export function InviteUserDialog({ onCreated, open: openProp, onOpenChange }: In
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button><UserPlus className="mr-2 h-4 w-4" />Crear usuario</Button>
-      </DialogTrigger>
+    <>
+      <Button ref={triggerRef} type="button" onClick={() => setOpen(true)}>
+        <UserPlus className="mr-2 h-4 w-4" />Crear usuario
+      </Button>
       <FormDialog
         isPending={inviteUser.isPending}
         isDirty={fullName.trim() !== "" || email.trim() !== "" || password !== ""}
         open={open}
         onOpenChange={setOpen}
+        onCloseAutoFocus={(event) => {
+          if (triggerRef.current?.isConnected) {
+            event.preventDefault();
+            triggerRef.current.focus();
+          }
+        }}
         title="Crear nuevo usuario"
         description="Crea una nueva cuenta de personal. El usuario recibirá instrucciones de acceso por correo electrónico."
       >
@@ -245,6 +255,6 @@ export function InviteUserDialog({ onCreated, open: openProp, onOpenChange }: In
           </FormDialogFooter>
         </form>
       </FormDialog>
-    </Dialog>
+    </>
   );
 }

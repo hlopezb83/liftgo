@@ -3,7 +3,7 @@ import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { ChevronRightIcon, LocationIcon, SecurityIcon } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Untranslated } from "@/components/ui/Untranslated";
-import { FUEL_TYPE_LABELS } from "@/lib/constants";
+import { fuelTypeLabel } from "@/lib/constants";
 import type { Forklift } from "../hooks/forklifts/useForklifts";
 
 interface CardProps {
@@ -42,7 +42,7 @@ export function FleetMobileCard({ forklift: f, hasActivePolicy, location, to }: 
         </div>}
         <div className="flex items-center justify-between mt-3 pt-3 border-t">
           <div className="flex gap-4 text-xs text-muted-foreground">
-            {f.fuel_type && <span>{FUEL_TYPE_LABELS[f.fuel_type] || f.fuel_type}</span>}
+            {f.fuel_type && <span>{fuelTypeLabel(f.fuel_type)}</span>}
           </div>
           <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
         </div>

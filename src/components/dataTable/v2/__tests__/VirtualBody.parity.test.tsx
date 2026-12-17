@@ -60,11 +60,11 @@ describe("VirtualBody parity with DataTableBodyV2", () => {
       { width: 100, height: 44 },
     ] as unknown as DOMRectList);
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return this.tagName === "TBODY" ? 600 : 44;
+      return this.tagName === "DIV" ? 600 : 44;
     });
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return this.tagName === "TBODY" ? 600 : 44;
+      return this.tagName === "DIV" ? 600 : 44;
     });
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
   });

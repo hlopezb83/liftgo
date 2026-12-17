@@ -3,6 +3,7 @@ import { DAMAGE_STATUSES } from "@/features/damage/lib/constants";
 import { INSPECTION_CONDITIONS } from "@/features/returns/lib/constants";
 import {
   FORKLIFT_STATUSES,
+  fuelTypeLabel,
   STATUS_LABELS,
 } from "@/lib/constants";
 
@@ -31,5 +32,15 @@ describe("STATUS_LABELS coverage", () => {
     for (const s of uiStatuses) {
       expect(STATUS_LABELS[s]).toBeDefined();
     }
+  });
+
+  it("normaliza fuelTypeLabel sin importar mayúsculas/minúsculas", () => {
+    expect(fuelTypeLabel("Diesel")).toBe("Diésel");
+    expect(fuelTypeLabel("diesel")).toBe("Diésel");
+    expect(fuelTypeLabel("Electric")).toBe("Eléctrico");
+    expect(fuelTypeLabel("electric")).toBe("Eléctrico");
+    expect(fuelTypeLabel("LPG")).toBe("Gas LP / Gasolina");
+    expect(fuelTypeLabel("lpg")).toBe("Gas LP / Gasolina");
+    expect(fuelTypeLabel(null)).toBe("—");
   });
 });

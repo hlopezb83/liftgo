@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import type { TableRowAction } from "@/components/dataTable/v2/types";
 import { EmptyRow } from "@/components/feedback/EmptyRow";
 import { TableBody, TableRow } from "@/components/ui/table";
@@ -22,7 +22,7 @@ interface Props<T extends RowData> {
   rowClassName?: (item: T) => string | undefined;
   onRowHover?: (item: T) => void;
   estimateRowHeight?: number;
-  maxHeight?: number;
+  scrollRef?: RefObject<HTMLDivElement | null>;
 }
 
 export function VirtualBody<T extends RowData>({
@@ -36,25 +36,27 @@ export function VirtualBody<T extends RowData>({
   rowClassName,
   onRowHover,
   estimateRowHeight = 44,
-  maxHeight = 600,
+  scrollRef,
 }: Props<T>): ReactNode {
   const selectedIds = new Set(selectionKey ? selectionKey.split(",") : []);
-  const parentRef = useRef<HTMLTableSectionElement>(null);
+  const fallbackRef = useRef<HTMLTableSectionElement>(null);
   const { arm: armHover, disarm: disarmHover } = useRowHoverIntent(onRowHover);
   // `useVirtualizer` retorna una API imperativa que muta internamente y no puede
   // memoizarse por el React Compiler. Es un patrón oficial de TanStack Virtual.
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: rows.length,
-    getScrollElement: () => parentRef.current,
+    getScrollElement: () => scrollRef?.current ?? fallbackRef.current,
     estimateSize: () => estimateRowHeight,
     overscan: 8,
   });
 
+  const totalCols = columnCount + (showSelection ? 1 : 0);
+
   if (rows.length === 0) {
     return (
       <TableBody>
-        <EmptyRow colSpan={columnCount + (showSelection ? 1 : 0)} message={emptyMessage} />
+        <EmptyRow colSpan={totalCols} message={emptyMessage} />
       </TableBody>
     );
   }
@@ -65,12 +67,11 @@ export function VirtualBody<T extends RowData>({
   const paddingBottom = items.length > 0 ? totalSize - items[items.length - 1].end : 0;
 
   return (
-    <TableBody
-      ref={parentRef}
-      style={{ display: "block", maxHeight, overflow: "auto" }}
-    >
+    <TableBody ref={fallbackRef}>
       {paddingTop > 0 && (
-        <TableRow style={{ display: "block", height: paddingTop }} aria-hidden />
+        <TableRow aria-hidden className="border-0 hover:bg-transparent">
+          <td colSpan={totalCols} style={{ height: paddingTop, padding: 0, border: 0 }} />
+        </TableRow>
       )}
       {items.map((vi) => {
         const row = rows[vi.index];
@@ -83,12 +84,10 @@ export function VirtualBody<T extends RowData>({
             data-state={isSelected ? "selected" : undefined}
             ref={virtualizer.measureElement}
             className={cn(
-              "table w-full table-fixed",
               vi.index % 2 === 1 && "bg-muted/40",
               onRowClick && "cursor-pointer",
               rowClassName?.(item),
             )}
-            style={{ display: "table", width: "100%" }}
             {...buildRowHandlers(item, { onRowClick, onRowHover, armHover, disarmHover })}
           >
             <DataTableRowCells
@@ -102,7 +101,9 @@ export function VirtualBody<T extends RowData>({
         );
       })}
       {paddingBottom > 0 && (
-        <TableRow style={{ display: "block", height: paddingBottom }} aria-hidden />
+        <TableRow aria-hidden className="border-0 hover:bg-transparent">
+          <td colSpan={totalCols} style={{ height: paddingBottom, padding: 0, border: 0 }} />
+        </TableRow>
       )}
     </TableBody>
   );
