@@ -144,6 +144,7 @@ describe("userAdmin.functions runtime Zod validation", () => {
       TARGET_ID,
       false,
       "2026-10-01T00:00:00Z",
+      "33333333-3333-4333-8333-333333333333",
     );
   });
 });

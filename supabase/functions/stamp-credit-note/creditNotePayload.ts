@@ -107,11 +107,9 @@ async function validateNamedCreditNoteReceptor(
 function resolveCreditNoteReceptor(inv: Record<string, unknown>) {
   const taxId = String(inv.receptor_rfc || "XAXX010101000").toUpperCase();
   const isGlobalReceptor = taxId === "XAXX010101000";
-  const legalName = isGlobalReceptor
-    ? "PUBLICO EN GENERAL"
-    : sanitizeLegalName(
-        String(inv.receptor_razon_social || inv.customer_name || "Público General"),
-      );
+  const legalName = isGlobalReceptor ? "PUBLICO EN GENERAL" : sanitizeLegalName(
+    String(inv.receptor_razon_social || inv.customer_name || "Público General"),
+  );
   const taxSystem = resolveReceptorRegimenFiscal(
     isGlobalReceptor,
     inv.receptor_regimen_fiscal as string | null | undefined,

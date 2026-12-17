@@ -39,7 +39,10 @@ async function readPdfBase64(req: Request): Promise<
   }
   const { pdf_base64 } = rawBody as { pdf_base64?: unknown };
   if (!pdf_base64 || typeof pdf_base64 !== "string") {
-    return { ok: false, response: jsonError(req, 400, "pdf_base64 es requerido") };
+    return {
+      ok: false,
+      response: jsonError(req, 400, "pdf_base64 es requerido"),
+    };
   }
   if (pdf_base64.length > Math.ceil(MAX_PDF_BYTES * 4 / 3)) {
     return {
