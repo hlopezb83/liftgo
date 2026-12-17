@@ -14,7 +14,7 @@ bun run migrations:check
 bunx drizzle-kit migrate --config=drizzle.config.ts
 ```
 
-La instalación congelada actual está definida directamente en `.github/workflows/ci.yml`, con Bun `1.4.4`; la action local `setup-bun-project` que citaba la revisión original ya no existe. `drizzle.config.ts:3–8` selecciona PostgreSQL, `./drizzle/migrations` y esa variable de entorno. La URL se proporciona al proceso; no se coloca en argumentos, documentación, commits ni salida de diagnóstico.
+La instalación congelada actual está definida directamente en `.github/workflows/ci.yml`, con Bun `1.4.5`; la action local `setup-bun-project` que citaba la revisión original ya no existe. `drizzle.config.ts:3–8` selecciona PostgreSQL, `./drizzle/migrations` y esa variable de entorno. La URL se proporciona al proceso; no se coloca en argumentos, documentación, commits ni salida de diagnóstico.
 
 El runner debe tener conectividad al destino aprobado y una identidad con permisos para el DDL del lote pendiente y para leer/escribir su ledger. Esto es un requisito de ejecución, no una solicitud de ampliar permisos ni una certificación del acceso actual. Identificar el canal oficial disponible, su inyección de secretos y su mecanismo de exclusión sigue siendo una validación operativa pendiente. Esta inspección no permite afirmar que falte acceso en Lovable Cloud ni determina qué DDL admite una herramienta de consulta existente.
 

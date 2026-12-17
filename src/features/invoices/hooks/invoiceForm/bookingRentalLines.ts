@@ -7,8 +7,8 @@ import { prefillBillingPeriod } from "../../lib/bookingCompatibility";
 import { firstBillingPeriod, prorateMonthlyLine } from "../../lib/firstBillingPeriod";
 import { anniversaryCycleDays } from "../../lib/pendingRecurringPeriod";
 import { cfdiFromCustomer, type Customer } from "./invoiceFormBuilders";
-import type { InvoiceRentalEquipment } from "./useInvoiceRentalEquipment";
 import type { InvoiceFormValues, LineItemValues } from "../../lib/invoiceFormSchema";
+import type { InvoiceRentalEquipment } from "./useInvoiceRentalEquipment";
 import type { UseFormReturn } from "react-hook-form";
 
 export interface InvoiceHandlerBooking {

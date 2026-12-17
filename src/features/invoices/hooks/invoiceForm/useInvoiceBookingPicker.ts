@@ -5,9 +5,9 @@ import type { useQuoteAssignments } from "@/features/fleet";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useInvoiceBookingCandidates } from "../useInvoiceBookingCandidates";
 import { useInvoiceRentalEquipment } from "./useInvoiceRentalEquipment";
-import type { ExistingInvoice } from "./invoiceFormBuilders";
 import type { BillableBooking } from "../../lib/bookingCompatibility";
 import type { InvoiceFormValues } from "../../lib/invoiceFormSchema";
+import type { ExistingInvoice } from "./invoiceFormBuilders";
 
 /** Reservas confirmadas o completadas con periodo pendiente (+ extensión en curso).
  * La devolución cierra la operación, no la obligación de facturar la renta. */

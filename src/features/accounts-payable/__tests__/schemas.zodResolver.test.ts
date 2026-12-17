@@ -300,7 +300,7 @@ describe("zodResolver — integración con schemas de Cuentas por Pagar", () => 
     const { values, errors } = await runResolver(supplierBillFormSchema, validBill());
     expect(errors).toEqual({});
     expect(values).toBeTruthy();
-    expect((values as { supplier_id: string }).supplier_id).toBe("sup-1");
+    expect(values).toMatchObject({ supplier_id: "sup-1" });
   });
 
   it("supplierBillFormSchema: resolver devuelve errores por campo en payload inválido", async () => {
@@ -326,7 +326,7 @@ describe("zodResolver — integración con schemas de Cuentas por Pagar", () => 
       payment_date: new Date(2026, 0, 1),
     });
     expect(errors).toEqual({});
-    expect((values as { payment_method: string }).payment_method).toBe("transferencia");
+    expect(values).toMatchObject({ payment_method: "transferencia" });
   });
 });
 

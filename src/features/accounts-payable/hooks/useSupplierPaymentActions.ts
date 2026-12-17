@@ -5,8 +5,8 @@ import { formatDateMty } from "@/lib/format/dateFormats";
 import { businessBlockSummary, describeBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
 import { useDeleteSupplierPayment } from "./useDeleteSupplierPayment";
 import { useRejectSupplierRep, useResetSupplierRep } from "./useSupplierRepMutations";
-import type { SupplierPayment } from "./useSupplierBill";
 import type { SupplierRepStatus } from "../lib/supplierRepConstants";
+import type { SupplierPayment } from "./useSupplierBill";
 
 export function useSupplierPaymentActions(p: SupplierPayment, billId: string, billCancelled: boolean) {
   const { data: role } = useUserRole();

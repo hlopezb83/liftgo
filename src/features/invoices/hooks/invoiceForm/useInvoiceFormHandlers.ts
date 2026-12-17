@@ -10,11 +10,11 @@ import {
 import { preserveInvoiceReceiverEdits } from "./preserveInvoiceReceiverEdits";
 import { loadBookingSelectionBundle } from "./resolveBookingSelectionData";
 import { useDetachedCustomerSelection } from "./useDetachedCustomerSelection";
-import type { Customer } from "./invoiceFormBuilders";
-import type { InvoiceRentalEquipment } from "./useInvoiceRentalEquipment";
 import type { InvoiceFormValues } from "../../lib/invoiceFormSchema";
 import type { QuoteChargeAvailability } from "../../lib/quoteChargeAvailability";
 import type { BookingQuoteSource } from "../../lib/quotedBookingLines";
+import type { Customer } from "./invoiceFormBuilders";
+import type { InvoiceRentalEquipment } from "./useInvoiceRentalEquipment";
 import type { UseFormReturn } from "react-hook-form";
 
 // Regla canónica del periodo pre-llenado: vive en `lib/bookingCompatibility`

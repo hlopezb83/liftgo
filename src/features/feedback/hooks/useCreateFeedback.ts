@@ -5,9 +5,9 @@ import type { TablesInsert } from "@/integrations/supabase/types";
 import { organizationStoragePathForSession } from "@/lib/storage/organizationPath";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { feedbackReportKeys } from "../lib/queryKeys";
-import type { FeedbackContext } from "./useFeedbackContext";
 import type { SelectedElementInfo } from "../lib/cssPath";
 import type { FeedbackFormValues } from "../lib/schema";
+import type { FeedbackContext } from "./useFeedbackContext";
 
 interface ExtendedContext extends FeedbackContext {
   selected_element: SelectedElementInfo | null;
