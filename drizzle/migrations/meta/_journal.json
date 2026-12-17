@@ -1156,6 +1156,20 @@
       "when": 1796840146107,
       "tag": "0164_atomic_user_status_last_admin_lock_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0165_guard_cxp_approval_status_and_stamping_rep",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1796900000001,
+      "tag": "0166_guard_cxp_approval_status_and_stamping_rep_receipt",
+      "breakpoints": true
     }
   ]
 }

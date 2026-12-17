@@ -176,10 +176,19 @@ START_EXCLUDES = {
 # authenticated lack EXECUTE on them, and service_role keeps EXECUTE on both
 # RPCs. No DDL, DML, ACL changes or ledger binding.
 # See docs/qa/migration-0164-ci-source-review.md.
+# 0165 hardens approve_supplier_bill, reject_supplier_bill and
+# request_bill_reapproval to reject cancelled/paid bills, and extends
+# prevent_payment_mutation_when_rep_stamped / prevent_payment_delete_when_rep_stamped
+# to block mutations/deletions while rep_cfdi_status = 'stamping'.
+# See docs/qa/migration-0165-ci-source-review.md.
+# Official activation appends portable assertion receipt 0166 and generated
+# metadata only; it verifies all five 0165 functions exist, retain their
+# expected ACLs, and enforce terminal bill status and 'stamping' REP guards.
+# See docs/qa/migration-0166-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "955f814b077a4817588982b165a7cdedd98979d4",
+    "drizzle/migrations": "4f89c7fd1db46daf39c41999d23b536b778cd7cb",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",
