@@ -18,7 +18,7 @@ const coreRequire = createRequire(require.resolve("@esbuild-kit/core-utils"));
 const typographyRequire = createRequire(require.resolve("@tailwindcss/typography"));
 
 test("Vite's exact declaration, override and installed consumer copies stay aligned", () => {
-  assert.equal(manifest.devDependencies.vite, "8.3.8");
+  assert.equal(manifest.devDependencies.vite, "8.4.4");
   assert.equal(manifest.overrides.vite, manifest.devDependencies.vite);
   for (const parent of [require, createRequire(require.resolve("vitest")),
     createRequire(require.resolve("@lovable.dev/vite-tanstack-config"))]) {
@@ -36,7 +36,7 @@ test("flat overrides resolve patched copies without downgrading Wrangler or tsx"
     const parentRequire = createRequire(path.join(root, `node_modules/${parent}/package.json`));
     assert.equal(parentRequire("esbuild/package.json").version, "0.28.2", parent);
   }
-  assert.equal(typographyRequire("postcss-selector-parser/package.json").version, "7.1.7");
+  assert.equal(typographyRequire("postcss-selector-parser/package.json").version, "7.2.1");
 });
 
 // Resolve through the consumer (including legacy minimatch) so hoisted safe
