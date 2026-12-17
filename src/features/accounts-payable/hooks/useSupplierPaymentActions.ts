@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useReconciliationStatus } from "@/features/bank-reconciliation";
+import { useReconciliationStatus, type ReconciliationStatus } from "@/features/bank-reconciliation";
 import { useUserRole } from "@/hooks/rbac";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { businessBlockSummary, describeBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
@@ -8,7 +8,12 @@ import { useRejectSupplierRep, useResetSupplierRep } from "./useSupplierRepMutat
 import type { SupplierRepStatus } from "../lib/supplierRepConstants";
 import type { SupplierPayment } from "./useSupplierBill";
 
-export function useSupplierPaymentActions(p: SupplierPayment, billId: string, billCancelled: boolean) {
+export function useSupplierPaymentActions(
+  p: SupplierPayment,
+  billId: string,
+  billCancelled: boolean,
+  opts?: { reconciliationStatus?: ReconciliationStatus | null; skipReconciliationQuery?: boolean },
+) {
   const { data: role } = useUserRole();
   const canAct = role === "admin" || role === "administrativo";
   const isAdmin = role === "admin";
@@ -25,7 +30,13 @@ export function useSupplierPaymentActions(p: SupplierPayment, billId: string, bi
   const deletePayment = useDeleteSupplierPayment({
     onBusinessBlock: (block) => { setServerBlock(block); setDeleteOpen(false); },
   });
-  const { data: reconciliation } = useReconciliationStatus({ supplierPaymentId: p.id });
+  const { data: queriedReconciliation } = useReconciliationStatus({
+    supplierPaymentId: p.id,
+    enabled: !opts?.skipReconciliationQuery && opts?.reconciliationStatus === undefined,
+  });
+  const reconciliation = opts?.reconciliationStatus !== undefined
+    ? opts.reconciliationStatus
+    : queriedReconciliation;
   const repStatus = (p.rep_status as SupplierRepStatus | null) ?? "not_required";
 
   // Mismas condiciones de siempre; sólo cambia cómo se explican.

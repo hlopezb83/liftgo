@@ -1,3 +1,4 @@
+import { useWatch } from "react-hook-form";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { FormActions } from "@/components/forms/FormActions";
@@ -44,7 +45,7 @@ function needsLegalRepresentativeFor(customer: { rfc?: string | null; representa
 export default function ContractForm() {
   const { isEdit, contractNumber, linkedBookingId, returnTo, form, customers, forklifts, isPending, handleSubmit, navigate, readQuery, initialRecordReady } = useContractFormLogic();
   const { control } = form;
-  const customerId = form.watch("customer_id");
+  const customerId = useWatch({ control, name: "customer_id" });
   const selected = customers?.find((c) => c.id === customerId);
   const needsLegalRepresentative = needsLegalRepresentativeFor(selected);
 

@@ -78,7 +78,7 @@ export function InvoicePaymentSummary({
 }: Props) {
   const paymentIds = useMemo(() => payments.map((p) => p.id), [payments]);
   const { data: reconciliationMap } = useReconciliationStatusMap({ paymentIds });
-  const { columns, canWrite, editingPayment, setEditingPayment, cancelRepPaymentId, setCancelRepPaymentId } = usePaymentHistoryColumns(ppdStamped, allowRepMutations, reconciliationMap);
+  const { columns, canWrite, editingPayment, setEditingPayment, cancelRepPaymentId, setCancelRepPaymentId } = usePaymentHistoryColumns(ppdStamped, allowRepMutations, reconciliationMap, true);
 
   const table = useLiftgoTable<Payment>({
     data: payments,

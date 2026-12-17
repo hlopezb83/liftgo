@@ -36,4 +36,9 @@ describe("icons registry", () => {
     expect(icon, `alias ${name} no está exportado desde @/components/icons`).toBeDefined();
     expect(typeof icon === "function" || typeof icon === "object").toBe(true);
   });
+
+  it("exporta Trash2 como DeleteIcon y no el ícono de retroceso Delete", () => {
+    const iconMeta = Icons.DeleteIcon as { displayName?: string };
+    expect(iconMeta.displayName).toBe("Trash");
+  });
 });

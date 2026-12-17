@@ -177,7 +177,11 @@ export async function handleClassifyFeedbackReport(
     const organizationId = org.organizationId;
     diag.organization(organizationId);
 
-    const parsed = BodySchema.safeParse(await req.json());
+    const rawBody = await req.json().catch(() => null);
+    if (!rawBody || typeof rawBody !== "object") {
+      return jsonError(req, 400, "Invalid JSON body");
+    }
+    const parsed = BodySchema.safeParse(rawBody);
     if (!parsed.success) {
       return jsonError(req, 400, "Invalid body", {
         detail: z.treeifyError(parsed.error),

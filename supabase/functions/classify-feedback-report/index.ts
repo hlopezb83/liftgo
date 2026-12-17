@@ -18,7 +18,7 @@ function handle(req: Request): Promise<Response> {
       return {
         ok: true,
         userId: auth.userId,
-        role: auth.role,
+        role: auth.role ?? undefined,
         adminClient: auth.adminClient as unknown as SupabaseLike,
       };
     },

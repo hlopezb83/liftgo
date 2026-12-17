@@ -138,6 +138,7 @@ function PaymentsList({ bill }: { bill: DetailBill }) {
               currency={bill.currency}
               billCancelled={bill.status === "cancelled"}
               reconciliationStatus={reconciliationMap ? (reconciliationMap.get(p.id) ?? null) : undefined}
+              skipReconciliationQuery
             />
           ))}
         </div>

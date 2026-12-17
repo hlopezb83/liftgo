@@ -59,6 +59,7 @@ async function downloadRep(paymentId: string, format: CfdiFormat) {
 
 const createBasePaymentColumns = (
   reconciliationMap?: ReadonlyMap<string, ReconciliationStatus>,
+  reconciliationBatched = false,
 ): ColumnDef<Payment>[] => [
   {
     id: "payment_date", header: "Fecha", accessorKey: "payment_date",
@@ -81,7 +82,11 @@ const createBasePaymentColumns = (
         : undefined;
       return (
         <div className="flex items-center justify-end gap-2">
-          <ReconciliationBadge paymentId={row.original.id} status={status} />
+          <ReconciliationBadge
+            paymentId={row.original.id}
+            status={status}
+            skipQuery={reconciliationBatched}
+          />
           <span className="font-mono">{formatCurrencyWithCode(Number(row.original.amount), currency)}</span>
         </div>
       );
@@ -97,6 +102,7 @@ export function usePaymentHistoryColumns(
   ppdStamped: boolean,
   allowRepMutations: boolean = ppdStamped,
   reconciliationMap?: ReadonlyMap<string, ReconciliationStatus>,
+  reconciliationBatched = false,
 ) {
   const canWrite = useHasModuleAccess("Facturas", "full");
   const canMutateRep = canWrite && allowRepMutations;
@@ -125,7 +131,7 @@ export function usePaymentHistoryColumns(
   }, []);
 
   const columns = useMemo<ColumnDef<Payment>[]>(() => {
-    const cols: ColumnDef<Payment>[] = [...createBasePaymentColumns(reconciliationMap)];
+    const cols: ColumnDef<Payment>[] = [...createBasePaymentColumns(reconciliationMap, reconciliationBatched)];
 
     if (ppdStamped) {
       cols.push({
@@ -207,6 +213,7 @@ export function usePaymentHistoryColumns(
     return cols;
   }, [
     ppdStamped,
+    reconciliationBatched,
     canMutateRep,
     canWrite,
     isStampPending,

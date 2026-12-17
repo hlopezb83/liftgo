@@ -8,13 +8,14 @@ interface Props {
   paymentId?: string | null;
   supplierPaymentId?: string | null;
   status?: ReconciliationStatus | null;
+  skipQuery?: boolean;
 }
 
-export function ReconciliationBadge({ paymentId, supplierPaymentId, status }: Props) {
+export function ReconciliationBadge({ paymentId, supplierPaymentId, status, skipQuery = false }: Props) {
   const { data: queried } = useReconciliationStatus({
     paymentId,
     supplierPaymentId,
-    enabled: status === undefined,
+    enabled: !skipQuery && status === undefined,
   });
   const data = status !== undefined ? status : queried;
   if (!data) return null;
