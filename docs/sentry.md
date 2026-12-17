@@ -76,7 +76,7 @@ esfuerzo; un fallo del transporte no debe bloquear la operación.
 
 Las 22/22 Edge Functions activas usan `wrapEdgeFunction` y `@sentry/deno`, declarado como
 `npm:@sentry/deno@11.10.0` en `supabase/functions/deno.json`; `deno.lock` fija
-las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.8, pero
+las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.9, pero
 eso no acredita la versión del runtime de Cloud (la observación histórica fue
 Deno 2.1.4 y no se ha vuelto a verificar). Dependabot sigue excluyendo
 actualizaciones automáticas de SDK Deno >=11. Véase
@@ -139,7 +139,7 @@ resuelto y que los mapas no se sirvan públicamente.
 Las pruebas usan SDK real con transporte en memoria: incidentes saneados,
 deduplicación, cambios A/B, logout, ausencia de spans/Replay y resiliencia.
 SSR cubre concurrencia, plataforma, identidad anónima, streaming y transporte
-fallido o detenido. Las pruebas Deno corren en CI con CLI 2.9.8 y aislamiento; no acreditan el runtime desplegado.
+fallido o detenido. Las pruebas Deno corren en CI con CLI 2.9.9 y aislamiento; no acreditan el runtime desplegado.
 
 El smoke de producción usa DSN de loopback, bloquea red externa y comprueba
 SDK activo, Replay apagado, hidratación e interacción del ERP/portal.
