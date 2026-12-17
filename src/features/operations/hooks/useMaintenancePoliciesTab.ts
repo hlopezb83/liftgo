@@ -95,7 +95,7 @@ export function useMaintenancePoliciesTab() {
           provider_name: values.provider_name,
           monthly_cost: parseFloat(values.monthly_cost) || 0,
           service_type: values.service_type || "Póliza de Mantenimiento",
-          description: values.description || undefined,
+          description: values.description.trim() || null,
         };
         if (editId) {
           update.mutate({ id: editId, ...payload }, { onSuccess: () => setOpen(false) });

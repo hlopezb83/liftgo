@@ -1,6 +1,6 @@
 import { format, getDay, startOfWeek, isSameDay } from "date-fns";
 import { toYMD } from "@/lib/date/toYMD";
-import { APP_LOCALE, todayKeyMty } from "@/lib/format/dateFormats";
+import { APP_LOCALE } from "@/lib/format/dateFormats";
 
 function getDayNumberClass(today: boolean, isWeekend: boolean): string {
   if (today) return "font-bold text-primary";
@@ -8,8 +8,7 @@ function getDayNumberClass(today: boolean, isWeekend: boolean): string {
   return "text-muted-foreground";
 }
 
-export function GanttHeader({ days }: { days: Date[] }) {
-  const todayYmd = todayKeyMty();
+export function GanttHeader({ days, todayYmd }: { days: Date[]; todayYmd: string }) {
   return (
     <>
       {/* Day-of-week header */}

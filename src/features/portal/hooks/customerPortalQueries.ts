@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVerifiedPortalCustomerId } from "@/contexts/OrganizationContext";
 import { supabase } from "@/integrations/supabase/client";
+import { isValidUuid } from "@/lib/isValidUuid";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { portalKeys } from "../lib/queryKeys";
 import {
@@ -130,7 +131,7 @@ export function usePortalInvoice(invoiceId: string | undefined) {
   const { user, scope } = usePortalScope();
   return useQuery({
     queryKey: portalKeys.invoice(invoiceId, scope ?? undefined),
-    enabled: !!user && !!scope && !!invoiceId,
+    enabled: !!user && !!scope && isValidUuid(invoiceId),
     staleTime: 60_000,
     queryFn: async (): Promise<PortalInvoiceRow | null> => {
       if (!invoiceId) return null;
@@ -227,7 +228,7 @@ export function usePortalInvoicePayments(invoiceId: string | undefined, enabled 
   const { user, scope } = usePortalScope();
   return useQuery({
     queryKey: portalKeys.invoicePayments(invoiceId, scope ?? undefined),
-    enabled: !!user && !!invoiceId && enabled,
+    enabled: !!user && !!scope && isValidUuid(invoiceId) && enabled,
     staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase

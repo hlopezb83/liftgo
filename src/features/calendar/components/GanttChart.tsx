@@ -117,7 +117,7 @@ export function GanttChart({ forklifts, bookings, rangeStart, rangeEnd, maintena
       <p className="text-xs text-muted-foreground sm:hidden mb-2">Desliza para ver las fechas →</p>
       <div className="overflow-x-auto sm:[mask-image:none] [mask-image:linear-gradient(to_right,black_92%,transparent)]">
         <div className="min-w-[800px] relative">
-          <GanttHeader days={days} />
+          <GanttHeader days={days} todayYmd={todayYmd} />
 
 
         {active.length > 0 && <SectionHeader label="Con reservas o mantenimiento en el periodo" count={active.length} />}

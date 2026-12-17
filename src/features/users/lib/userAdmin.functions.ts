@@ -289,5 +289,5 @@ export const toggleUserStatusFn = createServerFn({ method: "POST" })
 
 
     const { setUserStatus } = await import("../server/userStatus.server");
-    return setUserStatus(admin, userId, isActive, expectedVersion);
+    return setUserStatus(admin, userId, isActive, expectedVersion, organizationId);
   });

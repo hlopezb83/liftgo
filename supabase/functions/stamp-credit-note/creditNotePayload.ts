@@ -1,4 +1,5 @@
 import type { FacturapiMode } from "../_shared/facturapi/client.ts";
+import { isUsoCfdiCompatible } from "../_shared/cfdiUsoRegimen.ts";
 import { resolveRelatedInvoiceFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import { checkStampFx } from "../_shared/fxGate.ts";
 import { roundMoney } from "../_shared/money.ts";
@@ -103,6 +104,41 @@ async function validateNamedCreditNoteReceptor(
   return null;
 }
 
+function resolveCreditNoteReceptor(inv: Record<string, unknown>) {
+  const taxId = String(inv.receptor_rfc || "XAXX010101000").toUpperCase();
+  const isGlobalReceptor = taxId === "XAXX010101000";
+  const legalName = isGlobalReceptor
+    ? "PUBLICO EN GENERAL"
+    : sanitizeLegalName(
+        String(inv.receptor_razon_social || inv.customer_name || "Público General"),
+      );
+  const taxSystem = resolveReceptorRegimenFiscal(
+    isGlobalReceptor,
+    inv.receptor_regimen_fiscal as string | null | undefined,
+  );
+  const zip = isGlobalReceptor
+    ? String(inv.receptor_domicilio_fiscal_cp || "06600")
+    : String(inv.receptor_domicilio_fiscal_cp ?? "").trim();
+  return { taxId, isGlobalReceptor, legalName, taxSystem, zip };
+}
+
+function resolveCreditNoteUseAndPayment(
+  inv: Record<string, unknown>,
+  isGlobalReceptor: boolean,
+  taxSystem: string,
+) {
+  const paymentMethod = String(inv.metodo_pago || "PUE");
+  const usoCfdi = isGlobalReceptor || !isUsoCfdiCompatible("G02", taxSystem)
+    ? "S01"
+    : "G02";
+  const paymentForm = isGlobalReceptor
+    ? "01"
+    : paymentMethod === "PPD"
+    ? "99"
+    : String(inv.forma_pago || "01");
+  return { paymentMethod, usoCfdi, paymentForm };
+}
+
 export async function buildCreditNotePayload(params: {
   creditNoteId: string;
   ncRow: Record<string, unknown>;
@@ -117,20 +153,8 @@ export async function buildCreditNotePayload(params: {
   const { creditNoteId, ncRow, inv, sourceLines, releaseClaim, json } = params;
   const items = mapCreditNoteItems(sourceLines);
 
-  const legalName = sanitizeLegalName(
-    String(
-      inv.receptor_razon_social || inv.customer_name || "Público General",
-    ),
-  );
-  const taxId = String(inv.receptor_rfc || "XAXX010101000").toUpperCase();
-  const isGlobalReceptor = taxId === "XAXX010101000";
-  const taxSystem = resolveReceptorRegimenFiscal(
-    isGlobalReceptor,
-    inv.receptor_regimen_fiscal as string | null | undefined,
-  );
-  const zip = isGlobalReceptor
-    ? String(inv.receptor_domicilio_fiscal_cp || "06600")
-    : String(inv.receptor_domicilio_fiscal_cp ?? "").trim();
+  const { taxId, isGlobalReceptor, legalName, taxSystem, zip } =
+    resolveCreditNoteReceptor(inv);
 
   const ncRfcError = validateRfcOrMessage(taxId);
   if (ncRfcError) {
@@ -148,7 +172,8 @@ export async function buildCreditNotePayload(params: {
     if (receptorErr) return { ok: false, response: receptorErr };
   }
 
-  const invPaymentMethod = String(inv.metodo_pago || "PUE");
+  const { paymentMethod: invPaymentMethod, usoCfdi, paymentForm } =
+    resolveCreditNoteUseAndPayment(inv, isGlobalReceptor, taxSystem);
   const fxCurrency = (ncRow.currency ?? inv.moneda ?? "MXN") as
     | string
     | null
@@ -166,7 +191,7 @@ export async function buildCreditNotePayload(params: {
     ok: true,
     payload: {
       type: "E",
-      use: "G02",
+      use: usoCfdi,
       external_id: creditNoteId,
       idempotency_key: creditNoteId,
       customer: {
@@ -176,7 +201,7 @@ export async function buildCreditNotePayload(params: {
         address: { zip },
       },
       items,
-      payment_form: inv.forma_pago || "99",
+      payment_form: paymentForm,
       payment_method: invPaymentMethod,
       currency: fxGate.currency,
       exchange: fxGate.exchange,

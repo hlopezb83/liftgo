@@ -2,17 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
+import { isValidUuid } from "@/lib/isValidUuid";
+import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { portalQueries } from "../lib/portalQueries";
 import { portalQuoteKeys, type PortalQuoteListRow } from "../lib/queryKeys";
 
 export function usePortalQuotesPage(page: number, pageSize = 25) {
   const { user } = useAuth();
+  const scope = useVerifiedIdentityScope();
   const safePage = Math.max(1, page);
   const safeSize = Math.min(100, Math.max(1, pageSize));
   const from = (safePage - 1) * safeSize;
   return useQuery({
-    queryKey: [...portalQuoteKeys.lists(), user?.id, "page", safePage, safeSize] as const,
-    enabled: !!user,
+    queryKey: [...portalQuoteKeys.lists(), user?.id, scope ?? undefined, "page", safePage, safeSize] as const,
+    enabled: !!user && !!scope,
     staleTime: 60_000,
     queryFn: async (): Promise<{ rows: PortalQuoteListRow[]; totalCount: number }> => {
       const { data, error, count } = await supabase
@@ -30,9 +33,12 @@ export function usePortalQuotesPage(page: number, pageSize = 25) {
 
 export function usePortalQuote(id: string | undefined) {
   const { user } = useAuth();
+  const scope = useVerifiedIdentityScope();
+  const detail = portalQueries.quotes.detail(id ?? "");
   return useQuery({
-    ...portalQueries.quotes.detail(id ?? ""),
-    enabled: !!user && !!id,
+    ...detail,
+    queryKey: [...detail.queryKey, scope ?? undefined] as const,
+    enabled: !!user && !!scope && isValidUuid(id),
   });
 }
 

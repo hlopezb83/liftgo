@@ -47,7 +47,8 @@ function monthLabel(ymd: string): string {
 
 function buildPendingCycleLines(
   booking: InvoiceHandlerBooking,
-  forklift: InvoiceRentalEquipment,
+  rated: InvoiceRentalEquipment,
+  rawForkliftMonthlyRate?: number | null,
 ): LineItemValues[] {
   if (!booking.pending_billing_period) return [];
   const { start, end } = booking.pending_billing_period;
@@ -55,15 +56,22 @@ function buildPendingCycleLines(
   const calendarCycle = firstBillingPeriod(start, end);
   const cycle = anniversary ? anniversaryCycleDays(start, end) : calendarCycle;
   if (!cycle) return [];
-  const monthly = booking.monthly_rate ?? forklift.monthly_rate;
-  if (monthly == null || !Number.isFinite(monthly) || monthly < 0) {
+  const monthly = booking.monthly_rate === 0
+    ? 0
+    : (booking.monthly_rate ?? rated.monthly_rate);
+  if (
+    (booking.monthly_rate == null && rawForkliftMonthlyRate == null) ||
+    monthly == null ||
+    !Number.isFinite(monthly) ||
+    monthly < 0
+  ) {
     throw new Error("La reserva recurrente no tiene una tarifa mensual válida. Revisa la tarifa pactada antes de facturar.");
   }
   const amount = proratedMonthlyAmount(monthly, cycle.billedDays, cycle.daysInMonth);
   return [{
     description: anniversary
-      ? `${forklift.name} — Renta mensual ${formatMtyDate(start, "dd/MM/yyyy")} al ${formatMtyDate(end, "dd/MM/yyyy")}`
-      : `${forklift.name} — Renta mensual ${monthLabel(cycle.start)} (${cycle.billedDays} días)`,
+      ? `${rated.name} — Renta mensual ${formatMtyDate(start, "dd/MM/yyyy")} al ${formatMtyDate(end, "dd/MM/yyyy")}`
+      : `${rated.name} — Renta mensual ${monthLabel(cycle.start)} (${cycle.billedDays} días)`,
     quantity: 1,
     unit_price: amount,
     total: amount,
@@ -116,7 +124,7 @@ export function buildLinesForBooking(
   // El corte al primer mes sólo pertenece al flujo recurrente. Una reserva no
   // recurrente se factura completa para no dejar meses fuera silenciosamente.
   if (booking.pending_billing_period) {
-    return buildPendingCycleLines(booking, forklift);
+    return buildPendingCycleLines(booking, rated, forklift.monthly_rate);
   }
   if (booking.recurring_billing === true) {
     const truncated = buildTruncatedRecurringLines(rated, booking.start_date, booking.end_date);

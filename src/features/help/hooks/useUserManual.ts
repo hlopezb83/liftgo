@@ -4,6 +4,7 @@ import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import { parseJsonbArray } from "@/lib/domain/lineItems";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
+import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifySuccess } from "@/lib/ui/appFeedback";
 import { userManualKeys, userManualVersionKeys } from "../lib/queryKeys";
 
@@ -75,29 +76,7 @@ export function useUserManual() {
   const query = useQuery(userManualQueries.list({ selectedVersion }));
 
   const generateMutation = useEntityMutation({
-    mutationFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("No autenticado");
-
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-manual`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({}),
-        }
-      );
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({ error: "Error desconocido" }));
-        throw new Error(err.error || `Error ${response.status}`);
-      }
-
-      return response.json();
-    },
+    mutationFn: () => invokeEdgeFunction("generate-manual", { body: {} }),
     invalidateKeys: [userManualKeys.all, userManualVersionKeys.all],
     errorTitle: "Error",
     onSuccess: () => {

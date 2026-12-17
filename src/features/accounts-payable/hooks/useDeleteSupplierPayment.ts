@@ -3,7 +3,9 @@ import { bankLineKeys } from "@/features/bank-reconciliation";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
 import { cashFlowProjectionKeys } from "@/lib/query/entityKeys";
+import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
+import { assertRowsAffected } from "@/lib/supabase/assertRowsAffected";
 import { exportablePayableQueries } from "./useExportablePayables";
 import { PAYMENT_BATCHES_QK } from "./usePaymentBatches";
 import { supplierBillKeys } from "./useSupplierBills";
@@ -28,11 +30,13 @@ interface DeleteSupplierPaymentInput {
 export function useDeleteSupplierPayment(opts?: { onBusinessBlock?: (block: BusinessBlock) => void }) {
   return useEntityMutation({
     mutationFn: async ({ paymentId }: DeleteSupplierPaymentInput) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("supplier_payments")
         .delete()
-        .eq("id", paymentId);
+        .eq("id", paymentId)
+        .select("id");
       if (error) throw error;
+      assertRowsAffected(data, "Eliminar pago a proveedor");
       return paymentId;
     },
     invalidateKeysFn: (paymentId, vars) => [
@@ -43,7 +47,8 @@ export function useDeleteSupplierPayment(opts?: { onBusinessBlock?: (block: Busi
       cashFlowProjectionKeys.all,
       PAYMENT_BATCHES_QK,
       ["dashboard-financial-kpis"],
-      ["cash-flow"],
+      operationSummaryKeys.cashFlow.all,
+      ["reconciliation_status"],
       reconciliationStatusKey({ supplierPaymentId: paymentId }),
       bankLineKeys.all,
     ],

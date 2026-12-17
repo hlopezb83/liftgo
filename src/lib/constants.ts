@@ -152,6 +152,7 @@ export const STAGE_LABELS: Record<string, string> = {
 };
 
 export const MAINTENANCE_WORK_STATUS_LABELS: Record<string, string> = {
+  scheduled: "Programado",
   pending: "Pendiente",
   in_progress: "En Progreso",
   waiting_parts: "Esperando Refacciones",

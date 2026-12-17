@@ -41,7 +41,7 @@ interface OrganizationCustomerRow {
   tax_rate: number | null;
 }
 
-function buildRentalLines(group: PlanItem[]) {
+export function buildRentalLines(group: PlanItem[]) {
   return group.map((i) => {
     const proratedLabel = i.isProrated
       ? ` — prorrateado ${i.proratedDays} días`
@@ -55,7 +55,7 @@ function buildRentalLines(group: PlanItem[]) {
       } al ${fmtMx(i.billingEnd)}${proratedLabel})${serialSuffix}`,
       line_kind: "rental",
       clave_prod_serv: "78121604",
-      clave_unidad: "MON",
+      clave_unidad: i.isProrated ? "E48" : "MON",
       objeto_imp: "02",
       quantity: 1,
       unit_price: i.billedAmount,

@@ -13,6 +13,10 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: mockUser }),
 }));
 
+vi.mock("@/lib/query/useVerifiedIdentityScope", () => ({
+  useVerifiedIdentityScope: () => (mockUser ? mockUser.id : null),
+}));
+
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (...args: unknown[]) => mockFrom(...args),
@@ -94,14 +98,15 @@ describe("usePortalQuotes", () => {
   });
 
   it("fetches single quote detail when user and id are present", async () => {
-    const qChain = makeQuotesChain({ data: { id: "q-7", quote_number: "COT-7" }, error: null });
+    const quoteId = "00000000-0000-4000-8000-000000000007";
+    const qChain = makeQuotesChain({ data: { id: quoteId, quote_number: "COT-7" }, error: null });
     mockFrom.mockReturnValue(qChain.chain);
 
     const { Wrapper } = createQueryWrapper();
-    const { result } = renderHook(() => usePortalQuote("q-7"), { wrapper: Wrapper });
+    const { result } = renderHook(() => usePortalQuote(quoteId), { wrapper: Wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({ id: "q-7", quote_number: "COT-7" });
+    expect(result.current.data).toEqual({ id: quoteId, quote_number: "COT-7" });
   });
 
   it("calls accept_quote_from_portal and invalidates portalQuoteKeys", async () => {

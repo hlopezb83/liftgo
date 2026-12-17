@@ -8,6 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { zodValidator } from "@/lib/server/zodValidator";
 import {
   ISSUER_DOCUMENT_TABLES,
   type IssuerBrandingClient,
@@ -50,7 +51,7 @@ function readIssuerBrandingErrorCode(error: unknown): string {
 
 export const getIssuerBranding = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: unknown) => inputSchema.parse(data))
+  .validator(zodValidator(inputSchema))
   .handler(async ({ context, data }): Promise<IssuerBrandingPayload> => {
     const document = data?.documentType && data?.documentId
       ? { type: data.documentType, id: data.documentId }
