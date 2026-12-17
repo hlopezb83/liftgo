@@ -32,11 +32,11 @@ describe("last active admin lock and RPC error mapping", () => {
       .rejects.toMatchObject({ status: 404 });
 
     const missingProfile = makeRpcAdmin("PROFILE_NOT_FOUND");
-    await expect(setUserStatus(missingProfile as unknown as AdminClient, userId, false))
+    await expect(setUserStatus(missingProfile as unknown as AdminClient, userId, false, undefined, orgId))
       .rejects.toMatchObject({ status: 503 });
 
     const generic = makeRpcAdmin("deadlock detected");
-    await expect(setUserStatus(generic as unknown as AdminClient, userId, false))
+    await expect(setUserStatus(generic as unknown as AdminClient, userId, false, undefined, orgId))
       .rejects.toMatchObject({ status: 409 });
   });
 

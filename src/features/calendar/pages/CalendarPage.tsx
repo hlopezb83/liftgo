@@ -32,7 +32,7 @@ function rangeFns(mode: "month" | "week") {
 function endingSoonBookings(bookings: BookingWithForklift[], todayTs: number) {
   return bookings.filter((booking) => {
     if (booking.status !== "confirmed") return false;
-    const endTs = Date.parse(booking.end_date);
+    const endTs = parseISO(booking.end_date).getTime();
     if (!Number.isFinite(endTs)) return false;
     const daysLeft = differenceInDays(endTs, todayTs);
     return daysLeft >= 0 && daysLeft <= 3;

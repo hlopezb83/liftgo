@@ -48,7 +48,7 @@ export function useCreateMaintenancePolicy() {
       provider_name: string;
       monthly_cost: number;
       service_type: string;
-      description?: string;
+      description?: string | null;
     }) => {
       const { data, error } = await supabase
         .from("maintenance_policies")

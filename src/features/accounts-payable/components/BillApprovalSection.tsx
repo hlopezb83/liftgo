@@ -18,6 +18,7 @@ import { RejectBillDialog } from "./RejectBillDialog";
 interface Props {
   billId: string;
   billNumber: string;
+  billStatus?: string;
   approvalStatus: SupplierBillApprovalStatus;
   approvalNotes: string | null;
   approvedAt: string | null;
@@ -114,7 +115,7 @@ function ApprovalActions({
 }
 
 export function BillApprovalSection({
-  billId, billNumber, approvalStatus, approvalNotes, approvedAt, rejectedAt,
+  billId, billNumber, billStatus, approvalStatus, approvalNotes, approvedAt, rejectedAt,
 }: Props) {
 
   const { data: role } = useUserRole();
@@ -128,6 +129,8 @@ export function BillApprovalSection({
 
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+
+  const actionsBlocked = billStatus === "cancelled" || billStatus === "paid";
 
   if (approvalStatus === "not_required") return null;
 
@@ -164,15 +167,17 @@ export function BillApprovalSection({
         )}
 
 
-        <ApprovalActions
-          status={approvalStatus}
-          isAdmin={isAdmin}
-          isAdministrativo={isAdministrativo}
-          onApprove={() => setApproveOpen(true)}
-          onReject={() => setRejectOpen(true)}
-          reapprovalPending={reapproval.isPending}
-          onReapproval={() => reapproval.mutate({ billId })}
-        />
+        {!actionsBlocked && (
+          <ApprovalActions
+            status={approvalStatus}
+            isAdmin={isAdmin}
+            isAdministrativo={isAdministrativo}
+            onApprove={() => setApproveOpen(true)}
+            onReject={() => setRejectOpen(true)}
+            reapprovalPending={reapproval.isPending}
+            onReapproval={() => reapproval.mutate({ billId })}
+          />
+        )}
 
         <ApprovalTimeline history={history} isLoading={isLoading} />
       </div>

@@ -1178,3 +1178,95 @@ Deno.test("handler: conflicto idempotente de Facturapi conserva la NC conciliabl
     mock.restore();
   }
 });
+
+Deno.test("handler: receptor global envía PUBLICO EN GENERAL, uso S01 y forma 01", async () => {
+  const mock = installFacturapiMock({
+    "/invoices": () =>
+      Response.json({
+        id: "fa_nc_global",
+        uuid: "11111111-1111-4111-8111-111111111111",
+        status: "valid",
+        folio_number: 10,
+      }),
+  });
+  try {
+    const { deps } = makeDeps({
+      env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
+      service: {
+        selects: {
+          user_roles: { data: [{ role: "admin" }], error: null },
+          credit_notes: { data: VALID_CREDIT_NOTE, error: null },
+          invoices: {
+            data: {
+              ...STAMPED_INVOICE,
+              receptor_rfc: "XAXX010101000",
+              receptor_razon_social: "Cliente Generico",
+              receptor_regimen_fiscal: "616",
+              metodo_pago: "PUE",
+              forma_pago: "99",
+            },
+            error: null,
+          },
+          company_settings: { data: { facturapi_mode: "test" }, error: null },
+          billing_secrets: { data: null, error: null },
+        },
+        selectsSeq: {
+          credit_notes: [
+            { data: VALID_CREDIT_NOTE, error: null },
+            { data: [], error: null },
+          ],
+        },
+      },
+    });
+    const res = await handleStampCreditNote(
+      makeRequest({ credit_note_id: NC_ID }),
+      deps,
+    );
+    assertEquals(res.status, 200);
+    const sent = JSON.parse(mock.calls[0].body ?? "{}");
+    assertEquals(sent.customer.legal_name, "PUBLICO EN GENERAL");
+    assertEquals(sent.use, "S01");
+    assertEquals(sent.payment_form, "01");
+  } finally {
+    mock.restore();
+  }
+});
+
+Deno.test("handler: error 502/500 del PAC conserva cfdi_status='stamping' para conciliación", async () => {
+  const mock = installFacturapiMock({
+    "/invoices": () =>
+      Response.json({ message: "Upstream gateway error" }, { status: 502 }),
+  });
+  try {
+    const { deps, serviceState } = makeDeps({
+      env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
+      service: {
+        selects: {
+          user_roles: { data: [{ role: "admin" }], error: null },
+          credit_notes: { data: VALID_CREDIT_NOTE, error: null },
+          invoices: { data: STAMPED_INVOICE, error: null },
+          company_settings: { data: { facturapi_mode: "test" }, error: null },
+          billing_secrets: { data: null, error: null },
+        },
+        selectsSeq: {
+          credit_notes: [
+            { data: VALID_CREDIT_NOTE, error: null },
+            { data: [], error: null },
+          ],
+        },
+      },
+    });
+    const res = await handleStampCreditNote(
+      makeRequest({ credit_note_id: NC_ID }),
+      deps,
+    );
+    assertEquals(res.status, 502);
+    assertEquals((await res.json()).code, "PAC_UNCERTAIN");
+    const errorUpdates = serviceState.updates.filter((u) =>
+      u.patch.cfdi_status === "error"
+    );
+    assertEquals(errorUpdates.length, 0);
+  } finally {
+    mock.restore();
+  }
+});

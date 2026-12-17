@@ -56,7 +56,10 @@ export function MaintenanceKanban({ logs, archived = false, canWrite }: Props) {
   const columns = MAINTENANCE_WORK_STATUSES.map((status) => ({
     id: status,
     label: MAINTENANCE_WORK_STATUS_LABELS[status],
-    items: logs.filter((l) => (l.work_status || "pending") === status),
+    items: logs.filter((l) => {
+      const bucket = l.work_status === "scheduled" ? "pending" : (l.work_status || "pending");
+      return bucket === status;
+    }),
     ...COLUMN_CONFIG[status],
   }));
 

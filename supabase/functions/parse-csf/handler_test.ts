@@ -189,3 +189,22 @@ Deno.test("CSF: organización suspendida o sin membresía → 403 sin rate-limit
     await f.observer.close();
   }
 });
+
+Deno.test("CSF: JSON malformado responde 400 sin consumir rate-limit ni IA", async () => {
+  const f = fixture();
+  try {
+    const req = new Request("https://example.com/functions/v1/parse-csf", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer user-jwt",
+        "content-type": "application/json",
+      },
+      body: "{bad-json",
+    });
+    const response = await f.handler(req);
+    assert.equal(response.status, 400);
+    assert.equal(f.calls.ai, 0);
+  } finally {
+    await f.observer.close();
+  }
+});

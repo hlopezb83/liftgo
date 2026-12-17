@@ -21,6 +21,11 @@ import { useRefreshRepCancellationStatus } from "./cfdi/useRefreshCancellationSt
 type Payment = Tables<"payments">;
 
 function getEditPaymentBlock(payment: Payment, hasRepColumn: boolean, canMutateRep: boolean) {
+  if (payment.rep_cfdi_status === "stamping") {
+    return describeBusinessBlock("payment_rep_stamped_locked", {
+      nextStep: "El REP está en proceso de timbrado. Espera la respuesta del PAC y recarga antes de editar.",
+    });
+  }
   if (payment.rep_cfdi_status !== "stamped") return null;
   let nextStep: string | undefined;
   if (payment.rep_cancellation_status === "pending") {

@@ -92,7 +92,8 @@ function EditPaymentSession({
   onDialogStateChange,
 }: Omit<Props, "open"> & { onDialogStateChange: (state: SessionDialogState) => void }) {
   const updatePayment = useUpdatePayment();
-  const isRepStamped = (payment.rep_cfdi_status as string | null) === "stamped";
+  const repStatus = payment.rep_cfdi_status as string | null;
+  const isRepStamped = repStatus === "stamped" || repStatus === "stamping";
   const paymentCurrency = (payment.currency ?? invoiceCurrency ?? "MXN").toUpperCase();
   const form = useForm<FormValues, unknown, z.output<typeof schema>>({
     resolver: typedZodResolver(schema),

@@ -162,6 +162,23 @@ export async function executeCreditNotePacStamp(params: {
         }, 202),
       };
     }
+    const ambiguous4xx = new Set([408, 409, 425, 429]);
+    const definitiveRejection = typeof desc.status === "number" &&
+      desc.status >= 400 && desc.status < 500 && !ambiguous4xx.has(desc.status);
+    if (!definitiveRejection) {
+      await supabase.from("credit_notes").update({
+        cfdi_error_message:
+          "No se confirmó el resultado del timbrado. Se consultará al PAC antes de permitir otro intento.",
+      }).eq("id", creditNoteId).eq("cfdi_status", "stamping");
+      return {
+        ok: false,
+        response: json({
+          error:
+            "No se confirmó el resultado del timbrado de la nota de crédito. Espera la conciliación antes de reintentar.",
+          code: "PAC_UNCERTAIN",
+        }, 502),
+      };
+    }
     await supabase
       .from("credit_notes")
       .update({

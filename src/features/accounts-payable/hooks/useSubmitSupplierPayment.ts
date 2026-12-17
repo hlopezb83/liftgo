@@ -10,11 +10,15 @@ export function useSubmitSupplierPayment({ billId }: { billId: string }) {
   const [serverBlock, setServerBlock] = useState<BusinessBlock | null>(null);
   const register = useRegisterSupplierPayment({
     onBusinessBlock: (block) => {
-      setServerBlock({
-        ...block,
-        reason: "El saldo pendiente cambió antes de que se guardara el pago.",
-        nextStep: "Revisa el saldo actualizado que aparece arriba y confirma el monto antes de volver a intentar.",
-      });
+      if (block.code === "payment_exceeds_balance") {
+        setServerBlock({
+          ...block,
+          reason: "El saldo pendiente cambió antes de que se guardara el pago.",
+          nextStep: "Revisa el saldo actualizado que aparece arriba y confirma el monto antes de volver a intentar.",
+        });
+        return;
+      }
+      setServerBlock(block);
     },
   });
   const uploader = useUploadSupplierReceipt();

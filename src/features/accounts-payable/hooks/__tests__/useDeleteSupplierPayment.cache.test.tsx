@@ -11,7 +11,10 @@ vi.mock("@/integrations/supabase/client", async () => {
   const { createSupabaseChainMock } = await import("@/test/helpers/supabaseChain");
   return { supabase: createSupabaseChainMock({ tableResolvers: {
     supplier_payments: (calls) => {
-      if (calls.some((call) => call.method === "delete")) persistedBalance = 116;
+      if (calls.some((call) => call.method === "delete")) {
+        persistedBalance = 116;
+        return { data: [{ id: "dedicated-payment" }], error: null };
+      }
       return { data: null, error: null };
     },
   } }) };

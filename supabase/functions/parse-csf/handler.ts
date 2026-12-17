@@ -29,6 +29,34 @@ export interface ParseCsfDependencies<Client> {
 }
 const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB
 
+async function readPdfBase64(req: Request): Promise<
+  | { ok: true; pdfBase64: string }
+  | { ok: false; response: Response }
+> {
+  const rawBody = await req.json().catch(() => null);
+  if (!rawBody || typeof rawBody !== "object") {
+    return { ok: false, response: jsonError(req, 400, "Invalid JSON body") };
+  }
+  const { pdf_base64 } = rawBody as { pdf_base64?: unknown };
+  if (!pdf_base64 || typeof pdf_base64 !== "string") {
+    return {
+      ok: false,
+      response: jsonError(req, 400, "pdf_base64 es requerido"),
+    };
+  }
+  if (pdf_base64.length > Math.ceil(MAX_PDF_BYTES * 4 / 3)) {
+    return {
+      ok: false,
+      response: jsonError(
+        req,
+        413,
+        "El PDF excede el tamaño máximo permitido (5MB)",
+      ),
+    };
+  }
+  return { ok: true, pdfBase64: pdf_base64 };
+}
+
 export async function handleParseCsf<Client>(
   req: Request,
   deps: ParseCsfDependencies<Client>,
@@ -63,18 +91,9 @@ export async function handleParseCsf<Client>(
     );
     if (limited) return limited;
 
-    const { pdf_base64 } = await req.json();
-    if (!pdf_base64 || typeof pdf_base64 !== "string") {
-      return jsonError(req, 400, "pdf_base64 es requerido");
-    }
-    // Approx size: base64 length * 3/4
-    if (pdf_base64.length > Math.ceil(MAX_PDF_BYTES * 4 / 3)) {
-      return jsonError(
-        req,
-        413,
-        "El PDF excede el tamaño máximo permitido (5MB)",
-      );
-    }
+    const bodyResult = await readPdfBase64(req);
+    if (!bodyResult.ok) return bodyResult.response;
+    const pdf_base64 = bodyResult.pdfBase64;
 
     const systemPrompt =
       `Eres un extractor de datos fiscales mexicanos. El usuario te enviará el contenido de una Constancia de Situación Fiscal (CSF) del SAT en formato PDF (como imagen base64).

@@ -18,15 +18,15 @@ export async function setUserStatus(
   admin: AdminClient,
   userId: string,
   isActive: boolean,
-  expectedVersion?: string,
-  organizationId?: string,
+  expectedVersion: string | undefined,
+  organizationId: string,
 ): Promise<UserStatusResult> {
   const readProfile = () => admin.from("profiles")
     .select("is_active, updated_at").eq("user_id", userId).maybeSingle();
   const toggleProfile = (active: boolean, expectedUpdatedAt?: string) =>
     callAssertAndToggleUserStatusRpc(admin, {
       _target_user_id: userId,
-      _organization_id: organizationId ?? null,
+      _organization_id: organizationId,
       _is_active: active,
       _expected_updated_at: expectedUpdatedAt ?? null,
     });

@@ -100,7 +100,7 @@ describe("account status synchronization", () => {
   it("preserves deactivation when Auth cannot confirm the ban and supports a versioned retry", async () => {
     const f = fixture(true);
     f.updateUserById.mockRejectedValueOnce(new Error("offline"));
-    const result = await setUserStatus(f.admin, userId, false);
+    const result = await setUserStatus(f.admin, userId, false, undefined, "org-1");
     expect(result).toEqual({
       status: "auth_sync_pending",
       profile: { is_active: false, updated_at: f.profile.updated_at },
@@ -108,7 +108,7 @@ describe("account status synchronization", () => {
     });
     expect(f.profile.is_active).toBe(false);
     expect(f.revokeCalls).toHaveLength(0);
-    await expect(setUserStatus(f.admin, userId, false, f.profile.updated_at)).resolves.toEqual({
+    await expect(setUserStatus(f.admin, userId, false, f.profile.updated_at, "org-1")).resolves.toEqual({
       status: "synchronized", is_active: false,
     });
     expect(f.revokeCalls).toEqual([{ _user_id: userId }]);
@@ -117,7 +117,7 @@ describe("account status synchronization", () => {
   it("restores the actual prior state when activation fails", async () => {
     const f = fixture(false);
     f.updateUserById.mockResolvedValueOnce({ error: new Error("rejected") });
-    await expect(setUserStatus(f.admin, userId, true)).resolves.toMatchObject({
+    await expect(setUserStatus(f.admin, userId, true, undefined, "org-1")).resolves.toMatchObject({
       status: "auth_sync_pending", profile: { is_active: false }, desired_is_active: true,
     });
     expect(f.writes.map((patch) => patch.is_active)).toEqual([true, false]);
@@ -130,7 +130,7 @@ describe("account status synchronization", () => {
       f.profile.updated_at = "2040-01-01T00:00:00.000Z";
       return { error: new Error("rejected") };
     });
-    await expect(setUserStatus(f.admin, userId, true)).resolves.toEqual({ status: "superseded" });
+    await expect(setUserStatus(f.admin, userId, true, undefined, "org-1")).resolves.toEqual({ status: "superseded" });
     expect(f.writes).toHaveLength(1);
     expect(f.profile.is_active).toBe(true);
   });
@@ -142,14 +142,14 @@ describe("account status synchronization", () => {
       if (fn === "revoke_user_sessions") return { error: new Error("unavailable") };
       return defaultImpl(fn, args);
     });
-    const result = await setUserStatus(f.admin, userId, false);
+    const result = await setUserStatus(f.admin, userId, false, undefined, "org-1");
     const pendingVersion = f.profile.updated_at;
     expect(result).toEqual({
       status: "session_revocation_pending",
       profile: { is_active: false, updated_at: pendingVersion },
     });
-    await setUserStatus(f.admin, userId, true);
-    await expect(setUserStatus(f.admin, userId, false, pendingVersion)).resolves.toEqual({ status: "superseded" });
+    await setUserStatus(f.admin, userId, true, undefined, "org-1");
+    await expect(setUserStatus(f.admin, userId, false, pendingVersion, "org-1")).resolves.toEqual({ status: "superseded" });
     expect(f.updateUserById).toHaveBeenCalledTimes(2);
     expect(f.profile.is_active).toBe(true);
   });
@@ -157,9 +157,9 @@ describe("account status synchronization", () => {
   it.each([true, false])("repairs a late Auth write when the latest profile is active=%s", async (active) => {
     const f = fixture(active);
     const first = f.delayNextAuthWrite();
-    const stale = setUserStatus(f.admin, userId, !active);
+    const stale = setUserStatus(f.admin, userId, !active, undefined, "org-1");
     await first.started;
-    await expect(setUserStatus(f.admin, userId, active)).resolves.toEqual({ status: "synchronized", is_active: active });
+    await expect(setUserStatus(f.admin, userId, active, undefined, "org-1")).resolves.toEqual({ status: "synchronized", is_active: active });
     const latestVersion = f.profile.updated_at;
     first.release();
 
@@ -173,9 +173,9 @@ describe("account status synchronization", () => {
   it("returns a retry for the newer profile when Auth repair fails", async () => {
     const f = fixture(true);
     const first = f.delayNextAuthWrite();
-    const stale = setUserStatus(f.admin, userId, false);
+    const stale = setUserStatus(f.admin, userId, false, undefined, "org-1");
     await first.started;
-    await setUserStatus(f.admin, userId, true);
+    await setUserStatus(f.admin, userId, true, undefined, "org-1");
     f.updateUserById.mockResolvedValueOnce({ error: new Error("offline") });
     first.release();
 
@@ -184,20 +184,20 @@ describe("account status synchronization", () => {
       profile: { is_active: true, updated_at: f.profile.updated_at },
     });
     expect(f.auth.ban).toBe("876600h");
-    await expect(setUserStatus(f.admin, userId, true, f.profile.updated_at)).resolves.toEqual({ status: "synchronized", is_active: true });
+    await expect(setUserStatus(f.admin, userId, true, f.profile.updated_at, "org-1")).resolves.toEqual({ status: "synchronized", is_active: true });
     expect(f.auth.ban).toBe("none");
   });
 
   it("rechecks the profile when another change completes during repair", async () => {
     const f = fixture(true);
     const first = f.delayNextAuthWrite();
-    const stale = setUserStatus(f.admin, userId, false);
+    const stale = setUserStatus(f.admin, userId, false, undefined, "org-1");
     await first.started;
-    await setUserStatus(f.admin, userId, true);
+    await setUserStatus(f.admin, userId, true, undefined, "org-1");
     const repair = f.delayNextAuthWrite();
     first.release();
     await repair.started;
-    await setUserStatus(f.admin, userId, false);
+    await setUserStatus(f.admin, userId, false, undefined, "org-1");
     const latestVersion = f.profile.updated_at;
     repair.release();
 
@@ -211,9 +211,9 @@ describe("account status synchronization", () => {
   it("returns an unconfirmed result when the current profile cannot be read", async () => {
     const f = fixture(true);
     const first = f.delayNextAuthWrite();
-    const stale = setUserStatus(f.admin, userId, false);
+    const stale = setUserStatus(f.admin, userId, false, undefined, "org-1");
     await first.started;
-    await setUserStatus(f.admin, userId, true);
+    await setUserStatus(f.admin, userId, true, undefined, "org-1");
     f.failReads();
     first.release();
 
@@ -225,10 +225,10 @@ describe("account status synchronization", () => {
   it("restores the Auth ban when the activation profile was already used for repair", async () => {
     const f = fixture(true);
     const first = f.delayNextAuthWrite();
-    const stale = setUserStatus(f.admin, userId, false);
+    const stale = setUserStatus(f.admin, userId, false, undefined, "org-1");
     await first.started;
     const failedActivation = f.delayNextAuthWrite(new Error("unavailable"));
-    const activation = setUserStatus(f.admin, userId, true);
+    const activation = setUserStatus(f.admin, userId, true, undefined, "org-1");
     await failedActivation.started;
     first.release();
     await expect(stale).resolves.toEqual({ status: "superseded" });
