@@ -33,7 +33,7 @@ Se ejecuta automáticamente todas las noches a las `08:00 UTC` (`02:00 AM` Ameri
 | `rls` (PG17 aislado) | `recurring-invoice-locking.test.cjs`, `quote-charge-legacy-reconciliation.test.cjs`, `fiscal/run-rep-postgres.mjs` (`repRecovery`, `invoiceCreditBalance`, `monetaryEquivalence`), `reports/income-statement-documents.cjs`, `reports/income-statement-calculations.cjs`, `contract-deposit/run-local-postgres.mjs`, `deliveries-page/run-local-postgres.mjs`, `operations/run-completed-recurring-lifecycle.cjs`, `operations/run-operational-corrections.mjs`, `obsolete-vat.postgres.mjs`, `sale-quote-guard-isolated.py`, `invoice-booking-reads.postgres.mjs`, `dashboard-search.postgres.mjs`, `overdue-deliveries.postgres.mjs`, `recurring-future-coverage.test.cjs`, `quotes/run-local-postgres.mjs` | PostgreSQL 17 efímero |
 | `inventory` | `scripts/tests/inventory/run-local-postgres.mjs` | PostgreSQL 17 efímero |
 | `multiempresa` | `playwright.quote-charge-review.config.ts` + `bun run test:multitenant-ab` (`playwright.multitenant.config.ts`, incluye 3 regresiones en `tests/e2e/`: `quote-edit-prefill.spec.ts`, `bank-reconciliation.spec.ts`, `roles-matrix.spec.ts`) | Supabase local efímero + Wrangler |
-| `deno-offline` | `deno fmt --check`, `deno lint` y `scripts/deno-tests-offline.sh` (105 tests offline en `supabase/functions/`) | Deno v2.9.8 |
+| `deno-offline` | `deno fmt --check`, `deno lint` y `scripts/deno-tests-offline.sh` (105 tests offline en `supabase/functions/`) | Deno v2.9.9 |
 | `analyze`, `analyze-tooling` | CodeQL (`javascript-typescript`, `actions`, `python`) | GitHub CodeQL |
 
 ## 3. Suites Opt-in / Manuales / Locales

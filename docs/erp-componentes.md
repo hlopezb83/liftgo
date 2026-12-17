@@ -19,7 +19,7 @@ LiftGo ERP es una aplicación web full-stack con renderizado en el servidor (SSR
 | **Estilos y UI** | Tailwind CSS v4, Radix UI, Lucide | `@tailwindcss/vite` (tokens en `src/styles.css`), `shadcn/ui` (`src/components/ui/`), `sonner`, `next-themes` |
 | **Formularios y Validación** | React Hook Form, Zod v4 | `react-hook-form`, `@hookform/resolvers`, `zod` (`src/lib/forms/zodConfig.ts`) |
 | **Documentos PDF** | `@react-pdf/renderer` | Generación declarativa en `src/lib/pdf/` (code-splitting para `pdf-fonts`, `pdfkit`, `pdf-renderer`) |
-| **Backend y Migraciones** | Supabase, Drizzle ORM/Kit | `@supabase/supabase-js` `2.118.0`, Edge Functions (Deno `2.9.8`), `drizzle/migrations/` (`0000`–`0154`) |
+| **Backend y Migraciones** | Supabase, Drizzle ORM/Kit | `@supabase/supabase-js` `2.120.1`, Edge Functions (Deno `2.9.9`), `drizzle/migrations/` (`0000`–`0154`) |
 | **Facturación Fiscal** | Facturapi | `npm:facturapi@6.1.0` en Edge Functions; alias `facturapi6-preview` (`npm:facturapi@6.0.0`) para preflight |
 | **Observabilidad** | Sentry | `@sentry/react` (`11.15.0`), `@sentry/cloudflare` (`11.15.0`), `@sentry/deno` (`11.10.0`), `@sentry/bundler-plugins/vite` |
 | **Runtime y Calidad** | Node.js, Bun, Vitest, Playwright | Node `26.15.0`, Bun `1.4.5`, Vitest 5 (`happy-dom`), ESLint 10, Knip, `scripts/arch-check.sh` |
@@ -45,7 +45,7 @@ flowchart TD
     StartMW -->|"getOrganizationContext / Server Guards"| SupabaseAuth["Supabase Auth (getClaims / JWT)"]
     StartMW -->|"Consultas y RPCs"| Postgres["Supabase Postgres (RLS Multi-Tenant + 335 RPCs)"]
     Browser -->|"Datos en vivo / Storage"| Postgres
-    Browser -->|"Operaciones Privilegiadas / CFDI / IA"| EdgeFn["Supabase Edge Functions (Deno 2.9.8)"]
+    Browser -->|"Operaciones Privilegiadas / CFDI / IA"| EdgeFn["Supabase Edge Functions (Deno 2.9.9)"]
     EdgeFn -->|"Timbrado / Cancelación / Webhooks"| Facturapi["Facturapi 6.1.0 -> SAT"]
     EdgeFn -->|"Extracción CSF / Manual / Feedback"| LovableAI["Lovable AI Gateway"]
     Postgres -->|"Crons (pg_cron / secret)"| EdgeFn

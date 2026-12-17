@@ -66,9 +66,9 @@ function assertHeaders(request) {
   assert.equal(request.headers.get("authorization"), `Bearer ${token}`);
 }
 
-test("Supabase and its five installed consumers stay aligned with stable 2.118.0 and Node 26", () => {
+test("Supabase and its five installed consumers stay aligned with stable 2.120.1 and Node 26", () => {
   const sdk = installedManifest(require, "@supabase/supabase-js");
-  assert.equal(sdk.version, "2.118.0");
+  assert.equal(sdk.version, "2.120.1");
   const sdkRequire = createRequire(require.resolve("@supabase/supabase-js"));
   const pinnedNode = readFileSync(path.join(root, ".node-version"), "utf8").trim();
   assert.match(pinnedNode, /^26\.\d+\.\d+$/);
@@ -77,8 +77,8 @@ test("Supabase and its five installed consumers stay aligned with stable 2.118.0
   for (const name of ["auth-js", "functions-js", "postgrest-js", "realtime-js", "storage-js"]) {
     const dependency = `@supabase/${name}`;
     const installed = installedManifest(sdkRequire, dependency);
-    assert.equal(sdk.dependencies[dependency], "2.118.0", dependency);
-    assert.equal(installed.version, "2.118.0", dependency);
+    assert.equal(sdk.dependencies[dependency], "2.120.1", dependency);
+    assert.equal(installed.version, "2.120.1", dependency);
     assert.equal(installed.engines.node, ">=22.0.0", dependency);
   }
 });
@@ -105,7 +105,7 @@ test("Auth Admin preserves UUID case, routes, methods and headers through the re
       if (method === "DELETE" && !suffix) assert.deepEqual(JSON.parse(request.body), { should_soft_delete: true });
     }
   }
-  assert.equal(requests.length, 10, "Positive control must exercise the transport");
+  assert.equal(requests.length, 12, "Positive control must exercise the transport");
 });
 
 test("all five GHSA-8r88-6cj9-9fh5 Auth Admin paths reject malformed identifiers before transport", async () => {

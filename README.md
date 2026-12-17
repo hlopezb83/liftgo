@@ -50,7 +50,7 @@ los pins del repositorio; el runtime del build de publicación no es observable.
 preview, mientras desarrollo/CI seleccionan 26.15.0. No se introducen APIs
 exclusivas de Node 26: la migración del host sigue sin verificar. El SSR
 desplegado es un Worker de Cloudflare, no un proceso Node 26; las funciones
-Edge conservan Deno **2.9.8**.
+Edge conservan Deno **2.9.9**.
 
 Comprobaciones habituales:
 
