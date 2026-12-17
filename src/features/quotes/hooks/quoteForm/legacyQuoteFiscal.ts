@@ -1,7 +1,7 @@
 import { hasLegacyVat, sameFiscalLines } from "@/lib/fiscal/legacyVat";
 import type { Quote } from "@/types/rental";
-import type { buildQuotePayload } from "./quoteFormPayload";
 import type { QuoteFormValues } from "../../lib/quoteFormSchema";
+import type { buildQuotePayload } from "./quoteFormPayload";
 
 /** Only notes/validity edits may retain an obsolete historical fiscal snapshot. */
 export function unchangedHistoricalQuoteFiscal(

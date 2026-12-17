@@ -8,8 +8,8 @@ import { useCustomer } from "@/features/customers";
 import { usePrefillEffect } from "@/hooks/usePrefillEffect";
 import { notifyError, notifyWarning } from "@/lib/ui/appFeedback";
 import { applyPrimaryCurrency } from "./invoiceForm/useInvoiceFormHandlers";
-import type { Customer } from "./invoiceForm/invoiceFormBuilders";
 import type { InvoiceFormValues } from "../lib/invoiceFormSchema";
+import type { Customer } from "./invoiceForm/invoiceFormBuilders";
 import type { UseFormReturn } from "react-hook-form";
 
 interface Params {

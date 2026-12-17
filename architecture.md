@@ -40,7 +40,7 @@ LiftGo es un ERP interno para la operación de una empresa de renta y venta de m
 | Integraciones externas | Facturapi (CFDI 4.0), Lovable AI Gateway |
 | Observabilidad | Sentry (`@sentry/react` en cliente, `@sentry/cloudflare` en SSR y `@sentry/bundler-plugins/vite` para sourcemaps) |
 
-Desarrollo y CI fijan Node `26.15.0` y Bun `1.4.4` (ver `.nvmrc`, `.node-version` y `package.json`). El rango de `engines.node` conserva Node 22/24 para el preview Lovable observado en 22.23.4; el build de publicación sigue sin verificar. El Worker desplegado y Deno no cambian de runtime.
+Desarrollo y CI fijan Node `26.15.0` y Bun `1.4.5` (ver `.nvmrc`, `.node-version` y `package.json`). El rango de `engines.node` conserva Node 22/24 para el preview Lovable observado en 22.23.4; el build de publicación sigue sin verificar. El Worker desplegado y Deno no cambian de runtime.
 
 ---
 

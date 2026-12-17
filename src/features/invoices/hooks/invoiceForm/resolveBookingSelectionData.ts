@@ -8,8 +8,8 @@ import {
 import { buildQuotedBookingLines, type BookingQuoteSource } from "../../lib/quotedBookingLines";
 import { buildLinesForBooking, type InvoiceHandlerBooking } from "./bookingRentalLines";
 import { requireInvoiceEquipment, type InvoiceRentalEquipment } from "./useInvoiceRentalEquipment";
-import type { Customer } from "./invoiceFormBuilders";
 import type { LineItemValues } from "../../lib/invoiceFormSchema";
+import type { Customer } from "./invoiceFormBuilders";
 
 export interface BookingSelectionLoadArgs {
   selectedIds: string[];

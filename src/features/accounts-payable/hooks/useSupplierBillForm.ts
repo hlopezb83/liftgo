@@ -11,8 +11,8 @@ import { nonNegativeAmountCoerced, positiveAmountCoerced } from "@/lib/schemas";
 import { nowMty } from "@/lib/utils";
 import { supplierBillFormTotal } from "../lib/supplierBillFormTotal";
 import { useCreateSupplierBill, useUpdateSupplierBill } from "./useSupplierBillMutations";
-import type { SupplierBillDetail } from "./useSupplierBill";
 import type { ExpenseCategory } from "../lib/supplierBillConstants";
+import type { SupplierBillDetail } from "./useSupplierBill";
 
 export const supplierBillFormSchema = z.object({
   supplier_id: z.string().min(1, "Selecciona un proveedor"),

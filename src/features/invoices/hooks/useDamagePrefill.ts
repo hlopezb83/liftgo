@@ -7,8 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { notifyWarning } from "@/lib/ui/appFeedback";
-import type { Customer } from "./invoiceForm/invoiceFormBuilders";
 import type { InvoiceFormValues } from "../lib/invoiceFormSchema";
+import type { Customer } from "./invoiceForm/invoiceFormBuilders";
 import type { UseFormReturn } from "react-hook-form";
 
 interface Params {

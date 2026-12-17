@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { notifyValidation } from "@/lib/ui/appFeedback";
 import { applySelectedCustomer, type InvoiceHandlerBooking } from "./bookingRentalLines";
-import type { Customer } from "./invoiceFormBuilders";
 import type { InvoiceFormValues } from "../../lib/invoiceFormSchema";
+import type { Customer } from "./invoiceFormBuilders";
 import type { UseFormReturn } from "react-hook-form";
 
 interface DetachedSelectionSnapshot {

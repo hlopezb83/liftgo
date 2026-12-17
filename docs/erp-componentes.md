@@ -22,7 +22,7 @@ LiftGo ERP es una aplicación web full-stack con renderizado en el servidor (SSR
 | **Backend y Migraciones** | Supabase, Drizzle ORM/Kit | `@supabase/supabase-js` `2.118.0`, Edge Functions (Deno `2.9.8`), `drizzle/migrations/` (`0000`–`0154`) |
 | **Facturación Fiscal** | Facturapi | `npm:facturapi@6.1.0` en Edge Functions; alias `facturapi6-preview` (`npm:facturapi@6.0.0`) para preflight |
 | **Observabilidad** | Sentry | `@sentry/react` (`11.15.0`), `@sentry/cloudflare` (`11.15.0`), `@sentry/deno` (`11.10.0`), `@sentry/bundler-plugins/vite` |
-| **Runtime y Calidad** | Node.js, Bun, Vitest, Playwright | Node `26.15.0`, Bun `1.4.4`, Vitest 5 (`happy-dom`), ESLint 10, Knip, `scripts/arch-check.sh` |
+| **Runtime y Calidad** | Node.js, Bun, Vitest, Playwright | Node `26.15.0`, Bun `1.4.5`, Vitest 5 (`happy-dom`), ESLint 10, Knip, `scripts/arch-check.sh` |
 
 ---
 

@@ -8,8 +8,8 @@ import {
   type SupplierBillApprovalStatus,
   type ExpenseCategory,
 } from "../lib/supplierBillConstants";
-import type { SupplierBillListItem } from "./useSupplierBills";
 import type { SupplierRepStatus } from "../lib/supplierRepConstants";
+import type { SupplierBillListItem } from "./useSupplierBills";
 
 /**
  * Filtros de Cuentas por Pagar.

@@ -48,7 +48,7 @@ al terminar cada escenario, también si la aserción de UI falla.
 
 ## Ejecución
 
-Con Node 26.15.0 y Bun 1.4.4, las versiones fijadas por el proyecto:
+Con Node 26.15.0 y Bun 1.4.5, las versiones fijadas por el proyecto:
 
     bun install --frozen-lockfile
     bunx playwright install --with-deps chromium

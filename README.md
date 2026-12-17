@@ -18,7 +18,7 @@ Consulta las versiones y scripts exactos en `package.json`.
 
 ## Requisitos y comandos
 
-Desarrollo y CI usan Node.js **26.15.0 LTS** y Bun **1.4.4**. Los pines están en
+Desarrollo y CI usan Node.js **26.15.0 LTS** y Bun **1.4.5**. Los pines están en
 `.node-version`, `.nvmrc`, `.bun-version` y `package.json`; CI usa esas mismas
 versiones. Instala los runtimes oficiales o selecciónalos con tu gestor local
 de versiones y comprueba `node --version` y `bun --version` antes de instalar.
@@ -38,7 +38,7 @@ bun run dev
 
 La raíz usa exclusivamente `bun.lock`: no ejecutar `npm install` ni generar
 `package-lock.json`. Para cambiar dependencias, actualiza intencionalmente el
-manifiesto y el lock con Bun 1.4.4 y revisa el diff; las instalaciones normales
+manifiesto y el lock con Bun 1.4.5 y revisa el diff; las instalaciones normales
 y CI deben conservar el hash del lock. `@types/node` se fija en **26.6.6**,
 alineado con Node 26 y los peers de Vite/Vitest; TypeScript sigue en 6.0.3.
 CI registra la versión efectiva y ejecuta prebuild, Vite y Vitest con Node
