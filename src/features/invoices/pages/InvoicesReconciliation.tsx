@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toYMD } from "@/lib/format/dateFormats";
 import { formatCurrency } from "@/lib/format/formatCurrency";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { MissingInvoiceFoliosAlert } from "../components/reconciliation/MissingInvoiceFoliosAlert";
 import { ReconciliationFilterBar } from "../components/reconciliation/ReconciliationFilterBar";
@@ -51,6 +52,7 @@ function buildKpis(summary: ReconciliationSummary | undefined): { label: string;
 
 export default function InvoicesReconciliation() {
   const [filters, setFilters] = useState<ReconciliationFilters>(defaultFilters);
+  const [isExporting, setIsExporting] = useState(false);
   const { data, isLoading, isError, refetch } = useReconciliationData(filters);
 
   const rows = data?.rows ?? [];
@@ -70,10 +72,20 @@ export default function InvoicesReconciliation() {
         actions={
           <Button
             variant="outline"
-            onClick={() => { void downloadReconciliationXlsxClient(rows); }}
-            disabled={rows.length === 0 || isError}
+            onClick={() => {
+              if (isExporting) return;
+              setIsExporting(true);
+              void downloadReconciliationXlsxClient(rows)
+                .catch((err: unknown) => {
+                  notifyError({ title: "No se pudo exportar el XLSX", error: err });
+                })
+                .finally(() => {
+                  setIsExporting(false);
+                });
+            }}
+            disabled={rows.length === 0 || isError || isExporting}
           >
-            <DownloadIcon className="h-4 w-4 mr-2" /> Exportar XLSX
+            <DownloadIcon className="h-4 w-4 mr-2" /> {isExporting ? "Exportando…" : "Exportar XLSX"}
           </Button>
         }
       />

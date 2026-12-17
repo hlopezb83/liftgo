@@ -7,7 +7,7 @@ import { getAuthSubmitLabel, type AuthMode } from "../lib/authTypes";
 
 export type { AuthMode };
 
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 8;
 
 interface Props {
   mode: AuthMode;
@@ -47,7 +47,7 @@ export function AuthForm({
               onChange={(e) => onPasswordChange(e.target.value)}
               placeholder="••••••••"
               required
-              minLength={MIN_PASSWORD_LENGTH}
+              minLength={isReset ? MIN_PASSWORD_LENGTH : undefined}
               aria-describedby={isReset ? passwordHelpId : undefined}
               className="pr-10 touch:h-11"
               autoComplete={mode === "reset" ? "new-password" : "current-password"}

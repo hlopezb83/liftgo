@@ -1,6 +1,7 @@
 import { DataTableV2, useLiftgoTable } from "@/components/dataTable/v2";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
+import { TableSkeleton } from "@/components/feedback/TableSkeleton";
 import { FleetIcon, WarnIcon } from "@/components/icons";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -104,6 +105,9 @@ function MrrTableSection({ items, totalMrr, isLoading, isTabletOrBelow, table }:
     );
   }
   if (isTabletOrBelow) {
+    if (isLoading) {
+      return <TableSkeleton columnCount={3} rows={4} />;
+    }
     return <MrrMobileList items={items} totalMrr={totalMrr} />;
   }
   const footer = items.length > 0 ? (

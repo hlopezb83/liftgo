@@ -15,7 +15,7 @@ import type { EquipmentModel } from "@/features/fleet";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { RoleGuard } from "@/layouts/RoleGuard";
-import { FUEL_TYPE_LABELS } from "@/lib/constants";
+import { fuelTypeLabel } from "@/lib/constants";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { useEquipmentModelsTab, type EquipmentModelFormState } from "../hooks/useEquipmentModelsTab";
 import { countUnitsForModel } from "../lib/equipmentModelValidation";
@@ -44,7 +44,7 @@ export function EquipmentModelsTab() {
     { id: "manufacturer", header: "Fabricante", accessorKey: "manufacturer", cell: ({ row }) => <span className="font-medium">{row.original.manufacturer}</span> },
     { id: "model", header: "Modelo", accessorKey: "model", cell: ({ row }) => row.original.local_alias || row.original.model },
     { id: "capacity", header: "Capacidad", accessorKey: "default_capacity_kg", cell: ({ row }) => row.original.default_capacity_kg ? `${row.original.default_capacity_kg} kg` : "—" },
-    { id: "fuel", header: "Combustible", accessorKey: "default_fuel_type", cell: ({ row }) => FUEL_TYPE_LABELS[row.original.default_fuel_type] || row.original.default_fuel_type },
+    { id: "fuel", header: "Combustible", accessorKey: "default_fuel_type", cell: ({ row }) => fuelTypeLabel(row.original.default_fuel_type) },
     { id: "daily", header: "Tarifa diaria", accessorKey: "default_daily_rate", meta: { kind: "money" }, cell: ({ row }) => formatCurrency(row.original.default_daily_rate) },
     {
       id: "actions", header: "", enableSorting: false,
@@ -74,7 +74,7 @@ export function EquipmentModelsTab() {
               <span className="font-medium">{model.manufacturer} {model.local_alias || model.model}</span>
               <EquipmentModelRowActions model={model} unitsInUse={countUnits(model)} onEdit={() => openEdit(model)} onDeactivate={() => deactivateModel(model.id)} />
             </div>
-            <div className="text-xs text-muted-foreground">{model.default_capacity_kg ? `${model.default_capacity_kg} kg · ` : ""}{FUEL_TYPE_LABELS[model.default_fuel_type] || model.default_fuel_type}</div>
+            <div className="text-xs text-muted-foreground">{model.default_capacity_kg ? `${model.default_capacity_kg} kg · ` : ""}{fuelTypeLabel(model.default_fuel_type)}</div>
             <div className="flex items-baseline justify-between gap-2 pt-2 text-sm">
               <span className="text-muted-foreground">Tarifa diaria</span>
               <span className="font-medium tabular-nums">{formatCurrency(model.default_daily_rate)}</span>

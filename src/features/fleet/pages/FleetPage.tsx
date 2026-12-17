@@ -9,7 +9,7 @@ import { useTableFilters } from "@/hooks/filters/useTableFilters";
 import { useTableViewState } from "@/hooks/filters/useTableViewState";
 import { useHasModuleAccess } from "@/hooks/rbac";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { FORKLIFT_STATUSES, STATUS_LABELS } from "@/lib/constants";
+import { FORKLIFT_STATUSES, fuelTypeLabel, STATUS_LABELS } from "@/lib/constants";
 import { exportToCsv } from "@/lib/exportCsv";
 import { LIST_PAGE_LIMIT } from "@/lib/supabase/constants";
 import { notifyError } from "@/lib/ui/appFeedback";
@@ -135,7 +135,7 @@ export default function FleetPage() {
             Nombre: f.name,
             Modelo: f.model,
             "No. de Serie": f.serial_number || "",
-            Combustible: f.fuel_type || "",
+            Combustible: f.fuel_type ? fuelTypeLabel(f.fuel_type) : "",
             Estado: f.status,
           })),
         );

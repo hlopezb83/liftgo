@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FUEL_TYPE_LABELS } from "@/lib/constants";
+import { fuelTypeLabel } from "@/lib/constants";
 import { PlatformEquipmentModelDialog } from "../components/PlatformEquipmentModelDialog";
 import { PlatformLegalTemplatesCard } from "../components/PlatformLegalTemplatesCard";
 import { PlatformPartsCatalogCard } from "../components/PlatformPartsCatalogCard";
@@ -61,7 +61,7 @@ export default function PlatformEquipmentCatalogPage() {
                     <TableCell className="text-sm">
                       {row.capacity_kg ? `${row.capacity_kg} kg` : "Sin capacidad"}
                       {row.mast_height_m ? ` · ${row.mast_height_m} m` : ""}
-                      {row.fuel_type ? ` · ${FUEL_TYPE_LABELS[row.fuel_type] || row.fuel_type}` : ""}
+                      {row.fuel_type ? ` · ${fuelTypeLabel(row.fuel_type)}` : ""}
                     </TableCell>
                     <TableCell>{row.organization_count}</TableCell>
                     <TableCell><Badge variant={row.is_active ? "default" : "secondary"}>{row.is_active ? "Activo" : "Inactivo"}</Badge></TableCell>

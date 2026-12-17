@@ -64,9 +64,17 @@ export const serviceTypeLabel = (serviceType: string | null | undefined): string
 
 export const FUEL_TYPE_LABELS: Record<string, string> = {
   Diesel: "Diésel",
+  diesel: "Diésel",
   Electric: "Eléctrico",
+  electric: "Eléctrico",
   LPG: "Gas LP / Gasolina",
+  lpg: "Gas LP / Gasolina",
 };
+
+export function fuelTypeLabel(fuel: string | null | undefined): string {
+  if (!fuel) return "—";
+  return FUEL_TYPE_LABELS[fuel] ?? FUEL_TYPE_LABELS[fuel.toLowerCase()] ?? fuel;
+}
 
 export const STATUS_LABELS: Record<string, string> = {
   all: "Todos",

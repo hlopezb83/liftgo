@@ -102,9 +102,13 @@ export function useCancelSupplierBill() {
   return useEntityMutation<{ id: string; reason?: string }, string>({
     mutationFn: async ({ id, reason }) => {
       await assertNoCompletedPayments(id);
+      const trimmedReason = reason?.trim();
       const { data, error } = await supabase
         .from("supplier_bills")
-        .update({ status: "cancelled", notes: reason ?? null })
+        .update({
+          status: "cancelled",
+          ...(trimmedReason ? { notes: trimmedReason } : {}),
+        })
         .eq("id", id)
         .select("id");
       if (error) throw error;

@@ -72,14 +72,19 @@ function HotkeysHost() {
 
 export default function MainLayout() {
   const mainRef = useRef<HTMLElement>(null);
+  const [pwDialogMounted, setPwDialogMounted] = useState(false);
   const [pwDialogOpen, setPwDialogOpen] = useState(false);
+  const openChangePassword = () => {
+    setPwDialogMounted(true);
+    setPwDialogOpen(true);
+  };
   useMainScrollRestoration(mainRef);
   return (
     <SidebarProvider>
       <PageActionsProvider>
         <div className="h-[100dvh] flex w-full">
           <SkipToMainLink mainRef={mainRef} />
-          <AppSidebar onOpenChangePassword={() => setPwDialogOpen(true)} />
+          <AppSidebar onOpenChangePassword={openChangePassword} />
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable] pb-[env(safe-area-inset-bottom)]">
             <div className="sticky top-0 z-30">
               <OfflineBanner inline />
@@ -89,8 +94,10 @@ export default function MainLayout() {
                   <TopbarBreadcrumbs />
                 </div>
                 <FeedbackFab />
-                <GlobalSearchTrigger />
-                <TopbarUserMenu onOpenChangePassword={() => setPwDialogOpen(true)} />
+                <ErrorBoundary scope="route" fallback={null}>
+                  <GlobalSearchTrigger />
+                </ErrorBoundary>
+                <TopbarUserMenu onOpenChangePassword={openChangePassword} />
               </header>
             </div>
             <ErrorBoundary scope="route">
@@ -99,10 +106,12 @@ export default function MainLayout() {
           </main>
         </div>
         <HotkeysHost />
-        {pwDialogOpen && (
-          <Suspense fallback={null}>
-            <LazyChangePasswordDialog open={pwDialogOpen} onOpenChange={setPwDialogOpen} />
-          </Suspense>
+        {pwDialogMounted && (
+          <ErrorBoundary scope="route" fallback={null}>
+            <Suspense fallback={null}>
+              <LazyChangePasswordDialog open={pwDialogOpen} onOpenChange={setPwDialogOpen} />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </PageActionsProvider>
     </SidebarProvider>

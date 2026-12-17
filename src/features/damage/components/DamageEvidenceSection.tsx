@@ -2,6 +2,7 @@ import { useDropzone } from "react-dropzone";
 import { UploadIcon, X, ImageIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { notifyError } from "@/lib/ui/appFeedback";
 import { cn } from "@/lib/utils";
 import type { DamagePreview } from "../hooks/useReportDamageForm";
 
@@ -14,6 +15,14 @@ interface Props {
 export function DamageEvidenceSection({ previews, onDrop, onRemove }: Props) {
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDropAccepted: onDrop,
+    onDropRejected: () => {
+      notifyError({
+        error: new Error("drop_rejected"),
+        title: "Archivo no válido o límite excedido",
+        description: "Adjunta hasta 10 imágenes PNG, JPG, WEBP o HEIC.",
+        severity: "warning",
+      });
+    },
     accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp", ".heic"] },
     maxFiles: 10,
     multiple: true,

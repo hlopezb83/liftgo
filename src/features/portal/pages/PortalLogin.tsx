@@ -150,7 +150,6 @@ export default function PortalLogin() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        minLength={8}
                         className="pr-10 touch:h-11"
                       />
                       <PasswordVisibilityToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />

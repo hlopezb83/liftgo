@@ -53,7 +53,7 @@ export function AccountsPayableKpiCards({ kpis }: Props) {
             className="[&>div]:p-3 sm:[&>div]:p-4"
             value={
               <span
-                className={tone}
+                className={`${tone} whitespace-nowrap text-base sm:text-lg`}
                 title={asCount || value === undefined ? undefined : formatCurrency(value)}
               >
                 {display}

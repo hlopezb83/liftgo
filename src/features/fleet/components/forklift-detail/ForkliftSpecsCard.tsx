@@ -1,7 +1,7 @@
 import { FleetIcon } from "@/components/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
-import { FUEL_TYPE_LABELS } from "@/lib/constants";
+import { fuelTypeLabel } from "@/lib/constants";
 import { formatCurrency } from "@/lib/format/formatCurrency";
 import { useCanSeeFinancialCosts } from "../../hooks/useCanSeeFinancialCosts";
 
@@ -22,7 +22,7 @@ export function ForkliftSpecsCard({ forklift, currentLocation, locationError }: 
     { label: "Año", value: forklift.year },
     { label: "Capacidad", value: forklift.capacity_kg ? `${forklift.capacity_kg} kg` : null },
     { label: "Altura del Mástil", value: forklift.mast_height_m ? `${forklift.mast_height_m} m` : null },
-    { label: "Tipo de Combustible", value: forklift.fuel_type ? (FUEL_TYPE_LABELS[forklift.fuel_type] || forklift.fuel_type) : null },
+    { label: "Tipo de Combustible", value: forklift.fuel_type ? fuelTypeLabel(forklift.fuel_type) : null },
     { label: "No. de Serie", value: registeredText(forklift.serial_number) },
     ...(canSeeCosts ? [{ label: "Costo de Adquisición", value: forklift.acquisition_cost == null ? null : formatCurrency(Number(forklift.acquisition_cost)) }] : []),
     { label: "Ubicación registrada", value: locationError ? "No se pudo cargar la ubicación" : (currentLocation || "Sin ubicación confirmada"),

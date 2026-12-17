@@ -4,16 +4,19 @@ import { cn } from "@/lib/utils";
 const Table = ({
   className,
   wrapperClassName,
+  wrapperRef,
   ref,
   ...props
 }: HTMLAttributes<HTMLTableElement> & {
   wrapperClassName?: string;
+  wrapperRef?: Ref<HTMLDivElement>;
   ref?: Ref<HTMLTableElement>;
 }) => {
   return (
     // R6-B5.6: `md:[mask-image:...]` desactiva el fade en desktop; en móvil un
     // gradiente sutil en el borde derecho insinúa scroll horizontal disponible.
     <div
+      ref={wrapperRef}
       className={cn(
         "relative w-full overflow-auto [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)] md:[mask-image:none]",
         wrapperClassName,

@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { SecurityIcon } from "@/components/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Untranslated } from "@/components/ui/Untranslated";
-import { FUEL_TYPE_LABELS } from "@/lib/constants";
+import { fuelTypeLabel } from "@/lib/constants";
 import type { Forklift } from "./forklifts/useForklifts";
 
 export function useFleetColumns(
@@ -63,7 +63,7 @@ export function useFleetColumns(
         id: "fuel_type",
         header: "Combustible",
         accessorFn: (f) => f.fuel_type || "",
-        cell: ({ row }) => (row.original.fuel_type ? (FUEL_TYPE_LABELS[row.original.fuel_type] || row.original.fuel_type) : "—"),
+        cell: ({ row }) => (row.original.fuel_type ? fuelTypeLabel(row.original.fuel_type) : "—"),
       },
       {
         id: "status",

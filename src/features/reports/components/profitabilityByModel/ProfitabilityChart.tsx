@@ -25,7 +25,26 @@ export function ProfitabilityChart({ chartRows }: { chartRows: ModelRow[] }) {
           tick={tick}
           tickFormatter={(v: string) => (isMobile ? truncateAxisLabel(v, 14) : v)}
         />
-        <ChartTooltip content={<ChartTooltipContent />} formatter={(value) => formatCurrency(Number(value))} />
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              formatter={(value, _name, item) => (
+                <div className="flex flex-1 items-center justify-between gap-3 leading-none">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: item.color ?? "hsl(var(--chart-2))" }}
+                    />
+                    <span className="text-muted-foreground">Ganancia Neta</span>
+                  </div>
+                  <span className="font-mono font-medium tabular-nums text-foreground">
+                    {formatCurrency(Number(value))}
+                  </span>
+                </div>
+              )}
+            />
+          }
+        />
         <Bar dataKey="profit" name="Ganancia Neta" radius={[0, 4, 4, 0]}>
           {chartRows.map((r, i) => (
             <Cell key={i} fill={r.profit >= 0 ? "hsl(var(--chart-2))" : "hsl(var(--destructive))"} />
