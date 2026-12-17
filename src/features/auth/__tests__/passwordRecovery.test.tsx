@@ -150,8 +150,8 @@ describe("AUTH-REC-01 — recuperación de contraseña", () => {
 
     emit("PASSWORD_RECOVERY", SESSION);
     const field = await screen.findByLabelText("Nueva contraseña");
-    expect(field).toHaveAccessibleDescription("Usa al menos 6 caracteres.");
-    expect(field).toHaveAttribute("minlength", "6");
+    expect(field).toHaveAccessibleDescription("Usa al menos 8 caracteres.");
+    expect(field).toHaveAttribute("minlength", "8");
     expect(screen.getByRole("heading", { name: "Nueva contraseña", level: 1 })).toBeVisible();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(getRecoveryStatus()).toBe("active");

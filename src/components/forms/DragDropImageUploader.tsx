@@ -16,6 +16,24 @@ interface DragDropImageUploaderProps {
 
 interface Preview { id: string; file: File; url: string }
 
+function notifyTooManyFiles(maxFiles: number) {
+  notifyError({
+    error: new Error("max_files"),
+    title: `Sólo se pueden adjuntar ${maxFiles} fotos`,
+    description: "Se descartaron las fotos excedentes.",
+    severity: "warning",
+  });
+}
+
+function notifyRejectedDrop(maxFiles: number) {
+  notifyError({
+    error: new Error("drop_rejected"),
+    title: "Archivo no válido o límite excedido",
+    description: `Adjunta imágenes PNG, JPG, WEBP o HEIC (máx. ${maxFiles}).`,
+    severity: "warning",
+  });
+}
+
 export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, className }: DragDropImageUploaderProps) {
   const uploadDoc = useUploadDocument();
   const [uploading, setUploading] = useState(false);
@@ -32,14 +50,7 @@ export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, cla
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const room = Math.max(maxFiles - previewsRef.current.length, 0);
     const accepted = acceptedFiles.slice(0, room);
-    if (acceptedFiles.length > room) {
-      notifyError({
-        error: new Error("max_files"),
-        title: `Sólo se pueden adjuntar ${maxFiles} fotos`,
-        description: "Se descartaron las fotos excedentes.",
-        severity: "warning",
-      });
-    }
+    if (acceptedFiles.length > room) notifyTooManyFiles(maxFiles);
     if (accepted.length === 0) return;
     const added = accepted.map((file) => ({
       id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
@@ -50,12 +61,7 @@ export function DragDropImageUploader({ entityType, entityId, maxFiles = 10, cla
   }, [maxFiles]);
 
   const onDropRejected = useCallback(() => {
-    notifyError({
-      error: new Error("drop_rejected"),
-      title: "Archivo no válido o límite excedido",
-      description: `Adjunta imágenes PNG, JPG, WEBP o HEIC (máx. ${maxFiles}).`,
-      severity: "warning",
-    });
+    notifyRejectedDrop(maxFiles);
   }, [maxFiles]);
 
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({

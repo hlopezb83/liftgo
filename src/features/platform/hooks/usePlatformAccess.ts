@@ -27,20 +27,32 @@ export function usePlatformCapabilities() {
   return { access, can };
 }
 
+const EXACT_PLATFORM_CAPABILITIES: Record<string, PlatformCapability> = {
+  "/platform/operators": "operators.read",
+  "/platform/integrations": "integrations.read",
+  "/platform/fiscal-jobs": "integrations.read",
+  "/platform/monitoring": "monitoring.read",
+  "/platform/support": "support.read",
+  "/platform/organizations": "organizations.read",
+};
+
+const PREFIX_PLATFORM_CAPABILITIES: ReadonlyArray<{
+  prefix: string;
+  anyOf: readonly PlatformCapability[];
+}> = [
+  { prefix: "/platform/organizations/", anyOf: ["organizations.details"] },
+  { prefix: "/platform/catalogs/import", anyOf: ["catalogs.import", "templates.import"] },
+  { prefix: "/platform/catalogs", anyOf: ["catalogs.read", "templates.read"] },
+  { prefix: "/platform/audit", anyOf: ["audit.read"] },
+];
+
 export function canAccessPlatformRoute(access: PlatformAccess, pathname: string): boolean {
-  const can = (capability: PlatformCapability) => access.capabilities.includes(capability);
   if (!access.isOperator) return false;
   const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  if (normalizedPath === "/platform/security") return true;
-  if (normalizedPath === "/platform/operators") return can("operators.read");
-  if (normalizedPath === "/platform/integrations") return can("integrations.read");
-  if (normalizedPath === "/platform/fiscal-jobs") return can("integrations.read");
-  if (normalizedPath === "/platform/monitoring") return can("monitoring.read");
-  if (normalizedPath === "/platform/support") return can("support.read");
-  if (normalizedPath.startsWith("/platform/organizations/")) return can("organizations.details");
-  if (normalizedPath === "/platform/organizations") return can("organizations.read");
-  if (normalizedPath.startsWith("/platform/catalogs/import")) return can("catalogs.import") || can("templates.import");
-  if (normalizedPath.startsWith("/platform/catalogs")) return can("catalogs.read") || can("templates.read");
-  if (normalizedPath.startsWith("/platform/audit")) return can("audit.read");
-  return normalizedPath === "/platform";
+  if (normalizedPath === "/platform/security" || normalizedPath === "/platform") return true;
+  const exactCap = EXACT_PLATFORM_CAPABILITIES[normalizedPath];
+  if (exactCap) return access.capabilities.includes(exactCap);
+  const prefixRule = PREFIX_PLATFORM_CAPABILITIES.find((r) => normalizedPath.startsWith(r.prefix));
+  if (prefixRule) return prefixRule.anyOf.some((cap) => access.capabilities.includes(cap));
+  return false;
 }
