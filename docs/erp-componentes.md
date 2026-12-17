@@ -13,7 +13,7 @@ LiftGo ERP es una aplicación web full-stack con renderizado en el servidor (SSR
 | Capa | Tecnología / Paquete | Versión / Rol en LiftGo |
 | :--- | :--- | :--- |
 | **UI y Lenguaje** | React, TypeScript | React `19.3.1`, TypeScript `6.0.3` |
-| **Bundler y SSR** | Vite, Nitro, TanStack Start | Vite `8.3.8` (`@lovable.dev/vite-tanstack-config`), Nitro (`cloudflare-module`), `@tanstack/react-start` |
+| **Bundler y SSR** | Vite, Nitro, TanStack Start | Vite `8.4.4` (`@lovable.dev/vite-tanstack-config`), Nitro (`cloudflare-module`), `@tanstack/react-start` |
 | **Enrutamiento** | TanStack Router | `@tanstack/react-router` (file-based routing en `src/routes/`, árbol en `src/routeTree.gen.ts`) |
 | **Estado Remoto y Tablas** | TanStack Query v5, Table v9, Virtual | `@tanstack/react-query` (persistencia aislada en `localStorage`), `@tanstack/react-table`, `@tanstack/react-virtual` |
 | **Estilos y UI** | Tailwind CSS v4, Radix UI, Lucide | `@tailwindcss/vite` (tokens en `src/styles.css`), `shadcn/ui` (`src/components/ui/`), `sonner`, `next-themes` |
