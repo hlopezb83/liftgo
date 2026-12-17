@@ -56,4 +56,19 @@ describe("computeInvoiceFlags · Fix 8.2 pagos con cancelación SAT pendiente", 
     expect(f.showPaymentBtn).toBe(true);
     expect(f.paymentBlockedByPendingCancellation).toBe(false);
   });
+
+  it("motivo previo conservado con cancellation_requested_at resuelto y estado none no bloquea", () => {
+    const f = computeInvoiceFlags(
+      inv({
+        cancellation_status: "none",
+        cancellation_motive: "02",
+        cancellation_requested_at: "2026-12-01T10:00:00Z",
+      }),
+      "stamped",
+      null,
+    );
+    expect(f.isPendingCancel).toBe(false);
+    expect(f.showPaymentBtn).toBe(true);
+    expect(f.paymentBlockedByPendingCancellation).toBe(false);
+  });
 });

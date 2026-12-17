@@ -27,12 +27,12 @@ export const INVOICE_PAGE_SIZE = 100;
 const INVOICE_COLUMNS: string = 
   "id, invoice_number, folio, serie, customer_id, customer_name, booking_id, quote_id, " +
   "status, cfdi_status, cfdi_uuid, cfdi_pdf_url, cfdi_xml_url, cfdi_xml, cfdi_error_message, cfdi_xml_pending, " +
-  "cancellation_status, cancellation_motive, cancellation_reason, cancelled_at, substitution_uuid, " +
+  "cancellation_status, cancellation_motive, cancellation_reason, cancellation_requested_at, cancelled_at, substitution_uuid, " +
   "acuse_pdf_url, acuse_xml_url, facturapi_invoice_id, facturapi_env, stamping_attempts, " +
   "stamp_variance, stamp_variance_checked_at, invoice_type, forma_pago, metodo_pago, uso_cfdi, " +
   "moneda, tipo_cambio, global_months, global_periodicity, global_year, " +
   "receptor_rfc, receptor_razon_social, receptor_regimen_fiscal, receptor_domicilio_fiscal_cp, " +
-  "line_items, subtotal, tax_rate, tax_amount, total, notes, version, " +
+  "line_items, subtotal, tax_rate, tax_amount, total, notes, version, organization_id, " +
   "billing_period_start, billing_period_end, issued_at, due_date, paid_at, " +
   "e2e_scope, is_e2e, created_at, updated_at";
 // Sin `cfdi_xml` ni `line_items`. Suficiente para render de listas + filtros.

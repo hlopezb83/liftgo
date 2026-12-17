@@ -20,16 +20,19 @@ interface Props {
   currency: string;
   billCancelled?: boolean;
   reconciliationStatus?: ReconciliationStatus | null;
+  skipReconciliationQuery?: boolean;
 }
 
 function PaymentHeader({
   p,
   currency,
   reconciliationStatus,
+  skipReconciliationQuery = false,
 }: {
   p: SupplierPayment;
   currency: string;
   reconciliationStatus?: ReconciliationStatus | null;
+  skipReconciliationQuery?: boolean;
 }) {
   return (
     <>
@@ -37,7 +40,11 @@ function PaymentHeader({
         <span className="font-medium">{formatDateMty(p.payment_date)}</span>
         <span className="font-mono font-bold">{formatCurrencyWithCode(Number(p.amount), currency)}</span>
       </div>
-      <ReconciliationBadge supplierPaymentId={p.id} status={reconciliationStatus} />
+      <ReconciliationBadge
+        supplierPaymentId={p.id}
+        status={reconciliationStatus}
+        skipQuery={skipReconciliationQuery}
+      />
       <p className="text-muted-foreground">
         {p.payment_method ? PAYMENT_METHOD_LABELS[p.payment_method] ?? p.payment_method : "—"}
         {p.reference && <> · ref. {p.reference}</>}
@@ -62,13 +69,22 @@ export function SupplierPaymentRow({
   currency,
   billCancelled = false,
   reconciliationStatus,
+  skipReconciliationQuery = false,
 }: Props) {
-  const a = useSupplierPaymentActions(p, billId, billCancelled);
+  const a = useSupplierPaymentActions(p, billId, billCancelled, {
+    reconciliationStatus,
+    skipReconciliationQuery,
+  });
   const anyPending = a.reject.isPending || a.reset.isPending || a.deletePayment.isPending;
 
   return (
     <div className="rounded-md border p-2 text-xs space-y-1">
-      <PaymentHeader p={p} currency={currency} reconciliationStatus={reconciliationStatus} />
+      <PaymentHeader
+        p={p}
+        currency={currency}
+        reconciliationStatus={reconciliationStatus}
+        skipReconciliationQuery={skipReconciliationQuery}
+      />
 
       <SupplierPaymentRepSection
         payment={p}

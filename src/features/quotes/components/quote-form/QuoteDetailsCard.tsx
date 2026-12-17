@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import { DatePickerField } from "@/components/forms/DatePickerField";
 import { DateRangePickerField } from "@/components/forms/DateRangePickerField";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,6 @@ import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
 import { resolveValidUntil } from "../../hooks/quoteForm/quoteFormPayload";
 import type { QuoteFormInput, QuoteFormValues } from "../../lib/quoteFormSchema";
 import type { DateRange } from "react-day-picker";
-import type { UseFormReturn } from "react-hook-form";
 
 type QuoteForm = UseFormReturn<QuoteFormInput, unknown, QuoteFormValues>;
 
@@ -27,8 +27,10 @@ export function QuoteDetailsCard({ form, isRental }: Props) {
   const toId = useFormErrorTarget("dateRange.to");
   const dateErrors = form.formState.errors.dateRange;
   // A5-02: sólo hay TC cuando la cotización no es en pesos.
-  const currency = form.watch("currency");
-  const tipoCambio = form.watch("tipoCambio");
+  const [currency = "MXN", tipoCambio = 1] = useWatch({
+    control: form.control,
+    name: ["currency", "tipoCambio"],
+  });
   const hasSavedValidRate =
     typeof tipoCambio === "number" && Number.isFinite(tipoCambio) && tipoCambio > 0 && tipoCambio !== 1;
   const banxicoFx = useEffectiveExchangeRate({

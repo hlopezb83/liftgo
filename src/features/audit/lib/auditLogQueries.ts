@@ -29,6 +29,8 @@ const LIST_SELECT =
   "old_quote:old_data->>quote_number, old_delivery:old_data->>delivery_number, old_desc:old_data->>description, " +
   "old_full:old_data->>full_name, old_email:old_data->>email, old_role:old_data->>role";
 
+const ENTITY_HISTORY_SELECT = `${LIST_SELECT}, old_data, new_data`;
+
 const DETAIL_SELECT =
   "id, table_name, record_id, action, old_data, new_data, changed_fields, user_id, created_at";
 
@@ -38,9 +40,11 @@ export const auditLogsQueries = defineEntityQueries<"audit-logs", AuditLog[], ne
     list: (filter) => async () => {
       const filters = readAuditLogFilters(filter);
 
+      const selectCols = filters.record_id ? ENTITY_HISTORY_SELECT : LIST_SELECT;
+
       let query = supabase
         .from("audit_logs")
-        .select(LIST_SELECT)
+        .select(selectCols)
         .order("created_at", { ascending: false })
         // N3-01: limit+1 como los demás hooks — ListTruncationNotice exige
         // la fila extra para no dar falso positivo con exactamente 500 logs.
@@ -65,6 +69,8 @@ export const auditLogsQueries = defineEntityQueries<"audit-logs", AuditLog[], ne
         created_at: string;
         source: AuditSource | null;
         is_e2e: boolean | null;
+        old_data?: unknown;
+        new_data?: unknown;
       }>>();
       if (error) throw error;
 
@@ -73,6 +79,12 @@ export const auditLogsQueries = defineEntityQueries<"audit-logs", AuditLog[], ne
         table_name: row.table_name,
         record_id: row.record_id,
         action: row.action,
+        ...(filters.record_id
+          ? {
+              old_data: normalizeJson(row.old_data),
+              new_data: normalizeJson(row.new_data),
+            }
+          : {}),
         changed_fields: row.changed_fields,
         user_id: row.user_id,
         created_at: row.created_at,

@@ -151,3 +151,29 @@ Deno.test("classify: error al resolver la empresa responde 503 (fail-closed)", a
   assertEquals(res.status, 503);
   assertStrictEquals(aiCalls.n, 0);
 });
+
+Deno.test("classify: JSON malformado responde 400 sin lanzar 500", async () => {
+  const mock = buildSupabaseMock({
+    selects: {
+      organizations: { data: [{ id: ORG_A, is_active: true }], error: null },
+      organization_memberships: {
+        data: [{ organization_id: ORG_A, member_type: "internal" }],
+        error: null,
+      },
+    },
+  });
+  const aiCalls = { n: 0 };
+  const badReq = new Request("https://example.com/classify-feedback-report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{invalid-json",
+  });
+
+  const res = await handleClassifyFeedbackReport(
+    badReq,
+    buildDeps(mock, aiCalls),
+  );
+
+  assertEquals(res.status, 400);
+  assertStrictEquals(aiCalls.n, 0);
+});
