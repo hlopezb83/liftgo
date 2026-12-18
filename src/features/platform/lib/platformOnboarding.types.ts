@@ -1,26 +1,22 @@
 import { z } from "zod";
 
-export const platformOnboardingInputSchema = z
-  .object({
-    request_id: z.uuid(),
-    name: z.string().trim().min(2).max(120),
-    slug: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .regex(/^[a-z0-9][a-z0-9-]{1,62}$/),
-    admin_email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-    admin_full_name: z.string().trim().min(1).max(200),
-  })
-  .strict();
-export const platformOnboardingRequestSchema = z
-  .object({ request_id: z.uuid() })
-  .strict();
-export const platformOnboardingPageInputSchema = z
-  .object({
-    offset: z.number().int().min(0).max(100_000).default(0),
-  })
-  .strict();
+export const platformOnboardingInputSchema = z.strictObject({
+  request_id: z.uuid(),
+  name: z.string().trim().min(2).max(120),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9-]{1,62}$/),
+  admin_email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  admin_full_name: z.string().trim().min(1).max(200),
+});
+export const platformOnboardingRequestSchema = z.strictObject({
+  request_id: z.uuid(),
+});
+export const platformOnboardingPageInputSchema = z.strictObject({
+  offset: z.number().int().min(0).max(100_000).default(0),
+});
 export const platformOnboardingJobSchema = z.object({
   request_id: z.uuid(),
   organization_id: z.uuid(),

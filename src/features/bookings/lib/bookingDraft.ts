@@ -8,13 +8,13 @@ const civilDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
 });
 const referenceId = z.union([z.literal(""), z.uuid()]);
 // Explicit allowlist. Free-form name/contact stay in memory, never localStorage.
-export const bookingDraftSchema = z.object({
+export const bookingDraftSchema = z.strictObject({
   forklift_id: referenceId,
   customer_id: referenceId,
   from: civilDate.optional(),
   to: civilDate.optional(),
   recurring_billing: z.boolean(),
-}).strict();
+});
 export type BookingDraftValues = z.infer<typeof bookingDraftSchema>;
 export const emptyBookingForm = (): BookingFormData => ({
   forklift_id: "", customer_id: "", customer_name: "", customer_contact: "",

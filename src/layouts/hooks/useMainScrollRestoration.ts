@@ -68,7 +68,6 @@ export function useMainScrollRestoration(ref: RefObject<HTMLElement | null>) {
     if (!el) return;
     // React Compiler advierte por mutar `ref.current`, pero acá el ref apunta al
     // DOM (<main>) y la mutación es sobre el nodo, no sobre el objeto ref.
-    // eslint-disable-next-line react-compiler/react-compiler
     el.scrollTop = navType === "POP" ? (scrollByKey.get(locationKey) ?? 0) : 0;
   }, [ref, locationKey, navType]);
 }

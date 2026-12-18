@@ -44,9 +44,9 @@ export function ChangelogEntryCard({ entry, expanded, onToggle, highlighted }: P
               aria-controls={`detail-${entry.version}`}
             >
               {expanded ? (
-                <ChevronDownIcon className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
+                <ChevronDownIcon className="h-4 w-4 mt-1 text-muted-foreground shrink-0" />
               ) : (
-                <ChevronRightIcon className="h-4 w-4 mt-1 text-muted-foreground flex-shrink-0" />
+                <ChevronRightIcon className="h-4 w-4 mt-1 text-muted-foreground shrink-0" />
               )}
               <div className="flex-1 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
