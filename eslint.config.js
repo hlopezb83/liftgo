@@ -1,9 +1,9 @@
 import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
-import reactCompiler from "eslint-plugin-react-compiler";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import importPlugin from "eslint-plugin-import-x";
 import playwright from "eslint-plugin-playwright";
@@ -74,7 +74,7 @@ const SERVER_ONLY_IMPORT_RESTRICTION = {
   message: "No importes módulos `.server` estáticamente en `*.functions.ts`; usa `await import(...)` dentro de `.handler()` o `import type`.",
 };
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       "dist",
@@ -109,7 +109,6 @@ export default tseslint.config(
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
-      "react-compiler": reactCompiler,
       "jsx-a11y": jsxA11y,
       "import-x": importPlugin,
       liftgo: guardrails,
@@ -130,7 +129,6 @@ export default tseslint.config(
         ],
         pathGroupsExcludedImportTypes: ["builtin"],
       }],
-      "react-compiler/react-compiler": "warn",
       "react-refresh/only-export-components": ["warn", {
         allowConstantExport: true,
         allowExportNames: ["meta", "loader", "action", "links", "headers", "handle"],
