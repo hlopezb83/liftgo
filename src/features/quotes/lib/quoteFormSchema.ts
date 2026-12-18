@@ -109,11 +109,11 @@ const historicalQuoteFormSchema = z.object({
   }
 
   if (val.includeLogistics && val.logisticsCost <= 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["logisticsCost"], message: "Ingresa el costo logístico" });
+    ctx.addIssue({ code: "custom", path: ["logisticsCost"], message: "Ingresa el costo logístico" });
   }
 
   if (val.includeInsurance && val.insuranceCost <= 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["insuranceCost"], message: "Ingresa el costo del seguro" });
+    ctx.addIssue({ code: "custom", path: ["insuranceCost"], message: "Ingresa el costo del seguro" });
   }
 
   // A5-02 + FIX-7 (ronda 3): moneda foránea exige tipo de cambio real. Regla
@@ -122,7 +122,7 @@ const historicalQuoteFormSchema = z.object({
   // propagaba paridad ficticia a la reserva y a la facturación recurrente.
   if (val.currency !== "MXN" && (!(val.tipoCambio > 0) || val.tipoCambio === 1)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["tipoCambio"],
       message: "Captura el tipo de cambio real (no puede ser 0 ni 1) para moneda distinta de MXN",
     });
@@ -156,7 +156,7 @@ function isPristineRental(l: z.infer<typeof rentalLineBase>): boolean {
 
 function refineRentalLines(lines: z.infer<typeof rentalLineBase>[], ctx: z.RefinementCtx): void {
   if (lines.filter((l) => !isPristineRental(l)).length === 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["rentalLines"], message: "Agrega al menos una partida" });
+    ctx.addIssue({ code: "custom", path: ["rentalLines"], message: "Agrega al menos una partida" });
   }
   lines.forEach((line, i) => {
     if (isPristineRental(line)) return;
@@ -167,7 +167,7 @@ function refineRentalLines(lines: z.infer<typeof rentalLineBase>[], ctx: z.Refin
 function refineSaleLines(lines: z.infer<typeof saleLineBase>[], ctx: z.RefinementCtx): void {
   const isPristine = (l: z.infer<typeof saleLineBase>) => l.modelId === "" && l.unitPrice === 0;
   if (lines.filter((l) => !isPristine(l)).length === 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["saleLines"], message: "Agrega al menos una partida" });
+    ctx.addIssue({ code: "custom", path: ["saleLines"], message: "Agrega al menos una partida" });
   }
   lines.forEach((line, i) => {
     if (isPristine(line)) return;
@@ -177,13 +177,13 @@ function refineSaleLines(lines: z.infer<typeof saleLineBase>[], ctx: z.Refinemen
 
 function refineDateRange(range: { from?: Date; to?: Date } | undefined, ctx: z.RefinementCtx): void {
   if (!range?.from) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateRange", "from"], message: "Selecciona la fecha de inicio" });
+    ctx.addIssue({ code: "custom", path: ["dateRange", "from"], message: "Selecciona la fecha de inicio" });
   }
   if (!range?.to) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateRange", "to"], message: "Selecciona la fecha final" });
+    ctx.addIssue({ code: "custom", path: ["dateRange", "to"], message: "Selecciona la fecha final" });
   }
   if (range?.from && range.to && range.to < range.from) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateRange", "to"], message: "La fecha final debe ser igual o posterior a la inicial" });
+    ctx.addIssue({ code: "custom", path: ["dateRange", "to"], message: "La fecha final debe ser igual o posterior a la inicial" });
   }
 }
 
@@ -202,7 +202,7 @@ function checkValidUntil(validUntil: Date | null | undefined, rentalEnd: Date | 
   if (!validUntil) return;
   const vu = atMidnight(validUntil);
   const issue = (message: string) =>
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validUntil"], message });
+    ctx.addIssue({ code: "custom", path: ["validUntil"], message });
   if (vu < atMidnight(nowMty())) {
     issue("La fecha de vigencia no puede estar en el pasado");
     return;

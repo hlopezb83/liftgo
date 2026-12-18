@@ -13,7 +13,7 @@ function validateInsuranceExpiry(value: string | undefined, ctx: z.RefinementCtx
   const expiryYear = Number(value.slice(0, 4));
   if (!Number.isFinite(expiryYear) || expiryYear < 2000 || expiryYear > 2100) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["insurance_expiry"],
       message: "Vigencia del seguro debe estar entre los años 2000 y 2100",
     });
@@ -45,20 +45,20 @@ export const forkliftFormSchema = z
     if (data.year) {
       const y = Number(data.year);
       if (!Number.isInteger(y) || y < 1980 || y > CURRENT_YEAR + 1) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["year"], message: `Año debe estar entre 1980 y ${CURRENT_YEAR + 1}` });
+        ctx.addIssue({ code: "custom", path: ["year"], message: `Año debe estar entre 1980 y ${CURRENT_YEAR + 1}` });
       }
     }
     validateInsuranceExpiry(data.insurance_expiry, ctx);
     if (data.capacity_kg) {
       const n = Number(data.capacity_kg);
       if (!Number.isFinite(n) || n <= 0 || n > 100_000) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["capacity_kg"], message: "Capacidad debe ser mayor a 0 y ≤ 100,000 kg" });
+        ctx.addIssue({ code: "custom", path: ["capacity_kg"], message: "Capacidad debe ser mayor a 0 y ≤ 100,000 kg" });
       }
     }
     if (data.mast_height_m) {
       const n = Number(data.mast_height_m);
       if (!Number.isFinite(n) || n <= 0 || n > 20) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["mast_height_m"], message: "Altura debe ser mayor a 0 y ≤ 20 m" });
+        ctx.addIssue({ code: "custom", path: ["mast_height_m"], message: "Altura debe ser mayor a 0 y ≤ 20 m" });
       }
     }
     (
@@ -74,11 +74,11 @@ export const forkliftFormSchema = z
       if (!val) return;
       const n = Number(val);
       if (!Number.isFinite(n)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: `${field}: número inválido` });
+        ctx.addIssue({ code: "custom", path: [field], message: `${field}: número inválido` });
         return;
       }
-      if (n < 0) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "No puede ser negativo" });
-      if (n > max) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "Excede el máximo permitido" });
+      if (n < 0) ctx.addIssue({ code: "custom", path: [field], message: "No puede ser negativo" });
+      if (n > max) ctx.addIssue({ code: "custom", path: [field], message: "Excede el máximo permitido" });
     });
   });
 
