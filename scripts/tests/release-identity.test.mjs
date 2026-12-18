@@ -6,6 +6,7 @@ import {
   readFile,
   writeFile,
   rm,
+  stat,
   symlink,
 } from "node:fs/promises";
 import os from "node:os";
@@ -17,7 +18,7 @@ import {
   SOURCE_FILES,
   assertReleaseIdentity,
 } from "../release-identity.mjs";
-import { prepareBuildIdentity } from "../gen-version.mjs";
+import { generateVersion, prepareBuildIdentity } from "../gen-version.mjs";
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "liftgo-identity-"));
@@ -228,4 +229,32 @@ test("direct build fails closed for an invalid changelog or missing detail", asy
   await assert.rejects(prepareBuildIdentity(root), /ENOENT/);
   await writeFile(path.join(root, "public/changelog.json"), "[]");
   await assert.rejects(prepareBuildIdentity(root), /changelog inválido/);
+});
+
+test("generateVersion is idempotent when inputs are unchanged and rewrites on source edit", async (t) => {
+  const root = await buildFixture(t);
+  const versionPath = path.join(root, "public/version.json");
+  const recentPath = path.join(root, "public/changelog-recent.json");
+
+  const first = await generateVersion(root);
+  const firstVersionStat = await stat(versionPath);
+  const firstRecentStat = await stat(recentPath);
+
+  await new Promise((r) => setTimeout(r, 25));
+
+  const second = await generateVersion(root);
+  const secondVersionStat = await stat(versionPath);
+  const secondRecentStat = await stat(recentPath);
+
+  assert.equal(second.generatedAt, first.generatedAt);
+  assert.equal(second.sourceSha256, first.sourceSha256);
+  assert.equal(secondVersionStat.mtimeMs, firstVersionStat.mtimeMs);
+  assert.equal(secondRecentStat.mtimeMs, firstRecentStat.mtimeMs);
+
+  await writeFile(path.join(root, "src/money.ts"), "updated source");
+  const third = await generateVersion(root);
+  const written = JSON.parse(await readFile(versionPath, "utf8"));
+  assert.notEqual(third.sourceSha256, first.sourceSha256);
+  assert.equal(written.sourceSha256, third.sourceSha256);
+  assert.equal(written.generatedAt, third.generatedAt);
 });

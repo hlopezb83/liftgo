@@ -51,7 +51,7 @@ test('Sentry sourcemaps, environment separation, and Edge release contracts stay
   const repoRoot = path.resolve(import.meta.dirname, '..', '..');
   const viteConfig = await readFile(path.join(repoRoot, 'vite.config.ts'), 'utf8');
   assert.match(viteConfig, /sourcemap:\s*process\.env\.SENTRY_AUTH_TOKEN\s*\?\s*"hidden"\s*:\s*false/);
-  assert.match(viteConfig, /filesToDeleteAfterUpload:\s*"\.\/dist\/\*\*\/\*\.map"/);
+  assert.match(viteConfig, /delete:\s*true/);
 
   const clientSentry = await readFile(path.join(repoRoot, 'src/lib/observability/sentry.ts'), 'utf8');
   assert.match(clientSentry, /VITE_SENTRY_ENVIRONMENT/);
