@@ -120,8 +120,9 @@ function pdfQueueEvents(): Plugin {
 
 // TanStack Start ships SSR, so dependency-level RSC directives are informational.
 const nitroHooks: NitroConfig["hooks"] = {
-  "rollup:before"(_nitro, config) {
-    const bundler = config as RolldownConfig;
+  "build:config"(_nitro, buildConfig) {
+    const bundler = (buildConfig.rolldown ?? buildConfig.rollup) as RolldownConfig | undefined;
+    if (!bundler) return;
     const output = bundler.output;
     if (output?.codeSplitting && output.inlineDynamicImports === false) {
       delete output.inlineDynamicImports;
@@ -221,7 +222,7 @@ const lovableConfig = defineConfig({
           },
           sourcemaps: {
             assets: "./dist/**",
-            filesToDeleteAfterUpload: "./dist/**/*.map",
+            delete: true,
           },
           telemetry: false,
         }),

@@ -42,17 +42,37 @@ export async function generateVersion(root) {
     throw new Error("description o changes inválidos");
   }
   const sourceSha256 = await sourceIdentity(root);
-  const generatedAt = new Date().toISOString();
-  await writeFile(
-    outPath,
-    JSON.stringify({ version, generatedAt, sourceSha256 }, null, 2) + "\n",
-    "utf8",
-  );
-  await writeFile(
-    recentPath,
-    JSON.stringify(arr.slice(0, RECENT_COUNT)) + "\n",
-    "utf8",
-  );
+  let generatedAt;
+  try {
+    const existing = JSON.parse(await readFile(outPath, "utf8"));
+    if (
+      existing?.version === version &&
+      existing?.sourceSha256 === sourceSha256 &&
+      typeof existing?.generatedAt === "string"
+    ) {
+      generatedAt = existing.generatedAt;
+    }
+  } catch {
+    // Ausente o corrupto: se regenera el manifiesto.
+  }
+  if (!generatedAt) {
+    generatedAt = new Date().toISOString();
+    await writeFile(
+      outPath,
+      JSON.stringify({ version, generatedAt, sourceSha256 }, null, 2) + "\n",
+      "utf8",
+    );
+  }
+  const recentPayload = JSON.stringify(arr.slice(0, RECENT_COUNT)) + "\n";
+  let existingRecent = null;
+  try {
+    existingRecent = await readFile(recentPath, "utf8");
+  } catch {
+    // Ausente: se escribe el recorte reciente.
+  }
+  if (existingRecent !== recentPayload) {
+    await writeFile(recentPath, recentPayload, "utf8");
+  }
   return { version, generatedAt, sourceSha256, recentCount: Math.min(RECENT_COUNT, arr.length) };
 }
 
