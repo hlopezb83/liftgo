@@ -67,7 +67,6 @@ vi.mock("recharts", () => {
     YAxis: C,
     Tooltip: C,
     CartesianGrid: C,
-    ResponsiveContainer: C,
   };
 });
 vi.mock(

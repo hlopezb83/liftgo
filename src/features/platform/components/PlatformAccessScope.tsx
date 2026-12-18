@@ -11,7 +11,7 @@ export function PlatformAccessScope({ access, children }: { access: PlatformAcce
     void client.cancelQueries();
     client.clear();
   }, [client]);
-  return <PlatformAccessContext.Provider value={access}>
+  return <PlatformAccessContext value={access}>
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  </PlatformAccessContext.Provider>;
+  </PlatformAccessContext>;
 }

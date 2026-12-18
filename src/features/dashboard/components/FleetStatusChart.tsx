@@ -1,4 +1,4 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, Tooltip } from "recharts";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { PieChart as PieChartIcon, ChartIcon } from "@/components/icons";
 import { ReportChartCard } from "./ReportChartCard";
@@ -26,23 +26,21 @@ export function FleetStatusChart({ data }: FleetStatusChartProps) {
       {data.length > 0 ? (
         <div className="flex flex-col md:flex-row md:items-center gap-4">
           <div className="relative flex-1 min-w-0">
-            <ResponsiveContainer width="100%" height={220}>
-              <PieChart>
-                <Pie
-                  data={data}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={64}
-                  outerRadius={92}
-                  dataKey="value"
-                  paddingAngle={4}
-                  stroke="none"
-                >
-                  {data.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+            <PieChart responsive style={{ width: "100%", height: 220 }}>
+              <Pie
+                data={data}
+                cx="50%"
+                cy="50%"
+                innerRadius={64}
+                outerRadius={92}
+                dataKey="value"
+                paddingAngle={4}
+                stroke="none"
+              >
+                {data.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              </Pie>
+              <Tooltip />
+            </PieChart>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-2xl font-bold tabular-nums leading-none">{total}</span>
               <span className="text-2xs text-muted-foreground uppercase tracking-wider mt-1">Equipos</span>

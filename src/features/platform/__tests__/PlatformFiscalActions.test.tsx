@@ -11,9 +11,9 @@ import type { FiscalJob } from "../lib/platformFiscalJobs.types";
 const job = { ...fiscalJob, configurationVerified: true, modeAtEnqueue: "test" as const, state: { ...fiscalJob.state, status: "exhausted" as const } };
 function setup(canAct = true, currentJob: FiscalJob = job) {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={cache}><PlatformAccessContext.Provider value={{ isOperator: true, profile: "support", revision: "1",
+  render(<QueryClientProvider client={cache}><PlatformAccessContext value={{ isOperator: true, profile: "support", revision: "1",
     capabilities: canAct ? ["integrations.read", "integrations.retry"] : ["integrations.read"] }}>
-    <PlatformFiscalJobActions job={currentJob} /></PlatformAccessContext.Provider></QueryClientProvider>);
+    <PlatformFiscalJobActions job={currentJob} /></PlatformAccessContext></QueryClientProvider>);
   return cache;
 }
 describe("acciones de plataforma sin duplicar solicitudes ni activar formularios", () => {

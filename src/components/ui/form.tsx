@@ -36,9 +36,9 @@ const FormField = <
   ...props
 }: ControllerProps<TFieldValues, TName, TTransformedValues>) => {
   return (
-    <FormFieldContext.Provider value={{ name: props.name }}>
+    <FormFieldContext value={{ name: props.name }}>
       <Controller {...props} />
-    </FormFieldContext.Provider>
+    </FormFieldContext>
   );
 };
 
@@ -95,9 +95,9 @@ const FormItem = ({ className, ref, ...props }: HTMLAttributes<HTMLDivElement> &
     const errorTargetId = useFormErrorTarget(name);
 
     return (
-      <FormItemContext.Provider value={{ id }}>
+      <FormItemContext value={{ id }}>
         <div ref={ref} id={errorTargetId} tabIndex={errorTargetId ? -1 : undefined} className={cn("space-y-2", className)} {...props} />
-      </FormItemContext.Provider>
+      </FormItemContext>
     );
   };
 FormItem.displayName = "FormItem";
