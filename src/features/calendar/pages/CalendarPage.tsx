@@ -97,7 +97,7 @@ export default function CalendarPage() {
   // Tanda 3 P1-6: precomputamos endingSoon en useMemo. Antes se calculaba
   // `parseISO` en cada render sobre hasta ~2000 bookings; ahora sólo cuando
   // cambia el dataset o el día actual.
-  const todayTs = useMemo(() => parseISO(todayYmd).getTime(), [todayYmd]);
+  const todayTs = parseISO(todayYmd).getTime();
   const endingSoon = useMemo(() => endingSoonBookings(currentBookings, todayTs), [currentBookings, todayTs]);
 
   // Combina los estados de las consultas para mantener la orquestación legible.

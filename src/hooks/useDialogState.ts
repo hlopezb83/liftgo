@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 
 /**
  * Generic helper that consolidates the common "selected entity acts as both
@@ -13,11 +13,11 @@ import { useState, useCallback } from "react";
 export function useDialogState<T = unknown>() {
   const [selected, setSelected] = useState<T | null>(null);
 
-  const open = useCallback((value: T) => setSelected(value), []);
-  const close = useCallback(() => setSelected(null), []);
-  const onOpenChange = useCallback((isOpen: boolean) => {
+  const open = (value: T) => setSelected(value);
+  const close = () => setSelected(null);
+  const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) setSelected(null);
-  }, []);
+  };
 
   return {
     selected,
@@ -34,7 +34,7 @@ export function useDialogState<T = unknown>() {
  */
 export function useToggleDialog(initial = false) {
   const [open, setOpen] = useState(initial);
-  const openDialog = useCallback(() => setOpen(true), []);
-  const closeDialog = useCallback(() => setOpen(false), []);
+  const openDialog = () => setOpen(true);
+  const closeDialog = () => setOpen(false);
   return { open, setOpen, openDialog, closeDialog };
 }

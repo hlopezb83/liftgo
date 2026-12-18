@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiftgoTable } from "@/components/dataTable/v2";
 import { KpiTile } from "@/components/domain/KpiTile";
 import { SearchBar } from "@/components/forms/SearchBar";
@@ -24,7 +24,7 @@ function useInventoryDetailFocus() {
   const listRef = useRef<HTMLDivElement>(null);
   const selectedId = useRef<string | null>(null);
   const skipRestore = useRef(false);
-  const restoreFocus = useCallback((event: Event) => {
+  const restoreFocus = (event: Event) => {
     if (skipRestore.current) {
       skipRestore.current = false;
       event.preventDefault();
@@ -38,7 +38,7 @@ function useInventoryDetailFocus() {
     if (!target?.isConnected || target.getClientRects().length === 0) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-  }, []);
+  };
   return {
     listRef,
     rememberSelection: (id: string) => { selectedId.current = id; },

@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { memo } from "react";
 import { InfoAlertIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -107,7 +106,7 @@ export function StaleRateNotice({
   );
 }
 
-const LineRow = memo(function LineRow({
+function LineRow({
   line,
   selected,
   onToggle,
@@ -160,7 +159,7 @@ const LineRow = memo(function LineRow({
       )}
     </div>
   );
-});
+}
 
 export function CustomerGroup({
   customer,

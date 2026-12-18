@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 // ---------------------------------------------------------------------------
 // Skeletons semánticos por tipo de ruta.
@@ -119,7 +119,7 @@ export const PageFallback = () => {
     return () => window.clearTimeout(t);
   }, []);
 
-  const Skeleton = useMemo(() => pickSkeleton(pathname), [pathname]);
+  const Skeleton = pickSkeleton(pathname);
 
   return (
     <div className="relative">

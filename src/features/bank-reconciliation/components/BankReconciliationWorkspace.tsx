@@ -51,7 +51,7 @@ export function BankReconciliationWorkspace({
     if (activeLine) focusLineId.current = activeLine.id;
   }, [activeLine]);
 
-  const restoreRowFocus = useCallback((event: Event) => {
+  const restoreRowFocus = (event: Event) => {
     const marker = Array.from(tableRef.current?.querySelectorAll<HTMLElement>("[data-bank-line-id]") ?? [])
       .find((node) => node.dataset.bankLineId === focusLineId.current);
     const row = marker?.closest("tr");
@@ -62,7 +62,7 @@ export function BankReconciliationWorkspace({
     if (!target?.isConnected || target.getClientRects().length === 0) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-  }, []);
+  };
 
   // Si la línea activa deja de ser visible (cambio de pestaña/búsqueda), `activeLine`
   // queda en null por derivación: no hace falta sincronizar estado con un efecto.
@@ -99,9 +99,9 @@ export function BankReconciliationWorkspace({
     return () => window.removeEventListener("keydown", onKey);
   }, [moveActive]);
 
-  const handleDone = useCallback(() => {
+  const handleDone = () => {
     setActiveId(null);
-  }, []);
+  };
 
   const table = (
     <BankStatementLinesTable

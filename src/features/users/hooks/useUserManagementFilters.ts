@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { UserRow } from "./useUserManagement";
 
 export type UserAccountTab = "internal" | "customers";
@@ -8,12 +8,12 @@ export function useUserManagementFilters(users: UserRow[] | undefined) {
   const [filterRole, setFilterRole] = useState<string>("all");
   const [accountTab, setAccountTabState] = useState<UserAccountTab>("internal");
 
-  const setAccountTab = useCallback((next: UserAccountTab) => {
+  const setAccountTab = (next: UserAccountTab) => {
     setAccountTabState(next);
     if (next === "customers") {
       setFilterRole("all");
     }
-  }, []);
+  };
 
   const { internalCount, customerCount } = useMemo(() => {
     let internal = 0;

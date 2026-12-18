@@ -1,11 +1,11 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useEffectEvent, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { useRecurringInvoiceWorkflow } from "../../hooks/recurring/useRecurringInvoiceWorkflow";
 import { RecurringInvoicesPreviewDialog } from "./RecurringInvoicesPreviewDialog";
 
 const RecurringInvoicesResultDialog = lazy(() => import("./RecurringInvoicesResultDialog")
   .then((module) => ({ default: module.RecurringInvoicesResultDialog })));
 
-const RecurringInvoiceDialogs = memo(function RecurringInvoiceDialogs({ opening }: { opening: number }) {
+const RecurringInvoiceDialogs = function RecurringInvoiceDialogs({ opening }: { opening: number }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
   const { generateRecurring, previewRecurring, resultBookingDetails, openPreview, handleConfirm, handleRetry } =
@@ -14,10 +14,10 @@ const RecurringInvoiceDialogs = memo(function RecurringInvoiceDialogs({ opening 
   useEffect(() => { if (opening > 0) openFromToolbar(); }, [opening]);
 
   const cancelPreview = previewRecurring.cancel;
-  const onPreviewOpenChange = useCallback((open: boolean) => {
+  const onPreviewOpenChange = (open: boolean) => {
     if (!open) cancelPreview();
     setPreviewOpen(open);
-  }, [cancelPreview]);
+  };
 
   return <>
     <RecurringInvoicesPreviewDialog
@@ -42,6 +42,6 @@ const RecurringInvoiceDialogs = memo(function RecurringInvoiceDialogs({ opening 
       />
     </Suspense>}
   </>;
-});
+};
 
 export default RecurringInvoiceDialogs;
