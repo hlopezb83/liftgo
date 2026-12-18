@@ -23,7 +23,7 @@ interface Props {
 }
 
 const schema = z.object({
-  email: z.string().trim().email("Correo electrónico inválido"),
+  email: z.string().trim().pipe(z.email("Correo electrónico inválido")),
 });
 type FormValues = z.input<typeof schema>;
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const platformProfileSchema = z.enum(["root", "organizations", "catalogs", "support", "observer"]);
 export const platformSessionSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   startedAt: z.string(),
   expiresAt: z.string().nullable(),
 });
@@ -14,7 +14,7 @@ export const platformOperatorsInputSchema = z.object({
 });
 export type PlatformOperatorsInput = z.input<typeof platformOperatorsInputSchema>;
 const platformOperatorRowSchema = z.object({
-  id: z.string().uuid(), name: z.string(), email: z.string(),
+  id: z.uuid(), name: z.string(), email: z.string(),
   profile: platformProfileSchema.nullable(),
   revision: z.string().regex(/^[1-9]\d*$/).nullable(),
   eligible: z.boolean(),
@@ -24,7 +24,7 @@ export const platformOperatorsResultSchema = z.object({
   rows: z.array(platformOperatorRowSchema), hasMore: z.boolean(),
 });
 export const platformOperatorChangeSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   profile: platformProfileSchema.nullable(),
   expectedRevision: z.string().regex(/^[1-9]\d*$/).nullable(),
   reason: z.string().trim().min(5).max(500),

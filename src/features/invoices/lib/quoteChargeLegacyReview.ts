@@ -9,20 +9,20 @@ export const legacyClassifications = {
 
 const quantity = z.number().finite().nonnegative();
 const reviewSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   classification: z.enum(["charge", "rental", "not_quote_charge"]),
-  quote_line_id: z.string().uuid().nullable(),
+  quote_line_id: z.uuid().nullable(),
   quantity: quantity.positive().nullable(),
   reason: z.string().min(1),
   evidence: z.string().min(1),
-  actor_id: z.string().uuid(),
+  actor_id: z.uuid(),
   created_at: z.string().min(1),
 });
 const historySchema = reviewSchema.extend({
   reversed_at: z.string().nullable(),
   reversal_reason: z.string().nullable(),
   reversal_evidence: z.string().nullable(),
-  reversed_by: z.string().uuid().nullable(),
+  reversed_by: z.uuid().nullable(),
 });
 const lineSchema = z.object({
   line_index: z.number().int().nonnegative(),
@@ -35,7 +35,7 @@ const lineSchema = z.object({
   history: z.array(historySchema),
 });
 const invoiceSchema = z.object({
-  invoice_id: z.string().uuid(),
+  invoice_id: z.uuid(),
   invoice_number: z.string().nullable(),
   status: z.string().nullable(),
   cfdi_status: z.string().nullable(),
@@ -47,11 +47,11 @@ const invoiceSchema = z.object({
 });
 const schema = z.object({
   complete: z.literal(true),
-  quote_id: z.string().uuid(),
+  quote_id: z.uuid(),
   quote_number: z.string(),
   can_reconcile: z.boolean(),
   charges: z.array(z.object({
-    quote_line_id: z.string().uuid(),
+    quote_line_id: z.uuid(),
     line: z.record(z.string(), z.unknown()),
     quoted_quantity: quantity.positive(),
     consumed_quantity: quantity,

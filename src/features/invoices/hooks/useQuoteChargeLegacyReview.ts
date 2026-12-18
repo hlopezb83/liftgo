@@ -17,9 +17,9 @@ export type LegacyReviewInput = {
 };
 export type LegacyReverseInput = { reviewId: string; reason: string; evidence: string; requestKey: string };
 
-const resultSchema = z.object({ complete: z.literal(true), review_id: z.string().uuid(), already_existed: z.boolean() });
+const resultSchema = z.object({ complete: z.literal(true), review_id: z.uuid(), already_existed: z.boolean() });
 function assertComplete(data: unknown, reversal = false) {
-  const schema = reversal ? resultSchema.extend({ reversal_id: z.string().uuid() }) : resultSchema;
+  const schema = reversal ? resultSchema.extend({ reversal_id: z.uuid() }) : resultSchema;
   if (!schema.safeParse(data).success) {
     throw new Error("El servidor no confirmó el resultado. Reintenta la misma solicitud para verificarla sin duplicar la revisión.");
   }

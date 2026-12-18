@@ -28,7 +28,7 @@ const invitePasswordSchema = z
 // v7.226.0 · E2E-N7: validar email antes de invocar la edge function.
 const inviteUserSchema = z.object({
   fullName: z.string().trim().min(1, "El nombre es requerido"),
-  email: z.string().trim().email("Ingresa un correo válido"),
+  email: z.string().trim().pipe(z.email("Ingresa un correo válido")),
   password: z
     .string()
     .refine(
