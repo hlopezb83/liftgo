@@ -57,7 +57,7 @@ export function useRecurringPreviewModel({ open, data, isLoading, isError, onSco
   const [allowStaleRate, setAllowStaleRate] = useState(false);
   const isSelectable = useCallback((l: RecurringPreviewLine) => isLineSelectable(l, allowStaleRate)
     && (!includeFuturePeriods || !!l.previewFingerprint), [allowStaleRate, includeFuturePeriods]);
-  const staleCount = useMemo(() => lines.filter((l) => l.eligible && l.rateWarning).length, [lines]);
+  const staleCount = lines.filter((l) => l.eligible && l.rateWarning).length;
   // R9-18: la unidad seleccionable es reserva + periodo.
   const eligibleIds = useMemo(() => lines.filter(isSelectable).map(recurringLineKey), [lines, isSelectable]);
 
@@ -95,7 +95,7 @@ export function useRecurringPreviewModel({ open, data, isLoading, isError, onSco
   const selectedLines = lines.filter((l) => isSelectable(l) && selected.has(recurringLineKey(l)));
   const totalsLabel = rentalTotalsLabel(selectedLines);
 
-  const toggle = useCallback((id: string) => setSelection((prev) => enforceConsecutiveFutureSelection(toggleRecurringSelection(prev, id), lines)), [lines]);
+  const toggle = (id: string) => setSelection((prev) => enforceConsecutiveFutureSelection(toggleRecurringSelection(prev, id), lines));
 
   const toggleGroup = (groupLines: RecurringPreviewLine[]) => {
     const groupEligibleIds = groupLines.filter(isSelectable).map(recurringLineKey);

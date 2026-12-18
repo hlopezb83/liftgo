@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { CalendarPlus, UndoIcon, ErrorIcon, DocumentIcon, DeleteIcon, RefreshIcon, ChevronDownIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -86,12 +86,12 @@ function MenuAction({ icon, label, blockedReason, pending, destructive, hint, on
  * persistente "Más acciones" (sólo si sigue conectado y visible). */
 function useMoreFocus() {
   const moreRef = useRef<HTMLButtonElement>(null);
-  const focusMore = useCallback((event: Event) => {
+  const focusMore = (event: Event) => {
     const target = moreRef.current;
     if (!target || !target.isConnected || target.disabled || target.getClientRects().length === 0) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-  }, []);
+  };
   return { moreRef, focusMore };
 }
 
@@ -194,12 +194,12 @@ export function BookingActions({ booking, deliveries, transportsLoading, transpo
     : "Tu rol solo puede consultar reservas; pide a un administrador cancelarla";
   const { moreRef, focusMore } = useMoreFocus();
   const extendRef = useRef<HTMLButtonElement>(null);
-  const focusExtend = useCallback((event: Event) => {
+  const focusExtend = (event: Event) => {
     const target = extendRef.current;
     if (!target || !target.isConnected || target.disabled || target.getClientRects().length === 0) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-  }, []);
+  };
 
   const statusChangeDialog = (
     <BookingStatusChangeDialog

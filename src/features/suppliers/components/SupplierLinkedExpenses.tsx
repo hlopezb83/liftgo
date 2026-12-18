@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ComponentType } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { DocumentIcon } from "@/components/icons";
@@ -46,7 +46,7 @@ export function SupplierLinkedExpenses({
   const listRef = useRef<HTMLDivElement>(null);
   const table = useLiftgoTable({ data: expenses, columns, getRowId: (expense) => expense.id,
     initialSorting: [{ id: "expense_date", desc: true }], paginated: false });
-  const restoreFocus = useCallback((event: Event) => {
+  const restoreFocus = (event: Event) => {
     const marker = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-supplier-bill-id]") ?? [])
       .find((node) => node.dataset.supplierBillId === billId);
     const action = marker?.closest("tr")?.querySelector<HTMLElement>("[data-table-row-action]");
@@ -54,7 +54,7 @@ export function SupplierLinkedExpenses({
     if (!target?.isConnected || target.getClientRects().length === 0) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-  }, [billId]);
+  };
 
   return <>
     <Card ref={listRef} role="region" aria-label="Gastos operativos vinculados" tabIndex={-1}>

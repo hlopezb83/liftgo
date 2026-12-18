@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo, useRef, useTransition } from "react";
+import { useEffect, useState, useMemo, useRef, useTransition } from "react";
 import { routeLoaders } from "@/app-routes/routes-config";
 import { UsersIcon, DocumentIcon, BookOpen, DeliveryIcon, InvoiceIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
@@ -159,10 +159,10 @@ export function GlobalSearch({ defaultOpen = false }: { defaultOpen?: boolean } 
     return () => document.removeEventListener("keydown", handler);
   }, []);
 
-  const handleOpenChange = useCallback((next: boolean) => {
+  const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) setInput("");
-  }, []);
+  };
 
   const groups = useMemo(() => {
     const map = new Map<string, SearchNavigationItem[]>();

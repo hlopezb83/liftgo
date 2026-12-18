@@ -61,9 +61,9 @@ function usePaymentApproval(invoiceId: string, intents: PaymentIntent[] | undefi
     setSelection(target);
   }, [invoiceId, enabled, busy]);
 
-  const setSection = useCallback((node: HTMLElement | null) => { sectionRef.current = node; }, []);
+  const setSection = (node: HTMLElement | null) => { sectionRef.current = node; };
 
-  const restoreFocus = useCallback((event: Event) => {
+  const restoreFocus = (event: Event) => {
     const section = sectionRef.current;
     const target = focusTarget.current;
     focusTarget.current = null;
@@ -75,7 +75,7 @@ function usePaymentApproval(invoiceId: string, intents: PaymentIntent[] | undefi
       : undefined;
     action?.focus({ preventScroll: true });
     if (!action || section.ownerDocument.activeElement !== action) section.focus({ preventScroll: true });
-  }, [invoiceId]);
+  };
 
   return { approval, setSection, requestApproval, restoreFocus, clear: () => setSelection(null) };
 }

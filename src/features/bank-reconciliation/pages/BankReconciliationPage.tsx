@@ -1,5 +1,5 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { TablePagination } from "@/components/feedback/TablePagination";
 import { SettingsIcon } from "@/components/icons";
@@ -198,11 +198,11 @@ export default function BankReconciliationPage() {
 
   // Default derivado en render: la primera cuenta activa (o la primera). El usuario puede
   // sobrescribir con el <Select>. Al elegir manualmente, `account` en URL toma precedencia.
-  const account = useMemo(() => {
-    if (!accounts || accounts.length === 0) return null;
-    if (manualAccountId) return accounts.find((a) => a.id === manualAccountId) ?? null;
-    return accounts.find((a) => a.is_active) ?? accounts[0];
-  }, [manualAccountId, accounts]);
+  const account = !accounts || accounts.length === 0
+    ? null
+    : manualAccountId
+      ? accounts.find((a) => a.id === manualAccountId) ?? null
+      : accounts.find((a) => a.is_active) ?? accounts[0];
 
   return (
     <RoleGuard module="Conciliación Bancaria" minAccess="read">
