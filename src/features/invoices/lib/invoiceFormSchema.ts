@@ -5,9 +5,9 @@ import { nowMty } from "@/lib/utils";
 export const lineItemSchema = z
   .object({
     description: z.string().trim().min(1, "Descripción requerida"),
-    quote_line_id: z.string().uuid().optional(),
-    source_quote_id: z.string().uuid().optional(),
-    source_quote_line_id: z.string().uuid().optional(),
+    quote_line_id: z.uuid().optional(),
+    source_quote_id: z.uuid().optional(),
+    source_quote_line_id: z.uuid().optional(),
     line_kind: z.enum(["charge", "rental", "sale", "manual"]).optional(),
     charge_kind: z.enum(["logistics", "insurance"]).optional(),
     quantity: z.number().positive("Cantidad mayor a 0"),

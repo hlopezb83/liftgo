@@ -22,7 +22,7 @@ export const prospectPayloadSchema = z.object({
     (s) => s in STAGE_LABELS,
     "La etapa de venta no es válida. Actualiza los datos para continuar.",
   ),
-  quote_id: z.string().uuid("La cotización seleccionada no es válida. Elige otra cotización.").nullable(),
+  quote_id: z.uuid("La cotización seleccionada no es válida. Elige otra cotización.").nullable(),
 });
 
 export type ProspectFormPayload = z.infer<typeof prospectPayloadSchema>;

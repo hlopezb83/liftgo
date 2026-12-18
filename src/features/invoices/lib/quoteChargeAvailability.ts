@@ -8,14 +8,14 @@ export const CHARGE_FIXED_DISCOUNT_REVIEW = "El cargo tiene un descuento fijo y 
 
 const quantity = z.number().finite().nonnegative();
 const chargeSchema = z.object({
-  quote_line_id: z.string().uuid(),
+  quote_line_id: z.uuid(),
   line: lineItemSchema,
   quoted_quantity: quantity.positive(),
   consumed_quantity: quantity,
   remaining_quantity: quantity,
 });
 const quoteSchema = z.object({
-  quote_id: z.string().uuid(),
+  quote_id: z.uuid(),
   legacy_review_required: z.boolean(),
   lines: z.array(chargeSchema),
 });

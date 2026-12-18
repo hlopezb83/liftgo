@@ -30,7 +30,7 @@ const DOCUMENT_TYPES = Object.keys(ISSUER_DOCUMENT_TABLES) as [
 const inputSchema = z
   .object({
     documentType: z.enum(DOCUMENT_TYPES).optional(),
-    documentId: z.string().uuid().optional(),
+    documentId: z.uuid().optional(),
   })
   .optional();
 
