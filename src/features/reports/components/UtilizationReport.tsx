@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { DownloadIcon, WarnIcon } from "@/components/icons";
@@ -80,22 +80,20 @@ function UtilizationChartCard({ data }: { data: Row[] }) {
       <CardContent>
         <div className="max-h-[26rem] overflow-y-auto pr-1">
           <div style={{ height: `${chartHeight}px` }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }}>
-                <CartesianGrid {...chartGridProps} horizontal={false} />
-                <XAxis type="number" unit="%" domain={[0, 100]} tick={tick} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={isMobile ? 96 : 140}
-                  tick={tick}
-                  interval={0}
-                  tickFormatter={(value: string) => truncateLabel(value, isMobile ? 12 : 18)}
-                />
-                <Tooltip formatter={(val) => `${Number(val)}%`} />
-                <Bar dataKey="utilization" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={16} />
-              </BarChart>
-            </ResponsiveContainer>
+            <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }} responsive style={{ width: "100%", height: "100%" }}>
+              <CartesianGrid {...chartGridProps} horizontal={false} />
+              <XAxis type="number" unit="%" domain={[0, 100]} tick={tick} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={isMobile ? 96 : 140}
+                tick={tick}
+                interval={0}
+                tickFormatter={(value: string) => truncateLabel(value, isMobile ? 12 : 18)}
+              />
+              <Tooltip formatter={(val) => `${Number(val)}%`} />
+              <Bar dataKey="utilization" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={16} />
+            </BarChart>
           </div>
         </div>
       </CardContent>

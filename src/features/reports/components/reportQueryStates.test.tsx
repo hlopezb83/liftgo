@@ -80,7 +80,6 @@ vi.mock("recharts", () => ({
   YAxis: () => null,
   CartesianGrid: () => null,
   Tooltip: () => null,
-  ResponsiveContainer: () => null,
 }));
 vi.mock("@/hooks/useNavigateTransition", () => ({
   useNavigateTransition: () => vi.fn(),

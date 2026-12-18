@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { ExpenseIcon, ChartIcon } from "@/components/icons";
 // Oleada 3 (C-7): formato y grid unificados desde el tema de gráficas.
@@ -66,16 +66,14 @@ export function CashFlowChart({ data }: CashFlowChartProps) {
       }
     >
       {hasData ? (
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} barGap={4} margin={{ top: 5, right: 12, left: 12, bottom: 5 }}>
-            <CartesianGrid {...chartGridProps} />
-            <XAxis dataKey="month" tick={chartTick} />
-            <YAxis tick={chartTick} tickFormatter={(v) => formatCompactMxn(Number(v))} width={64} />
-            <Tooltip content={<CashFlowTooltip />} />
-            <Bar dataKey="invoiced" name="Facturado" fill="hsl(var(--status-rented))" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="paid" name="Cobrado" fill="hsl(var(--status-available))" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <BarChart data={data} barGap={4} margin={{ top: 5, right: 12, left: 12, bottom: 5 }} responsive style={{ width: "100%", height: 280 }}>
+          <CartesianGrid {...chartGridProps} />
+          <XAxis dataKey="month" tick={chartTick} />
+          <YAxis tick={chartTick} tickFormatter={(v) => formatCompactMxn(Number(v))} width={64} />
+          <Tooltip content={<CashFlowTooltip />} />
+          <Bar dataKey="invoiced" name="Facturado" fill="hsl(var(--status-rented))" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="paid" name="Cobrado" fill="hsl(var(--status-available))" radius={[4, 4, 0, 0]} />
+        </BarChart>
       ) : (
         <EmptyState
           icon={ChartIcon}

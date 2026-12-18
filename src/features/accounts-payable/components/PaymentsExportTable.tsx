@@ -225,13 +225,13 @@ export function PaymentsExportTable({
   });
 
   return (
-    <PaymentsExportTableContext.Provider value={contextValue}>
+    <PaymentsExportTableContext value={contextValue}>
       <DataTableV2
         table={table}
         isLoading={isLoading}
         emptyMessage="No hay facturas aprobadas pendientes de pago."
         rowClassName={(b) => cn((!b.has_valid_clabe || b.payment_in_progress_at) && "opacity-60")}
       />
-    </PaymentsExportTableContext.Provider>
+    </PaymentsExportTableContext>
   );
 }

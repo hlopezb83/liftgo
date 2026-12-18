@@ -5,7 +5,6 @@ import { CashFlowChart } from "../CashFlowChart";
 
 const sample = vi.hoisted(() => ({ month: "Oct", invoiced: 10_000, paid: 2_000 }));
 vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Bar: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null,
   Tooltip: ({ content }: { content: ReactElement }) => cloneElement(content, { active: true, payload: [{ payload: sample }] } as object),

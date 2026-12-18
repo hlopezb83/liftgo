@@ -99,11 +99,11 @@ export function FormDialog({
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
           </DialogHeader>
-          <FormDialogCloseContext.Provider value={closeValue}>
+          <FormDialogCloseContext value={closeValue}>
             {/* `pb-6` reemplaza el padding inferior que se le quitó al scrollport
                 para que el footer sticky pueda pegarse al borde real del modal. */}
             <div className="min-w-0 pt-2 pb-6">{children}</div>
-          </FormDialogCloseContext.Provider>
+          </FormDialogCloseContext>
 
 
         </DialogContent>

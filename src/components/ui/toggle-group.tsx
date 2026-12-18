@@ -34,7 +34,7 @@ const ToggleGroupContext = createContext<VariantProps<typeof toggleVariants>>({
 const ToggleGroup = ({ className, variant, size, children, ref, ...props }: ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root> & VariantProps<typeof toggleVariants> & { ref?: Ref<ElementRef<typeof ToggleGroupPrimitive.Root>> }) => {
   return (
     <ToggleGroupPrimitive.Root ref={ref} className={cn("flex items-center justify-center gap-1", className)} {...props}>
-    <ToggleGroupContext.Provider value={{ variant, size }}>{children}</ToggleGroupContext.Provider>
+    <ToggleGroupContext value={{ variant, size }}>{children}</ToggleGroupContext>
   </ToggleGroupPrimitive.Root>
   );
 };

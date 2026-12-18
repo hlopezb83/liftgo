@@ -1,5 +1,5 @@
 
-import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { TrendingUpIcon, TrendingDownIcon, RemoveIcon, ChartIcon } from "@/components/icons";
 // Oleada 3 (C-7): grid y ticks unificados.
@@ -49,16 +49,14 @@ export function UtilizationCharts({ monthlyUtilization }: UtilizationChartsProps
       }
     >
       {points.length > 0 ? (
-        <ResponsiveContainer width="100%" height={220}>
-          <ComposedChart data={points} barSize={24}>
-            <CartesianGrid {...chartGridProps} />
-            <XAxis dataKey="month_label" tick={chartTick} />
-            <YAxis domain={[0, 100]} tick={chartTick} tickFormatter={(v) => `${v}%`} />
-            <Tooltip formatter={(v) => `${Number(v)}%`} />
-            <Bar dataKey="utilization" name="Utilización" fill="hsl(var(--status-rented))" radius={[4, 4, 0, 0]} />
-            <Line type="monotone" dataKey="trend" name="Tendencia" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <ComposedChart data={points} barSize={24} responsive style={{ width: "100%", height: 220 }}>
+          <CartesianGrid {...chartGridProps} />
+          <XAxis dataKey="month_label" tick={chartTick} />
+          <YAxis domain={[0, 100]} tick={chartTick} tickFormatter={(v) => `${v}%`} />
+          <Tooltip formatter={(v) => `${Number(v)}%`} />
+          <Bar dataKey="utilization" name="Utilización" fill="hsl(var(--status-rented))" radius={[4, 4, 0, 0]} />
+          <Line type="monotone" dataKey="trend" name="Tendencia" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+        </ComposedChart>
       ) : (
         <EmptyState
           icon={ChartIcon}

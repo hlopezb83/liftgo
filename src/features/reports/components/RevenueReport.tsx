@@ -1,7 +1,7 @@
 import { useLocation } from "@tanstack/react-router";
 import { parseISO } from "date-fns";
 import { useMemo, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { DownloadIcon } from "@/components/icons";
@@ -132,18 +132,14 @@ export function RevenueReport({ startDate, endDate }: Props) {
             </p>
           )}
           <div className={chartHeightClass}>
-
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
-                <XAxis dataKey="month" tick={tick} {...rotatedXAxis} />
-                <YAxis width={moneyAxisWidth} tickFormatter={(v) => formatCompactMxnAxis(Number(v))} tick={tick} />
-                <Tooltip formatter={(val) => formatCurrency(Number(val))} />
-                <Bar dataKey="invoiced" fill="hsl(var(--chart-3))" name="Facturado" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="paid" fill="hsl(var(--chart-2))" name="Pagado" radius={[4, 4, 0, 0]} />
-              </BarChart>
-
-            </ResponsiveContainer>
+            <BarChart data={data} responsive style={{ width: "100%", height: "100%" }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+              <XAxis dataKey="month" tick={tick} {...rotatedXAxis} />
+              <YAxis width={moneyAxisWidth} tickFormatter={(v) => formatCompactMxnAxis(Number(v))} tick={tick} />
+              <Tooltip formatter={(val) => formatCurrency(Number(val))} />
+              <Bar dataKey="invoiced" fill="hsl(var(--chart-3))" name="Facturado" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="paid" fill="hsl(var(--chart-2))" name="Pagado" radius={[4, 4, 0, 0]} />
+            </BarChart>
           </div>
         </CardContent>
       </Card>

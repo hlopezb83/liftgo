@@ -38,7 +38,7 @@ const ChartContainer = ({ id, className, children, config, ref, ...props }: Comp
   const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext value={{ config }}>
       <div
         data-chart={chartId}
         ref={ref}
@@ -51,7 +51,7 @@ const ChartContainer = ({ id, className, children, config, ref, ...props }: Comp
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer>{children}</RechartsPrimitive.ResponsiveContainer>
       </div>
-    </ChartContext.Provider>
+    </ChartContext>
   );
 };
 ChartContainer.displayName = "Chart";

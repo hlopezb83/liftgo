@@ -112,7 +112,7 @@ export const SidebarProvider = ({
   );
 
   return (
-    <SidebarContext.Provider value={contextValue}>
+    <SidebarContext value={contextValue}>
       <TooltipProvider delayDuration={0}>
         <div
           style={
@@ -129,7 +129,7 @@ export const SidebarProvider = ({
           {children}
         </div>
       </TooltipProvider>
-    </SidebarContext.Provider>
+    </SidebarContext>
   );
 };
 SidebarProvider.displayName = "SidebarProvider";

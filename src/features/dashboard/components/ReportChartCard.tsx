@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * ReportChartCard — Wrapper unificado para tarjetas de gráficas de dashboard/reportes.
  * Extrae el patrón repetido de CardHeader con icono tintado + CardContent con altura fija.
- * El caller sigue montando su `ResponsiveContainer` para conservar libertad sobre la gráfica.
+ * El caller sigue montando su gráfica (con `responsive` de Recharts 3 o `ChartContainer`) para conservar libertad sobre la gráfica.
  */
 export interface ReportChartCardProps {
   title: ReactNode;

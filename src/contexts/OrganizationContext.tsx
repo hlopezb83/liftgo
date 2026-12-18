@@ -73,7 +73,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     return resolved.status === "error" ? { ...resolved, refetch } : resolved;
   }, [authLoading, hasUser, query.isError, query.isPending, query.data, refetch]);
 
-  return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;
+  return <OrgContext value={value}>{children}</OrgContext>;
 }
 
 export function useOrganizationContext(): OrganizationContextState {
