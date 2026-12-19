@@ -16,10 +16,7 @@ export {
   loadFacturapiConfigOutcome,
 } from "./orgCredentials.ts";
 
-export {
-  downloadInvoicePdf,
-  downloadInvoiceXml,
-} from "./downloads.ts";
+export { downloadInvoicePdf, downloadInvoiceXml } from "./downloads.ts";
 
 export {
   binaryToBytes,
