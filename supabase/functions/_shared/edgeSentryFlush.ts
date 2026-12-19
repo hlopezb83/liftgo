@@ -1,7 +1,7 @@
-export const SYNC_FLUSH_MS = 250;
-export const SYNC_BUDGET_MS = 500;
-export const WAIT_UNTIL_FLUSH_MS = 2000;
-export const WAIT_UNTIL_BUDGET_MS = 2500;
+const SYNC_FLUSH_MS = 250;
+const SYNC_BUDGET_MS = 500;
+const WAIT_UNTIL_FLUSH_MS = 2000;
+const WAIT_UNTIL_BUDGET_MS = 2500;
 
 export async function settleWithinBudget(
   work: () => PromiseLike<unknown>,

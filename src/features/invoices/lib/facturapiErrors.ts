@@ -285,7 +285,3 @@ export function classifyFacturapiError(
   }
   return { message: summarize(raw), kind: "unknown", raw };
 }
-
-export function translateFacturapiError(raw: string | null | undefined): string {
-  return classifyFacturapiError(raw).message;
-}
