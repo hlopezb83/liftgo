@@ -1,11 +1,11 @@
 import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
-  binaryToBytes,
-  binaryToText,
   createFacturapiClient,
   createInvoiceWithSignal,
   describeFacturapiError,
+  downloadInvoicePdf,
+  downloadInvoiceXml,
   type FacturapiClient,
 } from "../_shared/facturapi/client.ts";
 import { classifyPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
@@ -50,6 +50,18 @@ async function handleRepCreateError(params: {
   }
   const desc = describeFacturapiError(err);
   console.error("Facturapi REP create error:", desc.detail);
+  if (desc.status === 409 && desc.code === "idempotency_key_in_use") {
+    return jsonResponse(
+      req,
+      {
+        error:
+          "Facturapi está procesando o ya registró el complemento de pago. Espera la conciliación.",
+        code: "PAC_PENDING",
+        reconciling: true,
+      },
+      { status: 202 },
+    );
+  }
   const definitiveRejection = desc.status >= 400 && desc.status < 500 &&
     !AMBIGUOUS_4XX.has(desc.status);
   if (!definitiveRejection) {
@@ -94,10 +106,8 @@ function archiveRepFiles(params: {
   } = params;
   return archiveCfdiFiles({
     supabase,
-    downloadXml: async () =>
-      binaryToText(await client.invoices.downloadXml(repId)),
-    downloadPdf: async () =>
-      binaryToBytes(await client.invoices.downloadPdf(repId)),
+    downloadXml: () => downloadInvoiceXml(client, repId),
+    downloadPdf: () => downloadInvoicePdf(client, repId),
     organizationIdRaw,
     basePath: `${invoiceIdRaw}/rep-${repUuid}`,
     logTag: "[stamp-payment-complement]",

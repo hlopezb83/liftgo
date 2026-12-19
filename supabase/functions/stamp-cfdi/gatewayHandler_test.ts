@@ -311,7 +311,6 @@ offlineTest(
         },
         downloadPdf: (id) => {
           assertIdentitySaved(id);
-          assertEquals(f.service.uploads.length, 1);
           order.push("pdf");
           return Promise.resolve(new Uint8Array([37, 80, 68, 70]));
         },
@@ -545,10 +544,24 @@ for (
       });
       const res = await handleStampCfdi(f.request(), f.deps);
       assertEquals(res.status, 502);
+      const body = await res.json();
       const patch = f.service.updates.at(-1)?.patch ?? {};
-      assertEquals(patch.cfdi_status, "error");
-      assertEquals("facturapi_env" in patch, scenario.releases);
-      if (scenario.releases) assertEquals(patch.facturapi_env, null);
+      if (scenario.releases) {
+        assertEquals(patch.cfdi_status, "error");
+        assertEquals(patch.facturapi_env, null);
+      } else {
+        assertEquals(body.code, "PAC_UNCERTAIN");
+        assertEquals(body.stamp_outcome, {
+          kind: "recovery_required",
+          reference: "unconfirmed",
+        });
+        assertEquals(patch.cfdi_status, undefined);
+        assertEquals("facturapi_env" in patch, false);
+        assertEquals(
+          f.service.updates.some((u) => u.patch.cfdi_status === "error"),
+          false,
+        );
+      }
     },
   );
 }

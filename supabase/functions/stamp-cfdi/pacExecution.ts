@@ -1,8 +1,5 @@
 import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
-import {
-  enqueueCfdiRetry,
-  isTransientFacturapiError,
-} from "../_shared/cfdiRetryQueue.ts";
+import { isTransientFacturapiError } from "../_shared/cfdiRetryQueue.ts";
 import { describeFacturapiError } from "../_shared/facturapi/client.ts";
 import { classifyPacInvoice } from "../_shared/facturapi/invoiceRecovery.ts";
 import {
@@ -13,6 +10,8 @@ import { stampOutcome } from "../_shared/stampOutcome.ts";
 import type { SupabaseLike } from "../_shared/types.ts";
 import type { InvoiceGateway } from "./invoiceGateway.ts";
 import type { ClaimControls, JsonResponder } from "./preStampValidation.ts";
+
+const AMBIGUOUS_4XX = new Set([408, 409, 425, 429]);
 
 export interface PacStampSuccess {
   facturApiInvoice: Record<string, unknown>;
@@ -26,12 +25,9 @@ async function handlePacCreateError(params: {
   err: unknown;
   supabase: SupabaseLike;
   invoiceId: string;
-  apiKey: string;
-  mode: string;
-  body: unknown;
   json: JsonResponder;
 }): Promise<Response> {
-  const { err, supabase, invoiceId, apiKey, mode, body, json } = params;
+  const { err, supabase, invoiceId, json } = params;
   const desc = describeFacturapiError(err);
   const isTimeout = isFacturapiTimeout(err) ||
     (err as { code?: string })?.code === "TIMEOUT";
@@ -66,36 +62,46 @@ async function handlePacCreateError(params: {
     }, 503);
   }
   const transient = isTransientFacturapiError(desc);
-  // A definitive 4xx means Facturapi created no document, so the next attempt
-  // may follow the company's current environment instead of the rejected one.
-  const releasesEnvironment = !transient && typeof desc.status === "number" &&
-    desc.status >= 400 && desc.status < 500 && desc.status !== 408 &&
-    desc.status !== 409;
+  // Only a definitive 4xx guarantees Facturapi created no CFDI. Transient 5xx,
+  // network failures, and ambiguous 4xx must keep cfdi_status="stamping" and
+  // the pinned facturapi_env so reconciliation runs before any manual reissue.
+  const definitiveRejection = !transient && typeof desc.status === "number" &&
+    desc.status >= 400 && desc.status < 500 && !AMBIGUOUS_4XX.has(desc.status);
+  if (!definitiveRejection) {
+    await supabase
+      .from("invoices")
+      .update({
+        cfdi_error_message:
+          "No se confirmó el resultado del timbrado. Se consultará al PAC antes de permitir otro intento.",
+      })
+      .eq("id", invoiceId)
+      .eq("cfdi_status", "stamping");
+    return json({
+      error:
+        "No se confirmó el resultado del timbrado del CFDI. Espera la conciliación antes de reintentar.",
+      code: "PAC_UNCERTAIN",
+      status: desc.status,
+      detail: desc.detail,
+      transient: true,
+      ...stampOutcome({ kind: "recovery_required", reference: "unconfirmed" }),
+    }, 502);
+  }
   await supabase
     .from("invoices")
     .update({
       cfdi_status: "error",
       cfdi_error_message: desc.detail.slice(0, 1000),
-      ...(releasesEnvironment ? { facturapi_env: null } : {}),
+      facturapi_env: null,
     })
     .eq("id", invoiceId);
 
-  if (transient) {
-    await enqueueCfdiRetry(supabase, {
-      operation: "stamp",
-      fiscalConfig: { apiKey, mode },
-      invoiceId,
-      payload: { body },
-      errorMessage: `${desc.code ?? ""} ${desc.message}`.trim(),
-    });
-  }
   const errorText = desc.code ? `${desc.code}: ${desc.message}` : desc.message;
   return json({
     error: errorText,
     code: desc.code,
     status: desc.status,
     detail: desc.detail,
-    transient,
+    transient: false,
   }, 502);
 }
 
@@ -161,9 +167,7 @@ export async function executePacStamp(params: {
   gateway: InvoiceGateway;
   payload: Record<string, unknown>;
   invoiceId: string;
-  apiKey: string;
   mode: string;
-  body: unknown;
   controls: ClaimControls;
   json: JsonResponder;
   onProviderResponded: () => void;
@@ -176,9 +180,7 @@ export async function executePacStamp(params: {
     gateway,
     payload,
     invoiceId,
-    apiKey,
     mode,
-    body,
     controls,
     json,
     onProviderResponded,
@@ -197,9 +199,6 @@ export async function executePacStamp(params: {
         err,
         supabase,
         invoiceId,
-        apiKey,
-        mode,
-        body,
         json,
       }),
     };

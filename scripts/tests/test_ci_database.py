@@ -24,7 +24,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
         root = Path(__file__).parents[2]
         self.assertEqual(ci.SOURCE_TREES, {
             "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-            "drizzle/migrations": "e5107d7b9aacb18d5987cb21641b4237e41720b9",
+            "drizzle/migrations": "b6540d839dd2e906d5a9b8a945c24fddb517addf",
         })
         migrations = root / "drizzle/migrations"
         journal = json.loads((migrations / "meta/_journal.json").read_text())
@@ -286,13 +286,17 @@ class LocalCiDatabaseTests(unittest.TestCase):
              "f094d9550d0214a725cefe10013d95d8396a14da40c001150d302b98bd1d47b5"),
             (168, 1797000000001, "0168_allow_prepare_payment_complement_during_stamping_receipt",
              "095c795790660ab79571cdbc3e6faf2859017242244d5e6fce72937e867492de"),
+            (169, 1797100000000, "0169_guard_credit_note_delete_during_stamping",
+             "b06004739219b28c00d1bbb3aa2bbe5965dfcdbf084899635ff4374e861d3fb7"),
+            (170, 1797100000001, "0170_guard_credit_note_delete_during_stamping_receipt",
+             "a88baef4fea305da5faa93cd900b6da3b36699c308ea0f2fb48991202e71120b"),
         ]:
             with self.subTest(source=tag):
                 self.assertEqual(hashlib.sha256((migrations / f"{tag}.sql").read_bytes()).hexdigest(), digest)
                 self.assertEqual(journal["entries"][idx], {
                     "idx": idx, "version": "7", "when": when, "tag": tag, "breakpoints": True,
                 })
-        self.assertEqual(len(journal["entries"]), 169)
+        self.assertEqual(len(journal["entries"]), 171)
 
     def test_receipt158_is_utf8_lf_and_links_to_previous_snapshot(self):
         migrations = Path(__file__).parents[2] / "drizzle/migrations"
@@ -395,6 +399,23 @@ class LocalCiDatabaseTests(unittest.TestCase):
         for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
             self.assertEqual(snapshot[field], {})
 
+    def test_receipt170_is_utf8_lf_assertion_only_and_links_to_previous_snapshot(self):
+        migrations = Path(__file__).parents[2] / "drizzle/migrations"
+        data = (migrations / "0170_guard_credit_note_delete_during_stamping_receipt.sql").read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertFalse(data.startswith(b"\xef\xbb\xbf"))
+        sql = data.decode("utf-8")
+        self.assertIn("DO $receipt$", sql)
+        self.assertIn("$receipt$;", sql)
+        for forbidden in ["CREATE ", "ALTER ", "DROP ", "GRANT ", "REVOKE ",
+                          "INSERT ", "UPDATE ", "DELETE ", "__drizzle_migrations", "PUBLIC"]:
+            self.assertNotIn(forbidden, sql)
+        snapshot = json.loads((migrations / "meta/0170_snapshot.json").read_text())
+        self.assertEqual(snapshot["prevId"],
+                         json.loads((migrations / "meta/0168_snapshot.json").read_text())["id"])
+        for field in ["tables", "enums", "schemas", "views", "sequences", "roles", "policies"]:
+            self.assertEqual(snapshot[field], {})
+
     def test_previous_reviewed_tree_fails_before_sql_inspection(self):
         for old_drizzle_tree in (
             "a820fe1f976c4e863656ea0be508db3ee101f7e4",
@@ -402,6 +423,7 @@ class LocalCiDatabaseTests(unittest.TestCase):
             "671b6ed5f5806483ea164f795f69ea3a0bdae984",
             "955f814b077a4817588982b165a7cdedd98979d4",
             "4f89c7fd1db46daf39c41999d23b536b778cd7cb",
+            "e5107d7b9aacb18d5987cb21641b4237e41720b9",
         ):
             old_trees = [
                 "040000 tree 3e3575f5ff6d509ecdd624ae7fc1772508b5dce6\tsupabase/migrations",
@@ -648,6 +670,8 @@ class GuardedBootstrapTests(unittest.TestCase):
             "drizzle/migrations/0166_guard_cxp_approval_status_and_stamping_rep_receipt.sql",
             "drizzle/migrations/0167_allow_prepare_payment_complement_during_stamping.sql",
             "drizzle/migrations/0168_allow_prepare_payment_complement_during_stamping_receipt.sql",
+            "drizzle/migrations/0169_guard_credit_note_delete_during_stamping.sql",
+            "drizzle/migrations/0170_guard_credit_note_delete_during_stamping_receipt.sql",
             "drizzle/migrations/meta/_journal.json",
         ]
         for name in paths:

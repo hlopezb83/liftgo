@@ -18,6 +18,15 @@ import {
 } from "../cfdiRetryQueue.ts";
 
 const VALID_MOTIVES = new Set(["01", "02", "03", "04"]);
+const AMBIGUOUS_4XX = new Set([408, 409, 425, 429]);
+
+function isDefinitiveCancellationRejection(
+  status: number | undefined,
+  transient: boolean,
+): boolean {
+  return !transient && typeof status === "number" &&
+    status >= 400 && status < 500 && !AMBIGUOUS_4XX.has(status);
+}
 
 export function parseCancelRequest(
   req: Request,
@@ -138,8 +147,13 @@ export async function executePacCancellation(input: {
       };
     }
     const desc = describeFacturapiError(err);
-    await releaseClaim();
-    if (isTransientFacturapiError(desc)) {
+    const transient = isTransientFacturapiError(desc);
+    // Keep cancellation_status="pending" on ambiguous/transient failures so no
+    // concurrent request starts while SAT may have accepted the cancellation.
+    if (isDefinitiveCancellationRejection(desc.status, transient)) {
+      await releaseClaim();
+    }
+    if (transient) {
       await enqueueCfdiRetry(supabase, {
         operation: adapter.operation,
         fiscalConfig: { apiKey, mode },
@@ -158,7 +172,7 @@ export async function executePacCancellation(input: {
       ok: false,
       response: jsonError(req, 502, `Facturapi cancel error: ${desc.status}`, {
         detail: desc.detail,
-        transient: isTransientFacturapiError(desc),
+        transient,
       }),
     };
   }

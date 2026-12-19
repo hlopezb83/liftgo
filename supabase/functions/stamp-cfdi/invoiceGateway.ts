@@ -1,9 +1,8 @@
 import {
-  binaryToBytes,
-  binaryToText,
   createFacturapiClient,
   createInvoiceWithSignal,
-  retryOnFacturapi5xx,
+  downloadInvoicePdf,
+  downloadInvoiceXml,
 } from "../_shared/facturapi/client.ts";
 
 interface InvoiceGatewayResult {
@@ -31,13 +30,7 @@ export function createInvoiceGateway(apiKey: string): InvoiceGateway {
   return {
     create: (payload, options) =>
       createInvoiceWithSignal(client, payload, options),
-    downloadXml: async (id) =>
-      await binaryToText(
-        await retryOnFacturapi5xx(() => client.invoices.downloadXml(id)),
-      ),
-    downloadPdf: async (id) =>
-      await binaryToBytes(
-        await retryOnFacturapi5xx(() => client.invoices.downloadPdf(id)),
-      ),
+    downloadXml: (id) => downloadInvoiceXml(client, id),
+    downloadPdf: (id) => downloadInvoicePdf(client, id),
   };
 }
