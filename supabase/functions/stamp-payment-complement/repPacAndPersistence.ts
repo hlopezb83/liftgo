@@ -204,8 +204,6 @@ export async function executeRepPacAndPersist(params: {
   const { data: updated, error: updErr } = await supabase
     .from("payments")
     .update({
-      installment_number: ctx.installmentNumber,
-      prior_balance: ctx.priorBalance,
       rep_facturapi_id: repId,
       rep_cfdi_uuid: repUuid,
       rep_cfdi_status: "stamped",
