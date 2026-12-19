@@ -66,6 +66,13 @@ class RepStampingAndCxpGuardTests(unittest.TestCase):
           CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
             SELECT NULLIF(current_setting('app.test_uid', true), '')::uuid;
           $$;
+          CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+            SELECT CASE
+              WHEN NULLIF(current_setting('app.test_jwt_role', true), '') IS NOT NULL
+                THEN jsonb_build_object('role', current_setting('app.test_jwt_role', true))
+              ELSE '{}'::jsonb
+            END;
+          $$;
           CREATE TYPE public.app_role AS ENUM ('admin','administrativo','auditor','ventas','dispatcher','mechanic','customer');
           CREATE TYPE public.supplier_bill_approval_status AS ENUM ('pending','approved','rejected');
           CREATE FUNCTION public.has_role(p_uid uuid, p_role public.app_role) RETURNS boolean LANGUAGE sql STABLE AS $$
@@ -113,7 +120,9 @@ class RepStampingAndCxpGuardTests(unittest.TestCase):
           CREATE TABLE public.credit_notes (
             id uuid PRIMARY KEY,
             invoice_id uuid NOT NULL,
+            credit_note_number text,
             total numeric(14,2) NOT NULL,
+            cfdi_uuid uuid,
             cfdi_status text,
             status text,
             cancellation_status text
@@ -157,6 +166,8 @@ class RepStampingAndCxpGuardTests(unittest.TestCase):
             'drizzle/migrations/0166_guard_cxp_approval_status_and_stamping_rep_receipt.sql',
             'drizzle/migrations/0167_allow_prepare_payment_complement_during_stamping.sql',
             'drizzle/migrations/0168_allow_prepare_payment_complement_during_stamping_receipt.sql',
+            'drizzle/migrations/0169_guard_credit_note_delete_during_stamping.sql',
+            'drizzle/migrations/0170_guard_credit_note_delete_during_stamping_receipt.sql',
         ):
             cls.sql((ROOT / rel).read_text(encoding='utf-8'))
         cls.sql('''
@@ -166,6 +177,9 @@ class RepStampingAndCxpGuardTests(unittest.TestCase):
           CREATE TRIGGER trg_prevent_payment_delete_stamped
             BEFORE DELETE ON public.payments
             FOR EACH ROW EXECUTE FUNCTION public.prevent_payment_delete_when_rep_stamped();
+          CREATE TRIGGER trg_guard_credit_note_delete
+            BEFORE DELETE ON public.credit_notes
+            FOR EACH ROW EXECUTE FUNCTION public.guard_credit_note_delete();
         ''')
 
     @classmethod
@@ -318,6 +332,31 @@ class RepStampingAndCxpGuardTests(unittest.TestCase):
             self.sql(f"SELECT approval_status::text FROM public.supplier_bills WHERE id = '{BILL_REJECTED}';"),
             'pending',
         )
+
+    def test_credit_note_delete_blocked_during_stamping_for_authenticated(self):
+        nc_stamping = '16900000-0000-4000-8000-000000000501'
+        nc_draft = '16900000-0000-4000-8000-000000000502'
+        self.sql(f'''
+          INSERT INTO public.credit_notes (id, invoice_id, credit_note_number, total, cfdi_status, status) VALUES
+            ('{nc_stamping}', '{INV_1}', 'NC-001', 100.00, 'stamping', 'draft'),
+            ('{nc_draft}', '{INV_1}', 'NC-002', 100.00, 'pending', 'draft');
+        ''')
+        auth_ctx = (
+            f"SELECT set_config('app.test_uid', '{ADMIN_2}', true), "
+            "set_config('app.test_jwt_role', 'authenticated', true); "
+        )
+        self.sql(
+            f"BEGIN; {auth_ctx} DELETE FROM public.credit_notes WHERE id = '{nc_stamping}'; COMMIT;",
+            fail='42501',
+        )
+        self.sql(
+            f"BEGIN; {auth_ctx} DELETE FROM public.credit_notes WHERE id = '{nc_draft}'; COMMIT;",
+        )
+        sr_ctx = "SELECT set_config('app.test_jwt_role', 'service_role', true); "
+        self.sql(
+            f"BEGIN; {sr_ctx} DELETE FROM public.credit_notes WHERE id = '{nc_stamping}'; COMMIT;",
+        )
+        self.assertEqual(self.sql("SELECT count(*) FROM public.credit_notes;"), '0')
 
 
 if __name__ == '__main__':

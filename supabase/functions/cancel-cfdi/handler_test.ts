@@ -659,11 +659,15 @@ Deno.test("cancel-cfdi: BL-44 Facturapi 500 encola reintento con payload plano",
     const payload = row.payload as Record<string, unknown>;
     assertEquals(payload.motive, "02");
     assertEquals(payload.substitution_uuid, undefined);
-    // Y la factura NO se tocó (la cancelación no llegó al SAT).
+    // Y la factura NO se tocó ni liberó el candado pending en error transitorio.
     const upd = serviceState.updates.find((u) =>
       u.table === "invoices" && u.patch.cfdi_status !== undefined
     );
     assertEquals(upd, undefined);
+    const released = serviceState.updates.find((u) =>
+      u.table === "invoices" && u.patch.cancellation_status === "none"
+    );
+    assertEquals(released, undefined);
   } finally {
     mock.restore();
   }
@@ -711,6 +715,10 @@ Deno.test("cancel-cfdi: BL-44 Facturapi 400 (negocio) NO encola reintento", asyn
       i.table === "cfdi_retry_queue"
     );
     assertEquals(enq, undefined);
+    const released = serviceState.updates.find((u) =>
+      u.table === "invoices" && u.patch.cancellation_status === "none"
+    );
+    assert(released, "400 definitivo debe liberar cancellation_status a none");
   } finally {
     mock.restore();
   }

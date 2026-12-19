@@ -194,10 +194,18 @@ START_EXCLUDES = {
 # Official activation appends portable assertion receipt 0168 and generated
 # metadata only; it verifies ACLs and the scoped GUC guard on both functions.
 # See docs/qa/migration-0168-ci-source-review.md.
+# 0169 extends guard_credit_note_delete() to block deleting credit notes while
+# cfdi_status = 'stamping' (matching payments parity), preserving service_role
+# bypass and closed ACLs.
+# See docs/qa/migration-0169-ci-source-review.md.
+# Official activation appends portable assertion receipt 0170 and generated
+# metadata only; it verifies ACLs and the 'stamping' guard on
+# guard_credit_note_delete().
+# See docs/qa/migration-0170-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "e5107d7b9aacb18d5987cb21641b4237e41720b9",
+    "drizzle/migrations": "b6540d839dd2e906d5a9b8a945c24fddb517addf",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",

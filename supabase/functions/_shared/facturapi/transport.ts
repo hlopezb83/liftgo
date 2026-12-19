@@ -87,6 +87,19 @@ export async function retrieveInvoiceWithSignal(
   return await invoices.retrieve(invoiceId);
 }
 
+/** Download an XML while keeping the transport abortable through body consumption. */
+export async function downloadInvoiceXmlWithSignal(
+  client: SignalClient,
+  invoiceId: string,
+  opts: { signal?: AbortSignal } = {},
+): Promise<unknown> {
+  const invoices = invoicesWithSignal(client, opts.signal);
+  if (typeof invoices.downloadXml !== "function") {
+    throw new Error("Facturapi client does not support invoices.downloadXml");
+  }
+  return await invoices.downloadXml(invoiceId);
+}
+
 /** Download a PDF while keeping the transport abortable through body consumption. */
 export async function downloadInvoicePdfWithSignal(
   client: SignalClient,

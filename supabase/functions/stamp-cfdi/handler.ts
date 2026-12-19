@@ -152,9 +152,7 @@ export async function handleStampCfdi(
       gateway,
       payload: built.payload,
       invoiceId,
-      apiKey: fiscalCfg.apiKey,
       mode: fiscalCfg.mode,
-      body,
       controls,
       json,
       onProviderResponded: () => {

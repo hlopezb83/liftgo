@@ -1184,6 +1184,20 @@
       "when": 1797000000001,
       "tag": "0168_allow_prepare_payment_complement_during_stamping_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0169_guard_credit_note_delete_during_stamping",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1797100000001,
+      "tag": "0170_guard_credit_note_delete_during_stamping_receipt",
+      "breakpoints": true
     }
   ]
 }

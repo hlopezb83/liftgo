@@ -1,7 +1,7 @@
 import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import {
-  binaryToBytes,
-  binaryToText,
+  downloadInvoicePdf,
+  downloadInvoiceXml,
   type FacturapiClient,
 } from "../_shared/facturapi/client.ts";
 import { computeStampVariance } from "../_shared/money.ts";
@@ -25,10 +25,8 @@ export function archiveCreditNoteFiles(params: {
   } = params;
   return archiveCfdiFiles({
     supabase,
-    downloadXml: async () =>
-      binaryToText(await client.invoices.downloadXml(facturApiId)),
-    downloadPdf: async () =>
-      binaryToBytes(await client.invoices.downloadPdf(facturApiId)),
+    downloadXml: () => downloadInvoiceXml(client, facturApiId),
+    downloadPdf: () => downloadInvoicePdf(client, facturApiId),
     organizationIdRaw,
     basePath: `credit-notes/${creditNoteId}/${cfdiUuid}`,
     logTag: "[stamp-credit-note]",

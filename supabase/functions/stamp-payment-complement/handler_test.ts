@@ -653,3 +653,54 @@ Deno.test("handler: Power10 null PAC preserves REP without marking it stamped", 
     mock.restore();
   }
 });
+
+Deno.test("handler: 409 idempotency_key_in_use devuelve 202 PAC_PENDING sin liberar stamping", async () => {
+  const mock = installFacturapiMock({
+    "/invoices": () =>
+      new Response(
+        JSON.stringify({
+          code: "idempotency_key_in_use",
+          message: "Idempotency key already in use",
+        }),
+        {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        },
+      ),
+  });
+  try {
+    const { deps, serviceState } = makeDeps({
+      env: { FACTURAPI_TEST_KEY: "sk_test_xxx" },
+      service: {
+        selects: {
+          user_roles: { data: [{ role: "admin" }], error: null },
+          payments: { data: VALID_PAYMENT, error: null },
+          invoices: { data: VALID_INVOICE, error: null },
+          company_settings: {
+            data: { facturapi_mode: "test", organization_id: ORG_ID },
+            error: null,
+          },
+          billing_secrets: { data: null, error: null },
+        },
+        updates: { payments: { data: null, error: null } },
+      },
+    });
+    const res = await handleStampPaymentComplement(
+      makeRequest({ payment_id: PAYMENT_ID }),
+      deps,
+    );
+    const body = await res.json();
+    assertEquals(res.status, 202);
+    assertEquals(body.code, "PAC_PENDING");
+    assertEquals(body.reconciling, true);
+    assertEquals(
+      serviceState.updates.some((u) =>
+        u.patch.rep_cfdi_status === "error" ||
+        u.patch.rep_cfdi_status === "pending"
+      ),
+      false,
+    );
+  } finally {
+    mock.restore();
+  }
+});

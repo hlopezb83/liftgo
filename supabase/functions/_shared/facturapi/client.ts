@@ -17,6 +17,11 @@ export {
 } from "./orgCredentials.ts";
 
 export {
+  downloadInvoicePdf,
+  downloadInvoiceXml,
+} from "./downloads.ts";
+
+export {
   binaryToBytes,
   binaryToText,
   cancelInvoiceWithSignal,
@@ -24,6 +29,7 @@ export {
   createInvoiceWithSignal,
   describeFacturapiError,
   downloadInvoicePdfWithSignal,
+  downloadInvoiceXmlWithSignal,
   retrieveInvoiceWithSignal,
   retryOnFacturapi5xx,
   updateInvoiceStatusWithSignal,

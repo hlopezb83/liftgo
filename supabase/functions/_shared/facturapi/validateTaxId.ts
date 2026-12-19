@@ -1,7 +1,8 @@
-// Consulta compartida al endpoint de validación fiscal del PAC
-// (`/v2/tools/tax_id_validation`), que contrasta RFC + razón social +
-// régimen + CP contra la Constancia de Situación Fiscal del SAT.
-// No consume timbre.
+// Consulta compartida al endpoint `/v2/tools/tax_id_validation` de Facturapi.
+// Sin registrar al cliente, este endpoint verifica principalmente el RFC en la
+// lista EFOS (art. 69-B del SAT). No consume timbre.
+// Nota: la validación completa de Constancia de Situación Fiscal (razón social,
+// régimen fiscal y CP) en Facturapi v6 requiere `customers.validateTaxInfo`.
 //
 // Lo usan `validate-receptor-tax-info` (una factura) y
 // `validate-customers-tax-info` (validación masiva de la cartera).

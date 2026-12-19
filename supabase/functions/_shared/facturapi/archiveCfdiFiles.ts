@@ -94,7 +94,9 @@ export async function archiveCfdiFiles(
     return null;
   };
 
-  const { cfdiXml, xmlPath } = await archiveXml();
-  const pdfPath = await archivePdf();
+  const [{ cfdiXml, xmlPath }, pdfPath] = await Promise.all([
+    archiveXml(),
+    archivePdf(),
+  ]);
   return { cfdiXml, xmlPath, pdfPath };
 }
