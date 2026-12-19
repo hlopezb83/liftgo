@@ -22,7 +22,7 @@ test('Sentry stamps matching debug IDs into hidden source maps without uploads',
       plugins: [sentryVitePlugin({
         telemetry: false,
         release: { name: 'liftgo@qa-offline', create: false, finalize: false, setCommits: false },
-        sourcemaps: { disable: 'disable-upload' },
+        sourcemaps: { upload: false, delete: false },
       })],
       build: { sourcemap: 'hidden', minify: true, lib: { entry: path.join(root, 'entry.js'), formats: ['es'], fileName: 'qa' } },
     });

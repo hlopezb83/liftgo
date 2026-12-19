@@ -26,7 +26,7 @@ const maintenancePolicySchema = z.object({
  * Encapsula queries, opciones de equipo, mutaciones y estado de formulario para `MaintenancePoliciesTab`.
  */
 export function useMaintenancePoliciesTab() {
-  const { data: policies, isLoading, isError, refetch } = useMaintenancePolicies();
+  const { data: policies, isLoading, isError, error, refetch } = useMaintenancePolicies();
   const todayYmd = useServerTodayMty();
   const create = useCreateMaintenancePolicy();
   const update = useUpdateMaintenancePolicy();
@@ -122,6 +122,7 @@ export function useMaintenancePoliciesTab() {
     policies,
     isLoading,
     isError,
+    error,
     refetch,
     options,
     open,

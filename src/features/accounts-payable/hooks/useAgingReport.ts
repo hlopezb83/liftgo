@@ -44,7 +44,7 @@ function bucketKey(overdueDays: number): keyof Omit<AgingRow, "supplierId" | "su
 const EMPTY_TOTALS: AgingTotals = { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, no_due: 0, total: 0 };
 
 export function useAgingReport() {
-  const { data, isLoading, isError, refetch } = useAgingBills();
+  const { data, isLoading, isError, error, refetch } = useAgingBills();
 
   const { rows, totals, fxMissingCount, noDueDateCount } = (() => {
     const todayYmd = toYMD(nowMty()) ?? "";
@@ -106,5 +106,5 @@ export function useAgingReport() {
     return { rows, totals, fxMissingCount, noDueDateCount };
   })();
 
-  return { rows, totals, fxMissingCount, noDueDateCount, isLoading, isError, refetch };
+  return { rows, totals, fxMissingCount, noDueDateCount, isLoading, isError, error, refetch };
 }

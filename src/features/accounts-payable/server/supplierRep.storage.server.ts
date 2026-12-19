@@ -39,7 +39,12 @@ export async function uploadRepFiles(
       base64ToBytes(pdfBase64),
       { contentType: "application/pdf", upsert: true },
     );
-    return { xmlPath, pdfPath: pdfErr ? null : p };
+    if (pdfErr) {
+      captureServerError(pdfErr, { source: "validate-supplier-rep.pdfUpload" });
+      console.error("PDF upload failed:", pdfErr);
+      return { xmlPath, pdfPath: null };
+    }
+    return { xmlPath, pdfPath: p };
   } catch (e) {
     captureServerError(e);
     console.error("PDF upload failed:", e);

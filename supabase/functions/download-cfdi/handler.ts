@@ -158,6 +158,7 @@ export async function handleDownloadCfdi(
       portal: portalRes.portal,
       baseFormat,
       contentType,
+      diag,
     };
 
     if (isUUID(creditNoteId)) {

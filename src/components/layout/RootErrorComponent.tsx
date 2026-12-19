@@ -1,6 +1,7 @@
 import { useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
+import { createLocalId } from "@/lib/ids/localId";
 import { captureOperationalError } from "@/lib/observability/captureOperationalError";
 import { reportLovableError } from "@/lib/observability/lovable-error-reporting";
 import { clearStaleChunkReloadGuard, isStaleChunkMessage, recoverFromStaleChunk } from "@/lib/observability/staleChunkReload";
@@ -13,13 +14,17 @@ function errorMessage(error: unknown): string {
 export function RootErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const isChunkError = isStaleChunkMessage(errorMessage(error));
+  const requestId = useMemo(() => {
+    void error;
+    return createLocalId();
+  }, [error]);
   console.error(error);
   useEffect(() => {
     // Versión obsoleta tras publicar: la app se recarga sola y no se reporta.
     if (recoverFromStaleChunk(errorMessage(error))) return;
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-    captureOperationalError(error, { phase: "route", errorCode: "INTERNAL_ERROR" });
-  }, [error]);
+    captureOperationalError(error, { phase: "route", errorCode: "INTERNAL_ERROR", requestId });
+  }, [error, requestId]);
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4 max-w-sm text-center px-4">
@@ -29,7 +34,7 @@ export function RootErrorComponent({ error, reset }: ErrorComponentProps) {
             ? "No se pudo cargar una parte de la app. La recarga automática se detuvo; puedes recargar manualmente. La captura sin guardar podría perderse."
             : "Ocurrió un error inesperado. Puedes reintentar o volver al inicio."}
         </p>
-        <ErrorDiagnostic error={error} title="Esta página no cargó" phase="route" />
+        <ErrorDiagnostic error={error} title="Esta página no cargó" phase="route" requestId={requestId} />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

@@ -30,6 +30,7 @@ export function useActivateCatalogPart() {
       return data;
     },
     invalidateKeys: [partInventoryKeys.all],
+    successMsg: "Refacción activada",
     errorTitle: "Error al habilitar refacción",
   });
 }
@@ -55,6 +56,7 @@ export function useUpdatePart() {
         p_unit_cost: unit_cost, p_location: location,
       }),
     invalidateKeys: [partInventoryKeys.all],
+    successMsg: "Refacción actualizada",
     errorTitle: "Error al actualizar refacción",
   });
 }
@@ -85,6 +87,7 @@ export function useDeletePart() {
       assertRowsAffected(data, "Desactivar refacción");
     },
     invalidateKeys: [partInventoryKeys.all],
+    successMsg: "Refacción eliminada",
     errorTitle: "Error al desactivar refacción",
   });
 }

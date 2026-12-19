@@ -104,7 +104,7 @@ export function useStatementExports({
         notifySuccess("PDF descargado");
     } catch (err) {
       if (exportReady.current && exportEpoch.current === snapshotEpoch)
-        notifyError({ error: err, message: "Error al generar PDF" });
+        notifyError({ error: err, title: "Error al generar PDF" });
     } finally {
       setPdfLoading(false);
     }
@@ -130,7 +130,7 @@ export function useStatementExports({
         notifySuccess("CSV descargado");
     } catch (err) {
       if (exportReady.current && exportEpoch.current === snapshotEpoch)
-        notifyError({ error: err, message: "Error al generar CSV" });
+        notifyError({ error: err, title: "Error al generar CSV" });
     } finally {
       setCsvLoading(false);
     }

@@ -151,6 +151,8 @@ describe("useStampInvoiceFlow", () => {
     act(() => {
       callbacks.onError(new Error("Invoice already stamped"));
       callbacks.onError(new Error("Timbrado en proceso"));
+      callbacks.onError(Object.assign(new Error("Pendiente PAC"), { code: "PAC_PENDING" }));
+      callbacks.onError(Object.assign(new Error("Requiere conciliación"), { code: "STAMP_RECOVERY_REQUIRED" }));
       callbacks.onSettled();
     });
 

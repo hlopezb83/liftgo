@@ -1,3 +1,4 @@
+import type { createRequestDiagnostics } from "../_shared/edgeDiagnostics.ts";
 import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import { describeFacturapiError } from "../_shared/facturapi/client.ts";
 import { computeStampVariance } from "../_shared/money.ts";
@@ -40,6 +41,7 @@ async function promoteDraftFolioIfNeeded(params: {
   currentInvNum: string | null;
   facturApiSeries: string | null;
   facturApiFolio: string | null;
+  diag?: ReturnType<typeof createRequestDiagnostics>;
 }): Promise<string | null> {
   const {
     supabase,
@@ -47,6 +49,7 @@ async function promoteDraftFolioIfNeeded(params: {
     currentInvNum,
     facturApiSeries,
     facturApiFolio,
+    diag,
   } = params;
   if (!facturApiFolio || !currentInvNum?.startsWith("BORRADOR-")) {
     return null;
@@ -63,6 +66,7 @@ async function promoteDraftFolioIfNeeded(params: {
   });
   const rpcErr = rpcRes.error as { message?: string } | null;
   if (rpcErr) {
+    diag?.capture(rpcErr, 500, "stamp_cfdi_folio");
     console.error("[stamp-cfdi] assign_stamped_invoice_number failed", {
       invoice_id: invoiceId,
       err: rpcErr.message,
@@ -70,6 +74,39 @@ async function promoteDraftFolioIfNeeded(params: {
     return null;
   }
   return rpcRes.data as string;
+}
+
+function buildStampedInvoicePatch(input: {
+  stamped: PacStampSuccess;
+  cfdiXml: string | null;
+  xmlPath: string | null;
+  pdfPath: string | null;
+  hasVariance: boolean;
+  varianceMessage: string | null;
+  varianceCheck: ReturnType<typeof computeStampVariance>;
+  mode: string;
+  currentStatus: unknown;
+}): Record<string, unknown> {
+  const { stamped, hasVariance, varianceCheck, mode } = input;
+  return {
+    cfdi_uuid: stamped.cfdiUuid,
+    cfdi_xml: input.cfdiXml,
+    cfdi_xml_url: input.xmlPath,
+    cfdi_pdf_url: input.pdfPath,
+    cfdi_status: hasVariance ? "error" : "stamped",
+    cfdi_error_message: input.varianceMessage,
+    ...(varianceCheck
+      ? {
+        stamp_variance: varianceCheck.variance,
+        stamp_variance_checked_at: new Date().toISOString(),
+      }
+      : {}),
+    facturapi_invoice_id: stamped.facturApiId,
+    facturapi_env: mode === "live" ? "live" : "test",
+    ...(stamped.facturApiSeries ? { serie: stamped.facturApiSeries } : {}),
+    ...(stamped.facturApiFolio ? { folio: stamped.facturApiFolio } : {}),
+    ...(input.currentStatus === "draft" ? { status: "sent" } : {}),
+  };
 }
 
 export async function finalizeStampedInvoice(params: {
@@ -81,6 +118,7 @@ export async function finalizeStampedInvoice(params: {
   mode: string;
   stamped: PacStampSuccess;
   json: JsonResponder;
+  diag?: ReturnType<typeof createRequestDiagnostics>;
 }): Promise<Response> {
   const {
     supabase,
@@ -91,6 +129,7 @@ export async function finalizeStampedInvoice(params: {
     mode,
     stamped,
     json,
+    diag,
   } = params;
   const {
     facturApiInvoice,
@@ -113,6 +152,7 @@ export async function finalizeStampedInvoice(params: {
     logTag: "[stamp-cfdi]",
     logContext: { invoice_id: invoiceId },
     formatError: describeFacturapiError,
+    onArchiveError: (err, stage) => diag?.capture(err, 500, stage),
   });
 
   const { varianceCheck, hasVariance, varianceMessage } = evaluateVariance(
@@ -121,27 +161,20 @@ export async function finalizeStampedInvoice(params: {
     facturApiInvoice.total,
   );
 
+  const patch = buildStampedInvoicePatch({
+    stamped,
+    cfdiXml,
+    xmlPath: xmlStoragePath,
+    pdfPath: pdfStoragePath,
+    hasVariance,
+    varianceMessage,
+    varianceCheck,
+    mode,
+    currentStatus: inv.status,
+  });
   const updRes = await supabase
     .from("invoices")
-    .update({
-      cfdi_uuid: cfdiUuid,
-      cfdi_xml: cfdiXml,
-      cfdi_xml_url: xmlStoragePath,
-      cfdi_pdf_url: pdfStoragePath,
-      cfdi_status: hasVariance ? "error" : "stamped",
-      cfdi_error_message: varianceMessage,
-      ...(varianceCheck
-        ? {
-          stamp_variance: varianceCheck.variance,
-          stamp_variance_checked_at: new Date().toISOString(),
-        }
-        : {}),
-      facturapi_invoice_id: facturApiId,
-      facturapi_env: mode === "live" ? "live" : "test",
-      ...(facturApiSeries ? { serie: facturApiSeries } : {}),
-      ...(facturApiFolio ? { folio: facturApiFolio } : {}),
-      ...(inv.status === "draft" ? { status: "sent" } : {}),
-    })
+    .update(patch)
     .eq("id", invoiceId)
     .eq("organization_id", organizationId)
     .eq("cfdi_status", "stamping")
@@ -150,6 +183,11 @@ export async function finalizeStampedInvoice(params: {
     .maybeSingle();
 
   if (updRes.error || !updRes.data) {
+    diag?.capture(
+      updRes.error ?? new Error("Invoice DB update returned no rows"),
+      500,
+      "stamp_cfdi_persist",
+    );
     console.error("[stamp-cfdi] DB update failed after stamp", {
       invoice_id: invoiceId,
       cfdiUuid,
@@ -162,6 +200,11 @@ export async function finalizeStampedInvoice(params: {
   }
 
   if (hasVariance) {
+    diag?.capture(
+      new Error("Stamp variance exceeds tolerance"),
+      502,
+      "stamp_cfdi_variance",
+    );
     return json({
       error: varianceMessage ??
         "Stamp variance exceeds tolerance; invoice not stamped",
@@ -177,6 +220,7 @@ export async function finalizeStampedInvoice(params: {
     currentInvNum,
     facturApiSeries,
     facturApiFolio,
+    diag,
   });
 
   return json({

@@ -208,3 +208,26 @@ Deno.test("CSF: JSON malformado responde 400 sin consumir rate-limit ni IA", asy
     await f.observer.close();
   }
 });
+
+Deno.test("CSF: identidad incluye organizationId UUID y error_stage en fallos AI/unhandled", async () => {
+  const f = fixture();
+  const orgUuid = "33333333-3333-4333-8333-333333333333";
+  try {
+    f.deps.resolveCallerOrganization = () =>
+      Promise.resolve({ ok: true, organizationId: orgUuid });
+    f.deps.aiChatCompletion = () =>
+      Promise.reject(new AiGatewayError(504, "AI timeout", "private"));
+    const aiRes = await f.handler(pdfRequest());
+    assert.equal(aiRes.status, 504);
+    assert.equal(f.observer.events[0].tags?.organization_id, orgUuid);
+    assert.equal(f.observer.events[0].tags?.error_stage, "parse_csf_ai");
+
+    f.deps.aiChatCompletion = () => Promise.reject(new TypeError("boom"));
+    const crashRes = await f.handler(pdfRequest());
+    assert.equal(crashRes.status, 500);
+    assert.equal(f.observer.events[1].tags?.organization_id, orgUuid);
+    assert.equal(f.observer.events[1].tags?.error_stage, "parse_csf_unhandled");
+  } finally {
+    await f.observer.close();
+  }
+});

@@ -117,7 +117,12 @@ export function useDeliveryCompletion(
       });
     } catch (err) {
       completionInFlight.current = false;
-      notifyError({ title: "Horómetro inválido", error: err });
+      notifyError({
+        title: "Horómetro inválido",
+        error: err,
+        severity: "warning",
+        errorCode: "VALIDATION_FAILED",
+      });
     }
   };
 

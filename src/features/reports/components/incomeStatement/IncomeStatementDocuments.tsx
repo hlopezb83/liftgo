@@ -262,6 +262,7 @@ export function IncomeStatementDocuments({
           {query.isError ? (
             <QueryErrorState
               entity="los documentos de origen (el detalle puede requerir activación)"
+              error={query.error}
               onRetry={() => {
                 void query.refetch();
               }}

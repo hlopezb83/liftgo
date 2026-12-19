@@ -85,6 +85,7 @@ export function usePortalInvoiceDetailData(id: string | undefined) {
     ...deriveInvoiceTotals(invoice, invoicePayments),
     isLoading: invoiceQuery.isLoading || paymentsQuery.isLoading,
     isError: invoiceQuery.isError || paymentsQuery.isError,
+    error: invoiceQuery.error ?? paymentsQuery.error,
     refetchAll,
   };
 }

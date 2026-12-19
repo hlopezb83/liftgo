@@ -20,6 +20,7 @@ interface Props {
   invoices: DrilldownInvoice[];
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   isRetrying: boolean;
   onRetry: () => void;
   returnTo?: string;
@@ -56,7 +57,7 @@ function InvoiceAmount({ invoice }: { invoice: DrilldownInvoice }) {
 
 export function RevenueMonthDetailSheet({
   open, onOpenChange, monthLabel, invoiced, paid, invoices,
-  isLoading, isError, isRetrying, onRetry, returnTo,
+  isLoading, isError, error, isRetrying, onRetry, returnTo,
 }: Props) {
   const navigate = useNavigateTransition();
 
@@ -108,7 +109,7 @@ export function RevenueMonthDetailSheet({
             </Button>
           </div>
           {isError ? (
-            <QueryErrorState entity="el detalle de ingresos" onRetry={onRetry} isRetrying={isRetrying} />
+            <QueryErrorState entity="el detalle de ingresos" error={error} onRetry={onRetry} isRetrying={isRetrying} />
           ) : isLoading ? (
             <p role="status" className="text-sm text-muted-foreground">Cargando facturas del mes…</p>
           ) : invoices.length === 0 ? (

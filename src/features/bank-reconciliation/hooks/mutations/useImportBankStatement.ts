@@ -129,6 +129,7 @@ export function useImportBankStatement() {
       if (summary) {
         notifySuccess(
           `Importación lista: ${summary.matched_count ?? 0} conciliados, ${summary.suggested_count ?? 0} sugeridos, ${summary.unmatched_count ?? 0} sin emparejar.`,
+          { durationMs: 7_000 },
         );
       } else {
         notifySuccess("Importación completada");

@@ -89,7 +89,7 @@ function dashboardAccess(
 }
 
 export function useDashboardSections() {
-  const { data: stats, isLoading, isError, isFetching, refetch } = useDashboardStats();
+  const { data: stats, isLoading, isError, error, isFetching, refetch } = useDashboardStats();
   // R14-L: mismos roles que admite get_financial_kpis (20260725050634).
   const roleQuery = useUserRole();
   const canReadInvoices = useHasModuleAccess("Facturas");
@@ -118,6 +118,7 @@ export function useDashboardSections() {
     isLoading,
     priority,
     isError,
+    error,
     isFetching,
     refetch,
     insuranceAlert: dashboardAlertState(canSeeInsuranceAlerts, insuranceQuery),
@@ -141,6 +142,7 @@ export function useDashboardSections() {
       isError: kpisQuery.isError,
       isLoading: kpis === undefined,
     }),
+    financialsError: kpisQuery.error,
     financialsIsFetching: kpisQuery.isFetching,
     refetchFinancials: kpisQuery.refetch,
     pendingDeliveriesCount: stats ? stats.pending_deliveries_count : 0,

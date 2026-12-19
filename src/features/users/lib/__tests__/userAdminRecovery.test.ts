@@ -5,11 +5,15 @@ const state = vi.hoisted(() => ({
   guard: vi.fn(), organization: vi.fn(), rateLimit: vi.fn(),
   createUser: vi.fn(), generateLink: vi.fn(), getUserById: vi.fn(), rpc: vi.fn(),
   profile: vi.fn(), finalize: vi.fn(), assertTarget: vi.fn(), validate: vi.fn(),
+  captureServerError: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   const builder = { middleware: () => builder, validator: () => builder, handler: (handler: unknown) => handler };
   return builder;
 } }));
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: state.captureServerError,
+}));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/lib/server/adminGuards.server", async () => {
   const { HttpError } = await import("@/lib/server/guards/httpError");
@@ -89,5 +93,19 @@ describe("server-owned administrative recovery destination", () => {
     await expect(reset({ data: { user_id: "synthetic-target" }, context })).rejects.toThrow();
     expect(state.generateLink).not.toHaveBeenCalled();
     expect(state.rpc).not.toHaveBeenCalled();
+  });
+  it("captures swallowed generateLink error during inviteUserFn", async () => {
+    const linkErr = { message: "rate limit", status: 500 };
+    state.generateLink.mockResolvedValueOnce({ data: null, error: linkErr });
+    const res = await invite({ data: inviteData, context });
+    expect(res).toMatchObject({ success: true, recovery_link: null });
+    expect(state.captureServerError).toHaveBeenCalledWith(linkErr, { source: "invite-user.generateLink" });
+  });
+  it("captures swallowed revoke_user_sessions error during resetUserPasswordFn", async () => {
+    const revokeErr = { code: "XX000", message: "boom" };
+    state.rpc.mockResolvedValueOnce({ error: revokeErr });
+    const res = await reset({ data: { user_id: "synthetic-target" }, context });
+    expect(res).toMatchObject({ success: true });
+    expect(state.captureServerError).toHaveBeenCalledWith(revokeErr, { source: "reset-user-password.revokeSessions" });
   });
 });

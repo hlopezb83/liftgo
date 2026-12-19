@@ -23,12 +23,12 @@ import { useReturnInspection, useVoidReturnInspection } from "../hooks/useReturn
 export default function ReturnInspectionDetail() {
   const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
-  const { data: ins, isLoading, isError, refetch } = useReturnInspection(id);
+  const { data: ins, isLoading, isError, error, refetch } = useReturnInspection(id);
   const canUpload = useHasModuleAccess("Entregas", "full");
   const { data: role } = useUserRole();
   const voidReturn = useVoidReturnInspection();
   const [voidOpen, setVoidOpen] = useState(false);
-  const { data: photos = [], isLoading: photosLoading, isError: photosError, refetch: refetchPhotos } = useDocuments("return_inspection", id);
+  const { data: photos = [], isLoading: photosLoading, isError: photosError, error: photosErrorValue, refetch: refetchPhotos } = useDocuments("return_inspection", id);
 
   if (isLoading) {
     return (
@@ -51,7 +51,7 @@ export default function ReturnInspectionDetail() {
   if (isError) {
     return (
       <PageContainer maxWidth="wide">
-        <QueryErrorState entity="la devolución" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="la devolución" error={error} onRetry={() => { void refetch(); }} />
         {backToReturns}
       </PageContainer>
     );
@@ -107,7 +107,7 @@ export default function ReturnInspectionDetail() {
       <Card className="mt-4 sm:mt-6">
         <CardHeader><CardTitle className="text-base">Fotos de la inspección</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          {photosError ? <QueryErrorState entity="las fotos de la inspección" onRetry={() => { void refetchPhotos(); }} /> : photosLoading ? (
+          {photosError ? <QueryErrorState entity="las fotos de la inspección" error={photosErrorValue} onRetry={() => { void refetchPhotos(); }} /> : photosLoading ? (
             <p className="text-sm text-muted-foreground">Cargando fotos…</p>
           ) : photos.length ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -1,5 +1,5 @@
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import {
   buildForkliftPayload,
   resolveEquipmentModelIdForSave,
@@ -28,19 +28,19 @@ export function useForkliftFormSubmit({ id, isEdit, expectedUpdatedAt, equipment
   const onSubmit = (values: ForkliftFormData) => {
     if (create.isPending || update.isPending) return;
     if (isEdit && !expectedUpdatedAt) {
-      notifyError({ error: new Error("Espera a que cargue el equipo antes de guardar.") });
+      notifyValidation({ message: "Espera a que cargue el equipo antes de guardar." });
       return;
     }
     const others = allForklifts?.filter((f) => f.id !== id) ?? [];
     const uniquenessError = validateForkliftUniqueness({ form: values, others });
     if (uniquenessError) {
-      notifyError({ error: uniquenessError });
+      notifyValidation({ message: uniquenessError });
       return;
     }
 
     const resolved = resolveEquipmentModelIdForSave(values, equipmentModels, isEdit ? existing : null);
     if (!resolved.ok) {
-      notifyError({ error: new Error("Selecciona un modelo habilitado y vuelve a intentar") });
+      notifyValidation({ message: "Selecciona un modelo habilitado y vuelve a intentar" });
       return;
     }
     const payload = buildForkliftPayload(values, resolved.id);

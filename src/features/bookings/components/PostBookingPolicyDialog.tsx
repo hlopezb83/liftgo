@@ -9,7 +9,6 @@ import { Form } from "@/components/ui/form";
 import { useCreateMaintenancePolicy } from "@/features/maintenance";
 import { SERVICE_TYPES } from "@/lib/constants";
 import { typedZodResolver } from "@/lib/forms/zodResolver";
-import { notifySuccess } from "@/lib/ui/appFeedback";
 
 interface PostBookingPolicyDialogProps {
   open: boolean;
@@ -87,7 +86,7 @@ function PostBookingPolicyDialogBody({ forkliftId, onSkip, onPendingChange }: Po
       },
       {
         onSettled: () => onPendingChange(false),
-        onSuccess: () => { notifySuccess("Póliza de mantenimiento creada"); onSkip(); },
+        onSuccess: () => { onSkip(); },
       }
     );
   });

@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { getAuthErrorMessage } from "@/lib/auth/authErrorMessages";
 import { dismissAuthError, notifyAuthError, notifySuccess } from "@/lib/ui/appFeedback";
 import { resolvePortalRedirect } from "../lib/portalRedirect";
 
@@ -87,15 +86,18 @@ export default function PortalLogin() {
     try {
       if (mode === "forgot") {
         const { error } = await resetPassword(email);
-        if (error) notifyAuthError({ error, title: getAuthErrorMessage(error) });
+        if (error) notifyAuthError({ error, title: "No pudimos enviar el enlace" });
         else notifySuccess("Revisa tu correo para el enlace de restablecimiento");
       } else {
         const { error } = await signIn(email, password);
-        if (error) notifyAuthError({ error, title: getAuthErrorMessage(error) });
+        if (error) notifyAuthError({ error, title: "No pudimos iniciar sesión" });
         else dismissAuthError();
       }
     } catch (error) {
-      notifyAuthError({ error, title: getAuthErrorMessage(error) });
+      notifyAuthError({
+        error,
+        title: mode === "forgot" ? "No pudimos enviar el enlace" : "No pudimos iniciar sesión",
+      });
     } finally {
       setLoading(false);
     }

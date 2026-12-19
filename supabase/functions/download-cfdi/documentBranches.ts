@@ -1,3 +1,4 @@
+import type { createRequestDiagnostics } from "../_shared/edgeDiagnostics.ts";
 import { jsonError } from "../_shared/http.ts";
 import { organizationStoragePath } from "../_shared/storagePath.ts";
 import {
@@ -57,13 +58,15 @@ export interface BranchCommonContext {
   portal: PortalAccess | null;
   baseFormat: BaseFormat;
   contentType: string;
+  diag?: ReturnType<typeof createRequestDiagnostics>;
 }
 
 export async function downloadCreditNoteBranch(
   ctx: BranchCommonContext,
   creditNoteId: string,
 ): Promise<Response> {
-  const { req, supabase, deps, userId, portal, baseFormat, contentType } = ctx;
+  const { req, supabase, deps, userId, portal, baseFormat, contentType, diag } =
+    ctx;
   const { data: cn } = await supabase
     .from("credit_notes")
     .select(
@@ -82,12 +85,13 @@ export async function downloadCreditNoteBranch(
     portal,
   );
   if (!orgCheck.ok) return orgCheck.response;
+  diag?.organization(orgCheck.organizationId);
   const forbidden = requireCustomerOwnership(req, portal, cn.customer_id);
   if (forbidden) return forbidden;
 
   const filename = `${cn.credit_note_number || cn.cfdi_uuid}.${baseFormat}`;
   const storedPath = baseFormat === "pdf" ? cn.cfdi_pdf_url : cn.cfdi_xml_url;
-  const existing = await tryStorageDownload(supabase, storedPath);
+  const existing = await tryStorageDownload(supabase, storedPath, diag);
   if (existing) {
     return attachmentResponse(req, existing, contentType, filename);
   }
@@ -116,7 +120,7 @@ export async function downloadCreditNoteBranch(
     baseFormat,
     deps.fetchImpl,
   );
-  if (!res.ok) return facturapiErrorResponse(req, res);
+  if (!res.ok) return facturapiErrorResponse(req, res, undefined, diag);
 
   const newPath = organizationStoragePath(
     cn.organization_id,
@@ -133,6 +137,7 @@ export async function downloadCreditNoteBranch(
       : { cfdi_xml_url: newPath },
     matchColumn: "id",
     matchValue: creditNoteId,
+    diag,
   });
   if (!persisted) {
     console.error("download-cfdi: NC servida sin persistir metadatos", {
@@ -155,6 +160,7 @@ async function verifyRepParentInvoice(
     .eq("id", invoiceId as string)
     .maybeSingle() as { data: InvoiceCustomerRow | null; error: unknown };
   if (repInvErr) {
+    ctx.diag?.capture(repInvErr, 503, "download_cfdi_persist");
     return jsonError(
       req,
       503,
@@ -178,7 +184,8 @@ export async function downloadRepBranch(
   ctx: BranchCommonContext,
   paymentId: string,
 ): Promise<Response> {
-  const { req, supabase, deps, userId, portal, baseFormat, contentType } = ctx;
+  const { req, supabase, deps, userId, portal, baseFormat, contentType, diag } =
+    ctx;
   const { data: payment } = await supabase
     .from("payments")
     .select(
@@ -199,6 +206,7 @@ export async function downloadRepBranch(
     portal,
   );
   if (!repOrgCheck.ok) return repOrgCheck.response;
+  diag?.organization(repOrgCheck.organizationId);
 
   const parentErr = await verifyRepParentInvoice(
     ctx,
@@ -211,7 +219,7 @@ export async function downloadRepBranch(
   const storedPath = baseFormat === "pdf"
     ? payment.rep_pdf_url
     : payment.rep_xml_url;
-  const existing = await tryStorageDownload(supabase, storedPath);
+  const existing = await tryStorageDownload(supabase, storedPath, diag);
   if (existing) {
     return attachmentResponse(req, existing, contentType, filename);
   }
@@ -240,7 +248,7 @@ export async function downloadRepBranch(
     baseFormat,
     deps.fetchImpl,
   );
-  if (!res.ok) return facturapiErrorResponse(req, res);
+  if (!res.ok) return facturapiErrorResponse(req, res, undefined, diag);
 
   const newPath = organizationStoragePath(
     payment.organization_id,
@@ -257,6 +265,7 @@ export async function downloadRepBranch(
       : { rep_xml_url: newPath },
     matchColumn: "id",
     matchValue: paymentId,
+    diag,
   });
   if (!persisted) {
     console.error("download-cfdi: REP servido sin persistir metadatos", {

@@ -21,7 +21,7 @@ export function useCfdiDownload(invoice: InvoiceLike | undefined) {
     try {
       await downloadCfdiBlob({ invoice_id: invoice.id }, fmt, `${invoice.invoice_number}.${fmt}`);
     } catch (err: unknown) {
-      notifyError({ error: err, message: `No se pudo descargar el ${fmt.toUpperCase()} SAT` });
+      notifyError({ error: err, title: `No se pudo descargar el ${fmt.toUpperCase()} SAT` });
     } finally {
       setDownloading(null);
     }

@@ -194,6 +194,7 @@ export async function uploadRepArtifacts(
     xmlText: string;
     pdfBase64: string | null;
   },
+  onError?: (err: unknown, stage: string) => void,
 ): Promise<ValidationStep<{ xmlPath: string; pdfPath: string | null }>> {
   const xmlPath = organizationStoragePath(
     params.organizationId,
@@ -205,6 +206,7 @@ export async function uploadRepArtifacts(
     { contentType: "application/xml", upsert: true },
   );
   if (xmlErr) {
+    onError?.(xmlErr, "supplier_rep_storage");
     return {
       ok: false,
       status: 500,
@@ -227,7 +229,9 @@ export async function uploadRepArtifacts(
         { contentType: "application/pdf", upsert: true },
       );
       if (!pdfErr) pdfPath = p;
+      else onError?.(pdfErr, "supplier_rep_storage");
     } catch (e) {
+      onError?.(e, "supplier_rep_storage");
       console.error("PDF upload failed:", e);
     }
   }

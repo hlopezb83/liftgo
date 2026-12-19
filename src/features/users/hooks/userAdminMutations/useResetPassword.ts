@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import { resetUserPasswordFn } from "../../lib/userAdmin.functions";
 
@@ -13,8 +13,15 @@ export function useResetPassword() {
     // useInviteUser). El diálogo además lo muestra de forma persistente.
     onSuccess: (data) => {
       const link = data.recovery_link;
+      if (!link) {
+        notifyWarning("No se generó el enlace de recuperación", {
+          description: "Vuelve a intentarlo en unos segundos.",
+          durationMs: 10_000,
+        });
+        return;
+      }
       notifySuccess("Enlace de recuperación generado", {
-        description: `Comparte este enlace de un solo uso con ${data.email}: ${link}`,
+        description: `Copia el enlace de un solo uso para compartirlo con ${data.email}.`,
         durationMs: 15_000,
         action: {
           label: "Copiar enlace",

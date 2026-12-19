@@ -44,9 +44,11 @@ export async function setUserStatus(
       throw new HttpError(404, "Usuario no encontrado en tu empresa");
     }
     if (message.includes("PROFILE_NOT_FOUND")) {
-      throw new HttpError(503, "No se pudo verificar el estado del usuario.");
+      captureServerError(toggleError, { source: "toggle-user-status.rpc", status: 503 });
+      throw new HttpError(503, "No se pudo verificar el estado del usuario.", { cause: toggleError });
     }
-    throw new HttpError(409, "No se pudo actualizar el estado del usuario.");
+    captureServerError(toggleError, { source: "toggle-user-status.rpc", status: 409 });
+    throw new HttpError(409, "No se pudo actualizar el estado del usuario.", { cause: toggleError });
   }
   if (!initial) throw new HttpError(503, "No se pudo verificar el estado del usuario.");
   if (initial.status === "superseded") return { status: "superseded" };
@@ -57,7 +59,11 @@ export async function setUserStatus(
   const readVerifiedProfile = async (): Promise<ProfileStatus | null> => {
     try {
       const { data, error } = await readProfile();
-      return error ? null : data;
+      if (error) {
+        captureServerError(error, { source: "toggle-user-status.readProfile" });
+        return null;
+      }
+      return data;
     } catch (error) {
       captureServerError(error);
       return null;
@@ -112,7 +118,11 @@ export async function setUserStatus(
   const restoreInactiveProfile = async (): Promise<UserStatusResult> => {
     try {
       const { data: restoredResult, error } = await toggleProfile(false, changed.updated_at);
-      if (error || !restoredResult) return { status: "profile_state_unconfirmed" };
+      if (error) {
+        captureServerError(error, { source: "toggle-user-status.restoreInactiveProfile" });
+        return { status: "profile_state_unconfirmed" };
+      }
+      if (!restoredResult) return { status: "profile_state_unconfirmed" };
       if (restoredResult.status === "superseded") return finish("auth_sync_pending");
       const restored: ProfileStatus = {
         is_active: restoredResult.is_active,

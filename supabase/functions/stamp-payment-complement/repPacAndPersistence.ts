@@ -1,3 +1,4 @@
+import type { createRequestDiagnostics } from "../_shared/edgeDiagnostics.ts";
 import { archiveCfdiFiles } from "../_shared/facturapi/archiveCfdiFiles.ts";
 import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import {
@@ -27,14 +28,18 @@ type RawRepDoc = {
   folio_number?: number | string | null;
 };
 
+type RepDiag = ReturnType<typeof createRequestDiagnostics>;
+
 async function handleRepCreateError(params: {
   req: Request;
   supabase: SupabaseLike;
   ctx: PreparedRepContext;
   err: unknown;
+  diag?: RepDiag;
 }): Promise<Response> {
-  const { req, supabase, ctx, err } = params;
+  const { req, supabase, ctx, err, diag } = params;
   if (isFacturapiTimeout(err)) {
+    diag?.capture(err, 504, "stamp_rep_pac");
     console.warn("[stamp-payment-complement] facturapi timeout", {
       payment_id: ctx.paymentId,
     });
@@ -72,6 +77,7 @@ async function handleRepCreateError(params: {
           "No se confirmó el resultado del timbrado. Se consultará al PAC antes de permitir otro intento.",
       })
       .eq("id", ctx.paymentId);
+    diag?.capture(err, 502, "stamp_rep_pac");
     return jsonError(
       req,
       502,
@@ -80,6 +86,7 @@ async function handleRepCreateError(params: {
     );
   }
   await ctx.controls.failAfterClaim("error", desc.detail.slice(0, 1000));
+  diag?.capture(err, 502, "stamp_rep_pac");
   return jsonError(
     req,
     502,
@@ -95,70 +102,80 @@ function archiveRepFiles(params: {
   invoiceIdRaw: unknown;
   repId: string;
   repUuid: string;
+  diag?: RepDiag;
 }): Promise<{ xmlPath: string | null; pdfPath: string | null }> {
-  const {
-    supabase,
-    client,
-    organizationIdRaw,
-    invoiceIdRaw,
-    repId,
-    repUuid,
-  } = params;
   return archiveCfdiFiles({
-    supabase,
-    downloadXml: () => downloadInvoiceXml(client, repId),
-    downloadPdf: () => downloadInvoicePdf(client, repId),
-    organizationIdRaw,
-    basePath: `${invoiceIdRaw}/rep-${repUuid}`,
+    supabase: params.supabase,
+    downloadXml: () => downloadInvoiceXml(params.client, params.repId),
+    downloadPdf: () => downloadInvoicePdf(params.client, params.repId),
+    organizationIdRaw: params.organizationIdRaw,
+    basePath: `${params.invoiceIdRaw}/rep-${params.repUuid}`,
     logTag: "[stamp-payment-complement]",
-    logContext: { rep_id: repId },
+    logContext: { rep_id: params.repId },
+    onArchiveError: (err, stage) => params.diag?.capture(err, 500, stage),
   });
 }
 
-async function persistNonHitRepStamp({
-  req,
-  supabase,
-  ctx,
-  repInvoice,
-  pacResult,
-}: {
+async function persistCanceledRep(
+  req: Request,
+  supabase: SupabaseLike,
+  ctx: PreparedRepContext,
+  pacResult: Extract<
+    ReturnType<typeof classifyPacInvoice>,
+    { kind: "canceled" }
+  >,
+  diag?: RepDiag,
+): Promise<Response> {
+  const { data, error } = await supabase.from("payments").update({
+    ...cancelledDocumentPatch("rep"),
+    rep_facturapi_id: pacResult.facturapi_id,
+    rep_cfdi_uuid: pacResult.uuid,
+    rep_stamping_started_at: null,
+    rep_error_message: null,
+  }).eq("id", ctx.paymentId).eq("organization_id", ctx.organizationId)
+    .eq("rep_cfdi_status", "stamping").select("id").maybeSingle();
+  if (!error && data) {
+    return jsonError(req, 409, "El REP ya está cancelado en Facturapi.", {
+      code: "PAC_CANCELED",
+    });
+  }
+  const err = error ?? new Error("REP cancel save returned no rows");
+  diag?.capture(err, 503, "stamp_rep_persist");
+  return jsonError(
+    req,
+    503,
+    "No se pudo guardar la cancelación del REP. Espera la conciliación.",
+  );
+}
+
+async function persistNonHitRepStamp(params: {
   req: Request;
   supabase: SupabaseLike;
   ctx: PreparedRepContext;
   repInvoice: RawRepDoc;
   pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>;
+  diag?: RepDiag;
 }): Promise<Response> {
+  const { req, supabase, ctx, repInvoice, pacResult, diag } = params;
   if (pacResult.kind === "canceled") {
-    const { data, error } = await supabase.from("payments").update({
-      ...cancelledDocumentPatch("rep"),
-      rep_facturapi_id: pacResult.facturapi_id,
-      rep_cfdi_uuid: pacResult.uuid,
-      rep_stamping_started_at: null,
-      rep_error_message: null,
-    }).eq("id", ctx.paymentId).eq("organization_id", ctx.organizationId)
-      .eq("rep_cfdi_status", "stamping").select("id").maybeSingle();
-    return !error && data
-      ? jsonError(req, 409, "El REP ya está cancelado en Facturapi.", {
-        code: "PAC_CANCELED",
-      })
-      : jsonError(
-        req,
-        503,
-        "No se pudo guardar la cancelación del REP. Espera la conciliación.",
-      );
+    return await persistCanceledRep(req, supabase, ctx, pacResult, diag);
   }
   const repId = typeof repInvoice?.id === "string" ? repInvoice.id : null;
   const isPending = pacResult.kind === "pending";
-  await supabase
-    .from("payments")
-    .update({
-      ...(repId ? { rep_facturapi_id: repId } : {}),
-      rep_cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
-      rep_error_message: isPending
-        ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
-        : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
-    })
-    .eq("id", ctx.paymentId);
+  await supabase.from("payments").update({
+    ...(repId ? { rep_facturapi_id: repId } : {}),
+    rep_cfdi_status: pacResult.kind === "failed" ? "error" : "stamping",
+    rep_error_message: isPending
+      ? "Facturapi aceptó el REP; timbrado pendiente de resolución."
+      : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
+  }).eq("id", ctx.paymentId);
+  if (!isPending) {
+    diag?.capture(
+      new Error("Facturapi REP response missing valid UUID"),
+      502,
+      "stamp_rep_pac",
+    );
+  }
   return jsonResponse(
     req,
     {
@@ -176,8 +193,9 @@ export async function executeRepPacAndPersist(params: {
   supabase: SupabaseLike;
   ctx: PreparedRepContext;
   payload: Record<string, unknown>;
+  diag?: RepDiag;
 }): Promise<Response> {
-  const { req, supabase, ctx, payload } = params;
+  const { req, supabase, ctx, payload, diag } = params;
   const client = createFacturapiClient(ctx.apiKey);
 
   let repInvoice: RawRepDoc;
@@ -186,7 +204,7 @@ export async function executeRepPacAndPersist(params: {
       createInvoiceWithSignal(client, payload, { signal })
     )) as RawRepDoc;
   } catch (err) {
-    return await handleRepCreateError({ req, supabase, ctx, err });
+    return await handleRepCreateError({ req, supabase, ctx, err, diag });
   }
 
   const pacResult = classifyPacInvoice(repInvoice);
@@ -197,6 +215,7 @@ export async function executeRepPacAndPersist(params: {
       ctx,
       repInvoice,
       pacResult,
+      diag,
     });
   }
 
@@ -209,6 +228,7 @@ export async function executeRepPacAndPersist(params: {
     invoiceIdRaw: ctx.invoiceRow.id,
     repId,
     repUuid,
+    diag,
   });
 
   const { data: updated, error: updErr } = await supabase
@@ -228,6 +248,11 @@ export async function executeRepPacAndPersist(params: {
     .select("id").maybeSingle();
 
   if (updErr || !updated) {
+    diag?.capture(
+      updErr ?? new Error("REP DB update returned no rows"),
+      500,
+      "stamp_rep_persist",
+    );
     console.error("DB update error after REP stamp:", updErr);
     return jsonError(req, 500, "REP timbrado pero no se pudo guardar en DB");
   }
@@ -238,6 +263,11 @@ export async function executeRepPacAndPersist(params: {
     folio: repInvoice.folio_number ?? null,
   });
   if (!folioRes.ok) {
+    diag?.capture(
+      new Error("REP folio assignment failed"),
+      503,
+      "stamp_rep_persist",
+    );
     console.error(
       "[stamp-payment-complement] assign_stamped_rep_number failed",
       {

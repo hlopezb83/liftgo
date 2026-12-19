@@ -34,7 +34,7 @@ describe("CSF shared dropzone", () => {
     const onParsed = vi.fn();
     const view = render(<CsfDropzone mapData={data => data} onParsed={onParsed} />);
     upload(view.container, file());
-    await waitFor(() => expect(state.error).toHaveBeenCalledWith({ error, message: "Error al procesar la constancia" }));
+    await waitFor(() => expect(state.error).toHaveBeenCalledWith({ error, title: "Error al procesar la constancia" }));
     expect(onParsed).not.toHaveBeenCalled();
   });
   it("rejects non-PDF files before calling the shared parser", async () => {

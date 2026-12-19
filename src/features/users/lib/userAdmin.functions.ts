@@ -54,6 +54,57 @@ export interface InviteUserResult {
   password_set_manually: boolean;
 }
 
+type Guards = typeof import("@/lib/server/adminGuards.server");
+type AdminClient = Awaited<ReturnType<Guards["requireAdmin"]>>["admin"];
+
+function classifyCreateUserStatus(error: { status?: number } | null): 400 | 500 {
+  if (!error) return 500;
+  return typeof error.status === "number" && error.status >= 500 ? 500 : 400;
+}
+
+async function throwCreateUserError(
+  g: Guards,
+  createErr: { message?: string; status?: number } | null,
+): Promise<never> {
+  console.error("[invite-user] createUser:", createErr);
+  if (/already|registered|exists/i.test(createErr?.message ?? "")) {
+    throw new g.HttpError(409, "Ya existe un usuario con ese correo");
+  }
+  const status = classifyCreateUserStatus(createErr);
+  const isKnownClientStatus =
+    typeof createErr?.status === "number" && createErr.status >= 400 && createErr.status < 500;
+  if (!isKnownClientStatus) {
+    const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+    captureServerError(createErr ?? new Error("createUser returned no user"), {
+      source: "invite-user.createUser",
+      status,
+    });
+  }
+  throw new g.HttpError(
+    status,
+    "No se pudo procesar la solicitud",
+    status >= 500 && createErr ? { cause: createErr } : undefined,
+  );
+}
+
+async function generateInviteRecoveryLink(
+  admin: AdminClient,
+  email: string,
+  redirectTo: string | undefined,
+): Promise<string | null> {
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+    type: "recovery",
+    email,
+    options: { redirectTo },
+  });
+  if (linkErr) {
+    console.error("[invite-user] generateLink:", linkErr.message);
+    const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+    captureServerError(linkErr, { source: "invite-user.generateLink" });
+  }
+  return linkData?.properties?.action_link ?? null;
+}
+
 export const inviteUserFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(zodValidator(inviteUserInputSchema))
@@ -97,33 +148,17 @@ export const inviteUserFn = createServerFn({ method: "POST" })
     });
 
     if (createErr || !newUser?.user) {
-      const msg = createErr?.message || "";
-      const status = /already|registered|exists/i.test(msg) ? 409 : 400;
-      console.error("[invite-user] createUser:", createErr);
-      throw new g.HttpError(
-        status,
-        status === 409
-          ? "Ya existe un usuario con ese correo"
-          : "No se pudo procesar la solicitud",
-      );
+      return throwCreateUserError(g, createErr);
     }
 
     const userId = newUser.user.id;
-
     await finalizeInvitedUser(g, admin, userId, data, organizationId, context.userId);
 
     // SEC-B5: sólo cuando el administrador NO definió contraseña se genera el
     // enlace de recuperación; con contraseña manual hay un único camino de acceso.
-    let recoveryLink: string | null = null;
-    if (!password) {
-      const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
-        type: "recovery",
-        email,
-        options: { redirectTo },
-      });
-      if (linkErr) console.error("[invite-user] generateLink:", linkErr.message);
-      recoveryLink = linkData?.properties?.action_link ?? null;
-    }
+    const recoveryLink = password
+      ? null
+      : await generateInviteRecoveryLink(admin, email, redirectTo);
 
     return {
       success: true,
@@ -169,7 +204,11 @@ export const deleteUserFn = createServerFn({ method: "POST" })
         );
       }
       console.error("assert_not_last_admin failed:", assertErr);
-      throw new g.HttpError(500, "No se pudo comprobar si hay otro administrador en esta empresa. Actualiza los datos antes de continuar.");
+      throw new g.HttpError(
+        500,
+        "No se pudo comprobar si hay otro administrador en esta empresa. Actualiza los datos antes de continuar.",
+        { cause: assertErr },
+      );
     }
 
     // Baja atómica con contexto de empresa: auditoría, cascadas y SET NULL
@@ -191,7 +230,16 @@ export const deleteUserFn = createServerFn({ method: "POST" })
       if (msg.includes("Usuario fuera de la empresa")) {
         throw new g.HttpError(400, "Solo se pueden eliminar usuarios internos de esta empresa. Actualiza la lista.");
       }
-      throw new g.HttpError(400, "No se pudo eliminar el usuario. Actualiza la lista para comprobar su estado.");
+      const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+      captureServerError(deleteErr, {
+        source: "delete-user.discard_internal_user",
+        status: 500,
+      });
+      throw new g.HttpError(
+        500,
+        "No se pudo eliminar el usuario. Actualiza la lista para comprobar su estado.",
+        { cause: deleteErr },
+      );
     }
 
     return { success: true };
@@ -235,7 +283,7 @@ export const resetUserPasswordFn = createServerFn({ method: "POST" })
         code: (linkErr as { code?: string } | null)?.code ?? "unknown",
         status: (linkErr as { status?: number } | null)?.status ?? 0,
       });
-      throw new g.HttpError(500, "No se pudo generar el enlace de recuperación");
+      throw new g.HttpError(500, "No se pudo generar el enlace de recuperación", { cause: linkErr });
     }
 
     const { error: revokeErr } = await admin.rpc("revoke_user_sessions", {
@@ -245,6 +293,8 @@ export const resetUserPasswordFn = createServerFn({ method: "POST" })
       console.error("[reset-user-password] revoke sessions failed", {
         code: revokeErr.code ?? "unknown",
       });
+      const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+      captureServerError(revokeErr, { source: "reset-user-password.revokeSessions" });
     }
 
     return {

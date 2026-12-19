@@ -4,11 +4,12 @@ import { sanitizeRoute } from "./routeContext";
 const REDACTED = "[REDACTED]";
 const PATTERNS = [
   /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
-  new RegExp(`\\b${RFC_REGEX.source.slice(1, -1)}\\b`, "gi"),
+  new RegExp(`(?<![A-Za-z0-9Ññ&])${RFC_REGEX.source.slice(1, -1)}(?![A-Za-z0-9])`, "gi"),
   /\b[A-Z][AEIOUX][A-Z]{2}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
   /Bearer\s+[^\s"',;]+/gi,
   /\bsk_(?:test|live|user)_[A-Za-z0-9_-]+/g,
+  /\bsb_secret_[A-Za-z0-9_-]+/g,
 ];
 // Teléfonos mexicanos: +52/52 explícito, paréntesis/separadores, o 10 dígitos iniciando en 2–9
 // (el plan de numeración MX nunca inicia en 0–1; así preservamos timestamps Unix 10xx–19xx).
@@ -56,7 +57,7 @@ export function scrubData(value: unknown, key = "", depth = 0, seen = new WeakSe
 }
 
 function scrubString(value: string, key: string): string {
-  if (/^(?:event_id|trace_id|span_id|parent_span_id|debug_id|organization_id|tenant)$/.test(key)
+  if (/^(?:event_id|trace_id|span_id|parent_span_id|debug_id|organization_id|tenant|request_id)$/.test(key)
     && /^(?:[0-9a-f]{16,32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value)) return value;
   if (!URL_KEY.test(key)) return redactPII(value);
   const path = scrubUrl(value);

@@ -158,7 +158,7 @@ function SelectedUnitSheet({ selected, onClose, totalDaysRange, bookings, bookin
 export function UtilizationReport({ startDate, endDate }: Props) {
   // FIX-FE-01: agregación server-side vía RPC (useBookings/useForklifts están
   // capados a 501 filas). La unión de días anti-traslape vive en SQL.
-  const { data = EMPTY_UNIT_ROWS, isError, isFetching, refetch } = useUtilizationByUnitReport(startDate, endDate);
+  const { data = EMPTY_UNIT_ROWS, isError, error, isFetching, refetch } = useUtilizationByUnitReport(startDate, endDate);
   const [selected, setSelected] = useState<Row | null>(null);
   // Drilldown: solo reservas del equipo seleccionado en el rango (evita cargar todo el rango al abrir el reporte).
   const { data: bookingsRaw = EMPTY_BOOKINGS_RAW, isPending: bookingsPending, isError: bookingsError, isFetching: bookingsFetching, refetch: refetchBookings } = useForkliftBookingsRange(selected?.id ?? null, startDate, endDate);
@@ -190,6 +190,7 @@ export function UtilizationReport({ startDate, endDate }: Props) {
     return (
       <QueryErrorState
         entity="el reporte de utilización"
+        error={error}
         onRetry={() => { void refetch(); }}
         isRetrying={isFetching}
       />

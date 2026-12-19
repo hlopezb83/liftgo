@@ -2,8 +2,8 @@ import { useEffect, useEffectEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useEffectiveExchangeRate } from "@/hooks/useEffectiveExchangeRate";
 import { BANXICO_DOF_SERIES_ID } from "@/lib/fx/exchangeRateRpc";
-import { resolveBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
-import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
+import type { BusinessBlock } from "@/lib/rules/businessBlocks";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { nowMty } from "@/lib/utils";
 import { satCodeForMethod } from "../lib/paymentMethods";
 import {
@@ -154,7 +154,9 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
   });
   const watched = useWatch({ control: form.control }) as PaymentFormState;
 
-  const createPayment = useCreatePayment();
+  const createPayment = useCreatePayment({
+    onBusinessBlock: (block) => setField("serverBlock", block),
+  });
   const stampComplement = useStampPaymentComplement();
   const fxEnabled = open && lockedCurrency !== "MXN";
   const banxicoFx = useEffectiveExchangeRate({
@@ -236,14 +238,6 @@ export function useRecordPaymentForm({ open, balance, ppdStamped, invoiceId, inv
             stampComplement.mutate(created.id);
           }
           onOpenChange(false);
-        },
-        onError: (err) => {
-          const block = resolveBusinessBlock(err);
-          if (block) {
-            setField("serverBlock", block);
-            return;
-          }
-          notifyError({ error: err });
         },
       },
     );

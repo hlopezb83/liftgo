@@ -81,7 +81,7 @@ describe("useCfdiDownload", () => {
 
     expect(mockNotifyError).toHaveBeenCalledWith({
       error: err,
-      message: "No se pudo descargar el XML SAT",
+      title: "No se pudo descargar el XML SAT",
     });
     expect(result.current.downloading).toBeNull();
   });

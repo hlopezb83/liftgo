@@ -6,7 +6,7 @@ export async function downloadCreditNote(creditNoteId: string, format: CfdiForma
     await downloadCfdiBlob({ credit_note_id: creditNoteId }, format, `${number}.${format}`);
     return true;
   } catch (err: unknown) {
-    notifyError({ error: err, message: "Error al descargar" });
+    notifyError({ error: err, title: "Error al descargar" });
     return false;
   }
 }

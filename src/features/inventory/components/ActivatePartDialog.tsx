@@ -90,7 +90,7 @@ function CatalogSearchPicker({ catalog, pending }: { catalog: ReturnType<typeof 
     <CatalogPicker id={catalogId} catalog={options} value={catalogPartId}
       // Radix may emit an empty value when options unmount during verification.
       onChange={(value) => { if (value) setCatalogPartId(value); }}
-      loading={!catalogReady} error={catalogQuery.isError} retrying={catalogQuery.isFetching} pending={pending}
+      loading={!catalogReady} error={catalogQuery.isError} errorValue={catalogQuery.error} retrying={catalogQuery.isFetching} pending={pending}
       onRetry={() => { void catalogQuery.refetch(); }} />
     {selectedUnavailable && (
       <div className="flex flex-wrap items-center gap-2">
@@ -114,11 +114,11 @@ function CatalogSearchPicker({ catalog, pending }: { catalog: ReturnType<typeof 
   </>;
 }
 
-function CatalogPicker({ id, catalog, value, onChange, loading, error, retrying, pending, onRetry }: {
+function CatalogPicker({ id, catalog, value, onChange, loading, error, errorValue, retrying, pending, onRetry }: {
   id: string; catalog: ActivationCatalogPart[]; value: string; onChange: (value: string) => void;
-  loading: boolean; error: boolean; retrying: boolean; pending: boolean; onRetry: () => void;
+  loading: boolean; error: boolean; errorValue?: unknown; retrying: boolean; pending: boolean; onRetry: () => void;
 }) {
-  if (error) return <QueryErrorState entity="el catálogo LiftGo" bare isRetrying={retrying} onRetry={onRetry} />;
+  if (error) return <QueryErrorState entity="el catálogo LiftGo" error={errorValue} bare isRetrying={retrying} onRetry={onRetry} />;
   return <div className="space-y-1.5">
     <Label htmlFor={id}>SKU LiftGo *</Label>
     <Select value={value} onValueChange={onChange} disabled={loading || catalog.length === 0 || pending}>

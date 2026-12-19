@@ -369,3 +369,40 @@ Deno.test("executor: availability is rechecked after planning and fails closed i
   assertEquals(writes, 0);
   assertEquals(result.failed[0].error, "availability changed");
 });
+
+Deno.test("executor: captura error de grupo dentro de withJob con org y rol", async () => {
+  const mock = planningFixture({ direct: [invoiceFixture()] });
+  const jobs: Array<Record<string, unknown>> = [];
+  const captures: Array<{ status?: number; stage?: string }> = [];
+  const originalRpc = mock.client.rpc;
+  mock.client.rpc =
+    ((name: string, payload: unknown) =>
+      name === "create_recurring_invoice"
+        ? Promise.resolve({ data: null, error: { message: "rpc boom" } })
+        : originalRpc(
+          name,
+          payload as Record<string, unknown>,
+        )) as typeof mock.client.rpc;
+  const response = await handleRequest(
+    request({
+      selections: [{ bookingId: "booking-1", periodStart: "2026-07-01" }],
+    }),
+    {
+      ...dependencies(mock),
+      diagnostics: {
+        identify: () => {},
+        capture: (_err, status, stage) => captures.push({ status, stage }),
+        withJob: (identity, work) => {
+          jobs.push({ ...identity });
+          return Promise.resolve().then(work);
+        },
+      },
+    },
+  );
+  assertEquals(response.status, 200);
+  assertEquals(jobs, [{ organizationId: "org-A", role: "admin" }]);
+  assertEquals(captures, [{
+    status: 500,
+    stage: "recurring_invoice_group_failed",
+  }]);
+});

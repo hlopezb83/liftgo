@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   rateLimit: vi.fn(),
   assertTargetInOrg: vi.fn(),
   rpc: vi.fn(),
+  captureServerError: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -21,6 +22,10 @@ vi.mock("@tanstack/react-start", () => ({
 
 vi.mock("@/integrations/supabase/auth-middleware", () => ({
   requireSupabaseAuth: {},
+}));
+
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: state.captureServerError,
 }));
 
 vi.mock("@/lib/server/adminGuards.server", async () => {
@@ -103,17 +108,22 @@ describe("deleteUserFn", () => {
     );
   });
 
-  it("falls back to generic message for unknown database errors without leaking SQL details", async () => {
+  it("falls back to generic message and captures unknown database errors as 500 without leaking SQL details", async () => {
+    const dbErr = {
+      message: 'update or delete on table "users" violates foreign key constraint "prospects_created_by_fkey"',
+    };
     state.rpc
       .mockResolvedValueOnce({ error: null })
-      .mockResolvedValueOnce({
-        error: {
-          message: 'update or delete on table "users" violates foreign key constraint "prospects_created_by_fkey"',
-        },
-      });
+      .mockResolvedValueOnce({ error: dbErr });
 
-    await expect(deleteUser({ data: { user_id: TARGET_ID }, context })).rejects.toThrow(
-      "No se pudo eliminar el usuario. Actualiza la lista para comprobar su estado.",
-    );
+    await expect(deleteUser({ data: { user_id: TARGET_ID }, context })).rejects.toMatchObject({
+      status: 500,
+      message: "No se pudo eliminar el usuario. Actualiza la lista para comprobar su estado.",
+      cause: dbErr,
+    });
+    expect(state.captureServerError).toHaveBeenCalledWith(dbErr, {
+      source: "delete-user.discard_internal_user",
+      status: 500,
+    });
   });
 });

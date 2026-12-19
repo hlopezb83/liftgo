@@ -12,7 +12,7 @@ import {
 import { formatCurrency } from "@/lib/format/formatCurrency";
 
 export function CxpApprovalTab() {
-  const { data, isLoading, isError, refetch } = useCxpApprovalThreshold();
+  const { data, isLoading, isError, error, refetch } = useCxpApprovalThreshold();
   const update = useUpdateCxpApprovalThreshold();
   const [value, setValue] = useState<string>("");
 
@@ -20,7 +20,7 @@ export function CxpApprovalTab() {
   // caso de error (data es undefined cuando isError=true).
   if (isError) {
     return (
-      <QueryErrorState bare entity="el umbral de aprobación" onRetry={() => { void refetch(); }} />
+      <QueryErrorState bare entity="el umbral de aprobación" error={error} onRetry={() => { void refetch(); }} />
     );
   }
 

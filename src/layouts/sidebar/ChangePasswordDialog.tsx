@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifyAuthError, notifySuccess } from "@/lib/ui/appFeedback";
 
 interface Props {
   open: boolean;
@@ -58,18 +58,23 @@ export function ChangePasswordDialog({ open, onOpenChange }: Props) {
       return;
     }
     setLoading(true);
-    const { error } = await updatePassword(password);
-    setLoading(false);
-    if (error) {
-      notifyError({ title: "Error al cambiar contraseña", error: error });
-    } else {
-      notifySuccess("Contraseña actualizada");
-      setPassword("");
-      setConfirm("");
-      setPasswordError(null);
-      setConfirmError(null);
-      setShowPassword(false);
-      onOpenChange(false);
+    try {
+      const { error } = await updatePassword(password);
+      if (error) {
+        notifyAuthError({ title: "No pudimos cambiar tu contraseña", error });
+      } else {
+        notifySuccess("Contraseña actualizada");
+        setPassword("");
+        setConfirm("");
+        setPasswordError(null);
+        setConfirmError(null);
+        setShowPassword(false);
+        onOpenChange(false);
+      }
+    } catch (error) {
+      notifyAuthError({ title: "No pudimos cambiar tu contraseña", error });
+    } finally {
+      setLoading(false);
     }
   };
 

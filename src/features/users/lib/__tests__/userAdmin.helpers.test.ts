@@ -1,3 +1,8 @@
+const mockCaptureServerError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: mockCaptureServerError,
+}));
+
 import { describe, expect, it, vi } from "vitest";
 import {
   assertNotLastActiveAdmin,
@@ -7,8 +12,10 @@ import {
 } from "../userAdmin.helpers";
 
 class TestHttpError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
+  readonly cause?: unknown;
+  constructor(readonly status: number, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.cause = options?.cause;
   }
 }
 
@@ -98,6 +105,35 @@ describe("userAdmin.helpers", () => {
     expect(rpcFail).toHaveBeenNthCalledWith(2, "discard_invited_internal_user", { p_user_id: TARGET_ID, p_organization_id: ORG_ID });
     expect(deleteUser).toHaveBeenCalledWith(TARGET_ID);
     errSpy.mockRestore();
+  });
+
+  it("captures cleanup discard and deleteUser errors while preserving provisionErr cause", async () => {
+    mockCaptureServerError.mockClear();
+    const g = makeGuards();
+    const provisionErr = { message: "provision fail" };
+    const discardErr = { message: "discard fail" };
+    const delErr = { message: "deleteUser fail" };
+    const rpcFail = vi.fn()
+      .mockResolvedValueOnce({ error: provisionErr })
+      .mockResolvedValueOnce({ error: discardErr });
+    const deleteUser = vi.fn().mockResolvedValue({ error: delErr });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(
+        finalizeInvitedUser(
+          g,
+          { rpc: rpcFail, auth: { admin: { deleteUser } } } as unknown as AdminClient,
+          TARGET_ID,
+          { email: "ana@example.invalid", full_name: "Ana", role: "dispatcher" },
+          ORG_ID,
+          CALLER_ID,
+        ),
+      ).rejects.toMatchObject({ status: 500, cause: provisionErr });
+      expect(mockCaptureServerError).toHaveBeenCalledWith(discardErr, { source: "invite-user.cleanup.discard" });
+      expect(mockCaptureServerError).toHaveBeenCalledWith(delErr, { source: "invite-user.cleanup.deleteUser" });
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
   it("enforces resettable target rules and prevents resetting an admin", async () => {

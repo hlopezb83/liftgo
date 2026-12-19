@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import { satStatusLabel } from "@/features/feedback";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +8,7 @@ import { cashFlowProjectionKeys, incomeStatementKeys, reportKeys } from "@/lib/q
 import { operationSummaryKeys } from "@/lib/query/operationSummaryKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
+import { notifyCfdiError } from "../../lib/notifyCfdiError";
 import { isPacPending } from "../../lib/pacPending";
 import { creditNoteKeys, invoiceKeys } from "../../lib/queryKeys";
 
@@ -25,9 +27,11 @@ const CREDIT_NOTE_INVALIDATIONS = [
 
 export function useCreateCreditNote() {
   const queryClient = useQueryClient();
+  const stampContextRef = useRef<{ folio?: string | null } | null>(null);
   return useEntityMutation({
     // Multi-organización: organization_id lo resuelve la base, el cliente no lo envía.
     mutationFn: async (input: Omit<TablesInsert<"credit_notes">, "credit_note_number" | "organization_id"> & { stamp?: boolean }) => {
+      stampContextRef.current = null;
       const { stamp, ...payload } = input;
       const { data: numberData, error: numErr } = await supabase.rpc("next_draft_credit_note_number");
       if (numErr) throw numErr;
@@ -43,10 +47,12 @@ export function useCreateCreditNote() {
         .single();
       if (error) throw error;
       if (stamp) {
+        stampContextRef.current = { folio: created.credit_note_number };
         try {
           await invokeEdgeFunction("stamp-credit-note", {
             body: { credit_note_id: created.id },
           });
+          stampContextRef.current = null;
         } catch (stampErr) {
           // A timeout or 202 can mean the PAC owns a live CFDI. Retain the
           // local note so the reconciler has its external_id and organization.
@@ -66,9 +72,16 @@ export function useCreateCreditNote() {
       notifySuccess(stamped ? "Nota de crédito timbrada" : "Nota de crédito creada");
     },
     onError: (error) => {
-      if (!isPacPending(error)) return;
-      notifyInfo("Nota de crédito creada; Facturapi aceptó el timbrado y espera el UUID.");
-      return true;
+      const stampContext = stampContextRef.current;
+      stampContextRef.current = null;
+      if (isPacPending(error)) {
+        notifyInfo("Nota de crédito creada; Facturapi aceptó el timbrado y espera el UUID.", { durationMs: 10_000 });
+        return true;
+      }
+      if (stampContext) {
+        notifyCfdiError({ error, phase: "Timbrado nota de crédito", folio: stampContext.folio });
+        return true;
+      }
     },
   });
 }
@@ -85,9 +98,12 @@ export function useStampCreditNote() {
     successMsg: "Nota de crédito timbrada",
     errorTitle: "Error al timbrar nota de crédito",
     onError: (error) => {
-      if (!isPacPending(error)) return;
-      notifyInfo("Solicitud de timbrado recibida. La nota de crédito sigue pendiente; consulta su estado para confirmar el resultado.");
-      void queryClient.invalidateQueries({ queryKey: creditNoteKeys.all });
+      if (isPacPending(error)) {
+        notifyInfo("Solicitud de timbrado recibida. La nota de crédito sigue pendiente; consulta su estado para confirmar el resultado.", { durationMs: 10_000 });
+        void queryClient.invalidateQueries({ queryKey: creditNoteKeys.all });
+        return true;
+      }
+      notifyCfdiError({ error, phase: "Timbrado nota de crédito" });
       return true;
     },
   });
@@ -111,7 +127,10 @@ export function useCancelCreditNote() {
     invalidateKeys: CREDIT_NOTE_INVALIDATIONS,
     errorTitle: "Error al cancelar nota de crédito",
     onError: (error) => {
-      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") return false;
+      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") {
+        notifyCfdiError({ error, phase: "Cancelación nota de crédito" });
+        return true;
+      }
       notifyWarning(
         { title: "Cancelación en verificación", description: "El PAC no confirmó el resultado. La nota de crédito quedó con cancelación pendiente y el sistema consultará su estado automáticamente. No vuelvas a cancelar; revisa en unos minutos." },
         { durationMs: 15000 },

@@ -54,8 +54,8 @@ export function useQuoteBookingCreator(data: DataResult, state: StateResult) {
       );
     } catch (err: unknown) {
       notifyError({
+        title: "No se pudo crear la reserva",
         error: err,
-        message: `Error al crear reserva: ${err instanceof Error ? err.message : "Error desconocido"}`,
       });
     } finally {
       converting.current = false;

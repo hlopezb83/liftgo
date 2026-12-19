@@ -29,7 +29,7 @@ export function MaintenanceCostReport({ startDate, endDate }: Props) {
   const { tick, rotatedXAxis, moneyAxisWidth, chartHeightClass } = useChartSizing();
   // FIX-FE-01: agregación server-side vía RPC; useMaintenanceLogs() está capado
   // a 501 filas y el costo total quedaba subestimado sin aviso.
-  const { data = EMPTY_COST_ROWS, isPending, isError, isFetching, refetch } = useMaintenanceCostByUnitReport(startDate, endDate);
+  const { data = EMPTY_COST_ROWS, isPending, isError, error, isFetching, refetch } = useMaintenanceCostByUnitReport(startDate, endDate);
 
   const chartData = useMemo(() => [...data].sort((a, b) => b.totalCost - a.totalCost), [data]);
 
@@ -59,6 +59,7 @@ export function MaintenanceCostReport({ startDate, endDate }: Props) {
     return (
       <QueryErrorState
         entity="el reporte de costos de mantenimiento"
+        error={error}
         onRetry={() => { void refetch(); }}
         isRetrying={isFetching}
       />

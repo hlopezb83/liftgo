@@ -62,6 +62,11 @@ export async function handleSyncBanxicoFx(
   const envGet = deps.env ?? ((key: string) => Deno.env.get(key));
   const token = (envGet("BANXICO_API_TOKEN") ?? "").trim();
   if (!token) {
+    diag.capture(
+      new Error("BANXICO_API_TOKEN is not configured"),
+      503,
+      "banxico_missing_token",
+    );
     return jsonError(req, 503, "BANXICO_API_TOKEN is not configured");
   }
 

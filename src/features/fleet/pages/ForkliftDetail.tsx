@@ -55,7 +55,7 @@ export default function ForkliftDetail() {
   const canSeeCosts = useCanSeeFinancialCosts();
   const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
-  const { data: forklift, isLoading, isError, refetch } = useForklift(id);
+  const { data: forklift, isLoading, isError, error, refetch } = useForklift(id);
   const { data: logs, isLoading: logsLoading, isError: logsError, isFetching: logsFetching, refetch: refetchLogs } = useStatusLogs(id);
   const bookingsQuery = useBookings(id);
   const { data: bookings, isPending: bookingsPending, isError: bookingsError, isFetching: bookingsFetching, refetch: refetchBookings } = bookingsQuery;
@@ -77,7 +77,7 @@ export default function ForkliftDetail() {
   if (isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="el montacargas" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="el montacargas" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

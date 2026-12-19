@@ -7,6 +7,11 @@ const state = vi.hoisted(() => ({
   adminRpc: vi.fn(),
   parseOnboardingJob: vi.fn(),
   runPlatformOnboarding: vi.fn(),
+  setVerifiedServerIdentity: vi.fn(),
+}));
+
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  setVerifiedServerIdentity: state.setVerifiedServerIdentity,
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -81,6 +86,10 @@ describe("platformAdmin.functions", () => {
       state.userRpc.mockResolvedValueOnce({ data: true, error: null });
       expect(await getStatus({ context: CONTEXT })).toEqual({
         isOperator: true,
+      });
+      expect(state.setVerifiedServerIdentity).toHaveBeenCalledWith({
+        userId: ACTOR_ID,
+        workspace: "platform",
       });
 
       state.userRpc.mockResolvedValueOnce({ data: false, error: null });

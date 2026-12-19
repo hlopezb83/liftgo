@@ -13,6 +13,7 @@ export interface ArchiveCfdiFilesParams {
   logTag: string;
   logContext: Record<string, unknown>;
   formatError?: (err: unknown) => unknown;
+  onArchiveError?: (error: unknown, stage: string) => void;
 }
 
 export async function archiveCfdiFiles(
@@ -31,6 +32,7 @@ export async function archiveCfdiFiles(
     logTag,
     logContext,
     formatError = (e: unknown) => (e instanceof Error ? e.message : String(e)),
+    onArchiveError,
   } = params;
 
   const archiveXml = async (): Promise<{
@@ -53,12 +55,14 @@ export async function archiveCfdiFiles(
         });
       if (!upErr) xmlPath = path;
       else {
+        onArchiveError?.(upErr, "post_stamp_archive");
         console.error(`${logTag} archive xml upload failed`, {
           ...logContext,
           err: upErr,
         });
       }
     } catch (err) {
+      onArchiveError?.(err, "post_stamp_archive");
       console.error(`${logTag} archive xml failed`, {
         ...logContext,
         err: formatError(err),
@@ -81,11 +85,13 @@ export async function archiveCfdiFiles(
           upsert: true,
         });
       if (!upErr) return path;
+      onArchiveError?.(upErr, "post_stamp_archive");
       console.error(`${logTag} archive pdf upload failed`, {
         ...logContext,
         err: upErr,
       });
     } catch (err) {
+      onArchiveError?.(err, "post_stamp_archive");
       console.error(`${logTag} archive pdf failed`, {
         ...logContext,
         err: formatError(err),

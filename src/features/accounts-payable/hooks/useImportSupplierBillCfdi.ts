@@ -63,17 +63,29 @@ function buildInitialValues(parsed: CfdiParsed, supplierId: string): Partial<Sup
   };
 }
 
-function warnIfRfcMismatch(receiverRfc: string | null | undefined, companyRfcRaw: string | null | undefined) {
+function warnAfterImport(
+  receiverRfc: string | null | undefined,
+  companyRfcRaw: string | null | undefined,
+  supplierId: string,
+  emitterRfc: string | null | undefined,
+) {
   const companyRfc = companyRfcRaw?.toUpperCase() ?? null;
-  if (companyRfc && receiverRfc && receiverRfc !== companyRfc) {
+  const rfcMismatch = Boolean(companyRfc && receiverRfc && receiverRfc !== companyRfc);
+  const supplierMissing = !supplierId;
+  if (!rfcMismatch && !supplierMissing) return;
+  if (rfcMismatch && supplierMissing) {
+    notifyWarning("Revisa los datos fiscales del CFDI importado", {
+      description: `RFC receptor ${receiverRfc} no coincide con ${companyRfc} y no se encontró proveedor con RFC ${emitterRfc ?? "—"}.`,
+      durationMs: 8_000,
+    });
+    return;
+  }
+  if (rfcMismatch) {
     notifyWarning("RFC receptor no coincide", {
       description: `CFDI emitido a ${receiverRfc}; configurado: ${companyRfc}.`,
     });
+    return;
   }
-}
-
-function warnIfSupplierMissing(supplierId: string, emitterRfc: string | null | undefined) {
-  if (supplierId) return;
   notifyWarning("Proveedor no encontrado por RFC", {
     description: `Selecciona manualmente el proveedor (RFC emisor: ${emitterRfc ?? "—"}).`,
   });
@@ -139,8 +151,7 @@ export function useImportSupplierBillCfdi() {
         return null;
       }
 
-      warnIfRfcMismatch(parsed.receiverRfc, company?.rfc);
-      warnIfSupplierMissing(supplierId, parsed.emitterRfc);
+      warnAfterImport(parsed.receiverRfc, company?.rfc, supplierId, parsed.emitterRfc);
 
       const next: ImportedCfdi = { parsed, uploaded, initialValues };
       setResult(next);
@@ -149,7 +160,7 @@ export function useImportSupplierBillCfdi() {
       if (!shouldContinue()) return null;
       setError(extractImportErrorMessage(e));
       if (shouldNotifyImportError(e, uploadNotified)) {
-        notifyError({ error: e, message: "Error al importar XML" });
+        notifyError({ error: e, title: "Error al importar XML" });
       }
       return null;
     } finally {

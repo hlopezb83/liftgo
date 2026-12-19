@@ -19,6 +19,7 @@ interface BookingTransportsCardProps {
   deliveries: Transport[] | undefined;
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   isRetrying: boolean;
   onRetry: () => void;
 }
@@ -30,7 +31,7 @@ const typeLabels: Record<string, string> = {
 };
 
 export function BookingTransportsCard({
-  deliveries, isLoading, isError, isRetrying, onRetry,
+  deliveries, isLoading, isError, error, isRetrying, onRetry,
 }: BookingTransportsCardProps) {
   const canOpen = useHasModuleAccess("Entregas", "read");
   const rows = visibleListRows(deliveries);
@@ -52,7 +53,7 @@ export function BookingTransportsCard({
             <Skeleton className="h-20 w-full" />
           </div>
         ) : isError ? (
-          <QueryErrorState bare entity="los transportes de la reserva" onRetry={onRetry} isRetrying={isRetrying} />
+          <QueryErrorState bare entity="los transportes de la reserva" error={error} onRetry={onRetry} isRetrying={isRetrying} />
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Esta reserva aún no tiene transportes registrados.</p>
         ) : (

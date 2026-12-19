@@ -70,7 +70,7 @@ describe("PortalLogin: fallos de conexión recuperables", () => {
     fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "password-demo" } });
     fireEvent.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Iniciar Sesión" })).toBeEnabled());
-    expect(mocks.notifyAuthError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error, title: expect.stringMatching(/conexión/i) }));
+    expect(mocks.notifyAuthError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error, title: "No pudimos iniciar sesión" }));
     fireEvent.click(screen.getByRole("button", { name: "Iniciar Sesión" }));
     await waitFor(() => expect(mocks.signIn).toHaveBeenCalledTimes(2));
     expect(mocks.signIn).toHaveBeenLastCalledWith("demo@example.test", "password-demo");

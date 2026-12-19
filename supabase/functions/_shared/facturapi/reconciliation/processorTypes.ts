@@ -1,3 +1,4 @@
+import type { EdgeDiagnostics } from "../../edgeDiagnostics.ts";
 import type { getAdminClient } from "../../supabaseClients.ts";
 import type { FacturapiClient, FacturapiMode } from "../client.ts";
 import type { FacturapiDocumentIdentity } from "../documentEnvironment.ts";
@@ -29,6 +30,7 @@ export type ProcessorContext = {
   organizationId: string;
   outOfBudget: () => boolean;
   results: ReconciliationResult[];
+  diag?: Pick<EdgeDiagnostics, "capture" | "withJob">;
 } & (PacContext | { resolveDocumentPac: PacForDocument });
 
 export async function resolveProcessorDocument(

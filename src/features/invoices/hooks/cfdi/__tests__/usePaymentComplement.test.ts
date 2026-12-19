@@ -55,7 +55,7 @@ describe("complemento de pago — resultado fiscal", () => {
     const { result } = renderHook(() => useStampPaymentComplement(), { wrapper: Wrapper });
     result.current.mutate("payment-1");
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(m.info).toHaveBeenCalledWith(expect.stringContaining("consulta su estado"));
+    expect(m.info).toHaveBeenCalledWith(expect.stringContaining("consulta su estado"), { durationMs: 10_000 });
     expect(m.success).not.toHaveBeenCalled();
     expect(m.error).not.toHaveBeenCalled();
   });

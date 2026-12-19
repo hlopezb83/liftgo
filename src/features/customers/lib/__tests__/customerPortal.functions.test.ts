@@ -6,6 +6,11 @@ const state = vi.hoisted(() => ({
   requireInternalOrganization: vi.fn(),
   enforceRateLimit: vi.fn(),
   generateSecurePassword: vi.fn(),
+  captureServerError: vi.fn(),
+}));
+
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: state.captureServerError,
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -228,11 +233,39 @@ describe("inviteCustomerFn", () => {
     expect(failedAccount.calls.cleanupLegacyReset).not.toHaveBeenCalled();
   });
 
-  it("returns success without portal_link when generateLink fails", async () => {
-    const noLink = createAdminStub({ generateLink: { data: null, error: { code: "rate_limit", status: 429 } } });
+  it("returns success without portal_link and captures error when generateLink fails", async () => {
+    const linkErr = { code: "rate_limit", status: 429 };
+    const noLink = createAdminStub({ generateLink: { data: null, error: linkErr } });
     state.requireRole.mockResolvedValue({ admin: noLink.admin });
     await expect(invite({ data: { customer_id: CUSTOMER_ID, email: "nolink@example.com" }, context: CONTEXT })).resolves.toEqual({
       success: true, user_id: NEW_USER_ID,
     });
+    expect(state.captureServerError).toHaveBeenCalledWith(linkErr, { source: "invite-customer.generateLink" });
+  });
+
+  it("preserves 500 and captures createUser server errors instead of downgrading to 400", async () => {
+    const authErr = { message: "Database error creating user", status: 500 };
+    const serverFail = createAdminStub({ createUser: { data: { user: null }, error: authErr } });
+    state.requireRole.mockResolvedValue({ admin: serverFail.admin });
+    await expect(invite({ data: { customer_id: CUSTOMER_ID, email: "err@example.com" }, context: CONTEXT })).rejects.toMatchObject({
+      status: 500,
+      cause: authErr,
+    });
+    expect(state.captureServerError).toHaveBeenCalledWith(authErr, {
+      source: "invite-customer.createUser",
+      status: 500,
+    });
+  });
+
+  it("captures cleanup deleteUser failure during linkPortalAccess rollback", async () => {
+    const delErr = { message: "delete failed" };
+    const failedAccount = createAdminStub({ insertPortalAccount: { error: { message: "db failure" } } });
+    failedAccount.calls.deleteUser.mockResolvedValueOnce({ error: delErr });
+    state.requireRole.mockResolvedValue({ admin: failedAccount.admin });
+    await expect(invite({ data: { customer_id: CUSTOMER_ID, email: "cleanup@example.com" }, context: CONTEXT })).rejects.toMatchObject({
+      status: 500,
+      cause: { message: "db failure" },
+    });
+    expect(state.captureServerError).toHaveBeenCalledWith(delErr, { source: "invite-customer.cleanup.deleteUser" });
   });
 });

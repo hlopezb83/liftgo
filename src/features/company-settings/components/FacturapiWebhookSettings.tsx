@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
-import { notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
+import { copyWithFeedback } from "@/lib/ui/copyWithFeedback";
 import {
   useFacturapiWebhookSettings,
   type WebhookMode,
@@ -17,20 +17,12 @@ interface KeyStatus {
 }
 
 function ReceiverUrl({ url, fieldId }: { url: string; fieldId: string }) {
-  const copyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      notifySuccess("URL del webhook copiada");
-    } catch {
-      notifyWarning("Selecciona la URL para copiarla.");
-    }
-  };
   return (
     <div className="space-y-1.5">
       <Label htmlFor={fieldId}>URL receptora</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input id={fieldId} value={url} readOnly />
-        <Button type="button" variant="outline" onClick={() => { void copyUrl(); }}>Copiar URL</Button>
+        <Button type="button" variant="outline" onClick={() => { void copyWithFeedback(url, "URL del webhook"); }}>Copiar URL</Button>
       </div>
     </div>
   );

@@ -27,8 +27,11 @@ export async function linkPortalAccess(
   let legacyLinkWritten = false;
   const cleanup = async () => {
     const { error: delErr } = await admin.auth.admin.deleteUser(userId);
-    if (delErr)
+    if (delErr) {
       console.error("invite-customer cleanup deleteUser failed:", delErr);
+      const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+      captureServerError(delErr, { source: "invite-customer.cleanup.deleteUser" });
+    }
     await admin.from("user_roles").delete().eq("user_id", userId);
     await admin.from("profiles").delete().eq("user_id", userId);
     await admin
@@ -111,7 +114,7 @@ export async function linkPortalAccess(
     if (error) {
       console.error(`invite-customer ${label} failed:`, error);
       await cleanup();
-      throw new g.HttpError(500, "Internal server error");
+      throw new g.HttpError(500, "Internal server error", { cause: error });
     }
   }
 }
@@ -134,6 +137,10 @@ export async function buildPortalLink(
     console.error("[invite-customer] generateLink failed", {
       code: (error as { code?: string } | null)?.code ?? "unknown",
       status: (error as { status?: number } | null)?.status ?? 0,
+    });
+    const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+    captureServerError(error ?? new Error("Missing action_link from generateLink"), {
+      source: "invite-customer.generateLink",
     });
     // El acceso ya quedó creado; el staff puede reintentar el enlace.
     return undefined;

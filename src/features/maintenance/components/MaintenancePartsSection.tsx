@@ -104,6 +104,7 @@ function MaintenancePartsSession({ maintenanceLogId, currentCost, readOnly = fal
             onPageChange: setPage,
             loading: !pickerPage.ready,
             error: pickerPage.error,
+            errorValue: pageQuery.error,
             retrying: pageQuery.isFetching,
             onRetry: () => { void pageQuery.refetch(); },
           }}

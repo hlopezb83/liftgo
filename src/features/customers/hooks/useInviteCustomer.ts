@@ -36,9 +36,9 @@ const ERROR_MESSAGES: Array<[RegExp, string]> = [
   [/cuenta desactivada/i, "Tu cuenta está desactivada."],
 ];
 
-function translateInviteError(raw: string): string {
+function translateInviteError(raw: string): string | undefined {
   const match = ERROR_MESSAGES.find(([re]) => re.test(raw));
-  return match ? match[1] : raw;
+  return match ? match[1] : undefined;
 }
 
 /**

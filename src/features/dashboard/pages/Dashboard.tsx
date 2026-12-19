@@ -62,7 +62,7 @@ function FinancialSection({ data }: { data: DashboardData }) {
     <section aria-label="Indicadores financieros">
       <SectionLabel>Finanzas</SectionLabel>
       {data.financialsState === "error" ? (
-        <QueryErrorState bare entity="los KPIs financieros" onRetry={() => { void data.refetchFinancials(); }} isRetrying={data.financialsIsFetching} />
+        <QueryErrorState bare entity="los KPIs financieros" error={data.financialsError} onRetry={() => { void data.refetchFinancials(); }} isRetrying={data.financialsIsFetching} />
       ) : data.financialsState === "loading" ? (
         <div className="@container">
           <div className="grid grid-cols-1 gap-4 @min-[32rem]:grid-cols-2 @min-[64rem]:grid-cols-4" role="status">
@@ -91,7 +91,7 @@ export default function Dashboard() {
   const priority = data.priority ?? "overview";
 
   if (data.isError) return (
-    <PageContainer><PageHeader title="Panel" subtitle="Vista general de la flota" /><QueryErrorState entity="el tablero" onRetry={() => data.refetch()} isRetrying={data.isFetching} /></PageContainer>
+    <PageContainer><PageHeader title="Panel" subtitle="Vista general de la flota" /><QueryErrorState entity="el tablero" error={data.error} onRetry={() => data.refetch()} isRetrying={data.isFetching} /></PageContainer>
   );
   if (data.isLoading) return <DashboardLoading priority={priority} canSeeFinancials={data.canSeeFinancials} canViewFinancialCharts={data.canViewFinancialCharts} />;
 

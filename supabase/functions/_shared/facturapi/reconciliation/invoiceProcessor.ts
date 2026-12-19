@@ -43,6 +43,7 @@ function createInvoicePersister(
   results: ProcessorContext["results"],
   row: StuckInvoice,
   claimUpdatedAt: unknown,
+  diag?: ProcessorContext["diag"],
 ) {
   return async (patch: Record<string, unknown>): Promise<boolean> => {
     const { data, error } = await admin.from("invoices")
@@ -54,6 +55,7 @@ function createInvoicePersister(
       .select("id")
       .maybeSingle();
     if (!error && data) return true;
+    if (error) diag?.capture(error, 500, "reconcile_invoice_error");
     results.push({
       invoice_id: row.id,
       status: "invoice_persistence_error",
@@ -145,8 +147,9 @@ async function archiveAndFinalizeInvoice(input: {
   facturapiId: string;
   provider: NonNullable<Awaited<ReturnType<typeof resolveProcessorDocument>>>;
   persist: (patch: Record<string, unknown>) => Promise<boolean>;
+  diag?: ProcessorContext["diag"];
 }) {
-  const { admin, results, row, facturapiId, provider, persist } = input;
+  const { admin, results, row, facturapiId, provider, persist, diag } = input;
   try {
     const { xmlText, xmlPath, pdfPath, xmlError, pdfError } =
       await downloadAndArchiveCfdiFiles({
@@ -205,6 +208,7 @@ async function archiveAndFinalizeInvoice(input: {
     });
 
     if (rpcErr) {
+      diag?.capture(rpcErr, 500, "reconcile_invoice_error");
       results.push({
         invoice_id: row.id,
         status: "rpc_error",
@@ -218,6 +222,7 @@ async function archiveAndFinalizeInvoice(input: {
       });
     }
   } catch (err) {
+    diag?.capture(err, 500, "reconcile_invoice_error");
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[reconcile-stamping] unexpected", {
       invoice_id: row.id,
@@ -241,6 +246,9 @@ async function processSingleStuckInvoice(
     .select("updated_at")
     .maybeSingle();
   if (!claim || claimError) {
+    if (claimError) {
+      context.diag?.capture(claimError, 500, "reconcile_invoice_error");
+    }
     results.push({
       invoice_id: row.id,
       status: claimError ? "invoice_persistence_error" : "claimed_by_other_run",
@@ -254,6 +262,7 @@ async function processSingleStuckInvoice(
     results,
     row,
     claim.updated_at,
+    context.diag,
   );
   const provider = await resolveProcessorDocument(context, {
     mode: row.facturapi_env,
@@ -281,6 +290,7 @@ async function processSingleStuckInvoice(
     facturapiId: row.facturapi_invoice_id,
     provider,
     persist: persistInvoiceState,
+    diag: context.diag,
   });
   return "continue";
 }

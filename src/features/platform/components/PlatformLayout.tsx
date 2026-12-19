@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentVersion } from "@/features/changelog";
+import { ErrorBoundary } from "@/layouts/ErrorBoundary";
 import { PLATFORM_PROFILE_LABELS } from "@/lib/auth/platformAccess.types";
 import { setAppVersion } from "@/lib/ui/errorReport";
 import { cn } from "@/lib/utils";
@@ -181,7 +182,9 @@ export function PlatformLayout() {
           tabIndex={-1}
           className="mx-auto w-full max-w-[1600px] space-y-6 p-4 sm:p-6 lg:p-8"
         >
-          <Outlet />
+          <ErrorBoundary scope="route" routeLabel="Centro de Plataforma" homeHref="/platform">
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

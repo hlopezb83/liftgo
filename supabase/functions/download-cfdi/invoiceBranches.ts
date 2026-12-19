@@ -40,7 +40,7 @@ async function downloadInvoiceAcuse(
   invoiceId: string,
   organizationId: string,
 ): Promise<Response> {
-  const { req, supabase, deps, baseFormat, contentType } = ctx;
+  const { req, supabase, deps, baseFormat, contentType, diag } = ctx;
   if (invoice.cancellation_status !== "accepted") {
     return jsonError(
       req,
@@ -54,7 +54,7 @@ async function downloadInvoiceAcuse(
   const storedPath = baseFormat === "pdf"
     ? invoice.acuse_pdf_url
     : invoice.acuse_xml_url;
-  const existing = await tryStorageDownload(supabase, storedPath);
+  const existing = await tryStorageDownload(supabase, storedPath, diag);
   if (existing) {
     return attachmentResponse(req, existing, contentType, filename);
   }
@@ -82,6 +82,7 @@ async function downloadInvoiceAcuse(
       req,
       res,
       "El acuse aún no está disponible en Facturapi.",
+      diag,
     );
   }
 
@@ -100,6 +101,7 @@ async function downloadInvoiceAcuse(
       : { acuse_xml_url: newPath },
     matchColumn: "id",
     matchValue: invoiceId,
+    diag,
   });
   if (!persisted) {
     console.error("download-cfdi: acuse servido sin persistir metadatos", {
@@ -116,24 +118,24 @@ async function downloadInvoiceCfdi(
   invoiceId: string,
   organizationId: string,
 ): Promise<Response> {
-  const { req, supabase, deps, baseFormat, contentType } = ctx;
+  const { req, supabase, deps, baseFormat, contentType, diag } = ctx;
   const filename = `${
     invoice.invoice_number || invoice.cfdi_uuid
   }.${baseFormat}`;
   const storedPath = baseFormat === "pdf"
     ? invoice.cfdi_pdf_url
     : invoice.cfdi_xml_url;
-  const existing = await tryStorageDownload(supabase, storedPath);
+  const existing = await tryStorageDownload(supabase, storedPath, diag);
   if (existing) {
     if (baseFormat === "xml" && invoice.cfdi_xml_pending) {
-      await clearXmlPendingFlag(supabase, invoiceId);
+      await clearXmlPendingFlag(supabase, invoiceId, diag);
     }
     return attachmentResponse(req, existing, contentType, filename);
   }
 
   if (baseFormat === "xml" && invoice.cfdi_xml) {
     if (invoice.cfdi_xml_pending) {
-      await clearXmlPendingFlag(supabase, invoiceId);
+      await clearXmlPendingFlag(supabase, invoiceId, diag);
     }
     return attachmentResponse(req, invoice.cfdi_xml, contentType, filename);
   }
@@ -156,7 +158,7 @@ async function downloadInvoiceCfdi(
     baseFormat,
     deps.fetchImpl,
   );
-  if (!res.ok) return facturapiErrorResponse(req, res);
+  if (!res.ok) return facturapiErrorResponse(req, res, undefined, diag);
 
   const newPath = organizationStoragePath(
     invoice.organization_id,
@@ -173,6 +175,7 @@ async function downloadInvoiceCfdi(
       : { cfdi_xml_url: newPath, cfdi_xml_pending: false },
     matchColumn: "id",
     matchValue: invoiceId,
+    diag,
   });
   if (!persisted) {
     console.error("download-cfdi: descarga servida sin persistir metadatos", {
@@ -206,6 +209,7 @@ export async function downloadInvoiceOrAcuseBranch(
     portal,
   );
   if (!orgCheck.ok) return orgCheck.response;
+  ctx.diag?.organization(orgCheck.organizationId);
   const forbidden = requireCustomerOwnership(req, portal, invoice.customer_id);
   if (forbidden) return forbidden;
 

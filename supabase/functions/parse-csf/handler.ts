@@ -24,8 +24,10 @@ export interface ParseCsfDependencies<Client> {
     windowSeconds: number,
   ) => Promise<Response | null>;
   aiChatCompletion: typeof aiChatCompletion;
-  setIdentity: (identity: { userId: string; role?: string }) => void;
-  capture: (error: unknown, status?: number) => void;
+  setIdentity: (
+    identity: { userId: string; organizationId?: string; role?: string },
+  ) => void;
+  capture: (error: unknown, status?: number, stage?: string) => void;
 }
 const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -80,6 +82,11 @@ export async function handleParseCsf<Client>(
       auth.userId,
     );
     if (!org.ok) return jsonError(req, org.status, org.message);
+    deps.setIdentity({
+      userId: auth.userId,
+      organizationId: org.organizationId,
+      role: auth.role ?? undefined,
+    });
 
     const limited = await deps.enforceRateLimit(
       req,
@@ -181,13 +188,13 @@ Si un campo no se encuentra, devuelve una cadena vacía.`;
       return jsonResponse(req, parsed);
     } catch (aiErr) {
       if (aiErr instanceof AiGatewayError) {
-        deps.capture(aiErr, aiErr.status);
+        deps.capture(aiErr, aiErr.status, "parse_csf_ai");
         return jsonError(req, aiErr.status, aiErr.message);
       }
       throw aiErr;
     }
   } catch (e) {
-    deps.capture(e, 500);
+    deps.capture(e, 500, "parse_csf_unhandled");
     return jsonError(req, 500, "Error interno del servidor");
   }
 }

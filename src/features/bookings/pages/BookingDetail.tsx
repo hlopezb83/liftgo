@@ -36,9 +36,9 @@ export default function BookingDetail() {
   const navigate = useNavigateTransition();
   const locationState = useLocation({ select: (location) => location.state });
   const backTo = bookingBackTo(locationState);
-  const { data: booking, isLoading, isError, refetch } = useBooking(id);
+  const { data: booking, isLoading, isError, error, refetch } = useBooking(id);
   const canReadTransports = useHasModuleAccess("Entregas", "read");
-  const { data: deliveries, isLoading: transportsLoading, isError: transportsError, isFetching: transportsFetching, fetchStatus: transportsFetchStatus, refetch: refetchTransports } = useBookingDeliveries(id, canReadTransports);
+  const { data: deliveries, isLoading: transportsLoading, isError: transportsError, error: transportsErrorValue, isFetching: transportsFetching, fetchStatus: transportsFetchStatus, refetch: refetchTransports } = useBookingDeliveries(id, canReadTransports);
   const extensionsQuery = useBookingExtensions(id);
   const extensionIds = useMemo(() => (extensionsQuery.data ?? []).map((e) => e.id), [extensionsQuery.data]);
   const rebillAuthorizations = useExtensionRebillAuthorizations(id, extensionIds);
@@ -70,7 +70,7 @@ export default function BookingDetail() {
   if (isError) {
     return (
       <PageContainer maxWidth="wide">
-        <QueryErrorState entity="la reserva" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="la reserva" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }
@@ -122,6 +122,7 @@ export default function BookingDetail() {
         deliveries={readableDeliveries}
         isLoading={transportsLoading}
         isError={transportsError}
+        error={transportsErrorValue}
         isRetrying={transportsFetching}
         onRetry={() => { void refetchTransports(); }}
       />
@@ -142,6 +143,7 @@ export default function BookingDetail() {
         releaseAuthorizedIds={releaseAuthorizedIds}
         billingChecking={!extensionsQuery.isFetchedAfterMount || extensionsQuery.fetchStatus !== "idle"}
         billingError={extensionsQuery.isError}
+        billingErrorValue={extensionsQuery.error}
         onRetryBilling={() => { void extensionsQuery.refetch(); }}
         recurringBilling={booking.recurring_billing}
       />

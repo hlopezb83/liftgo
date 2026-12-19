@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePublicBranding } from "@/features/company-settings";
 import { FeedbackFab } from "@/features/feedback";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
+import { ErrorBoundary } from "@/layouts/ErrorBoundary";
 import { OfflineBanner } from "@/layouts/OfflineBanner";
 import { cn } from "@/lib/utils";
 
@@ -129,7 +130,9 @@ export default function CustomerPortalLayout() {
       <main ref={mainRef} id="portal-main-content" tabIndex={-1} className="flex-1 overflow-auto overscroll-contain [scrollbar-gutter:stable] pb-[env(safe-area-inset-bottom)]">
         {/* Oleada 3 (C-2): ancho de lectura consistente en todas las páginas del portal. */}
         <div className="mx-auto w-full max-w-5xl">
-          <Outlet />
+          <ErrorBoundary scope="route" routeLabel="Portal" homeHref="/portal">
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
       <FeedbackFab />

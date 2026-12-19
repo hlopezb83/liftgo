@@ -3,6 +3,10 @@ import {
   type CallerLike,
 } from "../_shared/authWithDeps.ts";
 import { handleCors } from "../_shared/cors.ts";
+import {
+  createRequestDiagnostics,
+  type EdgeDiagnostics,
+} from "../_shared/edgeDiagnostics.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import {
   fromOrgTable,
@@ -54,6 +58,7 @@ export interface ConfigureWebhookDeps {
   createServiceClient(): SupabaseLike;
   env(key: string): string | undefined;
   retrieveWebhook(apiKey: string, id: string): Promise<unknown>;
+  diagnostics?: EdgeDiagnostics;
 }
 
 function receiverUrl(env: ConfigureWebhookDeps["env"]): string {
@@ -176,6 +181,7 @@ async function connectWebhook(
   testOnly: boolean,
   body: Record<string, unknown> | null,
   json: JsonResponder,
+  diag: ReturnType<typeof createRequestDiagnostics>,
 ): Promise<Response> {
   const connection = parseConnection(body);
   if (!connection) {
@@ -206,7 +212,8 @@ async function connectWebhook(
   let providerWebhook: unknown;
   try {
     providerWebhook = await deps.retrieveWebhook(config.apiKey, id);
-  } catch {
+  } catch (err) {
+    diag.capture(err, 502, "configure_webhook_retrieve");
     return json({
       error: "Facturapi no devolvió el webhook. Revisa el ID y el ambiente.",
     }, 502);
@@ -242,6 +249,7 @@ export async function handleConfigureFacturapiWebhook(
   const json: JsonResponder = (body, status = 200) =>
     jsonResponse(req, body, { status });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
+  const diag = createRequestDiagnostics(deps.diagnostics);
 
   try {
     const auth = await authenticateWithDeps({
@@ -249,15 +257,35 @@ export async function handleConfigureFacturapiWebhook(
       createCallerClient: deps.createCallerClient,
       createServiceClient: deps.createServiceClient,
       allowedRoles: ["admin"],
+      onAuthenticated: diag.authenticated,
     });
-    if (!auth.ok) return json({ error: auth.message }, auth.status);
+    if (!auth.ok) {
+      if (auth.status >= 500) {
+        diag.capture(
+          new Error("Webhook auth failed"),
+          auth.status,
+          "configure_webhook_auth",
+        );
+      }
+      return json({ error: auth.message }, auth.status);
+    }
     if (auth.isServiceRole) {
       return json({ error: "Se requiere una sesión de administrador." }, 403);
     }
 
     const active = await resolveCallerOrganization(auth.supabase, auth.userId);
-    if (!active.ok) return json({ error: active.message }, active.status);
+    if (!active.ok) {
+      if (active.status >= 500) {
+        diag.capture(
+          new Error("Webhook organization lookup failed"),
+          active.status,
+          "configure_webhook_org",
+        );
+      }
+      return json({ error: active.message }, active.status);
+    }
     const organizationId = active.organizationId;
+    diag.organization(organizationId);
     const admin = auth.supabase;
     const testOnly = deps.env("FACTURAPI_WEBHOOK_TEST_ONLY") === "true";
     const url = receiverUrl(deps.env);
@@ -278,11 +306,13 @@ export async function handleConfigureFacturapiWebhook(
       testOnly,
       body,
       json,
+      diag,
     );
   } catch (err) {
     if (err instanceof FacturapiConfigError) {
       return json({ error: err.message }, 409);
     }
+    diag.capture(err, 503, "configure_webhook_unhandled");
     return json({
       error: "No se pudo consultar o guardar la configuración de webhooks.",
     }, 503);

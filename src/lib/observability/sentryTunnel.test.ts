@@ -100,10 +100,53 @@ describe("handleSentryTunnel", () => {
     expect(url).toBe("https://o4511415732404224.ingest.us.sentry.io/api/4511770994933760/envelope/");
     expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ "content-type": "application/x-sentry-envelope" });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it("devuelve 502 si falla la red hacia Sentry", async () => {
-    const fetchMock = vi.fn(async () => { throw new Error("network down"); });
+  it("rechaza con 413 un stream chunked > 256 KiB sin Content-Length y cancela el stream", async () => {
+    const fetchMock = vi.fn();
+    let chunksRead = 0;
+    let cancelled = false;
+    const chunk = new Uint8Array(64 * 1024);
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksRead++;
+        if (chunksRead <= 6) controller.enqueue(chunk);
+        else controller.close();
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const req = new Request("https://app.liftgo.mx/api/sentry-tunnel", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    expect(req.headers.get("content-length")).toBeNull();
+
+    const res = await handleSentryTunnel(req, ALLOWED_DSN, fetchMock);
+    expect(res.status).toBe(413);
+    expect(cancelled).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("devuelve 400 cuando request.body es null", async () => {
+    const fetchMock = vi.fn();
+    const res = await handleSentryTunnel(
+      new Request("https://app.liftgo.mx/api/sentry-tunnel", { method: "POST" }),
+      ALLOWED_DSN,
+      fetchMock,
+    );
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("devuelve 502 si falla la red o aborta por timeout hacia Sentry", async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    });
     const res = await handleSentryTunnel(
       new Request("https://app.liftgo.mx/api/sentry-tunnel", {
         method: "POST",

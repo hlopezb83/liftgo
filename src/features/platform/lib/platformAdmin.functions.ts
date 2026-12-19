@@ -39,7 +39,11 @@ export type {
 export const getPlatformOperatorStatusFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<PlatformOperatorStatus> => {
-    const g = await import("@/lib/server/adminGuards.server");
+    const [{ setVerifiedServerIdentity }, g] = await Promise.all([
+      import("@/lib/observability/serverSentry.server"),
+      import("@/lib/server/adminGuards.server"),
+    ]);
+    setVerifiedServerIdentity({ userId: context.userId, workspace: "platform" });
     const { data, error } = await g
       .asUntypedRpc(context.supabase)
       .rpc("is_platform_operator");

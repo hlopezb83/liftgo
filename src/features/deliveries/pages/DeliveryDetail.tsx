@@ -25,7 +25,7 @@ export default function DeliveryDetail() {
   const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
   const { deliveryQuery, bookingQuery, hasLinkedBooking, linkedBooking, siblingDeliveries, forklift } = useDeliveryDetailData(id);
-  const { data: delivery, isLoading, isError, refetch } = deliveryQuery;
+  const { data: delivery, isLoading, isError, error, refetch } = deliveryQuery;
   const deleteDelivery = useDeleteDelivery();
   const { data: role } = useUserRole();
   const [editOpen, setEditOpen] = useState(false);
@@ -46,7 +46,7 @@ export default function DeliveryDetail() {
   if (isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="la entrega" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="la entrega" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

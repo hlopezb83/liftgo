@@ -64,7 +64,7 @@ const PORTAL_CONTRACT_COLUMNS: ColumnDef<Contract>[] = [
 
 export default function PortalContracts() {
   const [page, setPage] = useState(1);
-  const { data: result, isLoading, isError, refetch } = usePortalContractsPage(page, PAGE_SIZE);
+  const { data: result, isLoading, isError, error, refetch } = usePortalContractsPage(page, PAGE_SIZE);
   const contracts = result?.rows ?? EMPTY_CONTRACTS;
   const totalPages = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE));
   const isMobile = useIsMobile();
@@ -84,7 +84,7 @@ export default function PortalContracts() {
     return (
       <PageContainer maxWidth="wide">
         <PageHeader title="Mis Contratos" />
-        <QueryErrorState entity="tus contratos" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="tus contratos" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

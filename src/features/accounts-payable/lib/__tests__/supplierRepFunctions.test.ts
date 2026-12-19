@@ -9,6 +9,10 @@ const state = vi.hoisted(() => ({
   markRepReceived: vi.fn(),
   recordRepActivity: vi.fn(),
   uploadRepFiles: vi.fn(),
+  setVerifiedServerIdentity: vi.fn(),
+}));
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  setVerifiedServerIdentity: state.setVerifiedServerIdentity,
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -70,5 +74,30 @@ describe("validateSupplierRepFn", () => {
         },
       }),
     ).rejects.toThrow("No se pudo resolver la organización activa");
+    expect(state.setVerifiedServerIdentity).not.toHaveBeenCalled();
+  });
+
+  it("etiqueta identidad verificada del servidor tras resolver organización y rol", async () => {
+    state.requireRole.mockResolvedValueOnce({ admin: {}, role: "admin" });
+    state.enforceRateLimit.mockResolvedValueOnce(undefined);
+    state.loadPaymentAndBill.mockRejectedValueOnce(new Error("stop-after-identity"));
+    await expect(
+      (validateSupplierRepFn as unknown as Handler)({
+        data: {
+          payment_id: "11111111-1111-4111-8111-111111111111",
+          xml_base64: "YQ==",
+        },
+        context: {
+          userId: "user-1",
+          supabase: { rpc: async () => ({ data: "org-1", error: null }) },
+        },
+      }),
+    ).rejects.toThrow("stop-after-identity");
+    expect(state.setVerifiedServerIdentity).toHaveBeenCalledWith({
+      userId: "user-1",
+      organizationId: "org-1",
+      role: "admin",
+      workspace: "organization",
+    });
   });
 });

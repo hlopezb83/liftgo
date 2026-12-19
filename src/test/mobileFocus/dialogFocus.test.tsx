@@ -227,7 +227,8 @@ describe("mobile modal focus restoration with real Radix", () => {
       fireEvent.click(within(dialog).getByRole("option", { name: "Reservas" }));
       await expectClosed();
       expect(trigger).toHaveFocus();
-      expect(state.notifyError).toHaveBeenCalledWith(expect.objectContaining({ error: failure, severity: "warning" }));
+      expect(state.notifyError).toHaveBeenCalledWith(expect.objectContaining({ error: failure }));
+      expect(state.notifyError.mock.calls[0]?.[0]).not.toHaveProperty("severity", "warning");
     } finally {
       consoleError.mockRestore();
     }

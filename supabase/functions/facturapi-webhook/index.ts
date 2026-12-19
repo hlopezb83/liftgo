@@ -1,5 +1,7 @@
 import {
+  captureEdgeError,
   setVerifiedEdgeIdentity,
+  suppressEdgeStatusCapture,
   wrapEdgeFunction,
 } from "../_shared/edgeSentry.ts";
 import { resolveStoredFacturapiWebhookBinding } from "../_shared/facturapi/webhookBindings.ts";
@@ -34,5 +36,7 @@ Deno.serve(wrapEdgeFunction("facturapi-webhook", (request) => {
       synchronizeWebhook(db(), env, event, binding),
     finish: (event, binding, token, status) =>
       finishWebhookEvent(db(), event, binding, token, status),
+    capture: captureEdgeError,
+    suppressStatusCapture: suppressEdgeStatusCapture,
   });
 }));

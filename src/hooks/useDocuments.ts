@@ -320,7 +320,10 @@ export function useDeleteDocument() {
       if (path) {
         const { error: storageError } = await supabase.storage.from("documents").remove([path]);
         if (storageError) {
-          console.warn("[useDeleteDocument] Fila eliminada pero el objeto quedó huérfano:", path, storageError);
+          captureOperationalError(storageError, {
+            phase: "storage_cleanup",
+            errorCode: "INTERNAL_ERROR",
+          });
         }
       }
       return doc?.entity_type;

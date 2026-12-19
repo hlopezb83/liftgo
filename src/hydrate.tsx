@@ -10,7 +10,8 @@ export function hydrateApp(): void {
       <StrictMode><StartClient /></StrictMode>,
       {
         onUncaughtError: Sentry.reactErrorHandler(),
-        onCaughtError: Sentry.reactErrorHandler(),
+        // ErrorBoundary/RootErrorComponent capture caught render errors once with
+        // scope/routeLabel/request_id and recoverFromStaleChunk.
         onRecoverableError: Sentry.reactErrorHandler(),
       },
     );

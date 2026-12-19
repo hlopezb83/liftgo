@@ -14,6 +14,7 @@ export function archiveCreditNoteFiles(params: {
   creditNoteId: string;
   facturApiId: string;
   cfdiUuid: string;
+  onArchiveError?: (error: unknown, stage: string) => void;
 }): Promise<{ xmlPath: string | null; pdfPath: string | null }> {
   const {
     supabase,
@@ -22,6 +23,7 @@ export function archiveCreditNoteFiles(params: {
     creditNoteId,
     facturApiId,
     cfdiUuid,
+    onArchiveError,
   } = params;
   return archiveCfdiFiles({
     supabase,
@@ -31,6 +33,7 @@ export function archiveCreditNoteFiles(params: {
     basePath: `credit-notes/${creditNoteId}/${cfdiUuid}`,
     logTag: "[stamp-credit-note]",
     logContext: { credit_note_id: creditNoteId },
+    onArchiveError,
   });
 }
 

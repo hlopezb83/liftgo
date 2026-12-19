@@ -7,7 +7,11 @@ import { parsePlatformAccessResponse } from "./platformAccessResponse";
 export const getPlatformAccessFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<PlatformAccess> => {
-    const g = await import("@/lib/server/adminGuards.server");
+    const [{ setVerifiedServerIdentity }, g] = await Promise.all([
+      import("@/lib/observability/serverSentry.server"),
+      import("@/lib/server/adminGuards.server"),
+    ]);
+    setVerifiedServerIdentity({ userId: context.userId, workspace: "platform" });
     const result = await g.asUntypedRpc(context.supabase).rpc("get_platform_access");
     const parsed = parsePlatformAccessResponse(result.data);
     if (result.error || !parsed.success) {

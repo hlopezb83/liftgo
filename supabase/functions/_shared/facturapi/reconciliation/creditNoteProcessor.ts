@@ -36,12 +36,35 @@ function ncIdentity(nc: DocumentRow) {
   };
 }
 
+function recordNcPersistFailure(
+  results: ProcessorContext["results"],
+  ncId: string,
+  op: string,
+  claiming: boolean,
+  error: { message?: string } | null,
+  hasRow: boolean,
+  diag?: ProcessorContext["diag"],
+): void {
+  const claimedElsewhere = claiming && !error && !hasRow;
+  if (!claimedElsewhere && error) {
+    diag?.capture(error, 500, "reconcile_credit_note_error");
+  }
+  results.push({
+    invoice_id: ncId,
+    status: claimedElsewhere ? "claimed_by_other_run" : "nc_persistence_error",
+    ...(claimedElsewhere
+      ? {}
+      : { error: error?.message ?? `NC ${op} update was not confirmed` }),
+  });
+}
+
 function createNcPersister(
   admin: ProcessorContext["admin"],
   results: ProcessorContext["results"],
   ncId: string,
   organizationId: string,
   initialTimestamp: unknown,
+  diag?: ProcessorContext["diag"],
 ) {
   let ncClaimTimestamp = initialTimestamp;
   return async (
@@ -54,33 +77,18 @@ function createNcPersister(
         throw new Error("NC claim timestamp is missing");
       }
       const { data, error } = await admin.from("credit_notes")
-        .update(patch)
-        .eq("id", ncId)
-        .eq("organization_id", organizationId)
-        .eq("cfdi_status", "stamping")
-        .eq("updated_at", ncClaimTimestamp)
-        .select("id, updated_at")
-        .maybeSingle();
+        .update(patch).eq("id", ncId).eq("organization_id", organizationId)
+        .eq("cfdi_status", "stamping").eq("updated_at", ncClaimTimestamp)
+        .select("id, updated_at").maybeSingle();
       if (!error && data && typeof data.updated_at === "string") {
         ncClaimTimestamp = data.updated_at;
         return true;
       }
-      const claimedElsewhere = claiming && !error && !data;
-      results.push({
-        invoice_id: ncId,
-        status: claimedElsewhere
-          ? "claimed_by_other_run"
-          : "nc_persistence_error",
-        ...(claimedElsewhere ? {} : {
-          error: error?.message ?? `NC ${op} update was not confirmed`,
-        }),
-      });
+      recordNcPersistFailure(results, ncId, op, claiming, error, !!data, diag);
     } catch (err) {
-      results.push({
-        invoice_id: ncId,
-        status: "nc_persistence_error",
-        error: err instanceof Error ? err.message : String(err),
-      });
+      diag?.capture(err, 500, "reconcile_credit_note_error");
+      const error = err instanceof Error ? err.message : String(err);
+      results.push({ invoice_id: ncId, status: "nc_persistence_error", error });
     }
     return false;
   };
@@ -181,16 +189,14 @@ async function processSingleStuckCreditNote(
     ncId,
     organizationId,
     nc.updated_at,
+    context.diag,
   );
-  if (
-    !(await persistNcState(
-      { updated_at: new Date().toISOString() },
-      "claim",
-      true,
-    ))
-  ) {
-    return "continue";
-  }
+  const claimed = await persistNcState(
+    { updated_at: new Date().toISOString() },
+    "claim",
+    true,
+  );
+  if (!claimed) return "continue";
 
   const provider = await resolveProcessorDocument(context, ncIdentity(nc));
   if (outOfBudget()) return "abort";
@@ -260,11 +266,9 @@ async function processSingleStuckCreditNote(
     }, "finalize");
     if (finalized) results.push({ invoice_id: ncId, status: "nc_reconciled" });
   } catch (err) {
+    context.diag?.capture(err, 500, "reconcile_credit_note_error");
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[reconcile-stamping] NC unexpected", {
-      credit_note_id: ncId,
-      err: msg,
-    });
+    console.error("[reconcile-stamping] NC unexpected", { id: ncId, err: msg });
     results.push({ invoice_id: ncId, status: "nc_exception", error: msg });
   }
   return "continue";
@@ -277,29 +281,29 @@ export async function processCreditNotes(
   pdfPending: DocumentRow[],
 ): Promise<boolean> {
   const { admin, organizationId, outOfBudget, results } = context;
-  if (
-    await runReconcileLoop(
-      ncs,
-      outOfBudget,
-      (nc) => processSingleStuckCreditNote(context, nc),
-    )
-  ) {
-    return true;
-  }
+  const aborted = await runReconcileLoop(
+    ncs,
+    outOfBudget,
+    (nc) => processSingleStuckCreditNote(context, nc),
+  );
+  if (aborted) return true;
   return await runReconcileLoop(pdfPending, outOfBudget, async (nc) => {
     const provider = await resolveProcessorDocument(context, ncIdentity(nc));
     if (outOfBudget()) return "abort";
     if (!provider) return "continue";
-    results.push(
-      await recoverCreditNotePdf(
-        admin as unknown as SupabaseLike,
-        provider.client,
-        nc,
-        organizationId,
-        provider.mode,
-        outOfBudget,
-      ),
+    const recovered = await recoverCreditNotePdf(
+      admin as unknown as SupabaseLike,
+      provider.client,
+      nc,
+      organizationId,
+      provider.mode,
+      outOfBudget,
     );
+    if (recovered.status === "nc_pdf_persistence_error") {
+      const err = new Error("NC PDF persistence error");
+      context.diag?.capture(err, 500, "reconcile_nc_pdf_queue");
+    }
+    results.push(recovered);
     return "continue";
   });
 }

@@ -128,6 +128,7 @@ export async function processFolioPendingRow(
       organization_id: organizationId,
     });
   } catch (err) {
+    context.diag?.capture(err, 500, "reconcile_payment_error");
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[reconcile-stamping] REP folio unexpected", {
       payment_id: paymentId,
@@ -149,6 +150,7 @@ export function createRepPersister(
   paymentId: string,
   orgId: unknown,
   claimedAt: string,
+  diag?: ProcessorContext["diag"],
 ) {
   return async (
     patch: Record<string, unknown>,
@@ -164,12 +166,14 @@ export function createRepPersister(
         .select("id")
         .maybeSingle();
       if (!error && data) return true;
+      if (error) diag?.capture(error, 500, "reconcile_payment_error");
       results.push({
         invoice_id: paymentId,
         status: "rep_persistence_error",
         error: error?.message ?? `REP ${op} update affected no rows`,
       });
     } catch (err) {
+      diag?.capture(err, 500, "reconcile_payment_error");
       results.push({
         invoice_id: paymentId,
         status: "rep_persistence_error",

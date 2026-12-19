@@ -69,7 +69,7 @@ export function IncomeStatementReport({ startDate, endDate, accountingBasis = "a
     fxMissingCount,
 
     availableYears, selectedYear, setSelectedYear, isComparison,
-    isError, isFetching, isPending, refetch,
+    isError, error, isFetching, isPending, refetch,
   } = report;
 
 
@@ -95,6 +95,7 @@ export function IncomeStatementReport({ startDate, endDate, accountingBasis = "a
     return (
       <QueryErrorState
         entity="el estado de resultados"
+        error={error}
         onRetry={() => { void refetch(); }}
         isRetrying={isFetching}
       />

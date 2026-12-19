@@ -8,7 +8,16 @@ export const Route = createFileRoute("/api/public/cron/sync-banxico-fx")({
       POST: async ({ request }) => {
         const { authenticateCronRequest } = await import("@/integrations/supabase/cron-auth");
         const denied = await authenticateCronRequest(request);
-        if (denied) return denied;
+        if (denied) {
+          if (denied.status >= 500) {
+            const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+            captureServerError(
+              new Error("Cron auth misconfigured"),
+              { source: "cron.sync-banxico-fx", status: denied.status },
+            );
+          }
+          return denied;
+        }
 
         const { triggerBanxicoSync } = await import("@/lib/fx/banxicoSync.server");
         const result = await triggerBanxicoSync({

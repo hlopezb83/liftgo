@@ -169,6 +169,7 @@ export async function resolveRecurringAuth(
     isCron: boolean;
     supabase: SupabaseClient;
     scopeOrganizationId: string | null;
+    role: string | undefined;
   }
   | { ok: false; response: Response }
 > {
@@ -183,6 +184,7 @@ export async function resolveRecurringAuth(
       isCron: true,
       supabase: (dependencies.getAdminClient ?? defaultAdminClient)(),
       scopeOrganizationId: null,
+      role: "service_role",
     };
   }
 
@@ -217,6 +219,7 @@ export async function resolveRecurringAuth(
     isCron: false,
     supabase: auth.adminClient,
     scopeOrganizationId,
+    role: auth.role ?? undefined,
   };
 }
 

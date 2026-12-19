@@ -4,6 +4,8 @@
  * Opcionalmente dibuja un marco rojo sobre un rectángulo (elemento señalado).
  */
 
+import { telemetry } from "@/lib/observability/telemetry";
+
 interface CaptureOptions {
   highlightRect?: { x: number; y: number; width: number; height: number };
 }
@@ -77,7 +79,9 @@ export async function captureScreenshotFile(options: CaptureOptions = {}): Promi
     if (!blob) return null;
     return new File([blob], `feedback-${Date.now()}.png`, { type: "image/png" });
   } catch (err: unknown) {
-    console.error("[captureScreenshot] failed", err);
+    telemetry.warn("feedback.screenshot", "No se pudo generar la captura automática", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }

@@ -31,7 +31,7 @@ export const validateSupplierRepFn = createServerFn({ method: "POST" })
   .validator(zodValidator(validateSupplierRepInputSchema))
   .handler(async ({ data, context }) => {
     const g = await import("@/lib/server/adminGuards.server");
-    const { admin: supabase } = await g.requireRole(
+    const { admin: supabase, role } = await g.requireRole(
       context.supabase,
       context.userId,
       ["admin", "administrativo"],
@@ -45,6 +45,13 @@ export const validateSupplierRepFn = createServerFn({ method: "POST" })
         "No se pudo resolver la organización activa para validar el REP.",
       );
     }
+    const { setVerifiedServerIdentity } = await import("@/lib/observability/serverSentry.server");
+    setVerifiedServerIdentity({
+      userId,
+      organizationId,
+      role,
+      workspace: "organization",
+    });
     // Mismo rate limit que parse-csf (5 req / 60s por usuario).
     await g.enforceRateLimit(supabase, "validate-supplier-rep", userId, 5, 60);
 

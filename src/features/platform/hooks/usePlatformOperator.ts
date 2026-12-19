@@ -127,10 +127,10 @@ const ERROR_MESSAGES: Array<[RegExp, string]> = [
   ],
 ];
 
-function translateError(error: Error): string {
+function translateError(error: Error): string | undefined {
   const raw = error.message;
   const match = ERROR_MESSAGES.find(([re]) => re.test(raw));
-  return match ? match[1] : raw;
+  return match ? match[1] : undefined;
 }
 
 export function useSetOrganizationActive() {

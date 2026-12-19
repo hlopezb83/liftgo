@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { notifyError } from "@/lib/ui/appFeedback";
 import { changelogQueries } from "../lib/queryKeys";
 
@@ -10,8 +10,15 @@ export function useChangelog() {
     retry: 2,
     meta: { silent: true },
   });
+  const lastNotifiedError = useRef<unknown>(null);
   useEffect(() => {
-    if (query.error) notifyError({ error: query.error, message: "No se pudo cargar el historial de cambios" });
+    if (!query.error) {
+      lastNotifiedError.current = null;
+      return;
+    }
+    if (lastNotifiedError.current === query.error) return;
+    lastNotifiedError.current = query.error;
+    notifyError({ error: query.error, title: "No se pudo cargar el historial de cambios" });
   }, [query.error]);
   return query;
 }
@@ -28,8 +35,15 @@ export function useChangelogArchive(enabled: boolean) {
     retry: 1,
     meta: { silent: true },
   });
+  const lastNotifiedError = useRef<unknown>(null);
   useEffect(() => {
-    if (query.error) notifyError({ error: query.error, message: "No se pudo cargar el historial completo" });
+    if (!query.error) {
+      lastNotifiedError.current = null;
+      return;
+    }
+    if (lastNotifiedError.current === query.error) return;
+    lastNotifiedError.current = query.error;
+    notifyError({ error: query.error, title: "No se pudo cargar el historial completo" });
   }, [query.error]);
   return query;
 }

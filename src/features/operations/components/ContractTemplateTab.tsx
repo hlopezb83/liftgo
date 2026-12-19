@@ -23,12 +23,12 @@ function TextList({ items }: { items: string[] }) {
 }
 
 export function ContractTemplateTab() {
-  const { data: template, isLoading, isError, refetch } = useDefaultContractTemplate();
+  const { data: template, isLoading, isError, error, refetch } = useDefaultContractTemplate();
   const { data: role } = useUserRole();
 
   if (isLoading) return <TableSkeleton />;
   if (isError) {
-    return <QueryErrorState bare entity="la plantilla legal LiftGo" onRetry={() => { void refetch(); }} />;
+    return <QueryErrorState bare entity="la plantilla legal LiftGo" error={error} onRetry={() => { void refetch(); }} />;
   }
   if (!template) {
     return <p className="p-4 text-muted-foreground">Tu empresa no tiene una versión legal asignada.</p>;

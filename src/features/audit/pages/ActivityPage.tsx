@@ -21,7 +21,7 @@ export default function ActivityPage() {
   const range = useMemo(() => getRange(rangeKey), [rangeKey]);
   const [filters, setFilters] = useState<ActivityFilters>({});
 
-  const { data: metrics, isLoading, isError, refetch } = useActivityMetrics({ from: range.from, to: range.to });
+  const { data: metrics, isLoading, isError, error, refetch } = useActivityMetrics({ from: range.from, to: range.to });
 
   const updateFilters = (next: Partial<ActivityFilters>) =>
     setFilters((prev) => ({ ...prev, ...next }));
@@ -45,7 +45,7 @@ export default function ActivityPage() {
     return (
       <PageContainer>
         <PageHeader title="Actividad del Equipo" />
-        <QueryErrorState entity="la actividad del equipo" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="la actividad del equipo" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

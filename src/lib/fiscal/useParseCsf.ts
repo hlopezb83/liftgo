@@ -28,6 +28,7 @@ async function fileToBase64(file: File): Promise<string> {
  */
 export function useParseCsf() {
   return useMutation({
+    meta: { silent: true },
     mutationFn: async (file: File): Promise<ParsedCsfData> => {
       const base64 = await fileToBase64(file);
       return invokeEdgeFunction<ParsedCsfData>("parse-csf", {

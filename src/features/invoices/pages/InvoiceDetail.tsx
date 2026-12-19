@@ -66,7 +66,7 @@ function deriveInvoiceData(
 export default function InvoiceDetail() {
   const { id } = useParams({ strict: false });
   const navigate = useNavigateTransition();
-  const { data: invoice, isLoading, isError, refetch } = useInvoice(id);
+  const { data: invoice, isLoading, isError, error, refetch } = useInvoice(id);
   const paymentsQuery = usePayments(id);
   const creditNotesQuery = useCreditNotesForInvoice(id);
   const { data: userRole } = useUserRole();
@@ -85,7 +85,7 @@ export default function InvoiceDetail() {
   if (isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="la factura" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="la factura" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }
@@ -108,6 +108,7 @@ export default function InvoiceDetail() {
       <PageContainer>
         <QueryErrorState
           entity="los pagos y notas de crédito de la factura"
+          error={[paymentsQuery.error, creditNotesQuery.error].find(Boolean)}
           isRetrying={paymentsQuery.isFetching || creditNotesQuery.isFetching}
           onRetry={() => { void paymentsQuery.refetch(); void creditNotesQuery.refetch(); }}
         />

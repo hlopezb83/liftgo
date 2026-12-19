@@ -45,6 +45,7 @@ describe("errorDetailsExtract", () => {
     expect(deriveErrorCode({ message: "dup", code: "23505" })).toBe(ERROR_CODES.DB_UNIQUE_VIOLATION);
     expect(deriveErrorCode({ message: "fk", code: "23503" })).toBe(ERROR_CODES.DB_FOREIGN_KEY);
     expect(deriveErrorCode({ message: "rls", code: "42501" })).toBe(ERROR_CODES.DB_PERMISSION_DENIED);
+    expect(deriveErrorCode({ message: "regla de negocio", code: "P0001" })).toBe(ERROR_CODES.VALIDATION_FAILED);
     expect(deriveErrorCode({ message: "violates row-level security" })).toBe(ERROR_CODES.DB_PERMISSION_DENIED);
     expect(deriveErrorCode(new Response("", { status: 401 }))).toBe(ERROR_CODES.AUTH_REQUIRED);
     expect(deriveErrorCode(new Response("", { status: 403 }))).toBe(ERROR_CODES.DB_PERMISSION_DENIED);

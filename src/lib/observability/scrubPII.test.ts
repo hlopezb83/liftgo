@@ -55,6 +55,12 @@ describe("redactPII", () => {
     expect(out).not.toContain("hegg560427mvzrrl04");
     expect(out).toBe("rfc [REDACTED] curp [REDACTED]");
   });
+
+  it("redacta RFC que inicia con Ñ o & y tokens sb_secret_", () => {
+    const fakeSbSecret = ["sb", "secret", "abc123", "XYZ"].join("_");
+    expect(redactPII("rfc ÑXX010101000 y &XX010101000")).toBe("rfc [REDACTED] y [REDACTED]");
+    expect(redactPII(`key=${fakeSbSecret}`)).toBe("key=[REDACTED]");
+  });
 });
 
 describe("scrubUrl", () => {
@@ -125,6 +131,7 @@ describe("scrubEvent", () => {
         span_id: "0123456789abcdef",
         organization_id: uuid,
         tenant: uuid,
+        request_id: uuid,
       },
     });
     expect(ev.extra).toEqual({
@@ -139,6 +146,7 @@ describe("scrubEvent", () => {
       span_id: "0123456789abcdef",
       organization_id: uuid,
       tenant: uuid,
+      request_id: uuid,
     });
   });
 });

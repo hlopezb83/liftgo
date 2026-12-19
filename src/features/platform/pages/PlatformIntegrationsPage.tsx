@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDofRateDate } from "@/hooks/useEffectiveExchangeRate";
+import { translatePgError } from "@/lib/errors/pgErrorCatalog";
 import { PlatformIntegrationCard } from "../components/PlatformIntegrationCard";
 import { usePlatformCapabilities } from "../hooks/usePlatformAccess";
 import {
@@ -67,9 +68,15 @@ function BanxicoIntegrationCard({ canCheck }: { canCheck: boolean }) {
         </div>
       </div>
       {syncBanxico.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {syncBanxico.error.message || "No se pudo sincronizar Banxico DOF."}
-        </p>
+        <div role="alert" className="space-y-2">
+          <p className="text-sm text-destructive">
+            {(() => {
+              const t = translatePgError(syncBanxico.error, "No se pudo sincronizar Banxico DOF.");
+              return t.matched ? t.message : "No se pudo sincronizar Banxico DOF.";
+            })()}
+          </p>
+          <ErrorDiagnostic error={syncBanxico.error} title="No se pudo sincronizar Banxico DOF" phase="banxico-sync" />
+        </div>
       )}
       {syncBanxico.isSuccess && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -103,7 +110,10 @@ export default function PlatformIntegrationsPage() {
       <p className="text-sm text-muted-foreground">Una llave configurada no confirma la conexión. Cada comprobación consulta Facturapi sin emitir documentos; no valida RFC, certificados ni capacidad de timbrado. Se permite una comprobación por minuto y empresa.</p>
     </div>
     {check.isError && <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm">
-      <p>{check.error.message || "No se pudo comprobar. Actualiza antes de repetir."}</p>
+      <p>{(() => {
+        const t = translatePgError(check.error, "No se pudo comprobar. Actualiza antes de repetir.");
+        return t.matched ? t.message : "No se pudo comprobar. Actualiza antes de repetir.";
+      })()}</p>
       <ErrorDiagnostic error={check.error} title="No se pudo comprobar la integración" phase="integration-check" />
     </div>}
     {check.isSuccess && <p role="status" className="rounded-lg border bg-muted p-4 text-sm">Resultado: {INTEGRATION_STATUS_LABELS[check.data.status]}.</p>}

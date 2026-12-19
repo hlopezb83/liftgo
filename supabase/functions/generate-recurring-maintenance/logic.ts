@@ -163,6 +163,7 @@ export async function generateForPolicies(
   candidates: MaintenancePolicyRow[],
   currentMonth: string,
   scopeOrganizationId: string | null = null,
+  onError?: (err: unknown, stage: string) => void,
 ): Promise<GenerationResult> {
   let generated = 0;
   let skipped = 0;
@@ -197,6 +198,7 @@ export async function generateForPolicies(
 
       if (claimErr) {
         failedPolicies += 1;
+        onError?.(claimErr, "maintenance_claim_error");
         // R8-08: NO continuar a meses posteriores. Saltarse este mes y
         // reclamar el siguiente movería `last_generated_month` hacia adelante
         // dejando un hueco que ningún catch-up posterior podría llenar.
@@ -219,6 +221,7 @@ export async function generateForPolicies(
 
         if (checkErr) {
           failedPolicies += 1;
+          onError?.(checkErr, "maintenance_log_check_error");
           details.push(
             `Error al verificar log de ${policy.id} (${month}): ${checkErr.message}`,
           );
@@ -230,6 +233,10 @@ export async function generateForPolicies(
           continue;
         }
         failedPolicies += 1;
+        onError?.(
+          new Error("Claimed month missing maintenance log"),
+          "maintenance_claim_orphan",
+        );
         details.push(
           `⚠ ${
             policy.forklifts?.name ?? policy.id
@@ -276,6 +283,7 @@ export async function generateForPolicies(
 
       if (insertErr) {
         failedPolicies += 1;
+        onError?.(insertErr, "maintenance_insert_error");
         // R8-07: rollback compare-and-set. Sólo retrocedemos si
         // `last_generated_month` sigue siendo el mes que ESTA corrida reclamó;
         // si otra corrida ya avanzó, no la movemos hacia atrás.
@@ -293,6 +301,7 @@ export async function generateForPolicies(
           `Error al insertar log ${policy.id} (${month}): ${insertErr.message}`,
         );
         if (rollback.error) {
+          onError?.(rollback.error, "maintenance_rollback_error");
           details.push(
             `⚠ Rollback fallido en ${policy.id} (${month}): ${rollback.error.message}. ` +
               `El mes quedó reclamado sin log: requiere revisión manual`,

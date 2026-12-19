@@ -49,7 +49,7 @@ export function AgingReport({ startDate: _startDate, endDate: _endDate }: AgingR
   const yesterdayYmd = getOverdueCutoffYmd();
 
   // Vista unificada: ya viene con balance > 0 y status filtrado.
-  const { data: rawOverdue, isLoading, isError, isFetching, refetch } = useInvoicesWithBalance({
+  const { data: rawOverdue, isLoading, isError, error, isFetching, refetch } = useInvoicesWithBalance({
     statuses: AGING_STATUSES,
     dueTo: yesterdayYmd,
   });
@@ -107,6 +107,7 @@ export function AgingReport({ startDate: _startDate, endDate: _endDate }: AgingR
     return (
       <QueryErrorState
         entity="el reporte de antigüedad de saldos"
+        error={error}
         onRetry={() => { void refetch(); }}
         isRetrying={isFetching}
       />

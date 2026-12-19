@@ -272,6 +272,7 @@ function SatValidationContent() {
             `Validados ${summary.processed} clientes: ${summary.valid} sin diferencias, ` +
               `${summary.mismatch} con diferencias, ${summary.error} con error. ` +
               `Quedan ${summary.remaining} sin validar.`,
+            { durationMs: 8_000 },
           );
         },
       },

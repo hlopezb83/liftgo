@@ -6,7 +6,7 @@ import { useExportablePayables } from "./useExportablePayables";
 import { usePaymentSelection } from "./usePaymentSelection";
 
 export function useExportPaymentsForm(open: boolean, onClose: () => void) {
-  const { data: bills, isPending: isLoading, isFetching, isError, refetch } = useExportablePayables(open);
+  const { data: bills, isPending: isLoading, isFetching, isError, error, refetch } = useExportablePayables(open);
   const createBatch = useCreatePaymentBatch();
   const downloadBatch = useDownloadPaymentBatch();
   const selection = usePaymentSelection(open, bills);
@@ -68,7 +68,7 @@ export function useExportPaymentsForm(open: boolean, onClose: () => void) {
   };
 
   return {
-    bills, isLoading, isFetching, isError, refetch,
+    bills, isLoading, isFetching, isError, error, refetch,
     rowState: selection.rowState, notes, setNotes,
     selected: selection.selected, totalsByCurrency: selection.totalsByCurrency,
     hasInvalid: selection.hasInvalid, allEligibleSelected: selection.allEligibleSelected,

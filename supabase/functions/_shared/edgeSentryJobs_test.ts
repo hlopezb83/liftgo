@@ -78,3 +78,19 @@ Deno.test("edge SDK real: trabajo tardío registra waitUntil después de que el 
     await observer.close();
   }
 });
+
+Deno.test("edge SDK real: suppressStatusCapture dentro de withJob suprime fallback 5xx del padre", async () => {
+  const observer = memoryObserver();
+  try {
+    const response = await observer.wrap("facturapi-webhook", async () => {
+      await observer.withJob({ organizationId: ORG_A }, () => {
+        observer.suppressStatusCapture();
+      });
+      return new Response(null, { status: 503 });
+    })(request());
+    assert.equal(response.status, 503);
+    assert.equal(observer.events.length, 0);
+  } finally {
+    await observer.close();
+  }
+});

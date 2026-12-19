@@ -8,7 +8,11 @@ import {
 export const getPlatformSessionFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { requirePlatformSession } = await import("../server/platformSession.server");
+    const [{ setVerifiedServerIdentity }, { requirePlatformSession }] = await Promise.all([
+      import("@/lib/observability/serverSentry.server"),
+      import("../server/platformSession.server"),
+    ]);
+    setVerifiedServerIdentity({ userId: context.userId, workspace: "platform" });
     const { id: _id, ...session } = await requirePlatformSession(context.supabase);
     return session;
   });

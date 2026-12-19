@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/deno";
 import { runObservedWork } from "./edgeSentryWork.ts";
 import { scrubEdgeEvent, verifiedId } from "./edgeSentryPrivacy.ts";
 import { edgeException, expectedEdgeFailure } from "./edgeSentryError.ts";
+import { flushEdgeClient, settleWithinBudget } from "./edgeSentryFlush.ts";
 
 type Identity = { userId?: string; organizationId?: string; role?: string };
 type RequestState = {
@@ -12,7 +13,7 @@ type RequestState = {
   identity: Identity;
   seen: WeakSet<object>;
   failedJobs: Set<unknown>;
-  delivery: { reported: boolean; unobservedJob: boolean };
+  delivery: { reported: boolean; unobservedJob: boolean; suppressed: boolean };
 };
 type Client = ReturnType<typeof Sentry.init>;
 type Options = {
@@ -23,7 +24,6 @@ type Options = {
   waitUntil?: (promise: Promise<unknown>) => void;
   reportInitialization?: (active: boolean) => void;
 };
-const FLUSH_BUDGET_MS = 500;
 const PUBLIC_DSN =
   "https://e8df6c29317f5f884be32f4b0c50ac05@o4511415732404224.ingest.us.sentry.io/4511770994933760";
 
@@ -36,27 +36,7 @@ function edgeSentryOptions(): Sentry.DenoOptions | undefined {
     "production";
   const release = Deno.env.get("SENTRY_RELEASE")?.trim() ||
     "liftgo-cloud@unversioned";
-  return {
-    dsn,
-    release,
-    environment,
-  };
-}
-
-async function settleWithinBudget(
-  work: () => PromiseLike<unknown>,
-): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await Promise.race([
-      Promise.resolve().then(work).catch(() => undefined),
-      new Promise<void>((done) => {
-        timer = setTimeout(done, FLUSH_BUDGET_MS);
-      }),
-    ]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
+  return { dsn, release, environment };
 }
 
 /** El SDK instala ALS; conservamos la integración pública DenoServe, sin APIs internas. */
@@ -152,19 +132,15 @@ export function createEdgeObserver(config: Options) {
       current.delivery.reported = true;
     } catch { /* No serializar el error de telemetría. */ }
   }
+  function suppressStatusCapture() {
+    const current = state.getStore();
+    if (!current) return;
+    current.delivery.suppressed = true;
+  }
   async function flush() {
     const activeClient = client;
     if (!activeClient || !state.getStore()?.delivery.reported) return;
-    const pending = settleWithinBudget(() => activeClient.flush(250)).catch(
-      () => undefined,
-    );
-    try {
-      if (config.waitUntil) {
-        config.waitUntil(pending);
-        return;
-      }
-    } catch { /* Si el host rechaza waitUntil, usar la alternativa acotada. */ }
-    await pending;
+    await flushEdgeClient(activeClient, config.waitUntil);
   }
   function enter<T>(requestState: RequestState, work: () => T): T {
     return state.run(
@@ -201,7 +177,7 @@ export function createEdgeObserver(config: Options) {
         identity: {},
         seen: new WeakSet(),
         failedJobs: new Set(),
-        delivery: { reported: false, unobservedJob: false },
+        delivery: { reported: false, unobservedJob: false, suppressed: false },
       };
       return await runObservedWork(
         (work) => enter(requestState, work),
@@ -210,7 +186,8 @@ export function createEdgeObserver(config: Options) {
             const response = await handler(request);
             if (
               response.status >= 500 && !requestState.delivery.reported &&
-              !requestState.delivery.unobservedJob
+              !requestState.delivery.unobservedJob &&
+              !requestState.delivery.suppressed
             ) {
               capture(new Error("Cloud response failed"), response.status);
             }
@@ -270,7 +247,7 @@ export function createEdgeObserver(config: Options) {
     const activeClient = client;
     if (activeClient) await settleWithinBudget(() => activeClient.close(250));
   }
-  return { wrap, capture, setIdentity, withJob, close };
+  return { wrap, capture, setIdentity, withJob, suppressStatusCapture, close };
 }
 
 const observer = createEdgeObserver({
@@ -296,3 +273,4 @@ export const wrapEdgeFunction = observer.wrap;
 export const setVerifiedEdgeIdentity = observer.setIdentity;
 export const captureEdgeError = observer.capture;
 export const withVerifiedEdgeJob = observer.withJob;
+export const suppressEdgeStatusCapture = observer.suppressStatusCapture;

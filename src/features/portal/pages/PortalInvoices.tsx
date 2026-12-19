@@ -59,7 +59,7 @@ const PORTAL_INVOICE_COLUMNS: ColumnDef<Invoice>[] = [
 
 export default function PortalInvoices() {
   const [page, setPage] = useState(1);
-  const { data: result, isLoading, isError, refetch } = usePortalInvoicesPage(page, PAGE_SIZE);
+  const { data: result, isLoading, isError, error, refetch } = usePortalInvoicesPage(page, PAGE_SIZE);
   const invoices = result?.rows ?? EMPTY_INVOICES;
   const totalPages = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE));
   const navigate = useNavigateTransition();
@@ -87,7 +87,7 @@ export default function PortalInvoices() {
     return (
       <PageContainer maxWidth="wide">
         <PageHeader title="Mis Facturas" />
-        <QueryErrorState entity="tus facturas" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="tus facturas" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

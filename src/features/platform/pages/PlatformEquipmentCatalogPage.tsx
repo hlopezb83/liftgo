@@ -20,7 +20,7 @@ import type { PlatformEquipmentModelRow } from "../lib/platformCatalog.types";
 
 export default function PlatformEquipmentCatalogPage() {
   const { can } = usePlatformCapabilities();
-  const { data, isLoading, isError, refetch } = usePlatformEquipmentCatalog(can("catalogs.read"));
+  const { data, isLoading, isError, error, refetch } = usePlatformEquipmentCatalog(can("catalogs.read"));
   const setActive = useSetPlatformEquipmentModelActive();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PlatformEquipmentModelRow | null>(null);
@@ -45,7 +45,7 @@ export default function PlatformEquipmentCatalogPage() {
         </CardHeader>
         <CardContent>
           {isError ? (
-            <QueryErrorState bare entity="el catálogo global" onRetry={() => void refetch()} />
+            <QueryErrorState bare entity="el catálogo global" error={error} onRetry={() => void refetch()} />
           ) : isLoading ? (
             <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
           ) : (

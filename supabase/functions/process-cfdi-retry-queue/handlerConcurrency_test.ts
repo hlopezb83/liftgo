@@ -187,3 +187,57 @@ Deno.test("queue handler: cancelaciones rechazan el documento de otra empresa an
     assert.deepEqual(f.calls(), { lookups: 0, invocations: 0 });
   }
 });
+
+Deno.test("queue handler: captura queue_write_error, exhausted y no captura reintentos normales", async () => {
+  const captures: Array<{ status?: number; stage?: string }> = [];
+  const jobs: Array<Record<string, unknown>> = [];
+  const diag = {
+    identify: () => {},
+    capture: (_err: unknown, status?: number, stage?: string) => {
+      captures.push({ status, stage });
+    },
+    withJob: <T>(
+      identity: Record<string, unknown>,
+      work: () => T | Promise<T>,
+    ) => {
+      jobs.push({ ...identity });
+      return Promise.resolve().then(work);
+    },
+  };
+
+  // Exhausted
+  const exhausted = fixture();
+  exhausted.deps.diagnostics = diag;
+  exhausted.tables.invoices[0].organization_id = ORG_B;
+  assert.equal((await exhausted.run()).results[0].status, "exhausted");
+  assert.deepEqual(captures, [{ status: 500, stage: "retry_queue_exhausted" }]);
+  assert.equal(jobs.length, 1);
+
+  // Queue write error
+  captures.length = 0;
+  const writeFail = fixture();
+  writeFail.deps.diagnostics = diag;
+  writeFail.tables.cfdi_retry_queue[0].operation = "cancel";
+  writeFail.tables.platform_fiscal_jobs[0].operation = "cancel";
+  writeFail.tables.invoices[0].facturapi_env = "test";
+  writeFail.failQuery((query) =>
+    query.table === "cfdi_retry_queue" && query.patch?.status === "succeeded"
+  );
+  assert.equal((await writeFail.run()).results[0].status, "queue_write_error");
+  assert.deepEqual(captures, [{ status: 500, stage: "retry_queue_write" }]);
+
+  // Normal retryable deferral does NOT capture
+  captures.length = 0;
+  const retryable = fixture();
+  retryable.deps.diagnostics = diag;
+  retryable.deps.lookup = () => Promise.resolve({ kind: "miss" });
+  retryable.deps.fetch = () =>
+    Promise.resolve(
+      Response.json({ code: "PAC_PENDING" }, { status: 202 }),
+    );
+  assert.equal(
+    (await retryable.run()).results[0].status,
+    "stamp_recovery_pending",
+  );
+  assert.deepEqual(captures, []);
+});

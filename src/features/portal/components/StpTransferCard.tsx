@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function StpTransferCard({ amount, concept }: Props) {
-  const { data, isLoading, isError, refetch, isRefetching } = usePortalCollectionAccount();
+  const { data, isLoading, isError, error, refetch, isRefetching } = usePortalCollectionAccount();
 
   if (isLoading) return <Skeleton className="h-64" />;
   // A-01: NUNCA mostrar "cuenta no configurada" cuando la query falló (red,
@@ -23,6 +23,7 @@ export function StpTransferCard({ amount, concept }: Props) {
     return (
       <QueryErrorState
         entity="los datos para transferencia"
+        error={error}
         onRetry={() => void refetch()}
         isRetrying={isRefetching}
       />

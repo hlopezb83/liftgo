@@ -4,6 +4,7 @@ import { satStatusLabel } from "@/features/feedback";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
+import { notifyCfdiError } from "../../lib/notifyCfdiError";
 import { isPacPending } from "../../lib/pacPending";
 import { invoiceKeys, paymentKeys } from "../../lib/queryKeys";
 
@@ -54,8 +55,11 @@ export function useStampPaymentComplement() {
     successMsg: "Complemento de pago timbrado",
     errorTitle: "No se pudo timbrar el complemento de pago",
     onError: (error) => {
-      if (!isPacPending(error)) return;
-      notifyInfo("Solicitud de timbrado recibida. El complemento sigue pendiente; consulta su estado para confirmar el resultado.");
+      if (isPacPending(error)) {
+        notifyInfo("Solicitud de timbrado recibida. El complemento sigue pendiente; consulta su estado para confirmar el resultado.", { durationMs: 10_000 });
+        return true;
+      }
+      notifyCfdiError({ error, phase: "Complemento de pago" });
       return true;
     },
   });
@@ -73,7 +77,10 @@ export function useCancelPaymentComplement() {
     invalidateKeys: [paymentKeys.all, invoiceKeys.all],
     errorTitle: "No se pudo cancelar el complemento de pago",
     onError: (error) => {
-      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") return false;
+      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") {
+        notifyCfdiError({ error, phase: "Cancelación REP" });
+        return true;
+      }
       notifyWarning(
         { title: "Cancelación en verificación", description: "El PAC no confirmó el resultado. El complemento de pago quedó con cancelación pendiente y el sistema consultará su estado automáticamente. No vuelvas a cancelar; revisa en unos minutos." },
         { durationMs: 15000 },

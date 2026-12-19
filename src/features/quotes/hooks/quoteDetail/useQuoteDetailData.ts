@@ -124,7 +124,7 @@ function useQuoteConversionCatalogs(state: ConversionDialogsState, needsCustomer
 }
 
 export function useQuoteDetailData(id: string | undefined, state: ConversionDialogsState) {
-  const { data: quote, isLoading, isError, refetch } = useQuote(id);
+  const { data: quote, isLoading, isError, error, refetch } = useQuote(id);
   const links = useQuoteLinks(id);
   const { data: customerMatch } = useCustomer(quote?.customer_id ?? undefined);
   const quoteType = quote?.quote_type || "rental";
@@ -139,7 +139,7 @@ export function useQuoteDetailData(id: string | undefined, state: ConversionDial
   const unitCount = countQuoteUnits(quote, catalogs.forklifts, rentalMeta, isModelBasedQuote);
 
   return {
-    ...catalogs, quote, isLoading, isError, refetchQuote: refetch, customers,
+    ...catalogs, quote, isLoading, isError, error, refetchQuote: refetch, customers,
     customerMatch, quoteType, isSale, lineItems, durationDays,
     needsCustomer,
     rentalMeta, isModelBasedQuote, unitCount, ...links,

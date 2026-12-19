@@ -4,6 +4,7 @@ import { FormDialogCancelButton } from "@/components/forms/FormDialogCancelButto
 interface Props {
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   isRetrying: boolean;
   onRetry: () => void;
   onClose: () => void;
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export function ReturnBookingAvailability({
-  isLoading, isError, isRetrying, onRetry, onClose, hasRequestedBooking, isEarlyReturn,
+  isLoading, isError, error, isRetrying, onRetry, onClose, hasRequestedBooking, isEarlyReturn,
 }: Props) {
   return (
     <div className="space-y-6">
@@ -21,7 +22,7 @@ export function ReturnBookingAvailability({
           Comprobando reservas disponibles…
         </p>
       ) : isError ? (
-        <QueryErrorState bare entity="las reservas disponibles" onRetry={onRetry} isRetrying={isRetrying} />
+        <QueryErrorState bare entity="las reservas disponibles" error={error} onRetry={onRetry} isRetrying={isRetrying} />
       ) : (
         <div role="status" className="space-y-3 rounded-lg border bg-muted/30 p-5">
           <h3 className="font-medium">

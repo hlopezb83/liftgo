@@ -23,7 +23,7 @@ interface MaybePgError {
   message?: unknown;
 }
 
-function isSessionExpiredError(error: unknown): boolean {
+export function isSessionExpiredError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const e = error as MaybePgError;
   if (typeof e.code === "string" && EXPIRED_CODES.has(e.code)) return true;

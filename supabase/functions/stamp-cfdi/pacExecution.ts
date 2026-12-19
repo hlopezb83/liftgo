@@ -1,3 +1,4 @@
+import type { createRequestDiagnostics } from "../_shared/edgeDiagnostics.ts";
 import { cancelledDocumentPatch } from "../_shared/facturapi/cancellationResult.ts";
 import { isTransientFacturapiError } from "../_shared/cfdiRetryQueue.ts";
 import { describeFacturapiError } from "../_shared/facturapi/client.ts";
@@ -21,13 +22,24 @@ export interface PacStampSuccess {
   facturApiFolio: string | null;
 }
 
+type StampDiag = ReturnType<typeof createRequestDiagnostics>;
+
+function isDefinitiveStampRejection(
+  desc: ReturnType<typeof describeFacturapiError>,
+  transient: boolean,
+): boolean {
+  return !transient && typeof desc.status === "number" &&
+    desc.status >= 400 && desc.status < 500 && !AMBIGUOUS_4XX.has(desc.status);
+}
+
 async function handlePacCreateError(params: {
   err: unknown;
   supabase: SupabaseLike;
   invoiceId: string;
   json: JsonResponder;
+  diag?: StampDiag;
 }): Promise<Response> {
-  const { err, supabase, invoiceId, json } = params;
+  const { err, supabase, invoiceId, json, diag } = params;
   const desc = describeFacturapiError(err);
   const isTimeout = isFacturapiTimeout(err) ||
     (err as { code?: string })?.code === "TIMEOUT";
@@ -39,6 +51,7 @@ async function handlePacCreateError(params: {
     timeout: isTimeout,
   });
   if (isTimeout) {
+    diag?.capture(err, 504, "stamp_cfdi_pac");
     return json({
       error: "Facturapi timeout — reconciliación en curso",
       code: "TIMEOUT",
@@ -54,6 +67,7 @@ async function handlePacCreateError(params: {
   if (desc.status === 409 && desc.code === "idempotency_key_in_use") {
     // Facturapi may still be processing the original POST, or have issued it.
     // Keep the stamping claim for exact lookup by external_id in reconciliation.
+    diag?.capture(err, 503, "stamp_cfdi_pac");
     return json({
       error:
         "Facturapi está procesando o ya registró el CFDI. Espera la conciliación.",
@@ -61,13 +75,8 @@ async function handlePacCreateError(params: {
       ...stampOutcome({ kind: "recovery_required", reference: "unconfirmed" }),
     }, 503);
   }
-  const transient = isTransientFacturapiError(desc);
-  // Only a definitive 4xx guarantees Facturapi created no CFDI. Transient 5xx,
-  // network failures, and ambiguous 4xx must keep cfdi_status="stamping" and
-  // the pinned facturapi_env so reconciliation runs before any manual reissue.
-  const definitiveRejection = !transient && typeof desc.status === "number" &&
-    desc.status >= 400 && desc.status < 500 && !AMBIGUOUS_4XX.has(desc.status);
-  if (!definitiveRejection) {
+  diag?.capture(err, 502, "stamp_cfdi_pac");
+  if (!isDefinitiveStampRejection(desc, isTransientFacturapiError(desc))) {
     await supabase
       .from("invoices")
       .update({
@@ -105,34 +114,79 @@ async function handlePacCreateError(params: {
   }, 502);
 }
 
+function resolveNonHitFacturapiId(
+  pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>,
+  rawInvoiceId: unknown,
+): string | null {
+  if ("facturapi_id" in pacResult && pacResult.facturapi_id) {
+    return pacResult.facturapi_id;
+  }
+  return typeof rawInvoiceId === "string" ? rawInvoiceId : null;
+}
+
+async function persistCanceledStamp(
+  pacResult: Extract<
+    ReturnType<typeof classifyPacInvoice>,
+    { kind: "canceled" }
+  >,
+  mode: string,
+  controls: ClaimControls,
+  json: JsonResponder,
+): Promise<Response> {
+  const saved = await controls.saveClaim({
+    ...cancelledDocumentPatch("invoice"),
+    facturapi_invoice_id: pacResult.facturapi_id,
+    cfdi_uuid: pacResult.uuid,
+    facturapi_env: mode,
+    cfdi_error_message: null,
+  });
+  if (!saved) return controls.unconfirmedRecovery();
+  return json({
+    error: "El CFDI ya está cancelado en Facturapi.",
+    code: "PAC_CANCELED",
+    ...stampOutcome({ kind: "rejected" }),
+  }, 409);
+}
+
+function nonHitStampResponse(
+  pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>,
+  facturapiId: string | null,
+  json: JsonResponder,
+): Response {
+  const isPending = pacResult.kind === "pending";
+  const reference = facturapiId ? { facturapi_invoice_id: facturapiId } : {};
+  const outcome = pacResult.kind === "failed"
+    ? { kind: "rejected" as const }
+    : {
+      kind: "recovery_required" as const,
+      reference: facturapiId ? "saved" as const : "unconfirmed" as const,
+    };
+  return json(
+    {
+      error: isPending
+        ? "Facturapi aceptó el CFDI; timbrado pendiente de resolución."
+        : "Facturapi no devolvió un UUID válido; requiere conciliación.",
+      code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
+      ...reference,
+      ...stampOutcome(outcome),
+    },
+    isPending ? 202 : 502,
+  );
+}
+
 async function handleNonHitPacResult(params: {
   pacResult: Exclude<ReturnType<typeof classifyPacInvoice>, { kind: "hit" }>;
   rawInvoiceId: unknown;
   mode: string;
   controls: ClaimControls;
   json: JsonResponder;
+  diag?: StampDiag;
 }): Promise<Response> {
-  const { pacResult, rawInvoiceId, mode, controls, json } = params;
+  const { pacResult, rawInvoiceId, mode, controls, json, diag } = params;
   if (pacResult.kind === "canceled") {
-    const saved = await controls.saveClaim({
-      ...cancelledDocumentPatch("invoice"),
-      facturapi_invoice_id: pacResult.facturapi_id,
-      cfdi_uuid: pacResult.uuid,
-      facturapi_env: mode,
-      cfdi_error_message: null,
-    });
-    if (!saved) return controls.unconfirmedRecovery();
-    return json({
-      error: "El CFDI ya está cancelado en Facturapi.",
-      code: "PAC_CANCELED",
-      ...stampOutcome({ kind: "rejected" }),
-    }, 409);
+    return await persistCanceledStamp(pacResult, mode, controls, json);
   }
-  const facturapiId = "facturapi_id" in pacResult
-    ? pacResult.facturapi_id
-    : typeof rawInvoiceId === "string"
-    ? rawInvoiceId
-    : null;
+  const facturapiId = resolveNonHitFacturapiId(pacResult, rawInvoiceId);
   const reference = facturapiId ? { facturapi_invoice_id: facturapiId } : {};
   const isPending = pacResult.kind === "pending";
   const saved = await controls.saveClaim({
@@ -144,22 +198,14 @@ async function handleNonHitPacResult(params: {
       : "Respuesta de Facturapi sin UUID válido. Revisar antes de reemitir.",
   });
   if (!saved) return controls.unconfirmedRecovery();
-  return json(
-    {
-      error: isPending
-        ? "Facturapi aceptó el CFDI; timbrado pendiente de resolución."
-        : "Facturapi no devolvió un UUID válido; requiere conciliación.",
-      code: isPending ? "PAC_PENDING" : "PAC_INCOMPLETE",
-      ...reference,
-      ...stampOutcome(
-        pacResult.kind === "failed" ? { kind: "rejected" } : {
-          kind: "recovery_required",
-          reference: facturapiId ? "saved" : "unconfirmed",
-        },
-      ),
-    },
-    isPending ? 202 : 502,
-  );
+  if (!isPending) {
+    diag?.capture(
+      new Error("Facturapi response missing valid UUID"),
+      502,
+      "stamp_cfdi_pac",
+    );
+  }
+  return nonHitStampResponse(pacResult, facturapiId, json);
 }
 
 export async function executePacStamp(params: {
@@ -172,6 +218,7 @@ export async function executePacStamp(params: {
   json: JsonResponder;
   onProviderResponded: () => void;
   onRecoveryReferenceSaved: () => void;
+  diag?: StampDiag;
 }): Promise<
   { ok: false; response: Response } | { ok: true; stamped: PacStampSuccess }
 > {
@@ -185,6 +232,7 @@ export async function executePacStamp(params: {
     json,
     onProviderResponded,
     onRecoveryReferenceSaved,
+    diag,
   } = params;
 
   let facturApiInvoice: { id: string; uuid?: string; status?: string };
@@ -200,6 +248,7 @@ export async function executePacStamp(params: {
         supabase,
         invoiceId,
         json,
+        diag,
       }),
     };
   }
@@ -215,6 +264,7 @@ export async function executePacStamp(params: {
         mode,
         controls,
         json,
+        diag,
       }),
     };
   }

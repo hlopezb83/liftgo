@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { translatePgError } from "@/lib/errors/pgErrorCatalog";
 import { SUPPORT_SEVERITIES, SUPPORT_STATUSES, type SupportCase } from "@/lib/support/platformSupport.types";
+import { redactDiagnosticText } from "@/lib/ui/errorReportJson";
 import { usePlatformSupportEditor } from "../hooks/usePlatformSupportEditor";
 
 export function PlatformSupportEditor({ record, assignees, onRefresh, onEditStateChange }: {
@@ -37,7 +39,7 @@ export function PlatformSupportEditor({ record, assignees, onRefresh, onEditStat
     <div className="space-y-2"><Label htmlFor="support-comment">Nota de seguimiento para soporte</Label>
       <Textarea id="support-comment" disabled={pending} value={comment} maxLength={2000} rows={3} onChange={(e) => setComment(e.target.value)} />
       <p className="text-xs text-muted-foreground">Comparte sólo información necesaria para resolver el caso, sin contraseñas ni llaves.</p></div>
-    {save.isError && <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{save.error.message}</p>
+    {save.isError && <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{redactDiagnosticText(translatePgError(save.error, "No se confirmó el seguimiento.").message)}</p>
       <ErrorDiagnostic error={save.error} title="No se confirmó el seguimiento" phase="support-triage" /></div>}
     {needsRefresh && <div className="space-y-2 text-sm"><p>Actualiza el caso antes de repetir el guardado. Tu borrador se conserva.</p>
       <Button type="button" variant="outline" disabled={refresh.isPending} onClick={() => refresh.mutate()}>{refresh.isPending ? "Actualizando…" : "Actualizar estado del caso"}</Button></div>}

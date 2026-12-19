@@ -55,7 +55,7 @@ export function BankMatchCandidateList({
 }: Props) {
   const amountHelpId = useId();
   const debouncedSearch = useDebouncedValue(search, 250);
-  const { data: candidates = [], isFetching, isError, isPending, refetch } = useBankMatchCandidates({
+  const { data: candidates = [], isFetching, isError, error, isPending, refetch } = useBankMatchCandidates({
     lineId,
     search: debouncedSearch,
     dateWindow,
@@ -90,7 +90,7 @@ export function BankMatchCandidateList({
 
       {isError ? (
         <div role="alert">
-          <QueryErrorState bare entity="los candidatos de conciliación" onRetry={() => { void refetch(); }} isRetrying={isFetching} />
+          <QueryErrorState bare entity="los candidatos de conciliación" error={error} onRetry={() => { void refetch(); }} isRetrying={isFetching} />
         </div>
       ) : isFetching || isPending ? (
         <div className="flex items-center justify-center py-6 text-xs text-muted-foreground">

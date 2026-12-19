@@ -25,6 +25,7 @@ export async function enforceRateLimit(
     throw new HttpError(
       503,
       "Servicio de control de acceso no disponible. Reintenta en unos segundos.",
+      { cause: error },
     );
   }
 

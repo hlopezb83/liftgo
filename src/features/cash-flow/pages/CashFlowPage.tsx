@@ -73,13 +73,14 @@ export default function CashFlowPage() {
     data: settings,
     isPending: settingsPending,
     isError: settingsError,
+    error: settingsErrorValue,
     isFetching: settingsFetching,
     refetch: refetchSettings,
   } = useCashFlowSettings();
   const initialBalance = settings?.initialBalance ?? 0;
   const safetyBuffer = settings?.safetyBuffer ?? 0;
 
-  const { data: projection, isLoading, isError, isFetching, refetch } = useCashFlowProjection({
+  const { data: projection, isLoading, isError, error, isFetching, refetch } = useCashFlowProjection({
     weeks,
     initialBalance,
     safetyBuffer,
@@ -103,9 +104,9 @@ export default function CashFlowPage() {
           {(!settingsError || Boolean(settings)) && <CashFlowSettingsBar weeks={weeks} onChangeWeeks={setWeeks} />}
 
           {settingsError ? (
-            <QueryErrorState entity="la configuración de flujo de caja" onRetry={() => { void refetchSettings(); }} isRetrying={settingsFetching} />
+            <QueryErrorState entity="la configuración de flujo de caja" error={settingsErrorValue} onRetry={() => { void refetchSettings(); }} isRetrying={settingsFetching} />
           ) : isError ? (
-            <QueryErrorState entity="la proyección de flujo de caja" onRetry={() => refetch()} isRetrying={isFetching} />
+            <QueryErrorState entity="la proyección de flujo de caja" error={error} onRetry={() => refetch()} isRetrying={isFetching} />
           ) : (
             <CashFlowBody
               buckets={buckets}

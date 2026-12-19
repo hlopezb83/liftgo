@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
-import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import type { DamageRecordWithJoins } from "@/types/rental";
 import { damageArchiveBlockReason, useDamagePermissions } from "../hooks/useDamagePermissions";
 import { useArchiveDamageRecord, useUpdateDamageRecord } from "../hooks/useDamageRecords";
@@ -53,7 +53,7 @@ export function DamageActions({ record, onClose }: DamageActionsProps) {
     // A-3b/C-4: defensa extra por si comparten la URL.
     if (record.status === "invoiced") return;
     if (!record.customer_id) {
-      notifyError({ title: "El daño no tiene cliente asociado" });
+      notifyValidation({ message: "El daño no tiene cliente asociado" });
       return;
     }
     goToInvoiceForm();

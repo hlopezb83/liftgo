@@ -58,7 +58,7 @@ async function downloadRep(paymentId: string, format: CfdiFormat) {
   try {
     await downloadCfdiBlob({ payment_id: paymentId }, format, `REP-${paymentId}.${format}`);
   } catch (err: unknown) {
-    notifyError({ error: err, message: "Error al descargar REP" });
+    notifyError({ error: err, title: "Error al descargar REP" });
   }
 }
 

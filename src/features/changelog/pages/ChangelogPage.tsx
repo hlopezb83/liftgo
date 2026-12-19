@@ -89,7 +89,7 @@ export default function ChangelogPage() {
   if (error) {
     return (
       <PageContainer maxWidth="form">
-        <QueryErrorState entity="el historial de cambios" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="el historial de cambios" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { Button } from "@/components/ui/button";
 import { useUserRole } from "@/hooks/rbac";
+import { translatePgError } from "@/lib/errors/pgErrorCatalog";
 import { useQuoteChargeLegacyReview } from "../../hooks/useQuoteChargeLegacyReview";
 import { reviewErrorMessage, type LegacyReviewSelection } from "../../lib/quoteChargeLegacyReview";
 import { LegacyReviewForm } from "./LegacyReviewForm";
@@ -33,12 +35,16 @@ function ReviewSession({ quoteId, quoteNumber, canAdminister, onClose, restoreFo
       isDirty={!!selection}
     >
       {query.isPending && <p role="status">Consultando partidas históricas…</p>}
-      {query.isError && (
-        <div role="alert" className="space-y-3 text-sm">
-          <p>{reviewErrorMessage(query.error)}</p>
-          <Button variant="outline" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>Reintentar consulta</Button>
-        </div>
-      )}
+      {query.isError && (() => {
+        const translated = translatePgError(query.error, "No se pudo consultar el historial de cargos.");
+        return (
+          <div role="alert" className="space-y-3 text-sm">
+            <p>{translated.matched ? translated.message : "No se pudo consultar el historial de cargos. Reintenta la consulta."}</p>
+            <ErrorDiagnostic error={query.error} title="No se pudo consultar el historial de cargos" phase="legacy-review" />
+            <Button variant="outline" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>Reintentar consulta</Button>
+          </div>
+        );
+      })()}
       {!query.isError && query.data && (selection ? (
         <LegacyReviewForm
           key={`${selection.invoice.invoice_id}:${selection.line.line_index}:${selection.line.review?.id ?? "new"}`}

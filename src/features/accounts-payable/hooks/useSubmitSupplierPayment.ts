@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toYMD } from "@/lib/date/toYMD";
+import { captureOperationalError } from "@/lib/observability/captureOperationalError";
 import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 import { notifyWarning } from "@/lib/ui/appFeedback";
 import { useRegisterSupplierPayment } from "./useRegisterSupplierPayment";
@@ -54,6 +55,10 @@ export function useSubmitSupplierPayment({ billId }: { billId: string }) {
       if (uploadedPath) {
         const { error } = await removeSupplierReceipt(uploadedPath);
         if (error) {
+          captureOperationalError(error, {
+            phase: "storage_cleanup",
+            errorCode: "INTERNAL_ERROR",
+          });
           notifyWarning("No se pudo limpiar el comprobante", {
             error,
             description: "El pago no se registró. Contacta a soporte para revisar el archivo subido.",

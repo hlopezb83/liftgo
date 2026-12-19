@@ -1,3 +1,4 @@
+import type { createRequestDiagnostics } from "../edgeDiagnostics.ts";
 import { cancellationResult } from "./cancellationResult.ts";
 import type {
   CancellationDocumentAdapter,
@@ -91,6 +92,7 @@ export async function executePacCancellation(input: {
   cancellationReason: string | null;
   releaseClaim: () => Promise<void>;
   onPacAttempted: () => void;
+  diag?: ReturnType<typeof createRequestDiagnostics>;
 }): Promise<
   { ok: true; satStatus: string } | { ok: false; response: Response }
 > {
@@ -107,6 +109,7 @@ export async function executePacCancellation(input: {
     cancellationReason,
     releaseClaim,
     onPacAttempted,
+    diag,
   } = input;
 
   const client = createFacturapiClient(apiKey);
@@ -122,6 +125,11 @@ export async function executePacCancellation(input: {
     );
     const result = cancellationResult(cancelJson);
     if (!result.ok) {
+      diag?.capture(
+        new Error("PAC cancellation status unconfirmed"),
+        502,
+        "cfdi_cancel_pac",
+      );
       return {
         ok: false,
         response: jsonResponse(req, {
@@ -134,6 +142,7 @@ export async function executePacCancellation(input: {
     return { ok: true, satStatus: result.status };
   } catch (err) {
     if (isFacturapiTimeout(err)) {
+      diag?.capture(err, 504, "cfdi_cancel_pac");
       console.warn(`${adapter.logTag} facturapi timeout`, {
         [adapter.idField]: documentId,
       });
@@ -168,6 +177,7 @@ export async function executePacCancellation(input: {
         errorMessage: `${desc.code ?? ""} ${desc.message}`.trim(),
       });
     }
+    diag?.capture(err, 502, "cfdi_cancel_pac");
     return {
       ok: false,
       response: jsonError(req, 502, `Facturapi cancel error: ${desc.status}`, {

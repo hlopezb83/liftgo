@@ -43,6 +43,7 @@ async function legacyLinkBelongsToOrganization(
     throw new g.HttpError(
       503,
       "No se pudo verificar el cliente. Reintenta en unos segundos.",
+      { cause: accountsErr },
     );
   }
   if ((accounts ?? []).length > 0) return false; // ya migrado: manda la cuenta scoped
@@ -60,6 +61,7 @@ async function legacyLinkBelongsToOrganization(
     throw new g.HttpError(
       503,
       "No se pudo verificar el cliente. Reintenta en unos segundos.",
+      { cause: membershipErr },
     );
   }
   return (memberships ?? []).some((m) => m.organization_id === organizationId);
@@ -88,6 +90,7 @@ export async function loadInvitableCustomer(
     throw new g.HttpError(
       503,
       "No se pudo verificar el cliente. Reintenta en unos segundos.",
+      { cause: relationErr },
     );
   }
   if (!relation || relation.status !== "active") {
@@ -123,6 +126,7 @@ export async function loadInvitableCustomer(
     throw new g.HttpError(
       503,
       "No se pudo verificar el cliente. Reintenta en unos segundos.",
+      { cause: scopedErr },
     );
   }
   if ((scoped ?? []).length > 0) {

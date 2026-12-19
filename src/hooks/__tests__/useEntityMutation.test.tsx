@@ -3,9 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { useEntityMutation } from "../useEntityMutation";
+import { markOperationalErrorSuppressed } from "@/lib/observability/captureOperationalError";
 
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
-vi.mock("@/lib/observability/captureOperationalError", () => ({ captureOperationalError: vi.fn() }));
+vi.mock("@/lib/observability/captureOperationalError", () => ({
+  captureOperationalError: vi.fn(),
+  markOperationalErrorSuppressed: vi.fn(),
+}));
 
 function createWrapper() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -106,6 +110,67 @@ describe("useEntityMutation stability and re-entry guard", () => {
     expect(mutationFn).toHaveBeenCalledTimes(2);
 
     unmount();
+    client.clear();
+  });
+
+  it("ignores session-expired errors without calling custom onError or notifyError", async () => {
+    const { notifyError } = await import("@/lib/ui/appFeedback");
+    const { client, wrapper } = createWrapper();
+    const expiredErr = Object.assign(new Error("JWT expired"), { code: "PGRST301" });
+    const onError = vi.fn();
+
+    const { result, unmount } = renderHook(
+      () => useEntityMutation({ mutationFn: async () => { throw expiredErr; }, errorTitle: "Save failed", onError }),
+      { wrapper },
+    );
+
+    act(() => { result.current.mutate(undefined); });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(onError).not.toHaveBeenCalled();
+    expect(notifyError).not.toHaveBeenCalled();
+
+    unmount();
+    client.clear();
+  });
+
+  it("marks error suppressed when custom onError returns true or onBusinessBlock handles it", async () => {
+    const { notifyError } = await import("@/lib/ui/appFeedback");
+    const { client, wrapper } = createWrapper();
+    const benignErr = new Error("already in progress");
+
+    const { result: customResult, unmount: unmountCustom } = renderHook(
+      () => useEntityMutation({
+        mutationFn: async () => { throw benignErr; },
+        errorTitle: "Save failed",
+        onError: () => true,
+      }),
+      { wrapper },
+    );
+
+    act(() => { customResult.current.mutate(undefined); });
+    await waitFor(() => expect(customResult.current.isError).toBe(true));
+    expect(markOperationalErrorSuppressed).toHaveBeenCalledWith(benignErr);
+    expect(notifyError).not.toHaveBeenCalled();
+    unmountCustom();
+
+    vi.clearAllMocks();
+    const blockErr = new Error("El monto excede el saldo pendiente de la factura");
+    const onBusinessBlock = vi.fn();
+    const { result: blockResult, unmount: unmountBlock } = renderHook(
+      () => useEntityMutation({
+        mutationFn: async () => { throw blockErr; },
+        errorTitle: "Save failed",
+        onBusinessBlock,
+      }),
+      { wrapper },
+    );
+
+    act(() => { blockResult.current.mutate(undefined); });
+    await waitFor(() => expect(blockResult.current.isError).toBe(true));
+    expect(onBusinessBlock).toHaveBeenCalledTimes(1);
+    expect(markOperationalErrorSuppressed).toHaveBeenCalledWith(blockErr);
+    expect(notifyError).not.toHaveBeenCalled();
+    unmountBlock();
     client.clear();
   });
 });

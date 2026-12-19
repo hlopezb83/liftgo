@@ -111,6 +111,7 @@ async function reconcileOrganization(
   outOfBudget: () => boolean,
   results: ReconciliationResult[],
   organizations: OrgStatus[],
+  diag?: ProcessorContext["diag"],
 ): Promise<boolean> {
   const resolver = createOrganizationPacResolver(admin, organizationId);
   const context: ProcessorContext = {
@@ -118,6 +119,7 @@ async function reconcileOrganization(
     organizationId,
     outOfBudget,
     results,
+    diag,
     resolveDocumentPac: resolver.resolveDocumentPac,
   };
   const stuck = grouped.stuck.groups.get(organizationId) ?? [];
@@ -183,6 +185,7 @@ export async function handleRequest(
   const grouped = groupAllQueues(queues);
   const results: ReconciliationResult[] = [];
   if (queues.pdfPendingErr) {
+    diag.capture(queues.pdfPendingErr, 500, "reconcile_nc_pdf_queue");
     results.push({
       invoice_id: "unknown",
       status: "nc_pdf_selection_error",
@@ -208,6 +211,7 @@ export async function handleRequest(
           outOfBudget,
           results,
           organizations,
+          diag,
         ),
     );
     if (orgTruncated) truncated = true;
@@ -218,6 +222,7 @@ export async function handleRequest(
     (key) => Deno.env.get(key),
     manualOrg.organizationId,
     startedAt + RUN_BUDGET_MS,
+    diag,
   );
   results.push(...cancellation.results);
   truncated ||= cancellation.truncated;

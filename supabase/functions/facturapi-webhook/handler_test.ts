@@ -291,3 +291,42 @@ Deno.test("acepta el evento documentado cuyo objeto de factura sólo contiene id
     200,
   );
 });
+
+Deno.test("EVENT_BUSY suprime captura 5xx y error de procesamiento captura con stage", async () => {
+  const { admin } = isolatedLedger();
+  const raw = JSON.stringify(document);
+  const started = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<void>();
+  const captured: Array<{ status?: number; stage?: string }> = [];
+  let suppressed = 0;
+  let effects = 0;
+  const deps: WebhookDependencies = {
+    ...dependencies(admin, async () => {
+      if (++effects === 1) {
+        started.resolve();
+        await gate.promise;
+        throw new Error("boom");
+      }
+      return "processed";
+    }),
+    capture: (_err, status, stage) => captured.push({ status, stage }),
+    suppressStatusCapture: () => {
+      suppressed++;
+    },
+  };
+  const running = handleFacturapiWebhook(await request(raw), deps);
+  await started.promise;
+  const busy = await handleFacturapiWebhook(await request(raw), deps);
+  assertEquals(busy.status, 503);
+  assertEquals(busy.headers.get("Retry-After"), "15");
+  assertEquals(suppressed, 1);
+  assertEquals(captured.length, 0);
+  gate.resolve();
+  const failed = await running;
+  assertEquals(failed.status, 503);
+  assertEquals(failed.headers.get("Retry-After"), "15");
+  assertEquals(captured, [{
+    status: 503,
+    stage: "facturapi_webhook_processing",
+  }]);
+});

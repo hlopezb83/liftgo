@@ -35,7 +35,7 @@ export default function PortalInvoicePayment() {
   };
 
   if (isLoading) return <Skeleton className="h-96" />;
-  if (hasError) return <PaymentQueryError onRetry={retryAll} />;
+  if (hasError) return <PaymentQueryError error={inv.error ?? pay.error ?? customerQuery.error ?? int.error} onRetry={retryAll} />;
   if (!invoice) return <InvoiceNotFound />;
 
   return (

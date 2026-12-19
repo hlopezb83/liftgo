@@ -7,6 +7,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { buildSupabaseMock } from "../_shared/test/supabaseClientMock.ts";
 import { getFacturapiConfigForOrganization } from "../_shared/facturapi/client.ts";
 import { groupByOrganization } from "../_shared/orgContext.ts";
+import { refreshPendingFacturapiCancellations } from "../_shared/facturapi/reconciliation/pendingCancellations.ts";
 
 const ORG_A = "11111111-1111-1111-1111-111111111111";
 const ORG_B = "22222222-2222-2222-2222-222222222222";
@@ -98,4 +99,60 @@ Deno.test("empresa sin credenciales: reporta config faltante sin usar llaves de 
 
   assertEquals(cfgB.apiKey, null);
   assertEquals(cfgB.organizationId, ORG_B);
+});
+
+Deno.test("pendingCancellations: envuelve cada organización en withJob y captura errores de selección", async () => {
+  const jobs: Array<Record<string, unknown>> = [];
+  const captures: Array<{ status?: number; stage?: string }> = [];
+  const query = {
+    select: () => query,
+    eq: () => query,
+    or: () => query,
+    not: () => query,
+    order: () => query,
+    limit: () =>
+      Promise.resolve({ data: null, error: { message: "db error" } }),
+    range: () =>
+      Promise.resolve({ data: null, error: { message: "db error" } }),
+  };
+  const admin = { from: () => query };
+  const results = await refreshPendingFacturapiCancellations(
+    admin as unknown as Parameters<
+      typeof refreshPendingFacturapiCancellations
+    >[0],
+    () => undefined,
+    [
+      {
+        organizationId: ORG_A,
+        mode: "test",
+        facturapiOrganizationId: "fa-a",
+      },
+      {
+        organizationId: ORG_B,
+        mode: "test",
+        facturapiOrganizationId: "fa-b",
+      },
+    ],
+    () => false,
+    () => Promise.reject(new Error("should not load client")),
+    {
+      capture: (_err, status, stage) => captures.push({ status, stage }),
+      withJob: (identity, work) => {
+        jobs.push({ ...identity });
+        return Promise.resolve().then(work);
+      },
+    },
+  );
+  assertEquals(results.length, 6);
+  assertEquals(jobs.length, 2);
+  assertEquals(
+    jobs.map((j) => j.organizationId).sort(),
+    [ORG_A, ORG_B].sort(),
+  );
+  assertEquals(
+    captures.every((c) =>
+      c.status === 500 && c.stage === "reconcile_cancellation_fallback"
+    ),
+    true,
+  );
 });

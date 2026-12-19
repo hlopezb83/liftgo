@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess } from "@/lib/ui/appFeedback";
-import { translateFacturapiError } from "../../lib/facturapiErrors";
 import { notifyCfdiError } from "../../lib/notifyCfdiError";
 import { isPacPending } from "../../lib/pacPending";
 import { invoiceKeys } from "../../lib/queryKeys";
@@ -30,8 +29,8 @@ function isBenignStampError(raw: string): boolean {
 
 /**
  * Timbra una factura ante el PAC (Facturapi) vía edge function `stamp-cfdi`.
- * Ahora usa `useEntityMutation` con `errorMessage` dinámico para traducir
- * códigos de error de Facturapi sin renunciar a la invalidación estándar.
+ * Usa `useEntityMutation` para invalidación estándar y delega errores de
+ * timbrado a `notifyCfdiError` con traducción SAT y reporte copiable.
  */
 export function useStampCfdi() {
   const queryClient = useQueryClient();
@@ -43,18 +42,14 @@ export function useStampCfdi() {
     },
     invalidateKeys: [invoiceKeys.all],
     errorTitle: "Error al timbrar CFDI",
-    errorMessage: (error) => {
-      const raw = error instanceof Error ? error.message : String(error);
-      return translateFacturapiError(raw);
-    },
     onError: (error, invoiceId) => {
       if ((error as { code?: unknown }).code === "STAMP_RECOVERY_REQUIRED") {
-        notifyInfo("La factura requiere conciliación. Consulta su estado antes de volver a timbrar.");
+        notifyInfo("La factura requiere conciliación. Consulta su estado antes de volver a timbrar.", { durationMs: 10_000 });
         void queryClient.invalidateQueries({ queryKey: invoiceKeys.detail(invoiceId) });
         return true;
       }
       if (isPacPending(error)) {
-        notifyInfo("Solicitud de timbrado recibida. La factura sigue pendiente; consulta su estado para confirmar el resultado.");
+        notifyInfo("Solicitud de timbrado recibida. La factura sigue pendiente; consulta su estado para confirmar el resultado.", { durationMs: 10_000 });
         void queryClient.invalidateQueries({ queryKey: invoiceKeys.detail(invoiceId) });
         return true;
       }
@@ -76,7 +71,7 @@ export function useStampCfdi() {
         : data.invoice_number && data.invoice_number.startsWith("FAC-")
         ? ` — folio asignado: ${data.invoice_number}`
         : "";
-      notifySuccess(`CFDI timbrado${suffix} — UUID: ${data.cfdi_uuid}`);
+      notifySuccess(`CFDI timbrado${suffix} — UUID: ${data.cfdi_uuid}`, { durationMs: 6_000 });
     },
   });
 }
