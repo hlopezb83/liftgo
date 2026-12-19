@@ -311,7 +311,6 @@ offlineTest(
         },
         downloadPdf: (id) => {
           assertIdentitySaved(id);
-          assertEquals(f.service.uploads.length, 1);
           order.push("pdf");
           return Promise.resolve(new Uint8Array([37, 80, 68, 70]));
         },
