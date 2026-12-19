@@ -29,7 +29,6 @@ export {
   createInvoiceWithSignal,
   describeFacturapiError,
   downloadInvoicePdfWithSignal,
-  downloadInvoiceXmlWithSignal,
   retrieveInvoiceWithSignal,
   retryOnFacturapi5xx,
   updateInvoiceStatusWithSignal,
