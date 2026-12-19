@@ -191,7 +191,10 @@ async function executeSelectedGeneration(input: {
   const { req, supabase, scopeOrganizationId, body, allItems, lines } = input;
   const targetItems = selectTargetItems(allItems, body);
   if (targetItems === null) {
-    const err = { success: false, error: "Se requiere una selección explícita" };
+    const err = {
+      success: false,
+      error: "Se requiere una selección explícita",
+    };
     return jsonResponse(req, err, { status: 400 });
   }
   const futureErr = validateFutureSelections(req, body, targetItems, lines);

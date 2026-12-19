@@ -375,13 +375,14 @@ Deno.test("executor: captura error de grupo dentro de withJob con org y rol", as
   const jobs: Array<Record<string, unknown>> = [];
   const captures: Array<{ status?: number; stage?: string }> = [];
   const originalRpc = mock.client.rpc;
-  mock.client.rpc = ((name: string, payload: unknown) =>
-    name === "create_recurring_invoice"
-      ? Promise.resolve({ data: null, error: { message: "rpc boom" } })
-      : originalRpc(
-        name,
-        payload as Record<string, unknown>,
-      )) as typeof mock.client.rpc;
+  mock.client.rpc =
+    ((name: string, payload: unknown) =>
+      name === "create_recurring_invoice"
+        ? Promise.resolve({ data: null, error: { message: "rpc boom" } })
+        : originalRpc(
+          name,
+          payload as Record<string, unknown>,
+        )) as typeof mock.client.rpc;
   const response = await handleRequest(
     request({
       selections: [{ bookingId: "booking-1", periodStart: "2026-07-01" }],
