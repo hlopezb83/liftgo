@@ -77,10 +77,12 @@ export function useForkliftFormLogic() {
     recordLoading: isEdit && recordQuery.isLoading,
     recordMissing: isEdit && recordQuery.isSuccess && !existing,
     recordError: isEdit && !session.record && recordQuery.isError,
+    recordErrorValue: recordQuery.error,
     recordRetrying: recordQuery.isFetching,
     retryRecord: refetch,
     modelsLoading: modelsQuery.isLoading,
     modelsError: !equipmentModels && modelsQuery.isError,
+    modelsErrorValue: modelsQuery.error,
     modelsRetrying: modelsQuery.isFetching,
     retryModels: modelsQuery.refetch,
   };

@@ -1,10 +1,17 @@
-import { captureEdgeError, setVerifiedEdgeIdentity } from "./edgeSentry.ts";
+import {
+  captureEdgeError,
+  setVerifiedEdgeIdentity,
+  suppressEdgeStatusCapture,
+  withVerifiedEdgeJob,
+} from "./edgeSentry.ts";
 import { getAdminClient, getCallerClient } from "./supabaseClients.ts";
 import type { SupabaseLike } from "./types.ts";
 
 const EDGE_DIAGNOSTICS = {
   identify: setVerifiedEdgeIdentity,
   capture: captureEdgeError,
+  withJob: withVerifiedEdgeJob,
+  suppressStatusCapture: suppressEdgeStatusCapture,
 };
 
 export function createEdgeClientDeps(req: Request) {

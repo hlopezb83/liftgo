@@ -55,7 +55,7 @@ export function CsfDropzone<T>({ onParsed, mapData }: Props<T>) {
           notifySuccess("Datos fiscales extraídos. Revisa y completa la información.");
         },
         onError: (e: unknown) => {
-          notifyError({ error: e, message: "Error al procesar la constancia" });
+          notifyError({ error: e, title: "Error al procesar la constancia" });
         },
       });
     },

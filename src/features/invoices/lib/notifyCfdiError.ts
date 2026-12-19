@@ -58,6 +58,7 @@ export function notifyCfdiError(input: NotifyCfdiErrorInput): string | number {
     description: classified.message,
     phase,
     severity: classified.kind === "unknown" ? "critical" : "warning",
+    ...(classified.kind === "unknown" ? {} : { durationMs: 10_000 }),
     dedupeKey: `cfdi:${input.folio ?? input.uuid ?? "s/folio"}:${classified.code ?? classified.kind}`,
     context: {
       codigoSat: classified.code ?? null,

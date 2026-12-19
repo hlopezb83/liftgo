@@ -24,6 +24,7 @@ interface MaintenancePartPickerState {
   onPageChange: (page: number) => void;
   loading: boolean;
   error: boolean;
+  errorValue?: unknown;
   retrying: boolean;
   onRetry: () => void;
 }
@@ -63,6 +64,7 @@ export function AddMaintenancePartForm({ picker, quantity, submission }: Props) 
     onPageChange,
     loading: loadingParts,
     error,
+    errorValue,
     retrying,
     onRetry,
   } = picker;
@@ -93,7 +95,7 @@ export function AddMaintenancePartForm({ picker, quantity, submission }: Props) 
             <Command shouldFilter={false}>
               <CommandInput placeholder="Buscar por nombre o SKU…" value={search} onValueChange={onSearchChange} maxLength={256} />
               <CommandList>
-                {error ? <QueryErrorState bare entity="las refacciones disponibles" isRetrying={retrying} onRetry={onRetry} />
+                {error ? <QueryErrorState bare entity="las refacciones disponibles" error={errorValue} isRetrying={retrying} onRetry={onRetry} />
                   : loadingParts ? <p className="p-4 text-sm" role="status">Cargando refacciones…</p> : <>
                 <CommandEmpty>No se encontraron refacciones con existencias.</CommandEmpty>
                 <CommandGroup>

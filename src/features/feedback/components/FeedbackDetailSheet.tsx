@@ -133,6 +133,7 @@ export function FeedbackDetailSheet({ report, selectedId, isPending, isError, er
     data: history,
     isLoading: historyLoading,
     isError: historyError,
+    error: historyErrorValue,
     refetch: refetchHistory,
   } = useFeedbackHistory(report?.id ?? null);
   const { data: signedUrl, isError: screenshotError, refetch: refetchScreenshot } = useFeedbackScreenshotUrl(report?.screenshot_url);
@@ -254,6 +255,7 @@ export function FeedbackDetailSheet({ report, selectedId, isPending, isError, er
             history={history}
             isLoading={historyLoading}
             isError={historyError}
+            error={historyErrorValue}
             onRetry={() => { void refetchHistory(); }}
           />
         </div>

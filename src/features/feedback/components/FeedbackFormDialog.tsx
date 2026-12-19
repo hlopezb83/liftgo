@@ -8,6 +8,7 @@ import { Form } from "@/components/ui/form";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/rbac";
 import { typedZodResolver } from "@/lib/forms/zodResolver";
+import { notifyWarning } from "@/lib/ui/appFeedback";
 import { useCreateFeedback } from "../hooks/useCreateFeedback";
 import { useFeedbackContext } from "../hooks/useFeedbackContext";
 import { captureScreenshotFile } from "../lib/captureScreenshot";
@@ -60,6 +61,8 @@ export function FeedbackFormDialog({ open, onOpenChange }: Props) {
       setScreenshot(file);
       if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
       setScreenshotPreview(URL.createObjectURL(file));
+    } else {
+      notifyWarning("No se pudo adjuntar la captura automática");
     }
   };
 
@@ -80,6 +83,9 @@ export function FeedbackFormDialog({ open, onOpenChange }: Props) {
       setIsCapturing(true);
       finalScreenshot = await captureScreenshotFile();
       setIsCapturing(false);
+      if (!finalScreenshot) {
+        notifyWarning("No se pudo adjuntar la captura automática");
+      }
     }
 
     create.mutate(

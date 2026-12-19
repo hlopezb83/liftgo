@@ -22,7 +22,7 @@ import { resolveDropTarget } from "../lib/resolveDropTarget";
 import type { DragEndEvent } from "@dnd-kit/core";
 
 export default function CRMPage() {
-  const { data: prospects = [], isLoading, isError, isFetching, refetch } = useProspects();
+  const { data: prospects = [], isLoading, isError, error, isFetching, refetch } = useProspects();
   const quoteNumbers = useCrmQuoteNumbers(prospects.flatMap((prospect) => prospect.quoteId ? [prospect.quoteId] : []));
   const quotes = quoteNumbers.isError ? [] : (quoteNumbers.data ?? []);
   const { canCloseDeal, assertCanClose } = useProspectGuard();
@@ -116,7 +116,7 @@ export default function CRMPage() {
       <PageTransition>
         <PageContainer>
           <PageHeader title="CRM" />
-          <QueryErrorState entity="los prospectos" onRetry={() => refetch()} isRetrying={isFetching} />
+          <QueryErrorState entity="los prospectos" error={error} onRetry={() => refetch()} isRetrying={isFetching} />
         </PageContainer>
       </PageTransition>
     );

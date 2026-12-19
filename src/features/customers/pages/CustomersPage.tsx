@@ -154,8 +154,7 @@ export default function CustomersPage() {
       { customer: { ...payload, ...getE2ECustomerMetadata() }, prospectId: linkedProspectId },
       {
         onSuccess: () => {
-          notifySuccess("Cliente agregado");
-          if (linkedProspectId) notifySuccess("Prospecto vinculado al nuevo cliente");
+          notifySuccess("Cliente agregado", linkedProspectId ? { description: "Prospecto vinculado al nuevo cliente." } : undefined);
           setDialogOpen(false);
           setProspectId(null);
         },

@@ -26,7 +26,7 @@ const EMPTY_REPORTS: Report[] = [];
 export default function MyReportsPage() {
   const [page, setPage] = useState(1);
   const [sharing, setSharing] = useState<Report | null>(null);
-  const { data: result, isLoading, isError, refetch } = useMyFeedbackReports(page, PAGE_SIZE);
+  const { data: result, isLoading, isError, error, refetch } = useMyFeedbackReports(page, PAGE_SIZE);
   const pointsQuery = useMyFeedbackPointsTotal();
   const reports = result?.rows ?? EMPTY_REPORTS;
   const totalPages = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE));
@@ -113,7 +113,7 @@ export default function MyReportsPage() {
         </CardHeader>
         <CardContent className="p-0">
           {isError ? (
-            <QueryErrorState entity="tus reportes" onRetry={() => { void refetch(); }} bare />
+            <QueryErrorState entity="tus reportes" error={error} onRetry={() => { void refetch(); }} bare />
           ) : (
             <DataTableV2
               table={table}

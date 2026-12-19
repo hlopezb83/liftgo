@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const state = vi.hoisted(() => ({ session: vi.fn(), password: vi.fn(), guard: vi.fn(), rpc: vi.fn() }));
+const state = vi.hoisted(() => ({ session: vi.fn(), password: vi.fn(), guard: vi.fn(), rpc: vi.fn(), setVerifiedServerIdentity: vi.fn() }));
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  setVerifiedServerIdentity: state.setVerifiedServerIdentity,
+}));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   const builder = { middleware: () => builder, validator: () => builder, handler: (handler: unknown) => handler };
   return builder;
@@ -26,6 +29,7 @@ describe("funciones de operadores: contrato y actor del servidor", () => {
   });
   it("no expone el identificador de sesión en la vista propia", async () => {
     expect(await (getPlatformSessionFn as unknown as Handler)({ context })).toEqual({ startedAt: "2026-10-02", expiresAt: null });
+    expect(state.setVerifiedServerIdentity).toHaveBeenCalledWith({ userId: context.userId, workspace: "platform" });
     expect(state.guard).not.toHaveBeenCalled();
   });
   it("no llama al RPC sin confirmación de contraseña", async () => {

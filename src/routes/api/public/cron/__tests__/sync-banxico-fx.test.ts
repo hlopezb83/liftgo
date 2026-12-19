@@ -46,6 +46,27 @@ describe("POST /api/public/cron/sync-banxico-fx", () => {
     expect(mockCaptureServerError).not.toHaveBeenCalled();
   });
 
+  it("calls captureServerError when authenticateCronRequest returns a 5xx misconfiguration response", async () => {
+    const misconfigResponse = new Response("Misconfigured", { status: 503 });
+    mockAuthenticateCronRequest.mockResolvedValue(misconfigResponse);
+
+    const request = new Request("https://example.com/api/public/cron/sync-banxico-fx", {
+      method: "POST",
+    });
+    const response = await getPostHandler()({ request });
+
+    expect(response).toBe(misconfigResponse);
+    expect(mockTriggerBanxicoSync).not.toHaveBeenCalled();
+    expect(mockCaptureServerError).toHaveBeenCalledTimes(1);
+    const [capturedError, capturedContext] = mockCaptureServerError.mock.calls[0];
+    expect(capturedError).toBeInstanceOf(Error);
+    expect((capturedError as Error).message).toBe("Cron auth misconfigured");
+    expect(capturedContext).toEqual({
+      source: "cron.sync-banxico-fx",
+      status: 503,
+    });
+  });
+
   it("returns 200 with cache-control: no-store on sync success", async () => {
     mockAuthenticateCronRequest.mockResolvedValue(null);
     mockTriggerBanxicoSync.mockResolvedValue({

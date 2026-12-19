@@ -25,7 +25,7 @@ const CYCLE: AccessLevel[] = ["none", "read", "full"];
 
 export default function RolePermissionsPage() {
   const navigate = useNavigateTransition();
-  const { data: perms, isLoading, isError, refetch } = useRolePermissions();
+  const { data: perms, isLoading, isError, error, refetch } = useRolePermissions();
   const { data: currentRole } = useUserRole();
   const updateMutation = useUpdatePermission();
   const isAdmin = currentRole === "admin";
@@ -83,7 +83,7 @@ export default function RolePermissionsPage() {
       <PageTransition>
         <PageContainer>
           {header}
-          <QueryErrorState entity="los permisos por rol" onRetry={() => { void refetch(); }} />
+          <QueryErrorState entity="los permisos por rol" error={error} onRetry={() => { void refetch(); }} />
         </PageContainer>
       </PageTransition>
     );

@@ -16,7 +16,7 @@ type DialogState = { kind: "publish" | "assign" | "history"; template: PlatformL
 
 export function PlatformLegalTemplatesCard() {
   const { can } = usePlatformCapabilities();
-  const { data, isLoading, isError, refetch } = usePlatformLegalTemplates(can("templates.read"));
+  const { data, isLoading, isError, error, refetch } = usePlatformLegalTemplates(can("templates.read"));
   const [dialog, setDialog] = useState<DialogState>(null);
 
   return (
@@ -32,7 +32,7 @@ export function PlatformLegalTemplatesCard() {
         </CardHeader>
         <CardContent>
           {isError ? (
-            <QueryErrorState bare entity="las plantillas legales" onRetry={() => void refetch()} />
+            <QueryErrorState bare entity="las plantillas legales" error={error} onRetry={() => void refetch()} />
           ) : isLoading ? (
             <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
           ) : (

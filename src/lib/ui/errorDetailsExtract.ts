@@ -119,7 +119,8 @@ export function extractErrorDetails(error: unknown): ExtractedErrorDetails {
 function codeFromPostgres(d: ExtractedErrorDetails): ErrorCode | null {
   if (d.code === "23505") return ERROR_CODES.DB_UNIQUE_VIOLATION;
   if (d.code === "23503") return ERROR_CODES.DB_FOREIGN_KEY;
-  if (d.code === "42501" || d.code === "P0001") return ERROR_CODES.DB_PERMISSION_DENIED;
+  if (d.code === "42501") return ERROR_CODES.DB_PERMISSION_DENIED;
+  if (d.code === "P0001") return ERROR_CODES.VALIDATION_FAILED;
   if (d.message && /row-level security|RLS|permission denied/i.test(d.message)) {
     return ERROR_CODES.DB_PERMISSION_DENIED;
   }

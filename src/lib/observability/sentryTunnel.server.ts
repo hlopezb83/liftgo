@@ -48,14 +48,35 @@ async function readValidatedEnvelopeBody(request: Request): Promise<Uint8Array |
     if (!Number.isFinite(length) || length < 0) return new Response(null, { status: 400 });
     if (length > SENTRY_TUNNEL_MAX_BYTES) return new Response(null, { status: 413 });
   }
-  let body: Uint8Array;
+  if (!request.body) return new Response(null, { status: 400 });
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
   try {
-    body = new Uint8Array(await request.arrayBuffer());
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > SENTRY_TUNNEL_MAX_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return new Response(null, { status: 413 });
+      }
+      chunks.push(value);
+    }
   } catch {
+    await reader.cancel().catch(() => undefined);
     return new Response(null, { status: 400 });
+  } finally {
+    reader.releaseLock();
   }
-  if (body.byteLength === 0) return new Response(null, { status: 400 });
-  if (body.byteLength > SENTRY_TUNNEL_MAX_BYTES) return new Response(null, { status: 413 });
+  if (totalBytes === 0) return new Response(null, { status: 400 });
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   return body;
 }
 
@@ -90,6 +111,7 @@ export async function handleSentryTunnel(
       method: "POST",
       headers: { "content-type": "application/x-sentry-envelope" },
       body: body as unknown as BodyInit,
+      signal: AbortSignal.timeout(5_000),
     });
     return new Response(null, { status: upstream.status });
   } catch {

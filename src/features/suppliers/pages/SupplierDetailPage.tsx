@@ -62,7 +62,7 @@ interface SupplierDetailPageProps {
 export default function SupplierDetailPage({ BillDetailSheet }: SupplierDetailPageProps = {}) {
   const { id } = useParams({ strict: false });
   const backNavigation = useSupplierListReturn();
-  const { data: supplier, isLoading, isError, refetch } = useSupplier(id);
+  const { data: supplier, isLoading, isError, error, refetch } = useSupplier(id);
   const billsQuery = useSupplierLinkedBills(id);
   const { data: bills } = billsQuery;
   const maintenanceQuery = useSupplierLinkedMaintenance(id);
@@ -115,7 +115,7 @@ export default function SupplierDetailPage({ BillDetailSheet }: SupplierDetailPa
   if (isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="los proveedores" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="los proveedores" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

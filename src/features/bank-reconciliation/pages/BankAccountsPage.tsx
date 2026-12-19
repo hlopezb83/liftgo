@@ -18,7 +18,7 @@ import { BankAccountFormDialog } from "../components/BankAccountFormDialog";
 import { useBankAccounts, useDeleteBankAccount, type BankAccount } from "../hooks/useBankAccounts";
 
 export default function BankAccountsPage() {
-  const { data: accounts, isLoading, isError, refetch } = useBankAccounts();
+  const { data: accounts, isLoading, isError, error, refetch } = useBankAccounts();
   const [editing, setEditing] = useState<BankAccount | null>(null);
   const [open, setOpen] = useState(false);
   const del = useDeleteBankAccount();
@@ -52,7 +52,7 @@ export default function BankAccountsPage() {
           />
           {/* A4-05: error primero, en ambas ramas (móvil y escritorio). */}
           {isError ? (
-            <QueryErrorState entity="las cuentas bancarias" onRetry={() => { void refetch(); }} />
+            <QueryErrorState entity="las cuentas bancarias" error={error} onRetry={() => { void refetch(); }} />
           ) : isTabletOrBelow ? (
             isLoading ? (
               <Card><CardContent className="py-8 text-center text-muted-foreground">Cargando…</CardContent></Card>

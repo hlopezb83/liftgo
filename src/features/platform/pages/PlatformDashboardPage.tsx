@@ -44,6 +44,7 @@ export default function PlatformDashboardPage() {
       {can("organizations.read") && (organizations.isError ? (
         <QueryErrorState
           entity="las empresas"
+          error={organizations.error}
           onRetry={() => void organizations.refetch()}
         />
       ) : (

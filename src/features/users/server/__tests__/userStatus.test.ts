@@ -1,3 +1,8 @@
+const mockCaptureServerError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: mockCaptureServerError,
+}));
+
 import { describe, expect, it, vi } from "vitest";
 import type { AdminClient } from "@/lib/server/guards/httpError";
 import { setUserStatus } from "../userStatus.server";
@@ -208,7 +213,8 @@ describe("account status synchronization", () => {
     expect(f.revokeCalls).toHaveLength(1);
   });
 
-  it("returns an unconfirmed result when the current profile cannot be read", async () => {
+  it("returns an unconfirmed result and captures readProfile error when the current profile cannot be read", async () => {
+    mockCaptureServerError.mockClear();
     const f = fixture(true);
     const first = f.delayNextAuthWrite();
     const stale = setUserStatus(f.admin, userId, false, undefined, "org-1");
@@ -218,6 +224,9 @@ describe("account status synchronization", () => {
     first.release();
 
     await expect(stale).resolves.toEqual({ status: "profile_state_unconfirmed" });
+    expect(mockCaptureServerError).toHaveBeenCalledWith(expect.any(Error), {
+      source: "toggle-user-status.readProfile",
+    });
     expect(f.updateUserById).toHaveBeenCalledTimes(2);
     expect(f.revokeCalls).toHaveLength(0);
   });
@@ -242,5 +251,28 @@ describe("account status synchronization", () => {
     });
     expect(f.auth.ban).toBe("876600h");
     expect(f.revokeCalls).toHaveLength(0);
+  });
+
+  it("captures restoreInactiveProfile RPC error when rolling back a failed activation", async () => {
+    mockCaptureServerError.mockClear();
+    const f = fixture(false);
+    const defaultImpl = f.rpc.getMockImplementation()!;
+    const rollbackErr = new Error("rollback db failure");
+    let rpcCall = 0;
+    f.rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
+      rpcCall++;
+      if (fn === "assert_and_toggle_user_status" && rpcCall === 2) {
+        return { data: null, error: rollbackErr };
+      }
+      return defaultImpl(fn, args);
+    });
+    f.updateUserById.mockResolvedValueOnce({ error: new Error("auth rejected") });
+
+    await expect(setUserStatus(f.admin, userId, true, undefined, "org-1")).resolves.toEqual({
+      status: "profile_state_unconfirmed",
+    });
+    expect(mockCaptureServerError).toHaveBeenCalledWith(rollbackErr, {
+      source: "toggle-user-status.restoreInactiveProfile",
+    });
   });
 });

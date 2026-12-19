@@ -69,6 +69,8 @@ export async function executePlan(
   supabase: SupabaseClient,
   items: PlanItem[],
   allowStaleRate = false,
+  diag?: ReturnType<typeof createRequestDiagnostics>,
+  role?: string,
 ) {
   const created: GroupExecutionRecord[] = [];
   const alreadyExisting: GroupExecutionRecord[] = [];
@@ -98,20 +100,25 @@ export async function executePlan(
 
   for (const group of sortedGroups) {
     const bookingIds = group.map((i) => i.bookingId);
-    try {
-      const outcome = await executePlanGroup(supabase, group, blockedBefore);
-      if (outcome.rateWarning) rateWarnings.push(outcome.rateWarning);
-      if (outcome.alreadyExisted) alreadyExisting.push(outcome.record);
-      else created.push(outcome.record);
-    } catch (err) {
-      const message = errorMessage(err);
-      console.error("[generate-recurring-invoices] period failed", {
-        bookingIds,
-        message,
-      });
-      failed.push({ bookingIds, error: message });
-      trackEarliestFailure(blockedBefore, group);
-    }
+    const runGroup = async () => {
+      try {
+        const outcome = await executePlanGroup(supabase, group, blockedBefore);
+        if (outcome.rateWarning) rateWarnings.push(outcome.rateWarning);
+        if (outcome.alreadyExisted) alreadyExisting.push(outcome.record);
+        else created.push(outcome.record);
+      } catch (err) {
+        diag?.capture(err, 500, "recurring_invoice_group_failed");
+        const message = errorMessage(err);
+        console.error("[generate-recurring-invoices] period failed", {
+          bookingIds,
+          message,
+        });
+        failed.push({ bookingIds, error: message });
+        trackEarliestFailure(blockedBefore, group);
+      }
+    };
+    const identity = { organizationId: group[0].organizationId, role };
+    await (diag ? diag.withJob(identity, runGroup) : runGroup());
   }
 
   return { created, alreadyExisting, failed, rateWarnings, skippedStaleRate };
@@ -178,30 +185,27 @@ async function executeSelectedGeneration(input: {
   lines: Awaited<ReturnType<typeof buildPlan>>["lines"];
   truncated: boolean;
   pendingCount: number;
+  diag: ReturnType<typeof createRequestDiagnostics>;
+  role?: string;
 }): Promise<Response> {
-  const {
-    req,
-    supabase,
-    scopeOrganizationId,
-    body,
-    allItems,
-    lines,
-    truncated,
-    pendingCount,
-  } = input;
+  const { req, supabase, scopeOrganizationId, body, allItems, lines } = input;
   const targetItems = selectTargetItems(allItems, body);
   if (targetItems === null) {
-    return jsonResponse(req, {
-      success: false,
-      error: "Se requiere una selección explícita",
-    }, { status: 400 });
+    const err = { success: false, error: "Se requiere una selección explícita" };
+    return jsonResponse(req, err, { status: 400 });
   }
   const futureErr = validateFutureSelections(req, body, targetItems, lines);
   if (futureErr) return futureErr;
 
   const allowStaleRate = !!scopeOrganizationId && body.allowStaleRate === true;
   const { created, alreadyExisting, failed, rateWarnings, skippedStaleRate } =
-    await executePlan(supabase, targetItems, allowStaleRate);
+    await executePlan(
+      supabase,
+      targetItems,
+      allowStaleRate,
+      input.diag,
+      input.role,
+    );
 
   return jsonResponse(req, {
     success: true,
@@ -212,8 +216,8 @@ async function executeSelectedGeneration(input: {
     failed,
     rateWarnings,
     skippedStaleRate,
-    truncated,
-    pending_count: pendingCount,
+    truncated: input.truncated,
+    pending_count: input.pendingCount,
   });
 }
 
@@ -238,7 +242,7 @@ export async function handleRequest(
       diag,
     );
     if (!authRes.ok) return authRes.response;
-    const { isCron, supabase, scopeOrganizationId } = authRes;
+    const { isCron, supabase, scopeOrganizationId, role } = authRes;
 
     const parsed = await parseAndValidateRecurringRequest(
       req,
@@ -291,6 +295,8 @@ export async function handleRequest(
       lines,
       truncated,
       pendingCount,
+      diag,
+      role,
     });
   } catch (err) {
     diag.capture(err, 500, "generate_recurring_invoices_unhandled");

@@ -330,3 +330,95 @@ Deno.test("a supplied secret never bypasses provider metadata or administration 
   assertEquals(normalUser.lookedUp, []);
   assertEquals(normalUser.writes, []);
 });
+
+Deno.test("configure webhook captures 502 retrieve error with verified identity", async () => {
+  const identities: Array<Record<string, unknown>> = [];
+  const captures: Array<{ status?: number; stage?: string }> = [];
+  const admin = {
+    from(table: string) {
+      const filters: Record<string, unknown> = {};
+      const query = {
+        select() {
+          return query;
+        },
+        eq(col: string, val: unknown) {
+          filters[col] = val;
+          return query;
+        },
+        neq(col: string, val: unknown) {
+          filters[col + ":neq"] = val;
+          return query;
+        },
+        limit() {
+          return query;
+        },
+        maybeSingle() {
+          if (table === "profiles") {
+            return Promise.resolve({ data: { is_active: true }, error: null });
+          }
+          return Promise.resolve({
+            data: filters["organization_id:neq"] ? null : {
+              facturapi_test_key: "sk_test_fixture",
+              facturapi_live_key: "sk_live_fixture",
+            },
+            error: null,
+          });
+        },
+        then(resolve: (result: { data: unknown; error: null }) => unknown) {
+          const rows: Record<string, unknown> = {
+            user_roles: [{ role: "admin" }],
+            organization_memberships: [{
+              organization_id: org,
+              member_type: "internal",
+            }],
+            organizations: [{ is_active: true }],
+          };
+          return Promise.resolve(resolve({ data: rows[table], error: null }));
+        },
+      };
+      return query;
+    },
+  };
+  const response = await handleConfigureFacturapiWebhook(
+    new Request("https://staging.example.test/configure", {
+      method: "POST",
+      headers: { Authorization: "Bearer fixture" },
+      body: JSON.stringify({
+        action: "connect",
+        mode: "test",
+        webhook_id: webhookId,
+      }),
+    }),
+    {
+      createCallerClient: () => ({
+        auth: {
+          getClaims: () =>
+            Promise.resolve({
+              data: { claims: { sub: "admin-fixture" } },
+              error: null,
+            }),
+        },
+      }),
+      createServiceClient: () => admin as unknown as SupabaseLike,
+      env: (k) =>
+        ({
+          FACTURAPI_WEBHOOK_TEST_ONLY: "true",
+          FACTURAPI_WEBHOOK_PUBLIC_URL: receiverUrl,
+        } as Record<string, string>)[k],
+      retrieveWebhook: () => Promise.reject(new Error("pac down")),
+      diagnostics: {
+        identify: (id) => identities.push({ ...id }),
+        capture: (_err, status, stage) => captures.push({ status, stage }),
+      },
+    },
+  );
+  assertEquals(response.status, 502);
+  assertEquals(identities, [
+    { userId: "admin-fixture", role: "admin" },
+    { userId: "admin-fixture", role: "admin", organizationId: org },
+  ]);
+  assertEquals(captures, [{
+    status: 502,
+    stage: "configure_webhook_retrieve",
+  }]);
+});

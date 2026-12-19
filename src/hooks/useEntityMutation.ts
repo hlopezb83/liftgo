@@ -23,8 +23,9 @@
  */
 import { useMutation, useQueryClient, type QueryKey, type UseMutationResult } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
+import { isSessionExpiredError } from "@/lib/auth/sessionExpiry";
 import { translateDbError } from "@/lib/errors/dbErrors";
-import { captureOperationalError } from "@/lib/observability/captureOperationalError";
+import { captureOperationalError, markOperationalErrorSuppressed } from "@/lib/observability/captureOperationalError";
 import { resolveBusinessBlock, type BusinessBlock } from "@/lib/rules/businessBlocks";
 import { notifyError, notifySuccess } from "@/lib/ui/appFeedback";
 
@@ -104,12 +105,20 @@ export function useEntityMutation<TVar, TData>(
       if (onSuccess) await onSuccess(data, vars);
     },
     onError: (error: Error, vars) => {
+      if (isSessionExpiredError(error)) return;
       // R7 Bloque 12: callback custom puede suprimir el toast estándar
       // devolviendo `true` (p.ej. reclasificar 409 "ya en proceso" como info).
-      if (onError && onError(error, vars) === true) return;
+      if (onError && onError(error, vars) === true) {
+        markOperationalErrorSuppressed(error);
+        return;
+      }
       if (onBusinessBlock) {
         const block = resolveBusinessBlock(error);
-        if (block) { onBusinessBlock(block, error, vars); return; }
+        if (block) {
+          markOperationalErrorSuppressed(error);
+          onBusinessBlock(block, error, vars);
+          return;
+        }
       }
       const translated = translateDbError(error, errorTitle);
       if (translated.matched) {

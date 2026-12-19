@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useVerifiedOrganizationId } from "@/contexts/OrganizationContext";
 import { useHasFinancialAccess, useHasModuleAccess } from "@/hooks/rbac";
 import { toYMD } from "@/lib/format/dateFormats";
+import { captureOperationalError } from "@/lib/observability/captureOperationalError";
 import { useVerifiedIdentityScope } from "@/lib/query/useVerifiedIdentityScope";
 import { buildAccountantSheets } from "../../lib/accountantExport/buildSheets";
 import { downloadAccountantExport } from "../../lib/accountantExport/downloadExport";
@@ -27,7 +28,7 @@ export function useAccountantExport(startDate: Date, endDate: Date) {
   const [packageStatus, setPackageStatus] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const controller = useRef<AbortController | null>(null);
   const permissions = { sales, purchases, expenses };
   const start = toYMD(startDate); const end = toYMD(endDate);
@@ -73,7 +74,10 @@ export function useAccountantExport(startDate: Date, endDate: Date) {
       if (isCurrent()) setPackageStatus(message);
 
     } catch (cause) {
-      if (isCurrent()) setError(cause instanceof Error ? cause.message : "No se pudo completar la exportación. Vuelve a intentarlo.");
+      if (isCurrent()) {
+        captureOperationalError(cause, { phase: "accountant_export" });
+        setError(cause);
+      }
     } finally {
       if (controller.current === abort) { controller.current = null; setBusy(false); }
     }

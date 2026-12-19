@@ -24,7 +24,7 @@ function describeImportDeletion(entry: ImportRow) {
 }
 
 export default function BankStatementImportsHistoryPage() {
-  const { data: imports, isLoading, isError, refetch } = useBankStatementImports();
+  const { data: imports, isLoading, isError, error, refetch } = useBankStatementImports();
   const { data: role } = useUserRole();
   const del = useDeleteBankImport();
   const [selectedImport, setSelectedImport] = useState<ImportRow | null>(null);
@@ -58,7 +58,7 @@ export default function BankStatementImportsHistoryPage() {
 
       {/* A4-05: error primero; el aviso usa la lista CRUDA (limit+1). */}
       {isError ? (
-        <QueryErrorState entity="el historial de importaciones" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="el historial de importaciones" error={error} onRetry={() => { void refetch(); }} />
       ) : (
       <>
       <ListTruncationNotice rows={imports} />

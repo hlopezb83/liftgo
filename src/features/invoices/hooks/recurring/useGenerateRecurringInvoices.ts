@@ -40,36 +40,45 @@ export interface GenerateRecurringArgs {
   allowStaleRate?: boolean;
 }
 
+function pluralize(count: number, singular: string, plural: string) {
+  return count === 1 ? singular : `${count} ${plural}`;
+}
+
 function notifyRecurringOutcome(result: GenerateRecurringResponse, onShowDetails?: () => void) {
-      // BL-008: exponer el detalle de `failed[]` (200 con failures parciales).
-      // El toast de error del hook solo se dispara en throw; para éxitos
-      // parciales usamos un warning explícito con causa y conteo.
-      const failed = result?.failed ?? [];
-      if (failed.length > 0) {
-        const firstReason = formatRecurringFailure(failed[0]?.error).slice(0, 140);
-        notifyWarning({
-          title: failed.length === 1 ? "1 reserva no se facturó" : `${failed.length} reservas no se facturaron`,
-          description: firstReason,
-          error: failed[0]?.error,
-          context: { failed },
-          ...(onShowDetails
-            ? { action: { label: "Ver reservas", onClick: onShowDetails } }
-            : {}),
-        });
-      }
-      // R6-F5: fail-closed — avisar los periodos que el edge no facturó por
-      // tarifa potencialmente desactualizada.
-      const skipped = result?.skippedStaleRate ?? [];
-      if (skipped.length > 0) {
-        notifyWarning({
-          title: skipped.length === 1
-            ? "1 periodo no facturado por cambio de tarifa"
-            : `${skipped.length} periodos no facturados por cambio de tarifa`,
-          description:
-            "La reserva se actualizó después del periodo. Revisa la tarifa y confirma para facturarlos.",
-          context: { skippedStaleRate: skipped },
-        });
-      }
+  // BL-008 + R6-F5: consolidar advertencias parciales en un solo toast para
+  // evitar avisos apilados cuando hay fallas y periodos omitidos juntos.
+  const failed = result?.failed ?? [];
+  const skipped = result?.skippedStaleRate ?? [];
+  if (failed.length === 0 && skipped.length === 0) return;
+
+  const action = onShowDetails ? { action: { label: "Ver reservas", onClick: onShowDetails } } : {};
+  const failedTitle = pluralize(failed.length, "1 reserva no se facturó", "reservas no se facturaron");
+  const skippedTitle = pluralize(skipped.length, "1 periodo omitido por cambio de tarifa", "periodos omitidos por cambio de tarifa");
+  if (failed.length > 0 && skipped.length > 0) {
+    notifyWarning({
+      title: `${failedTitle} y ${skippedTitle}`,
+      description: formatRecurringFailure(failed[0]?.error).slice(0, 120),
+      error: failed[0]?.error,
+      context: { failed, skippedStaleRate: skipped },
+      ...action,
+    });
+    return;
+  }
+  if (failed.length > 0) {
+    notifyWarning({
+      title: failedTitle,
+      description: formatRecurringFailure(failed[0]?.error).slice(0, 140),
+      error: failed[0]?.error,
+      context: { failed },
+      ...action,
+    });
+    return;
+  }
+  notifyWarning({
+    title: pluralize(skipped.length, "1 periodo no facturado por cambio de tarifa", "periodos no facturados por cambio de tarifa"),
+    description: "La reserva se actualizó después del periodo. Revisa la tarifa y confirma para facturarlos.",
+    context: { skippedStaleRate: skipped },
+  });
 }
 
 /**

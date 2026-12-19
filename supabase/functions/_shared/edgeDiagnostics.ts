@@ -13,6 +13,7 @@ export interface EdgeDiagnostics {
     identity: VerifiedEdgeIdentity,
     work: () => T | Promise<T>,
   ): Promise<T>;
+  suppressStatusCapture?(): void;
 }
 
 function safely(work: () => void): void {
@@ -42,6 +43,9 @@ export function createRequestDiagnostics(port?: EdgeDiagnostics) {
     ): Promise<T> {
       if (port?.withJob) return port.withJob(jobIdentity, work);
       return Promise.resolve().then(work);
+    },
+    suppressStatusCapture() {
+      safely(() => port?.suppressStatusCapture?.());
     },
   };
 }

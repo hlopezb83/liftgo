@@ -18,7 +18,7 @@ import { useMrrDetail } from "../hooks/useMrrDetail";
 const EMPTY_MRR_ITEMS: MrrItem[] = [];
 
 export default function MrrDetailPage() {
-  const { data, isLoading, isError, refetch } = useMrrDetail();
+  const { data, isLoading, isError, error, refetch } = useMrrDetail();
   const isTabletOrBelow = useIsTabletOrBelow();
   const columns = useMrrColumns();
   const items = data?.items ?? EMPTY_MRR_ITEMS;
@@ -46,7 +46,7 @@ export default function MrrDetailPage() {
       {/* A4-04: falso-cero en el KPI financiero estrella — ux-r3 lo había
           reportado cubierto por error; el cluster solo recibía isLoading. */}
       {isError ? (
-        <QueryErrorState entity="el detalle de ingreso mensual recurrente" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="el detalle de ingreso mensual recurrente" error={error} onRetry={() => { void refetch(); }} />
       ) : (
       <>
       {fxMissingCount > 0 && (

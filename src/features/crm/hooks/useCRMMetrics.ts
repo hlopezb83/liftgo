@@ -25,9 +25,10 @@ export function useCRMMetrics(): {
   data: CRMMetrics;
   isLoading: boolean;
   isError: boolean;
+  error: unknown;
   refetch: () => void;
 } {
-  const { data: prospects = [], isLoading, isError, refetch } = useProspects();
+  const { data: prospects = [], isLoading, isError, error, refetch } = useProspects();
 
   const data: CRMMetrics = (() => {
     const active = prospects.filter((p) => !p.isClosed);
@@ -71,5 +72,5 @@ export function useCRMMetrics(): {
     };
   })();
 
-  return { data, isLoading, isError, refetch: () => { void refetch(); } };
+  return { data, isLoading, isError, error, refetch: () => { void refetch(); } };
 }

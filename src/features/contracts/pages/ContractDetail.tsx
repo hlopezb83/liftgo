@@ -45,8 +45,8 @@ function InfoCard({ title, value }: { title: string; value: string | null | unde
 }
 
 function ContractDetailFallback({
-  isLoading, isError, refetch, onBack,
-}: { isLoading: boolean; isError: boolean; refetch: () => void; onBack: () => void }) {
+  isLoading, isError, error, refetch, onBack,
+}: { isLoading: boolean; isError: boolean; error?: unknown; refetch: () => void; onBack: () => void }) {
   if (isLoading) {
     return (
       <PageContainer className="space-y-4">
@@ -58,7 +58,7 @@ function ContractDetailFallback({
   if (isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="el contrato" onRetry={refetch} />
+        <QueryErrorState entity="el contrato" error={error} onRetry={refetch} />
       </PageContainer>
     );
   }
@@ -71,7 +71,7 @@ function ContractDetailFallback({
 
 export default function ContractDetail() {
   const navigate = useNavigateTransition();
-  const { id, contract, isLoading, isError, refetch, setStatus, setSigner, signerPending, statusPending } = useContractDetailLogic();
+  const { id, contract, isLoading, isError, error, refetch, setStatus, setSigner, signerPending, statusPending } = useContractDetailLogic();
 
   // A failed explicit deposit refresh must not unmount an unsaved draft.
   if (isLoading || !contract || !id) {
@@ -79,6 +79,7 @@ export default function ContractDetail() {
       <ContractDetailFallback
         isLoading={isLoading}
         isError={isError}
+        error={error}
         refetch={() => { void refetch(); }}
         onBack={() => navigate("/contracts")}
       />
@@ -90,7 +91,7 @@ export default function ContractDetail() {
 
   return (
     <PageContainer maxWidth="wide">
-      {isError && <QueryErrorState entity="el contrato" onRetry={() => { void refetch(); }} />}
+      {isError && <QueryErrorState entity="el contrato" error={error} onRetry={() => { void refetch(); }} />}
       <DetailPageHeader
         title={contract.contract_number}
         backTo="/contracts"

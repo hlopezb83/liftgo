@@ -51,7 +51,7 @@ const MESSAGES = {
  * Encapsula queries, mutaciones, estado de formulario y manejo de foco para `DriversTab`.
  */
 export function useDriversTab(canWrite: boolean) {
-  const { data: drivers, isLoading, isError, refetch } = useDrivers();
+  const { data: drivers, isLoading, isError, error, refetch } = useDrivers();
   const create = useCreateDriver();
   const update = useUpdateDriver();
   const del = useDeleteDriver();
@@ -85,6 +85,7 @@ export function useDriversTab(canWrite: boolean) {
     items: drivers,
     isLoading,
     isError,
+    error,
     refetch,
     create,
     update,

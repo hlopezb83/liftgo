@@ -15,15 +15,17 @@ describe("quoteCreateErrorMessage", () => {
     expect(msg).toContain("secuencia de folios desincronizada");
   });
 
-  it("expone el mensaje real ante validaciones de la base de datos", () => {
-    const msg = quoteCreateErrorMessage(
-      withCode("Las partidas no cuadran con el subtotal: suma de partidas (100) <> subtotal (90)", "23514"),
-    );
-    expect(msg).toContain("no cuadran con el subtotal");
+  it("delega errores no mapeados a appFeedback (devuelve undefined)", () => {
+    expect(
+      quoteCreateErrorMessage(
+        withCode("Las partidas no cuadran con el subtotal: suma de partidas (100) <> subtotal (90)", "23514"),
+      ),
+    ).toBeUndefined();
   });
 
   it("no confunde otros conflictos de unicidad con folios", () => {
-    const msg = quoteCreateErrorMessage(withCode("duplicate key on quotes_pkey", "23505"));
-    expect(msg).toContain("quotes_pkey");
+    expect(
+      quoteCreateErrorMessage(withCode("duplicate key on quotes_pkey", "23505")),
+    ).toBeUndefined();
   });
 });

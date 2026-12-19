@@ -20,7 +20,7 @@ const EMPTY_MODEL_ROWS: ModelRow[] = [];
 export function UtilizationByModelReport({ startDate, endDate }: Props) {
   // FIX-FE-01: agregación server-side vía RPC; buildUtilizationRows sumaba
   // sobre listas capadas a 501 filas y subestimaba los días reservados.
-  const { data = EMPTY_MODEL_ROWS, isError, isFetching, refetch } = useUtilizationByModelReportData(startDate, endDate);
+  const { data = EMPTY_MODEL_ROWS, isError, error, isFetching, refetch } = useUtilizationByModelReportData(startDate, endDate);
 
   const table = useLiftgoTable<ModelRow>({
     data,
@@ -55,6 +55,7 @@ export function UtilizationByModelReport({ startDate, endDate }: Props) {
     return (
       <QueryErrorState
         entity="el reporte de utilización por modelo"
+        error={error}
         onRetry={() => { void refetch(); }}
         isRetrying={isFetching}
       />

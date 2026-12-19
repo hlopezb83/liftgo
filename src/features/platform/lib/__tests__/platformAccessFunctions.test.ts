@@ -1,3 +1,8 @@
+const mockSetVerifiedServerIdentity = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  setVerifiedServerIdentity: mockSetVerifiedServerIdentity,
+}));
+
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   const builder = { middleware: () => builder, handler: (fn: unknown) => fn };
@@ -13,14 +18,14 @@ vi.mock("@/lib/server/adminGuards.server", () => ({
 import { getPlatformAccessFn } from "../platformAccess.functions";
 import { platformAccessSchema } from "@/lib/auth/platformAccess.types";
 
-type AccessHandler = (args: { context: { supabase: object } }) => Promise<unknown>;
+type AccessHandler = (args: { context: { userId?: string; supabase: object } }) => Promise<unknown>;
 const access = {
   isOperator: true, profile: "root", revision: "3",
   capabilities: ["organizations.read", "integrations.read"],
 };
 async function read(data: unknown, error: unknown = null) {
   const rpc = vi.fn().mockResolvedValue({ data, error });
-  const result = await (getPlatformAccessFn as unknown as AccessHandler)({ context: { supabase: { rpc } } });
+  const result = await (getPlatformAccessFn as unknown as AccessHandler)({ context: { userId: "op-1", supabase: { rpc } } });
   expect(rpc).toHaveBeenCalledExactlyOnceWith("get_platform_access");
   return result;
 }
@@ -28,6 +33,7 @@ async function read(data: unknown, error: unknown = null) {
 describe("platform access RPC response compatibility", () => {
   it("keeps the current access and permissions without widening them", async () => {
     await expect(read(access)).resolves.toEqual(access);
+    expect(mockSetVerifiedServerIdentity).toHaveBeenCalledWith({ userId: "op-1", workspace: "platform" });
   });
   it("ignores a future permission without denying the existing operator", async () => {
     await expect(read({ ...access, capabilities: [...access.capabilities, "integrations.future"] })).resolves.toEqual(access);

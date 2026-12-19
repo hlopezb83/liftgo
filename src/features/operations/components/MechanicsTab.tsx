@@ -30,6 +30,7 @@ export function MechanicsTab() {
       items={tab.mechanics}
       isLoading={tab.isLoading}
       isError={tab.isError}
+      error={tab.error}
       refetch={tab.refetch}
       panelRef={tab.panelRef}
       addButtonRef={tab.addButtonRef}

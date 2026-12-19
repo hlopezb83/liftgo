@@ -66,6 +66,7 @@ export async function requirePlatformOperator(
     throw new HttpError(
       503,
       "Servicio de verificación de operador no disponible. Reintenta en unos segundos.",
+      { cause: error },
     );
   }
   if (data !== true) {

@@ -6,10 +6,10 @@ import { useForklifts } from "./useForklifts";
  * React Compiler memoiza automáticamente.
  */
 export function useForkliftMap(enabled = true) {
-  const { data, isLoading, isError, isFetching, refetch } = useForklifts(enabled);
+  const { data, isLoading, isError, error, isFetching, refetch } = useForklifts(enabled);
   const forklifts = enabled ? data : undefined;
   const forkliftMap = new Map<string, Tables<"forklifts">>(
     forklifts?.map((f) => [f.id, f]) || [],
   );
-  return { forkliftMap, forklifts, isLoading, isError, isFetching, refetch };
+  return { forkliftMap, forklifts, isLoading, isError, error, isFetching, refetch };
 }

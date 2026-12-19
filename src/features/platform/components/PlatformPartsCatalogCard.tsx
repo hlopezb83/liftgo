@@ -15,7 +15,7 @@ import type { PlatformEquipmentModelRow, PlatformPartCatalogRow } from "../lib/p
 
 export function PlatformPartsCatalogCard({ models }: { models: PlatformEquipmentModelRow[] }) {
   const { can } = usePlatformCapabilities();
-  const { data, isLoading, isError, refetch } = usePlatformPartsCatalog(can("catalogs.read"));
+  const { data, isLoading, isError, error, refetch } = usePlatformPartsCatalog(can("catalogs.read"));
   const setActive = useSetPlatformPartCatalogActive();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PlatformPartCatalogRow | null>(null);
@@ -39,7 +39,7 @@ export function PlatformPartsCatalogCard({ models }: { models: PlatformEquipment
         </CardHeader>
         <CardContent>
           {isError ? (
-            <QueryErrorState bare entity="el catálogo global de refacciones" onRetry={() => void refetch()} />
+            <QueryErrorState bare entity="el catálogo global de refacciones" error={error} onRetry={() => void refetch()} />
           ) : isLoading ? (
             <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
           ) : (

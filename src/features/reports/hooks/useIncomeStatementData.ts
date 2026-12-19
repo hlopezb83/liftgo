@@ -17,7 +17,7 @@ export function useIncomeStatementData({
   startDate, endDate, accountingBasis = "accrual",
 }: UseIncomeStatementDataProps) {
   const {
-    data, rentedWithoutCost, soldWithoutCost, fxMissingCount, isError, isFetching, isPending, dataUpdatedAt, refetch,
+    data, rentedWithoutCost, soldWithoutCost, fxMissingCount, isError, error, isFetching, isPending, dataUpdatedAt, refetch,
   } = useMonthlyData({ startDate, endDate, accountingBasis });
 
   const {
@@ -37,7 +37,7 @@ export function useIncomeStatementData({
 
   return {
     data, filteredData, totals, statementRows, comparisonRows, yearTotals,
-    isError, isFetching, isPending, dataUpdatedAt, refetch,
+    isError, error, isFetching, isPending, dataUpdatedAt, refetch,
     csvRows,
     depreciationBreakdownRows, cogsBreakdownRows,
     rentalBookedBreakdownRows, rentalUnbookedBreakdownRows, salesBreakdownRows,

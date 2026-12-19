@@ -65,7 +65,7 @@ function AcuseDownloadButtons({ invoiceId, invoiceNumber }: { invoiceId: string;
       const ext = fmt === "acuse_pdf" ? "pdf" : "xml";
       await downloadCfdiBlob({ invoice_id: invoiceId }, fmt, `Acuse-${invoiceNumber || invoiceId}.${ext}`);
     } catch (err) {
-      notifyError({ error: err, message: "Error al descargar acuse" });
+      notifyError({ error: err, title: "Error al descargar acuse" });
     } finally {
       setLoading(null);
     }

@@ -5,10 +5,15 @@ import { getDatabaseReadContext } from "./databaseReadContext";
 import { redactPII } from "./scrubPII";
 import { Sentry } from "./sentry";
 
-interface ErrorContext { phase?: string; errorCode?: ErrorCode; severity?: "critical" | "warning" }
+interface ErrorContext { phase?: string; errorCode?: ErrorCode; severity?: "critical" | "warning"; requestId?: string }
 const ACTIONABLE = new Set<ErrorCode>(["INTERNAL_ERROR", "NETWORK_ERROR", "DB_PERMISSION_DENIED", "CFDI_FACTURAPI_ERROR", "UNKNOWN"]);
 const seen = new WeakSet<object>();
 const EXPECTED_STATUS = new Set([401, 404, 409, 422, 429]);
+
+/** Marca un error como ya manejado/suprimido para que `MutationCache.onError` no lo recapture. */
+export function markOperationalErrorSuppressed(error: unknown): void {
+  if (error && typeof error === "object") seen.add(error);
+}
 
 function operationalIncident(error: unknown) {
   const detail = extractErrorDetails(error);
@@ -29,26 +34,37 @@ function deviceOffline(): boolean {
 }
 
 /** Sólo incidentes técnicos; el reporte completo/PII copiable sigue siendo local. */
-export function captureOperationalError(error: unknown, context: ErrorContext): void {
-  if (typeof window === "undefined" || context.severity === "warning") return;
+export function captureOperationalError(error: unknown, context: ErrorContext): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (context.severity === "warning") {
+    markOperationalErrorSuppressed(error);
+    return undefined;
+  }
   const errorCode = context.errorCode ?? deriveErrorCode(error);
-  if (!ACTIONABLE.has(errorCode)) return;
-  if (errorCode === "NETWORK_ERROR" && deviceOffline()) return;
+  if (!ACTIONABLE.has(errorCode)) return undefined;
+  if (errorCode === "NETWORK_ERROR" && deviceOffline()) return undefined;
   try {
-    if (!Sentry.getClient() || (error && typeof error === "object" && seen.has(error))) return;
+    if (!Sentry.getClient() || (error && typeof error === "object" && seen.has(error))) return undefined;
     const report = operationalIncident(error);
-    if (!report) return;
+    if (!report) return undefined;
     const read = getDatabaseReadContext(error);
+    let eventId: string | undefined;
     Sentry.withScope((scope) => {
       scope.setTag("phase", context.phase ?? "operation");
       scope.setTag("errorCode", errorCode);
+      if (context.requestId) scope.setTag("request_id", context.requestId);
       if (read) {
         scope.setTag("db.operation", read.operation);
         scope.setTag("auth.session_state", read.sessionState);
       }
       scope.setContext("operation", { status: read?.status ?? report.status, code: report.code });
-      Sentry.captureException(report.incident);
+      const captured = Sentry.captureException(report.incident);
+      if (typeof captured === "string") eventId = captured;
     });
     if (error && typeof error === "object") seen.add(error);
-  } catch { /* El fallo del monitoreo no oculta el toast ni su diagnóstico JSON. */ }
+    return eventId;
+  } catch {
+    /* El fallo del monitoreo no oculta el toast ni su diagnóstico JSON. */
+    return undefined;
+  }
 }

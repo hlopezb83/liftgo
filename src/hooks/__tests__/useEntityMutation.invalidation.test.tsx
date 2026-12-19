@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { useEntityMutation } from "../useEntityMutation";
 
 vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
-vi.mock("@/lib/observability/captureOperationalError", () => ({ captureOperationalError: vi.fn() }));
+vi.mock("@/lib/observability/captureOperationalError", () => ({
+  captureOperationalError: vi.fn(),
+  markOperationalErrorSuppressed: vi.fn(),
+}));
 
 afterEach(() => vi.clearAllMocks());
 

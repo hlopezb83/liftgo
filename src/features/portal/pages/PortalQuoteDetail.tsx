@@ -37,7 +37,7 @@ function computeLineTotal(it: LineItem): number {
 
 export default function PortalQuoteDetail() {
   const { id } = useParams({ strict: false });
-  const { data: quote, isLoading, isError, refetch } = usePortalQuote(id);
+  const { data: quote, isLoading, isError, error, refetch } = usePortalQuote(id);
   const accept = useAcceptPortalQuote();
   const reject = useRejectPortalQuote();
 
@@ -47,7 +47,7 @@ export default function PortalQuoteDetail() {
   if (isError) {
     return (
       <PageContainer maxWidth="wide">
-        <QueryErrorState entity="la cotización" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="la cotización" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

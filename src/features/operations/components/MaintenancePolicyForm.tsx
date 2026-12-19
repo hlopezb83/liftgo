@@ -21,6 +21,7 @@ interface Props {
   availableForklifts: Array<{ id: string; name: string; model: string }> | undefined;
   optionsLoading: boolean;
   optionsError: boolean;
+  optionsErrorValue?: unknown;
   optionsLimitMessage?: string;
   onRetryOptions: () => void;
   canSave: boolean;
@@ -31,7 +32,7 @@ interface Props {
 }
 
 export function MaintenancePolicyForm({
-  open, onOpenChange, isEdit, isPending, form, availableForklifts, onChange, onSave, isDirty = false, optionsLoading, optionsError, optionsLimitMessage, onRetryOptions, canSave,
+  open, onOpenChange, isEdit, isPending, form, availableForklifts, onChange, onSave, isDirty = false, optionsLoading, optionsError, optionsErrorValue, optionsLimitMessage, onRetryOptions, canSave,
 }: Props) {
   const baseId = useId();
   return (
@@ -66,7 +67,7 @@ export function MaintenancePolicyForm({
                   <p>{optionsLimitMessage}</p>
                   <Button type="button" variant="outline" onClick={onRetryOptions}>Reintentar</Button>
                 </div>
-              ) : <QueryErrorState bare entity="los montacargas para la póliza" onRetry={onRetryOptions} />
+              ) : <QueryErrorState bare entity="los montacargas para la póliza" error={optionsErrorValue} onRetry={onRetryOptions} />
             ) : optionsLoading ? (
               <p role="status" className="text-sm text-muted-foreground">Verificando montacargas…</p>
             ) : availableForklifts?.length === 0 ? (

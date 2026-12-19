@@ -60,7 +60,7 @@ function AgingEmptyState({ missingExchangeRate }: { missingExchangeRate: boolean
 }
 
 export default function AgingReportPage() {
-  const { rows, totals, fxMissingCount, noDueDateCount, isLoading, isError, refetch } = useAgingReport();
+  const { rows, totals, fxMissingCount, noDueDateCount, isLoading, isError, error, refetch } = useAgingReport();
 
   const handleExport = () => {
     void (async () => {
@@ -122,7 +122,7 @@ export default function AgingReportPage() {
       {/* A4-02: nunca renderizar KPIs en $0 cuando la query falló (falso-cero
           financiero, mismo patrón que FE3-04 en InvoicesReconciliation). */}
       {isError ? (
-        <QueryErrorState entity="el reporte de antigüedad de saldos" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="el reporte de antigüedad de saldos" error={error} onRetry={() => { void refetch(); }} />
       ) : (
       <>
       <AgingReportKpis totals={totals} isLoading={isLoading} />

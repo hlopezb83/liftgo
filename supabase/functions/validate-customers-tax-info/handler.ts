@@ -238,30 +238,42 @@ export async function handleValidateCustomers(
     if (loaded.customers.length === 0) return json(summary, 200);
 
     for (const c of loaded.customers) {
-      const { status, errors } = await validateCustomerWithPac({
-        customer: c,
-        apiKey: cfg.apiKey,
-        fetchImpl: deps.fetchImpl,
-        diagnostics,
-        sleep,
-      });
-      const saved = await persistCustomerValidation({
-        supabase: auth.supabase,
-        organizationId,
-        customer: c,
-        status,
-        errors,
-        diagnostics,
-      });
-      if (!saved.ok) return json({ error: saved.message }, saved.status);
+      const outcome = await diagnostics.withJob(
+        {
+          organizationId,
+          userId: auth.userId,
+          role: auth.role ?? undefined,
+        },
+        async () => {
+          const { status, errors } = await validateCustomerWithPac({
+            customer: c,
+            apiKey: cfg.apiKey,
+            fetchImpl: deps.fetchImpl,
+            diagnostics,
+            sleep,
+          });
+          const saved = await persistCustomerValidation({
+            supabase: auth.supabase,
+            organizationId,
+            customer: c,
+            status,
+            errors,
+            diagnostics,
+          });
+          return { status, errors, saved };
+        },
+      );
+      if (!outcome.saved.ok) {
+        return json({ error: outcome.saved.message }, outcome.saved.status);
+      }
 
       summary.processed += 1;
-      summary[status] += 1;
+      summary[outcome.status] += 1;
       summary.results.push({
         customer_id: c.id,
         name: c.razon_social || c.name,
-        status,
-        errors,
+        status: outcome.status,
+        errors: outcome.errors,
       });
     }
 

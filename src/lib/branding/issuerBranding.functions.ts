@@ -58,15 +58,30 @@ export const getIssuerBranding = createServerFn({ method: "GET" })
       : null;
 
     try {
-      const [{ resolveOrganizationContext }, { resolveIssuerBranding }] =
-        await Promise.all([
-          import("@/lib/organization/resolveOrganizationContext"),
-          import("@/lib/branding/resolveIssuerBranding"),
-        ]);
+      const [
+        { resolveOrganizationContext },
+        { resolveIssuerBranding },
+        { setVerifiedServerIdentity },
+      ] = await Promise.all([
+        import("@/lib/organization/resolveOrganizationContext"),
+        import("@/lib/branding/resolveIssuerBranding"),
+        import("@/lib/observability/serverSentry.server"),
+      ]);
+      setVerifiedServerIdentity({
+        userId: context.userId,
+        workspace: "organization",
+      });
       const orgContext = await resolveOrganizationContext(
         context.supabase as unknown as Parameters<typeof resolveOrganizationContext>[0],
         context.userId,
       );
+      if (orgContext.status === "ready") {
+        setVerifiedServerIdentity({
+          userId: context.userId,
+          organizationId: orgContext.organizationId,
+          workspace: "organization",
+        });
+      }
       const result = await resolveIssuerBranding(
         context.supabase as unknown as IssuerBrandingClient,
         orgContext,

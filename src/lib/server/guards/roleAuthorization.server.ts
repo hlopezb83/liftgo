@@ -32,6 +32,7 @@ export async function requireRole(
     throw new HttpError(
       503,
       "Servicio de verificación de cuenta no disponible. Reintenta en unos segundos.",
+      { cause: activeRes.error },
     );
   }
   if (activeRes.data === false) throw new HttpError(403, "Cuenta desactivada");
@@ -44,6 +45,7 @@ export async function requireRole(
       throw new HttpError(
         503,
         "Servicio de verificación de permisos no disponible. Reintenta en unos segundos.",
+        { cause: error },
       );
     }
     if (ok === true) {

@@ -112,7 +112,7 @@ export async function recordRepActivity(
   },
 ): Promise<void> {
   try {
-    await supabase.from("activity_feed").insert({
+    const { error } = await supabase.from("activity_feed").insert({
       event_type: "supplier_payment.rep_uploaded",
       entity_type: "supplier_payments",
       entity_id: params.paymentId,
@@ -122,6 +122,10 @@ export async function recordRepActivity(
       actor_id: params.userId,
       organization_id: params.organizationId,
     });
+    if (error) {
+      captureServerError(error, { source: "validate-supplier-rep.activity_feed" });
+      console.error("activity_feed insert failed:", error);
+    }
   } catch (e) {
     captureServerError(e);
     console.error("activity_feed insert failed:", e);

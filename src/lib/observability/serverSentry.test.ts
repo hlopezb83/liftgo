@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { dependencies } from "../../../package.json";
 import { captureServerError, createServerSentryOptions, setVerifiedServerIdentity, withServerSentry } from "./serverSentry.server";
 import { createPrivacyOptions, scrubServerEvent } from "./privacyOptions";
+import { HttpError } from "@/lib/server/guards/httpError";
 
 type Envelope = Parameters<ReturnType<NonNullable<Sentry.CloudflareOptions["transport"]>>["send"]>[0];
 const envelopes: Envelope[] = [];
@@ -219,5 +220,23 @@ describe("SDK oficial de servidor, con cliente compartido y transporte offline",
     const handler = vi.fn(() => new Response("disabled"));
     expect(await (await withServerSentry(request(), { SENTRY_DSN: "" }, undefined, handler)).text()).toBe("disabled");
     expect(handler).toHaveBeenCalledTimes(1); expect(events()).toHaveLength(0);
+  });
+
+  it("preserva la causa de HttpError(500/503) en Sentry sin filtrar PII ni secretos", async () => {
+    const fakeKey = ["sk", "live", "abc123"].join("_");
+    const cause = new Error(`DB error audit@example.com password="super-secret-value" ${fakeKey}`);
+    const httpError = new HttpError(503, "No se pudo completar la operación", { cause });
+    await withServerSentry(request(), {}, undefined, () => {
+      trackClient();
+      captureServerError(httpError, { source: "test.cause" });
+      return new Response("err", { status: 503 });
+    }, options());
+    expect(events()).toHaveLength(1);
+    const serialized = JSON.stringify(events()[0]);
+    expect(serialized).toContain("No se pudo completar la operación");
+    expect(serialized).toContain("DB error");
+    for (const secret of ["audit@example.com", "super-secret-value", fakeKey]) {
+      expect(serialized).not.toContain(secret);
+    }
   });
 });

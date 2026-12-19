@@ -33,6 +33,7 @@ interface UsePersonnelCatalogTabConfig<
   items: TItem[] | undefined;
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   refetch: () => Promise<unknown>;
   create: MutationLike<TPayload>;
   update: MutationLike<TPayload & { id: string }>;
@@ -59,6 +60,7 @@ export function usePersonnelCatalogTab<
   items,
   isLoading,
   isError,
+  error,
   refetch,
   create,
   update,
@@ -146,6 +148,7 @@ export function usePersonnelCatalogTab<
     items,
     isLoading,
     isError,
+    error,
     refetch,
     panelRef,
     addButtonRef,

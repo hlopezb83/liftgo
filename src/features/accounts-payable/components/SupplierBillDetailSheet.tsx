@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function SupplierBillDetailSheet({ billId, open, onOpenChange, onCloseAutoFocus }: Props) {
-  const { data: bill, isLoading, isError, refetch } = useSupplierBill(open ? billId : null);
+  const { data: bill, isLoading, isError, error, refetch } = useSupplierBill(open ? billId : null);
   const { data: role } = useUserRole();
   const deleteBill = useDeleteSupplierBill();
   const [payDialog, setPayDialog] = useState(false);
@@ -42,7 +42,7 @@ export function SupplierBillDetailSheet({ billId, open, onOpenChange, onCloseAut
         {/* A4-06: sin esta rama la query fallida dejaba el spinner infinito. */}
         {isError ? (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">
-            <QueryErrorState bare entity="el detalle de la factura de proveedor" onRetry={() => { void refetch(); }} />
+            <QueryErrorState bare entity="el detalle de la factura de proveedor" error={error} onRetry={() => { void refetch(); }} />
           </div>
         ) : isLoading ? (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-12 text-muted-foreground">

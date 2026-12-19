@@ -15,7 +15,7 @@ import {
  * RPC de reservas leen desde `company_settings`.
  */
 export function MaintenanceBufferCard() {
-  const { data, isLoading, isError, refetch } = useMaintenanceBuffer();
+  const { data, isLoading, isError, error, refetch } = useMaintenanceBuffer();
   const update = useUpdateMaintenanceBuffer();
   const [value, setValue] = useState<string>("");
 
@@ -24,6 +24,7 @@ export function MaintenanceBufferCard() {
       <QueryErrorState
         bare
         entity="el margen de mantenimiento"
+        error={error}
         onRetry={() => {
           void refetch();
         }}

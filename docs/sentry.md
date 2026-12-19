@@ -3,8 +3,8 @@
 ## Alcance
 
 LiftGo usa Sentry para registrar errores del navegador y del servidor
-TanStack Start/Nitro. Los SDK de React, Cloudflare y los plugins de build están
-fijados en 11.15.0. El piloto Deno de `parse-csf` usa `@sentry/deno` 11.10.0.
+TanStack Start/Nitro. Los SDK de React, Cloudflare, Deno y los plugins de build
+están fijados en 11.27.0.
 
 El perfil no instala la integración de rendimiento del router, no envía trazas
 y no activa Replay. La variable antigua `VITE_SENTRY_REPLAY` no tiene efecto.
@@ -15,7 +15,8 @@ Las 22/22 Edge Functions activas de Lovable Cloud están instrumentadas con el
 wrapper compartido `supabase/functions/_shared/edgeSentry.ts` (`wrapEdgeFunction`),
 incluyendo `parse-csf` y `facturapi-webhook`. Los fallos internos de tareas
 programadas se complementan con los logs nativos de Lovable Cloud y la ruta de
-cron `/api/public/cron/sync-banxico-fx`.
+cron `/api/public/cron/sync-banxico-fx` (que también captura respuestas 5xx de
+autenticación mal configurada o del disparo hacia Cloud).
 
 ## Captura y contexto
 
@@ -29,6 +30,8 @@ cron `/api/public/cron/sync-banxico-fx`.
 - `notifyError` registra incidentes técnicos mediante el capturador central.
   Validaciones, conflictos de negocio y warnings conservan su diagnóstico local.
   Los toasts mantienen error original, JSON copiable y detalles si falla Sentry.
+  Cuando hay `requestId`, se adjunta como tag `request_id` para correlacionar el
+  reporte de soporte con el evento de Sentry y `sentryEventId` en el reporte.
 - No se manda a Sentry el reporte JSON completo, formulario ni respuesta cruda.
   Los filtros conocidos de ResizeObserver no ocultan fallos de chunks. Una
   versión obsoleta que la app recupera recargándose sola no se envía; si la
@@ -63,9 +66,21 @@ AsyncLocalStorage. Nitro administra el worker; no agregar otro plugin
 de Cloudflare, instrucciones Node `--import` ni un segundo servidor.
 
 Cada solicitud tiene un scope independiente. Los guards agregan identidad sólo
-después de verificarla, sin consultas adicionales ni confiar en headers/input.
-Se capturan SSR y server functions sin cambiar sus respuestas, repetir mutaciones
-ni sustituir errores originales. Rechazos esperados 4xx quedan fuera.
+después de verificarla, sin consultas adicionales ni confiar en headers/input
+(incluyendo `validateSupplierRepFn`, `getIssuerBranding`,
+`getOrganizationContext`, `getPlatformAccessFn`, `getPlatformOperatorStatusFn`
+y `getPlatformSessionFn`, separando `workspace: "platform"` sin empresa de
+`workspace: "organization"`). Se capturan SSR y server functions sin cambiar
+sus respuestas, repetir mutaciones ni sustituir errores originales. Los errores
+`{ error }` devueltos por Supabase en flujos auxiliares o de compensación
+(`generateLink`, revocación de sesiones, limpiezas, actividad y carga de PDF)
+se reportan explícitamente con `captureServerError`, los errores inesperados de
+Auth/BD no se silencian como 400/409 esperados y `HttpError` preserva `cause`
+para diagnósticos 5xx (siempre saneado por `scrubServerEvent`). Rechazos
+esperados 4xx quedan fuera.
+
+`/api/sentry-tunnel` lee el cuerpo en streaming con límite estricto de 256 KiB
+(incluso sin `Content-Length`) y aplica un timeout de 5 s al reenvío.
 
 El servidor acepta `SENTRY_DSN` del runtime y conserva el fallback público
 del cliente; un DSN vacío lo desactiva. Usa `waitUntil` cuando existe y un
@@ -75,7 +90,7 @@ esfuerzo; un fallo del transporte no debe bloquear la operación.
 ## Edge Functions de Cloud (22/22 instrumentadas)
 
 Las 22/22 Edge Functions activas usan `wrapEdgeFunction` y `@sentry/deno`, declarado como
-`npm:@sentry/deno@11.10.0` en `supabase/functions/deno.json`; `deno.lock` fija
+`npm:@sentry/deno@11.27.0` en `supabase/functions/deno.json`; `deno.lock` fija
 las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.9, pero
 eso no acredita la versión del runtime de Cloud (la observación histórica fue
 Deno 2.1.4 y no se ha vuelto a verificar). Dependabot sigue excluyendo
@@ -85,17 +100,21 @@ La entrada desplegada registró en su momento `liftgo.edge.sentry` con `active:t
 OPTIONS sin PDF ni credenciales aprobó HTTP/CORS; esto no demuestra recepción
 de un evento en la cuenta de Sentry.
 
-El piloto conserva permisos, rate limit, PDF, prompt, modelo y respuestas.
-Actor/rol se adjuntan después de Auth. No hay empresa verificada en ese flujo
-y nunca se deriva una del PDF o payload.
+`parse-csf` conserva permisos, rate limit, PDF, prompt, modelo y respuestas.
+Actor, rol y organización verificada (`resolveCallerOrganization`) se adjuntan
+después de Auth; nunca se deriva una empresa del PDF o payload.
 
 El wrapper aísla Requests/jobs, descarta datos fiscales, documentos, prompt,
 mensajes del proveedor y extras. Capturas y cleanup fallidos no repiten trabajo.
-El envío alternativo tiene un presupuesto de 500 ms. Un rechazo esperado 4xx
-no genera incidente; un 500 explícito prevalece sobre un 4xx adjunto.
+Cuando el runtime expone `EdgeRuntime.waitUntil`, el flush asíncrono usa un
+presupuesto de 2000 ms (con cota de 2500 ms) para evitar cortes por TLS frío;
+el envío alternativo síncrono mantiene un presupuesto de 500 ms (flush de 250 ms).
+Un rechazo esperado 4xx no genera incidente; un 500 explícito prevalece sobre
+un 4xx adjunto, y las respuestas 503 transitorias intencionales (como
+`EVENT_BUSY`) pueden omitir la captura automática con `suppressStatusCapture()`.
 
-El repositorio ya declara SDK Deno 11.10.0; antes de desplegar `parse-csf`,
-verificar que el runtime de Cloud sea compatible.
+El repositorio ya declara SDK Deno 11.27.0; antes de desplegar cambios en
+funciones Cloud, verificar que el runtime sea compatible.
 Si falla la importación, restaurar la entrada anterior y desplegarla.
 `SENTRY_ENABLED=0` desactiva capturas tras importar, pero no corrige una
 importación incompatible. No se requieren migraciones de datos.

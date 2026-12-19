@@ -191,7 +191,7 @@ export function GlobalSearch({ defaultOpen = false }: { defaultOpen?: boolean } 
       } catch (err) {
         navigatingRef.current = false;
         console.error("GlobalSearch navigation failed", err);
-        notifyError({ error: err, title: "No se pudo abrir la sección. Intenta de nuevo.", severity: "warning" });
+        notifyError({ error: err, title: "No se pudo abrir la sección. Intenta de nuevo." });
       }
     });
   };

@@ -9,7 +9,7 @@ import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { computeTotals, type LineItem } from "@/lib/domain/invoiceHelpers";
 import { hasLegacyVat, LEGACY_VAT_MESSAGE } from "@/lib/fiscal/legacyVat";
-import { notifyError, notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
+import { notifySuccess, notifyValidation } from "@/lib/ui/appFeedback";
 import { preserveQuoteChargeIdentities, quoteChargePreview } from "../../lib/quoteChargeIdentity";
 import { useQuote, useCreateQuote, useUpdateQuote } from "../useQuotes";
 import { unchangedHistoricalQuoteFiscal, preserveHistoricalQuoteFiscal } from "./legacyQuoteFiscal";
@@ -132,7 +132,7 @@ export function useQuoteFormLogic() {
   const onValid = (values: QuoteFormValues) => {
     if (initialState.submitBlocked) return;
     if (isAmountLocked) {
-      notifyError({
+      notifyValidation({
         title: "Cotización aceptada",
         message: "No se pueden modificar los montos de una cotización aceptada o ya convertida a reserva.",
       });

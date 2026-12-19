@@ -158,8 +158,12 @@ export async function runPlatformOnboarding(
         type: "recovery",
         email: job.admin_email,
       });
-      if (!link.error && link.data.user?.id === job.admin_user_id)
+      if (link.error) {
+        captureServerError(link.error, { source: "platform-onboarding.generateLink" });
+        console.error("[platform-onboarding] access_link_unavailable");
+      } else if (link.data.user?.id === job.admin_user_id) {
         recoveryLink = link.data.properties?.action_link ?? null;
+      }
     } catch (error) {
       captureServerError(error);
       console.error("[platform-onboarding] access_link_unavailable");

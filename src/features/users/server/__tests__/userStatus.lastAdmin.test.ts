@@ -1,3 +1,8 @@
+const mockCaptureServerError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: mockCaptureServerError,
+}));
+
 import { describe, expect, it, vi } from "vitest";
 import { HttpError, type AdminClient } from "@/lib/server/guards/httpError";
 import { setUserStatus } from "../userStatus.server";
@@ -36,8 +41,13 @@ describe("last active admin lock and RPC error mapping", () => {
       .rejects.toMatchObject({ status: 503 });
 
     const generic = makeRpcAdmin("deadlock detected");
+    mockCaptureServerError.mockClear();
     await expect(setUserStatus(generic as unknown as AdminClient, userId, false, undefined, orgId))
-      .rejects.toMatchObject({ status: 409 });
+      .rejects.toMatchObject({ status: 409, cause: { message: "deadlock detected" } });
+    expect(mockCaptureServerError).toHaveBeenCalledWith(
+      { message: "deadlock detected" },
+      { source: "toggle-user-status.rpc", status: 409 },
+    );
   });
 
   it("serializes two concurrent last-admin deactivations so at most one succeeds", async () => {

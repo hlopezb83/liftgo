@@ -1,8 +1,10 @@
 import { useId } from "react";
+import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { translatePgError } from "@/lib/errors/pgErrorCatalog";
 import { useAccountantExport } from "../../hooks/accountantExport/useAccountantExport";
 import type { Sections } from "../../lib/accountantExport/model";
 
@@ -51,10 +53,19 @@ export function AccountantExportReport({ startDate, endDate }: { startDate: Date
   </Card>;
 }
 
-function ExportFeedback({ validRange, packageStatus, error }: { validRange: boolean; packageStatus: string | null; error: string | null }) {
+function ExportFeedback({ validRange, packageStatus, error }: { validRange: boolean; packageStatus: string | null; error: unknown }) {
+  const errorText = error ? translatePgError(error, "No se pudo completar la exportación. Vuelve a intentarlo.") : null;
+  const userFacing = errorText && (errorText.matched || /[áéíóúñ¿¡]/i.test(errorText.message))
+    ? errorText.message
+    : "No se pudo completar la exportación. Vuelve a intentarlo.";
   return <>
     {!validRange && <p role="alert" className="text-sm text-destructive">El rango de fechas no es válido.</p>}
     {packageStatus && <p role="status" className="text-sm font-medium">{packageStatus}</p>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error != null && (
+      <div role="alert" className="space-y-2">
+        <p className="text-sm text-destructive">{userFacing}</p>
+        <ErrorDiagnostic error={error} title="No se pudo completar la exportación" phase="accountant_export" />
+      </div>
+    )}
   </>;
 }

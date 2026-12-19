@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ErrorDiagnostic } from "@/components/feedback/ErrorDiagnostic";
 import { WarnIcon, RefreshIcon, HomeIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { createLocalId } from "@/lib/ids/localId";
 import { captureOperationalError } from "@/lib/observability/captureOperationalError";
 import { Sentry } from "@/lib/observability/sentry";
 import {
@@ -9,6 +10,7 @@ import {
   isStaleChunkMessage,
   recoverFromStaleChunk,
 } from "@/lib/observability/staleChunkReload";
+import { redactDiagnosticText } from "@/lib/ui/errorReportJson";
 
 interface Props {
   children: ReactNode;
@@ -18,12 +20,15 @@ interface Props {
   scope?: "app" | "route";
   /** Etiqueta humana del módulo/ruta, ej. "Flota". */
   routeLabel?: string;
+  /** Destino del botón "Ir al inicio". Default "/". */
+  homeHref?: string;
 }
 
 interface State {
   hasError: boolean;
   error: Error | null;
   isChunkError: boolean;
+  requestId: string | null;
 }
 
 /**
@@ -31,13 +36,14 @@ interface State {
  * industrial con acciones de recuperación. Evita pantalla en blanco global.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, error: null, isChunkError: false };
+  state: State = { hasError: false, error: null, isChunkError: false, requestId: null };
 
   static getDerivedStateFromError(error: Error): State {
     return {
       hasError: true,
       error,
       isChunkError: isStaleChunkMessage(error?.message ?? ""),
+      requestId: createLocalId(),
     };
   }
 
@@ -50,7 +56,11 @@ export class ErrorBoundary extends Component<Props, State> {
       scope.setTag("scope", this.props.scope ?? "app");
       if (this.props.routeLabel) scope.setTag("routeLabel", this.props.routeLabel);
       scope.setContext("react", { componentStack: info.componentStack });
-      captureOperationalError(error, { phase: "render", errorCode: "INTERNAL_ERROR" });
+      captureOperationalError(error, {
+        phase: "render",
+        errorCode: "INTERNAL_ERROR",
+        requestId: this.state.requestId ?? undefined,
+      });
     });
   }
 
@@ -61,15 +71,15 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   private handleGoHome = (): void => {
-    window.location.href = "/";
+    window.location.href = this.props.homeHref ?? "/";
   };
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
     if (this.props.fallback) return this.props.fallback;
 
-    const { scope = "app", routeLabel } = this.props;
-    const { isChunkError, error } = this.state;
+    const { scope = "app", routeLabel, homeHref } = this.props;
+    const { isChunkError, error, requestId } = this.state;
 
     const title = isChunkError
       ? "No se pudo cargar una parte de la app"
@@ -102,17 +112,21 @@ export class ErrorBoundary extends Component<Props, State> {
                 Ver detalles técnicos
               </summary>
               <pre className="mt-2 text-xs bg-muted p-3 rounded overflow-auto max-h-32 text-muted-foreground font-mono whitespace-pre-wrap break-words">
-                {error.message}
+                {redactDiagnosticText(error.message)}
               </pre>
             </details>
           )}
-          {error && <div className="mb-4"><ErrorDiagnostic error={error} title={title} phase="render" /></div>}
+          {error && (
+            <div className="mb-4">
+              <ErrorDiagnostic error={error} title={title} phase="render" requestId={requestId ?? undefined} />
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button onClick={this.handleReload} className="flex-1" variant="default">
               <RefreshIcon className="h-4 w-4 mr-2" />
               Refrescar app
             </Button>
-            {scope === "app" && (
+            {(scope === "app" || Boolean(homeHref)) && (
               <Button onClick={this.handleGoHome} className="flex-1" variant="outline">
                 <HomeIcon className="h-4 w-4 mr-2" />
                 Ir al inicio

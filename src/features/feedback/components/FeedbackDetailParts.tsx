@@ -42,11 +42,13 @@ export function FeedbackHistoryList({
   history,
   isLoading = false,
   isError = false,
+  error,
   onRetry,
 }: {
   history: FeedbackHistoryEntry[] | undefined;
   isLoading?: boolean;
   isError?: boolean;
+  error?: unknown;
   onRetry?: () => void;
 }) {
   const list = history ?? [];
@@ -55,7 +57,7 @@ export function FeedbackHistoryList({
       <h4 className="text-sm font-medium">Historial</h4>
       {isLoading && <p className="text-xs text-muted-foreground">Cargando historial…</p>}
       {isError && (
-        <QueryErrorState entity="el historial del reporte" onRetry={() => onRetry?.()} bare />
+        <QueryErrorState entity="el historial del reporte" error={error} onRetry={() => onRetry?.()} bare />
       )}
       {!isLoading && !isError && list.length === 0 && (
         <p className="text-xs text-muted-foreground">Sin cambios todavía.</p>

@@ -35,9 +35,9 @@ function balanceColor(outstanding: number): string {
 }
 
 export default function PortalDashboard() {
-  const { data: customer, isLoading: customerLoading, isError: customerError, refetch: refetchCustomer } = usePortalCustomer();
-  const { data: bookings, isLoading: bookingsLoading, isError: bookingsError, refetch: refetchBookings } = usePortalBookings();
-  const { data: invoices, isLoading: invoicesLoading, isError: invoicesError, refetch: refetchInvoices } = usePortalInvoices();
+  const { data: customer, isLoading: customerLoading, isError: customerError, error: customerErrorValue, refetch: refetchCustomer } = usePortalCustomer();
+  const { data: bookings, isLoading: bookingsLoading, isError: bookingsError, error: bookingsErrorValue, refetch: refetchBookings } = usePortalBookings();
+  const { data: invoices, isLoading: invoicesLoading, isError: invoicesError, error: invoicesErrorValue, refetch: refetchInvoices } = usePortalInvoices();
 
   if (customerLoading || bookingsLoading || invoicesLoading) return <PortalDashboardSkeleton />;
 
@@ -49,6 +49,7 @@ export default function PortalDashboard() {
         <PageHeader title="Mi Portal" />
         <QueryErrorState
           entity="tu información de cuenta"
+          error={[customerErrorValue, bookingsErrorValue, invoicesErrorValue].find(Boolean)}
           onRetry={() => {
             void refetchCustomer();
             void refetchBookings();

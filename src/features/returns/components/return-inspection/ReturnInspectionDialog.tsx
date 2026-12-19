@@ -30,6 +30,7 @@ interface Props {
   bookingsRaw?: Booking[];
   bookingsLoading: boolean;
   bookingsError: boolean;
+  bookingsErrorValue?: unknown;
   bookingsRetrying: boolean;
   onRetryBookings: () => void;
   requestedBookingId: string | null;
@@ -43,7 +44,7 @@ interface Props {
 
 export function ReturnInspectionDialog({
   open, onOpenChange, form, activeBookings, forkliftMap, isPending, onSubmit, inspectorLocked = false,
-  bookingsRaw, bookingsLoading, bookingsError, bookingsRetrying, onRetryBookings, requestedBookingId, isEarlyReturn,
+  bookingsRaw, bookingsLoading, bookingsError, bookingsErrorValue, bookingsRetrying, onRetryBookings, requestedBookingId, isEarlyReturn,
 }: Props) {
   const bookingId = useWatch({ control: form.control, name: "bookingId" });
   // R7-FE-07a (N7-UX-01): señalar la obligatoriedad ANTES del submit
@@ -83,6 +84,7 @@ export function ReturnInspectionDialog({
         <ReturnBookingAvailability
           isLoading={bookingsLoading}
           isError={bookingsError}
+          error={bookingsErrorValue}
           isRetrying={bookingsRetrying}
           onRetry={onRetryBookings}
           onClose={() => onOpenChange(false)}

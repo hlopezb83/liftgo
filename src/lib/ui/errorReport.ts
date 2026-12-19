@@ -7,6 +7,7 @@ import { diagnosticSnapshot, redactDiagnosticText } from "@/lib/ui/errorReportJs
 /** Reporte estructurado de error, copiable y enviable a soporte. */
 export interface ErrorReport {
   requestId: string;
+  sentryEventId?: string;
   errorCode: ErrorCode;
   method?: string;
   title: string;
@@ -41,6 +42,7 @@ export interface BuildErrorReportInput {
   step?: number;
   method?: string;
   errorCode?: ErrorCode;
+  requestId?: string;
   context?: Record<string, unknown>;
 }
 
@@ -77,7 +79,7 @@ export function buildErrorReport(input: BuildErrorReportInput): ErrorReport {
   const snap = getAuthSnapshot();
 
   return {
-    requestId: createLocalId(),
+    requestId: input.requestId ?? createLocalId(),
     errorCode: code,
     method: input.method,
     title: redactDiagnosticText(input.title),

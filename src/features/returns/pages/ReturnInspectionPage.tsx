@@ -149,6 +149,7 @@ export default function ReturnInspectionPage() {
         bookingsRaw={returnable.data}
         bookingsLoading={returnable.isLoading}
         bookingsError={returnable.isError}
+        bookingsErrorValue={returnable.error}
         bookingsRetrying={returnable.isFetching}
         onRetryBookings={() => { void returnable.refetch(); }}
         requestedBookingId={requestedBookingId}

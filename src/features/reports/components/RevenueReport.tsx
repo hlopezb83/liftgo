@@ -36,8 +36,8 @@ const REVENUE_COLUMNS: ColumnDef<Row>[] = [
 
 // R7 Bloque 21.13: eje Y con formato compacto MXN ("$1.2M") para no recortar dígitos.
 
-function revenueQueryState(isError: boolean, isLoading: boolean, isFetching: boolean, retry: () => void) {
-  if (isError) return <QueryErrorState entity="el reporte de ingresos" onRetry={retry} isRetrying={isFetching} />;
+function revenueQueryState(isError: boolean, error: unknown, isLoading: boolean, isFetching: boolean, retry: () => void) {
+  if (isError) return <QueryErrorState entity="el reporte de ingresos" error={error} onRetry={retry} isRetrying={isFetching} />;
   if (isLoading) return <div role="status" className="rounded-lg border p-6 text-sm text-muted-foreground">Cargando ingresos…</div>;
   return null;
 }
@@ -51,7 +51,7 @@ export function RevenueReport({ startDate, endDate }: Props) {
   // useInvoices() está capado a LIST_FETCH_LIMIT (501 filas) y el reporte
   // subestimaba ingresos silenciosamente con más de 500 facturas.
   const { tick, rotatedXAxis, moneyAxisWidth, chartHeightClass } = useChartSizing();
-  const { data: rows = EMPTY_REVENUE_ROWS, isLoading, isError, isFetching, refetch } = useRevenueByMonthReport(startDate, endDate);
+  const { data: rows = EMPTY_REVENUE_ROWS, isLoading, isError, error, isFetching, refetch } = useRevenueByMonthReport(startDate, endDate);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const data = useMemo<Row[]>(
     () =>
@@ -75,6 +75,7 @@ export function RevenueReport({ startDate, endDate }: Props) {
     data: monthInvoices = EMPTY_MONTH_INVOICES,
     isLoading: monthLoading,
     isError: monthError,
+    error: monthErrorValue,
     isFetching: monthFetching,
     refetch: refetchMonth,
   } = useRevenueMonthInvoices(selected?.key ?? null);
@@ -108,7 +109,7 @@ export function RevenueReport({ startDate, endDate }: Props) {
   };
 
   // R22-B: si la consulta falló, no mostramos ceros ni permitimos exportar.
-  const queryState = revenueQueryState(isError, isLoading, isFetching, () => { void refetch(); });
+  const queryState = revenueQueryState(isError, error, isLoading, isFetching, () => { void refetch(); });
   if (queryState) return queryState;
 
   return (
@@ -163,6 +164,7 @@ export function RevenueReport({ startDate, endDate }: Props) {
         invoices={selectedInvoices}
         isLoading={monthLoading}
         isError={monthError}
+        error={monthErrorValue}
         isRetrying={monthFetching}
         onRetry={() => { void refetchMonth(); }}
       />

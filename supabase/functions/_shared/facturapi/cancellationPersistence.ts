@@ -195,6 +195,7 @@ export async function persistCancellationOutcome(input: {
   isStub: boolean;
   parsed: ParsedCancelRequest;
   onPersisted: () => void;
+  diag?: ReturnType<typeof createRequestDiagnostics>;
 }): Promise<Response> {
   const {
     req,
@@ -207,6 +208,7 @@ export async function persistCancellationOutcome(input: {
     isStub,
     parsed,
     onPersisted,
+    diag,
   } = input;
   const isAccepted = satStatus === "accepted";
   const { data: saved, error: updateError } = await supabase.from(adapter.table)
@@ -227,7 +229,10 @@ export async function persistCancellationOutcome(input: {
     .select("id")
     .maybeSingle();
 
-  if (updateError) return jsonError(req, 500, adapter.messages.updateFailed);
+  if (updateError) {
+    diag?.capture(updateError, 500, "cfdi_cancel_persist");
+    return jsonError(req, 500, adapter.messages.updateFailed);
+  }
   if (!saved) {
     return jsonError(
       req,

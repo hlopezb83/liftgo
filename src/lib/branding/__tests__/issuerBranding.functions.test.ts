@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   resolveOrganizationContext: vi.fn(),
   resolveIssuerBranding: vi.fn(),
   captureServerError: vi.fn(),
+  setVerifiedServerIdentity: vi.fn(),
   serverSentryLoaded: false,
   resolveBrandingLoaded: false,
   resolveOrgLoaded: false,
@@ -31,6 +32,7 @@ vi.mock("@/lib/observability/serverSentry.server", () => {
   state.serverSentryLoaded = true;
   return {
     captureServerError: state.captureServerError,
+    setVerifiedServerIdentity: state.setVerifiedServerIdentity,
   };
 });
 
@@ -151,6 +153,11 @@ describe("issuerBranding.functions", () => {
       { type: "invoice", id: DOC_ID },
     );
     expect(payload).toEqual({ result: brandingResult, errorCode: null });
+    expect(state.setVerifiedServerIdentity).toHaveBeenCalledWith({
+      userId: CONTEXT.userId,
+      organizationId: "org-1",
+      workspace: "organization",
+    });
   });
 
   it("captures errors and returns IssuerBrandingError and OrganizationContextError codes", async () => {

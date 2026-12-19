@@ -145,8 +145,16 @@ const PATTERNS: Pattern[] = [
     kind: "receptor_data",
   },
   {
-    test: /CFDI40147|NombreRazonSocialReceptor|nombre.*no coincide.*RFC|no coincide con el nombre.*RFC/i,
+    test: /CFDI40147/i,
     code: "CFDI40147",
+    title: "Código postal del receptor",
+    message:
+      "El código postal del domicilio fiscal del receptor no existe en el catálogo del SAT o no corresponde a un RFC activo. Verifica el CP de 5 dígitos en la Constancia de Situación Fiscal (CSF) vigente del cliente y actualízalo en su ficha.",
+    kind: "receptor_data",
+  },
+  {
+    test: /CFDI40145|NombreRazonSocialReceptor|nombre.*no coincide.*RFC|no coincide con el nombre.*RFC/i,
+    code: "CFDI40145",
     title: "Razón social del receptor",
     message:
       "La razón social enviada no coincide con la que el SAT tiene registrada para este RFC. Verifica en la CSF del cliente el nombre exacto (sin 'S.A. de C.V.' ni acentos) y actualízalo en su ficha.",
@@ -185,8 +193,9 @@ const PATTERNS: Pattern[] = [
     kind: "receptor_data",
   },
   {
-    test: /CFDI40147|use.*cfdi|uso.*cfdi/i,
-    code: "CFDI40147",
+    test: /CFDI40161|use.*cfdi|uso.*cfdi/i,
+    code: "CFDI40161",
+    title: "Uso de CFDI incompatible",
     message: "El Uso CFDI no es compatible con el régimen fiscal del receptor.",
     kind: "receptor_data",
   },
@@ -237,8 +246,29 @@ export interface ClassifiedFacturapiError {
   raw: string;
 }
 
+const UNKNOWN_CFDI_SUMMARY =
+  "El PAC rechazó la operación sin un motivo reconocible. Comparte el reporte con soporte para revisarlo.";
+const RAW_HTML_SIGNATURE = /<(!doctype|html|body)\b/i;
+const RAW_TECHNICAL_ENGLISH_SIGNATURE =
+  /\b(TypeError|ReferenceError|SyntaxError|ECONN|ETIMEDOUT|fetch failed|NetworkError|Unexpected token|stack trace|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout|socket hang up|status code \d{3})\b/i;
+
+function isJsonObjectPayload(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{"')) return true;
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return false;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return typeof parsed === "object" && parsed !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Corta el texto solo para el mensaje del toast; `raw` conserva todo. */
 function summarize(raw: string): string {
+  if (isJsonObjectPayload(raw) || RAW_HTML_SIGNATURE.test(raw) || RAW_TECHNICAL_ENGLISH_SIGNATURE.test(raw)) {
+    return UNKNOWN_CFDI_SUMMARY;
+  }
   return raw.length > 200 ? `${raw.slice(0, 200)}…` : raw;
 }
 

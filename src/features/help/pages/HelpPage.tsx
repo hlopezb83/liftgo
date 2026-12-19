@@ -10,8 +10,8 @@ import { useUserManual } from "../hooks/useUserManual";
 
 export default function HelpPage() {
   const {
-    manual, isLoading, isError, refetch, generate, isGenerating,
-    versions, versionsIsLoading, versionsIsError, refetchVersions,
+    manual, isLoading, isError, error, refetch, generate, isGenerating,
+    versions, versionsIsLoading, versionsIsError, versionsError, refetchVersions,
     selectedVersion, setSelectedVersion,
   } = useUserManual();
   const { data: role } = useUserRole();
@@ -40,7 +40,7 @@ export default function HelpPage() {
   if (isError) {
     return (
       <PageContainer maxWidth="wide">
-        <QueryErrorState entity="el manual de usuario" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="el manual de usuario" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }
@@ -65,6 +65,7 @@ export default function HelpPage() {
       {versionsIsError && (
         <QueryErrorState
           entity="las versiones del manual"
+          error={versionsError}
           onRetry={() => { void refetchVersions(); }}
           bare
         />

@@ -162,7 +162,9 @@ describe("historical quote charge review", () => {
     mocks.query.error = new Error("Consulta fallida");
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Revisar historial de cargos" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Consulta fallida");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No se pudo consultar el historial de cargos. Reintenta la consulta.");
+    expect(alert).toHaveTextContent("Ver detalles");
     expect(screen.queryByRole("button", { name: "Revisar partida" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reintentar consulta" }));
     expect(mocks.query.refetch).toHaveBeenCalled();

@@ -30,5 +30,5 @@ export function rpcError(
   if (error.code === "P0002" || /no encontrad/i.test(msg)) {
     throw new g.HttpError(404, msg || "Registro no encontrado");
   }
-  throw new g.HttpError(500, "No se pudo completar la operación de plataforma");
+  throw new g.HttpError(500, "No se pudo completar la operación de plataforma", { cause: error });
 }

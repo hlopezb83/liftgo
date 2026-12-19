@@ -4,6 +4,7 @@ import { bookingKeys } from "@/lib/query/entityKeys";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { setExtensionRebillAuthorization, type ExtensionRebillChoice } from "../../lib/extensionRebillRpc";
+import { notifyCfdiError } from "../../lib/notifyCfdiError";
 import { invoiceBookingKeys, invoiceKeys } from "../../lib/queryKeys";
 interface CancelCfdiVars {
   invoiceId: string;
@@ -70,7 +71,10 @@ export function useCancelCfdi() {
     // PAC_UNCERTAIN no es una falla: el backend dejó la cancelación pendiente
     // y pide no reintentar. Se muestra como aviso, no como error.
     onError: (error, { invoiceId }) => {
-      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") return false;
+      if ((error as Error & { code?: string }).code !== "PAC_UNCERTAIN") {
+        notifyCfdiError({ error, phase: "Cancelación CFDI" });
+        return true;
+      }
       notifyWarning(
         { title: PAC_UNCERTAIN_CANCEL_TITLE, description: PAC_UNCERTAIN_CANCEL_DESCRIPTION },
         { durationMs: 15000 },

@@ -191,6 +191,7 @@ export async function handleRecurringMaintenance<
             orgCandidates,
             currentMonth,
             scopeOrganizationId,
+            (err, stage) => diag.capture(err, 500, stage),
           ),
       );
       generated += run.generated;

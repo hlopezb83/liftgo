@@ -113,3 +113,54 @@ Deno.test("generate-recurring-maintenance handler: clasifica omitidas por estado
   assertEquals(body.omitted_by_status, 1);
   assertEquals(body.month, "2026-12");
 });
+
+Deno.test("generate-recurring-maintenance handler: errores en generateForPolicies se capturan dentro de withJob", async () => {
+  const rows: MaintenancePolicyRow[] = [
+    {
+      id: "pol-1",
+      organization_id: ORG_ID,
+      forklift_id: "fk-1",
+      service_type: "preventive",
+      description: null,
+      provider_name: null,
+      monthly_cost: 1500,
+      last_generated_month: "2026-11",
+      forklifts: { name: "Montacargas A", status: "rented" },
+    },
+  ];
+  const jobs: Array<Record<string, unknown>> = [];
+  const captures: Array<{ status?: number; stage?: string }> = [];
+  const req = new Request(
+    "https://example.invalid/generate-recurring-maintenance",
+    {
+      method: "POST",
+      headers: { Origin: "http://localhost:8080" },
+    },
+  );
+  const res = await handleRecurringMaintenance(
+    req,
+    makeDeps(rows, {
+      diagnostics: {
+        identify: () => {},
+        capture: (_err, status, stage) => captures.push({ status, stage }),
+        withJob: (identity, work) => {
+          jobs.push({ ...identity });
+          return Promise.resolve().then(work);
+        },
+      },
+      generateForPolicies: (_c, _candidates, _month, _scope, onError) => {
+        onError?.(new Error("claim failed"), "maintenance_claim_error");
+        return Promise.resolve({
+          generated: 0,
+          skipped: 0,
+          pendingRemaining: 1,
+          failedPolicies: 1,
+          details: ["claim failed"],
+        });
+      },
+    }),
+  );
+  assertEquals(res.status, 200);
+  assertEquals(jobs, [{ organizationId: ORG_ID, role: "service_role" }]);
+  assertEquals(captures, [{ status: 500, stage: "maintenance_claim_error" }]);
+});

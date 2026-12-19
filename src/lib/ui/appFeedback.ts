@@ -148,6 +148,7 @@ export interface NotifyErrorInput {
    *  (saldo insuficiente, duplicado, recurso no encontrado por el usuario).
    */
   severity?: "critical" | "warning";
+  durationMs?: number;
   action?: ActionLike;
 }
 
@@ -169,6 +170,25 @@ function resolveTitle(input: NotifyErrorInput): string {
  * Deduplicación: dos llamadas con el mismo contenido (o el mismo `dedupeKey`)
  * reemplazan el toast anterior en vez de apilar uno nuevo.
  */
+const RAW_TECHNICAL_SIGNATURE = /invalid input syntax|violates |relation "|column "|JSON object requested|duplicate key value|null value in column|TypeError:|ReferenceError:|SyntaxError:|PGRST|\bJWT\b/i;
+
+function resolveErrorDescription(
+  translation: ReturnType<typeof translatePgError>,
+  title: string,
+  explicitDescription?: string,
+): string | undefined {
+  // Los errores de negocio de Edge/server functions llegan como texto en español
+  // ya redactado para el usuario: se muestran tal cual en lugar del genérico,
+  // pero se rechazan firmas técnicas crudas aunque contengan datos con acentos.
+  const userFacing = !RAW_TECHNICAL_SIGNATURE.test(translation.message)
+    && /[áéíóúñ¿¡]|\b(el|la|los|las|del|una|para|por|con|sin|puede|pudo|debe|está|están)\b/i.test(translation.message);
+  const fallback = translation.matched || translation.message === title || userFacing
+    ? translation.message
+    : "No se confirmó la operación. Actualiza los datos para comprobar el estado del cambio.";
+  const detail = redactDiagnosticText(explicitDescription ?? fallback);
+  return detail === title ? undefined : detail;
+}
+
 function errorToast(input: NotifyErrorInput, toastId?: string | number) {
   const title = redactDiagnosticText(resolveTitle(input));
   const error = input.error ?? input.errors ?? input.message ?? title;
@@ -182,24 +202,25 @@ function errorToast(input: NotifyErrorInput, toastId?: string | number) {
     errorCode: input.errorCode,
     context: input.context,
   });
-  captureOperationalError(error, { phase: input.phase, errorCode: report.errorCode, severity: input.severity });
 
   const translation = translatePgError(error, title);
-  // Los errores de negocio de Edge/server functions llegan como texto en español
-  // ya redactado para el usuario: se muestran tal cual en lugar del genérico.
-  const userFacing = /[áéíóúñ¿¡]|\b(el|la|los|las|del|una|para|por|con|sin|puede|pudo|debe|está|están)\b/i.test(translation.message);
-  const fallback = translation.matched || translation.message === title || userFacing
-    ? translation.message
-    : "No se confirmó la operación. Actualiza los datos para comprobar el estado del cambio.";
-  const detail = redactDiagnosticText(input.description ?? fallback);
-  const description = detail === title ? undefined : detail;
-  const isCritical = input.severity !== "warning";
+  const effectiveSeverity = input.severity ?? (translation.matched ? translation.severity : "critical");
+  const eventId = captureOperationalError(error, {
+    phase: input.phase,
+    errorCode: report.errorCode,
+    severity: effectiveSeverity,
+    requestId: report.requestId,
+  });
+  if (eventId) report.sentryEventId = eventId;
+
+  const description = resolveErrorDescription(translation, title, input.description);
+  const fallbackDuration = effectiveSeverity === "warning" ? DURATION.errorWarning : DURATION.errorCritical;
   const id = toastId ?? input.dedupeKey ?? toastDedupeId("error", title, description);
 
-  return { title, options: {
+  return { title, severity: effectiveSeverity, options: {
     id,
     description,
-    duration: isCritical ? DURATION.errorCritical : DURATION.errorWarning,
+    duration: input.durationMs ?? fallbackDuration,
     closeButton: true,
     action: createElement(ErrorReportActions, { key: report.requestId, report,
       onDetails: () => { toast.dismiss(id); openErrorReport(report); }, extraAction: input.action }),
@@ -207,8 +228,8 @@ function errorToast(input: NotifyErrorInput, toastId?: string | number) {
 }
 
 export function notifyError(input: NotifyErrorInput): string | number {
-  const { title, options } = errorToast(input);
-  return input.severity === "warning" ? toast.warning(title, options) : toast.error(title, options);
+  const { title, severity, options } = errorToast(input);
+  return severity === "warning" ? toast.warning(title, options) : toast.error(title, options);
 }
 
 // ---------------------------------------------------------------------------

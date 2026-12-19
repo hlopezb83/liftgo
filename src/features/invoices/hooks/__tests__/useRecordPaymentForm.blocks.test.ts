@@ -1,15 +1,24 @@
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
+import { createSupabaseChainMock, type SupabaseMockResponse } from "@/test/helpers/supabaseChain";
 
 /**
  * Fase 2 de bloqueos explicables: el sobrepago (BL-11) se explica antes del
  * submit y, si el backend rechaza por una carrera, se muestra el mismo bloque
- * en vez de un toast técnico. No cambia el cálculo de saldo.
+ * en vez de un toast técnico. Además verifica que errores no catalogados
+ * emiten exactamente 1 toast (sin duplicar entre useEntityMutation y el form).
  */
-const createPaymentMutate = vi.fn();
 const notifyErrorMock = vi.fn();
+let insertResp: SupabaseMockResponse = { data: null, error: null };
 
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: createSupabaseChainMock({
+    tableResolvers: {
+      payments: () => insertResp,
+    },
+  }),
+}));
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: (...args: unknown[]) => notifyErrorMock(...args),
   notifySuccess: vi.fn(),
@@ -19,17 +28,6 @@ vi.mock("@/lib/ui/appFeedback", () => ({
   notifyAsync: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../usePayments", () => ({
-  useCreatePayment: () => ({
-    mutate: createPaymentMutate,
-    mutateAsync: vi.fn(),
-    isPending: false,
-    isError: false,
-    isSuccess: false,
-    error: null,
-    reset: vi.fn(),
-  }),
-}));
 vi.mock("../cfdi/usePaymentComplement", () => ({
   useStampPaymentComplement: () => ({
     mutate: vi.fn(),
@@ -60,7 +58,7 @@ function renderForm(balance = 1000) {
 
 describe("useRecordPaymentForm · bloqueos explicables", () => {
   beforeEach(() => {
-    createPaymentMutate.mockReset();
+    insertResp = { data: null, error: null };
     notifyErrorMock.mockReset();
   });
 
@@ -78,27 +76,29 @@ describe("useRecordPaymentForm · bloqueos explicables", () => {
     expect(result.current.amountBlock?.reason).toContain("1000.00");
   });
 
-  it("rechazo del backend por saldo se muestra como bloqueo, no como toast", async () => {
-    createPaymentMutate.mockImplementation((_vars, opts) => {
-      opts.onError(new Error("El monto excede el saldo pendiente de la factura"));
-    });
+  it("rechazo del backend por saldo se muestra como bloqueo, con 0 toasts", async () => {
+    insertResp = {
+      data: null,
+      error: new Error("El monto excede el saldo pendiente de la factura"),
+    };
     const { result } = renderForm(1000);
     await act(async () => {
       await result.current.handleSubmit();
     });
+    await waitFor(() => expect(result.current.amountBlock?.code).toBe("payment_exceeds_balance"));
     expect(notifyErrorMock).not.toHaveBeenCalled();
-    expect(result.current.amountBlock?.code).toBe("payment_exceeds_balance");
   });
 
-  it("errores no catalogados siguen usando el manejo actual", async () => {
-    createPaymentMutate.mockImplementation((_vars, opts) => {
-      opts.onError(new Error("network timeout"));
-    });
+  it("errores no catalogados emiten exactamente 1 toast (sin duplicado)", async () => {
+    insertResp = {
+      data: null,
+      error: new Error("network timeout"),
+    };
     const { result } = renderForm(1000);
     await act(async () => {
       await result.current.handleSubmit();
     });
-    expect(notifyErrorMock).toHaveBeenCalled();
+    await waitFor(() => expect(notifyErrorMock).toHaveBeenCalledTimes(1));
     expect(result.current.amountBlock).toBeNull();
   });
 });

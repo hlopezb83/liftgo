@@ -16,7 +16,12 @@ export function useProspectGuard() {
       create: "Solo usuarios administrativos pueden crear prospectos en Cerrado Ganado",
       save: "Solo usuarios administrativos pueden guardar prospectos en Cerrado Ganado",
     };
-    notifyError({ title: "Acceso restringido", description: descriptions[action], });
+    notifyError({
+      title: "Acceso restringido",
+      description: descriptions[action],
+      severity: "warning",
+      errorCode: "ROLE_FORBIDDEN",
+    });
     return false;
   };
 

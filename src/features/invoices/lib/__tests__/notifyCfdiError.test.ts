@@ -33,6 +33,7 @@ describe("notifyCfdiError", () => {
       description: expect.stringContaining("sello digital"),
       phase: "Timbrado",
       severity: "warning",
+      durationMs: 10_000,
       dedupeKey: "cfdi:FAC-0042:SAT-302",
       context: {
         codigoSat: "SAT-302",

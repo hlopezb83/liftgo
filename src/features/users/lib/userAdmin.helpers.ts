@@ -69,10 +69,18 @@ export async function finalizeInvitedUser(
     p_user_id: userId,
     p_organization_id: organizationId,
   });
-  if (discardErr) console.error("[invite-user] cleanup discard:", discardErr.message);
+  if (discardErr) {
+    console.error("[invite-user] cleanup discard:", discardErr.message);
+    const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+    captureServerError(discardErr, { source: "invite-user.cleanup.discard" });
+  }
   const { error: delErr } = await admin.auth.admin.deleteUser(userId);
-  if (delErr) console.error("[invite-user] cleanup deleteUser:", delErr.message);
-  throw new g.HttpError(500, "No se pudo completar la invitación");
+  if (delErr) {
+    console.error("[invite-user] cleanup deleteUser:", delErr.message);
+    const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+    captureServerError(delErr, { source: "invite-user.cleanup.deleteUser" });
+  }
+  throw new g.HttpError(500, "No se pudo completar la invitación", { cause: provisionErr });
 }
 
 /**
@@ -143,5 +151,6 @@ export async function assertNotLastActiveAdmin(
   throw new g.HttpError(
     500,
     "No se pudo verificar si hay otro administrador activo en esta empresa.",
+    { cause: error },
   );
 }

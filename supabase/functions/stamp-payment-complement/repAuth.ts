@@ -16,7 +16,7 @@ export async function requireRoleDI(
   deps: StampPaymentComplementDeps,
   roles: string[],
 ): Promise<
-  | { ok: true; userId: string; supabase: SupabaseLike }
+  | { ok: true; userId: string; role?: string; supabase: SupabaseLike }
   | { ok: false; status: number; message: string }
 > {
   const auth = await authenticateWithDeps({
@@ -28,5 +28,10 @@ export async function requireRoleDI(
     logTag: "[stamp-payment-complement]",
   });
   if (!auth.ok) return auth;
-  return { ok: true, userId: auth.userId, supabase: auth.supabase };
+  return {
+    ok: true,
+    userId: auth.userId,
+    role: auth.role ?? undefined,
+    supabase: auth.supabase,
+  };
 }

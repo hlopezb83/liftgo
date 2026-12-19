@@ -15,7 +15,7 @@ export function useQuotePdfDownload() {
       ]);
       await buildQuotePdf(data);
     } catch (err: unknown) {
-      notifyError({ error: err, message: "Error al descargar PDF" });
+      notifyError({ error: err, title: "Error al descargar PDF" });
     } finally {
       setLoading(false);
     }

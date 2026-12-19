@@ -12,13 +12,15 @@ import { InvoiceRecoveryError } from "./recoveredInvoice.ts";
 function queueWriteFailureResult(
   rowId: string,
   queueError: unknown,
+  diag?: { capture(error: unknown, status?: number, stage?: string): void },
 ): QueueResult {
-  return {
-    id: rowId,
-    status: queueError instanceof QueueMutationError
-      ? queueError.kind
-      : "queue_write_error",
-  };
+  const status = queueError instanceof QueueMutationError
+    ? queueError.kind
+    : "queue_write_error";
+  if (status === "queue_write_error") {
+    diag?.capture(queueError, 500, "retry_queue_write");
+  }
+  return { id: rowId, status };
 }
 
 export async function handleRowException(params: {
@@ -28,8 +30,9 @@ export async function handleRowException(params: {
   nextAttempts: number;
   nowIso: string;
   err: unknown;
+  diag?: { capture(error: unknown, status?: number, stage?: string): void };
 }): Promise<QueueResult> {
-  const { admin, lease, row, nextAttempts, nowIso, err } = params;
+  const { admin, lease, row, nextAttempts, nowIso, err, diag } = params;
 
   if (err instanceof FiscalRetryContextError) {
     try {
@@ -41,11 +44,14 @@ export async function handleRowException(params: {
       });
       return { id: row.id, status: err.code };
     } catch (queueError) {
-      return queueWriteFailureResult(row.id, queueError);
+      return queueWriteFailureResult(row.id, queueError, diag);
     }
   }
 
   if (err instanceof QueueMutationError) {
+    if (err.kind === "queue_write_error") {
+      diag?.capture(err, 500, "retry_queue_write");
+    }
     return { id: row.id, status: err.kind };
   }
 
@@ -60,7 +66,7 @@ export async function handleRowException(params: {
       });
       return { id: row.id, status: err.kind };
     } catch (queueError) {
-      return queueWriteFailureResult(row.id, queueError);
+      return queueWriteFailureResult(row.id, queueError, diag);
     }
   }
 
@@ -76,7 +82,10 @@ export async function handleRowException(params: {
         : nextRetryAt(nextAttempts).toISOString(),
     });
   } catch (queueError) {
-    return queueWriteFailureResult(row.id, queueError);
+    return queueWriteFailureResult(row.id, queueError, diag);
+  }
+  if (queueStatus === "exhausted") {
+    diag?.capture(err, 500, "retry_queue_exhausted");
   }
   return {
     id: row.id,

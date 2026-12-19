@@ -494,3 +494,53 @@ for (
     }
   });
 }
+
+Deno.test("refresh-cancellation: captura error 502 de Facturapi con identidad verificada", async () => {
+  const identities: Array<Record<string, unknown>> = [];
+  const captures: Array<{ status?: number; stage?: string }> = [];
+  const mock = installFacturapiMock({
+    "/invoices/fapi_e/status": () => new Response("err", { status: 500 }),
+  });
+  try {
+    const { deps } = makeDeps({
+      env: { FACTURAPI_TEST_KEY: "sk_test_fixture" },
+      service: {
+        selects: {
+          user_roles: { data: [{ role: "admin" }], error: null },
+          invoices: {
+            data: {
+              facturapi_invoice_id: "fapi_e",
+              facturapi_env: "test",
+              organization_id: ORG_ID,
+            },
+            error: null,
+          },
+          company_settings: {
+            data: { facturapi_mode: "test", organization_id: ORG_ID },
+            error: null,
+          },
+          billing_secrets: { data: null, error: null },
+        },
+      },
+    });
+    const res = await handleRefreshCancellation(
+      makeRequest({ invoice_id: INVOICE_ID }),
+      {
+        ...deps,
+        diagnostics: {
+          identify: (id) => identities.push({ ...id }),
+          capture: (_err, status, stage) => captures.push({ status, stage }),
+        },
+      },
+    );
+    await res.text();
+    assertEquals(res.status, 502);
+    assertEquals(identities, [
+      { userId: USER_ID, role: "admin" },
+      { userId: USER_ID, role: "admin", organizationId: ORG_ID },
+    ]);
+    assertEquals(captures, [{ status: 502, stage: "refresh_cancel_pac" }]);
+  } finally {
+    mock.restore();
+  }
+});

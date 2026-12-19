@@ -224,6 +224,9 @@ const lovableConfig = defineConfig({
             assets: "./dist/**",
             delete: true,
           },
+          errorHandler: (err) => {
+            console.warn("[sentry-vite-plugin]", err.message);
+          },
           telemetry: false,
         }),
     ].filter(Boolean) as import("vite").PluginOption[],

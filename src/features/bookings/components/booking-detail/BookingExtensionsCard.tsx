@@ -31,6 +31,7 @@ interface Props {
   extensions: Extension[];
   billingChecking?: boolean;
   billingError?: boolean;
+  billingErrorValue?: unknown;
   onRetryBilling?: () => void;
   /** Extensiones con liberación autorizada al cancelar su factura (pendiente del SAT). */
   releaseAuthorizedIds?: ReadonlySet<string>;
@@ -90,7 +91,7 @@ function billingView(ext: Extension) {
   return { invoiceId, pendingInvoiceId, isBilled, isPendingIssue, invoiceCancelled, releasableBookingId };
 }
 
-export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurringBilling, billingChecking = false, billingError = false, onRetryBilling }: Props) {
+export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurringBilling, billingChecking = false, billingError = false, billingErrorValue, onRetryBilling }: Props) {
   const navigate = useNavigateTransition();
   const location = useLocation();
   const canSeeFinancials = useHasFinancialAccess();
@@ -111,7 +112,7 @@ export function BookingExtensionsCard({ extensions, releaseAuthorizedIds, recurr
       </CardHeader>
       <CardContent className="space-y-2">
         {billingError && onRetryBilling ? (
-          <QueryErrorState bare entity="las extensiones de la reserva" isRetrying={billingChecking} onRetry={onRetryBilling} />
+          <QueryErrorState bare entity="las extensiones de la reserva" error={billingErrorValue} isRetrying={billingChecking} onRetry={onRetryBilling} />
         ) : billingChecking ? (
           <p role="status" className="text-sm text-muted-foreground">Cargando extensiones…</p>
         ) : null}

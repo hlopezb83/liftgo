@@ -84,7 +84,7 @@ export async function handleStampCfdi(
     if (!auth.ok) return json({ error: auth.message }, auth.status);
     diag.authenticated({
       userId: auth.userId,
-      role: auth.isServiceRole ? "service_role" : undefined,
+      role: auth.role ?? (auth.isServiceRole ? "service_role" : undefined),
     });
     const supabase = auth.supabase;
     supabaseRef = supabase;
@@ -161,6 +161,7 @@ export async function handleStampCfdi(
       onRecoveryReferenceSaved: () => {
         recoveryReferenceSaved = true;
       },
+      diag,
     });
     if (!pacExec.ok) return pacExec.response;
 
@@ -173,6 +174,7 @@ export async function handleStampCfdi(
       mode: fiscalCfg.mode,
       stamped: pacExec.stamped,
       json,
+      diag,
     });
   } catch (err) {
     diag.capture(

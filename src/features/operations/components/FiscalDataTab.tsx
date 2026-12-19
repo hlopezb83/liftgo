@@ -30,8 +30,8 @@ export function FiscalDataTab() {
   const { data: role, isLoading: isLoadingRole } = useUserRole();
   const isAdmin = role === "admin";
 
-  const { data: settings, isLoading, isError: settingsError, refetch: refetchSettings } = useCompanySettings();
-  const { data: secrets, isLoading: isLoadingSecrets, isError: secretsError, refetch: refetchSecrets } = useBillingSecrets();
+  const { data: settings, isLoading, isError: settingsError, error: settingsErrorValue, refetch: refetchSettings } = useCompanySettings();
+  const { data: secrets, isLoading: isLoadingSecrets, isError: secretsError, error: secretsErrorValue, refetch: refetchSecrets } = useBillingSecrets();
   const upsert = useUpsertCompanySettings();
   const upsertSecrets = useUpsertBillingSecrets();
   const form = useForm<FiscalDataValues>({
@@ -108,6 +108,7 @@ export function FiscalDataTab() {
       <QueryErrorState
         bare
         entity="los datos fiscales"
+        error={settingsErrorValue ?? secretsErrorValue}
         onRetry={() => { void refetchSettings(); void refetchSecrets(); }}
       />
     );

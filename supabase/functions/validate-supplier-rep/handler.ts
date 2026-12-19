@@ -119,6 +119,7 @@ async function persistValidatedRep(
     pdfPath: string | null;
     now: Date;
   },
+  diag?: ReturnType<typeof createRequestDiagnostics>,
 ): Promise<ValidationStep<void>> {
   const { error: updErr } = await supabase
     .from("supplier_payments")
@@ -142,6 +143,7 @@ async function persistValidatedRep(
         message: `El UUID ${params.repUuid} ya está registrado en otro pago`,
       };
     }
+    diag?.capture(updErr, 500, "supplier_rep_persist");
     console.error("[validate-supplier-rep] supplier_payments update:", updErr);
     return { ok: false, status: 500, message: "No se pudo guardar el pago" };
   }
@@ -158,6 +160,7 @@ async function persistValidatedRep(
       actor_id: params.userId,
     });
   } catch (e) {
+    diag?.capture(e, 500, "supplier_rep_persist");
     console.error("activity_feed insert failed:", e);
   }
   return { ok: true, value: undefined };
@@ -232,28 +235,36 @@ export async function handleValidateSupplierRep(
       );
     }
 
-    const uploadStep = await uploadRepArtifacts(supabase, {
-      organizationId: bill.organization_id,
-      billId: bill.id,
-      paymentId: payload.paymentId,
-      xmlText,
-      pdfBase64: payload.pdfBase64,
-    });
+    const uploadStep = await uploadRepArtifacts(
+      supabase,
+      {
+        organizationId: bill.organization_id,
+        billId: bill.id,
+        paymentId: payload.paymentId,
+        xmlText,
+        pdfBase64: payload.pdfBase64,
+      },
+      (err, stage) => diag.capture(err, 500, stage),
+    );
     if (!uploadStep.ok) {
       return jsonError(req, uploadStep.status, uploadStep.message);
     }
     const { xmlPath, pdfPath } = uploadStep.value;
 
-    const persistStep = await persistValidatedRep(supabase, {
-      organizationId,
-      userId,
-      paymentId: payload.paymentId,
-      billUuid: bill.cfdi_uuid ?? "",
-      repUuid,
-      xmlPath,
-      pdfPath,
-      now: deps.now?.() ?? new Date(),
-    });
+    const persistStep = await persistValidatedRep(
+      supabase,
+      {
+        organizationId,
+        userId,
+        paymentId: payload.paymentId,
+        billUuid: bill.cfdi_uuid ?? "",
+        repUuid,
+        xmlPath,
+        pdfPath,
+        now: deps.now?.() ?? new Date(),
+      },
+      diag,
+    );
     if (!persistStep.ok) {
       return jsonError(req, persistStep.status, persistStep.message);
     }

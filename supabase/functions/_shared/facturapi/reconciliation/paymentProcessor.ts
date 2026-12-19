@@ -130,8 +130,10 @@ async function archiveAndFinalizeRep(input: {
   provider: NonNullable<Awaited<ReturnType<typeof resolveProcessorDocument>>>;
   resolved: { facturapiId: string; repUuid: string };
   persist: (patch: Record<string, unknown>, op: string) => Promise<boolean>;
+  diag?: ProcessorContext["diag"];
 }) {
-  const { admin, results, p, paymentId, provider, resolved, persist } = input;
+  const { admin, results, p, paymentId, provider, resolved, persist, diag } =
+    input;
   try {
     const { xmlPath, pdfPath } = await downloadAndArchiveCfdiFiles({
       admin,
@@ -197,6 +199,7 @@ async function archiveAndFinalizeRep(input: {
       status: folioStatus ?? "rep_reconciled",
     });
   } catch (err) {
+    diag?.capture(err, 500, "reconcile_payment_error");
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[reconcile-stamping] REP unexpected", {
       payment_id: paymentId,
@@ -227,6 +230,9 @@ async function processSingleStuckPayment(
     .select("id")
     .maybeSingle();
   if (claimError || !claimedPayment) {
+    if (claimError) {
+      context.diag?.capture(claimError, 500, "reconcile_payment_error");
+    }
     results.push({
       invoice_id: paymentId,
       status: claimError ? "rep_persistence_error" : "claimed_by_other_run",
@@ -241,6 +247,7 @@ async function processSingleStuckPayment(
     paymentId,
     p.organization_id,
     claimedAt,
+    context.diag,
   );
   const provider = await resolveProcessorDocument(context, repIdentity(p));
   if (outOfBudget()) return "abort";
@@ -264,6 +271,7 @@ async function processSingleStuckPayment(
     provider,
     resolved,
     persist: persistRepState,
+    diag: context.diag,
   });
   return "continue";
 }

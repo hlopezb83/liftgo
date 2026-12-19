@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { defineEntityQueries } from "@/lib/query/defineEntityQueries";
 import { cashFlowProjectionKeys, reportKeys } from "@/lib/query/entityKeys";
+import type { BusinessBlock } from "@/lib/rules/businessBlocks";
 // FIX-R3-05: los reportes de ingresos/utilidad dependen de los pagos.
 import { invoiceKeys, paymentKeys } from "../lib/queryKeys";
 
@@ -50,7 +51,11 @@ export function usePayments(invoiceId: string | undefined) {
 // INSERT/UPDATE/DELETE de `payments` (con SELECT ... FOR UPDATE y misma
 // guarda cancelled/draft). Eliminado el SELECT→UPDATE cliente que
 // generaba una race entre dos sesiones y podía pisar el resultado del trigger.
-export function useCreatePayment() {
+export interface UseCreatePaymentOptions {
+  onBusinessBlock?: (block: BusinessBlock, error: Error) => void;
+}
+
+export function useCreatePayment(opts?: UseCreatePaymentOptions) {
   return useEntityMutation({
     mutationFn: async (payment: TablesInsert<"payments">) => {
       const { data, error } = await supabase
@@ -64,6 +69,9 @@ export function useCreatePayment() {
     // M-12: los pagos mueven la proyección de flujo de caja — invalidarla.
     invalidateKeys: [paymentKeys.all, invoiceKeys.all, DASHBOARD_FINANCIAL_KPIS_KEY, reportKeys.all, cashFlowProjectionKeys.all],
     errorTitle: "Error al registrar pago",
+    onBusinessBlock: opts?.onBusinessBlock
+      ? (block, error) => opts.onBusinessBlock?.(block, error)
+      : undefined,
   });
 }
 

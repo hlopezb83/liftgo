@@ -49,7 +49,7 @@ function AccountWorkspaceSection({
   const debouncedSearch = useDebouncedValue(search, 250);
   const {
     data: lines, totalCount, isLoading,
-    isError: isErrorLines, refetch: refetchLines,
+    isError: isErrorLines, error: errorLines, refetch: refetchLines,
   } = useBankStatementLines(account.id, {
     status,
     search: debouncedSearch,
@@ -60,6 +60,7 @@ function AccountWorkspaceSection({
     data: kpis,
     isLoading: isLoadingKpis,
     isError: isErrorKpis,
+    error: errorKpis,
     refetch: refetchKpis,
   } = useBankReconciliationKpis(account.id);
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -68,6 +69,7 @@ function AccountWorkspaceSection({
     return (
       <QueryErrorState
         entity="la conciliación bancaria"
+        error={errorLines ?? errorKpis}
         onRetry={() => {
           void refetchLines();
           void refetchKpis();
@@ -107,6 +109,7 @@ interface AccountsViewProps {
   accounts: BankAccount[] | undefined;
   isLoadingAccounts: boolean;
   isErrorAccounts: boolean;
+  accountsError?: unknown;
   refetchAccounts: () => Promise<unknown>;
   account: BankAccount | null;
   canWrite: boolean;
@@ -119,6 +122,7 @@ function AccountsReconciliationView({
   accounts,
   isLoadingAccounts,
   isErrorAccounts,
+  accountsError,
   refetchAccounts,
   account,
   canWrite,
@@ -128,7 +132,7 @@ function AccountsReconciliationView({
 }: AccountsViewProps) {
   // A4-03: control bancario — nunca KPIs en 0 ante error de red.
   if (isErrorAccounts) {
-    return <QueryErrorState entity="las cuentas bancarias" onRetry={() => { void refetchAccounts(); }} />;
+    return <QueryErrorState entity="las cuentas bancarias" error={accountsError} onRetry={() => { void refetchAccounts(); }} />;
   }
 
   if (isLoadingAccounts) {
@@ -189,6 +193,7 @@ export default function BankReconciliationPage() {
     data: accounts,
     isLoading: isLoadingAccounts,
     isError: isErrorAccounts,
+    error: accountsError,
     refetch: refetchAccounts,
   } = useBankAccounts();
 
@@ -227,6 +232,7 @@ export default function BankReconciliationPage() {
             accounts={accounts}
             isLoadingAccounts={isLoadingAccounts}
             isErrorAccounts={isErrorAccounts}
+            accountsError={accountsError}
             refetchAccounts={refetchAccounts}
             account={account}
             canWrite={canWrite}

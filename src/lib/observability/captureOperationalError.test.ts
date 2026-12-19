@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { captureOperationalError } from "./captureOperationalError";
+import { captureOperationalError, markOperationalErrorSuppressed } from "./captureOperationalError";
 
 const sdk = vi.hoisted(() => ({ getClient: vi.fn(), withScope: vi.fn(), captureException: vi.fn(), setTag: vi.fn(), setContext: vi.fn() }));
 vi.mock("./sentry", () => ({ Sentry: sdk }));
@@ -36,5 +36,28 @@ describe("clasificación conservadora de permisos operativos", () => {
     expect(incident.message).toBe("Database privilege denied for table");
     const serialized = JSON.stringify({ message: incident.message, stack: incident.stack, context: sdk.setContext.mock.calls });
     for (const secret of ["private-secret", "audit@example.com", "opaque", "private-business-row", "private-customer"]) expect(serialized).not.toContain(secret);
+  });
+
+  it("etiqueta request_id y devuelve el eventId de Sentry", () => {
+    sdk.captureException.mockReturnValueOnce("evt-123");
+    const eventId = captureOperationalError(new Error("boom"), {
+      phase: "mutation",
+      errorCode: "INTERNAL_ERROR",
+      requestId: "req-456",
+    });
+    expect(eventId).toBe("evt-123");
+    expect(sdk.setTag).toHaveBeenCalledWith("request_id", "req-456");
+  });
+
+  it("markOperationalErrorSuppressed y severity=warning evitan recapturas posteriores", () => {
+    const suppressed = new Error("handled locally");
+    markOperationalErrorSuppressed(suppressed);
+    expect(captureOperationalError(suppressed, { phase: "mutation", errorCode: "INTERNAL_ERROR" })).toBeUndefined();
+    expect(sdk.captureException).not.toHaveBeenCalled();
+
+    const warned = new Error("expected warning");
+    expect(captureOperationalError(warned, { phase: "mutation", errorCode: "INTERNAL_ERROR", severity: "warning" })).toBeUndefined();
+    expect(captureOperationalError(warned, { phase: "mutation", errorCode: "INTERNAL_ERROR" })).toBeUndefined();
+    expect(sdk.captureException).not.toHaveBeenCalled();
   });
 });

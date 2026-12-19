@@ -21,8 +21,8 @@ describe("formatStoredCfdiError", () => {
     expect(out).not.toMatch(/\{"code"/);
   });
 
-  it("JSON sin errors[] pero con code CFDI40147", () => {
-    const raw = JSON.stringify({ code: "CFDI40147", message: "nombre inválido" });
+  it("JSON sin errors[] pero con code CFDI40145", () => {
+    const raw = JSON.stringify({ code: "CFDI40145", message: "nombre inválido" });
     expect(formatStoredCfdiError(raw)).toMatch(/razón social/i);
   });
 

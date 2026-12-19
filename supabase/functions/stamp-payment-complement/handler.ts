@@ -33,7 +33,7 @@ export async function handleStampPaymentComplement(
   try {
     const auth = await requireRoleDI(req, deps, ["admin", "administrativo"]);
     if (!auth.ok) return jsonError(req, auth.status, auth.message);
-    diag.authenticated({ userId: auth.userId });
+    diag.authenticated({ userId: auth.userId, role: auth.role });
     const supabase = auth.supabase;
 
     const { payment_id } = await req.json().catch(() => ({}));
@@ -60,6 +60,11 @@ export async function handleStampPaymentComplement(
         mode: prepared.data.mode,
       }))
     ) {
+      diag.capture(
+        new Error("Failed to pin REP environment"),
+        503,
+        "stamp_rep_persist",
+      );
       return jsonError(
         req,
         503,
@@ -72,6 +77,7 @@ export async function handleStampPaymentComplement(
       supabase,
       ctx: prepared.data,
       payload: built.payload,
+      diag,
     });
   } catch (err) {
     diag.capture(err, 500, "stamp_rep_unhandled");

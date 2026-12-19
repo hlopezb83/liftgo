@@ -3,6 +3,7 @@ import { notifyError, notifyValidation } from "@/lib/ui/appFeedback";
 import { backfillStampSnapshot } from "../../lib/backfillStampSnapshot";
 import { getMissingStampFields, type InvoiceForStamping } from "../../lib/cfdiPrechecks";
 import { classifyFacturapiError, type FacturapiErrorKind } from "../../lib/facturapiErrors";
+import { isPacPending } from "../../lib/pacPending";
 import { useStampCfdi } from "../cfdi/useStampCfdi";
 
 // R10 Bloque 8.4: errores benignos ("already stamped", "in progress") ya se
@@ -61,6 +62,7 @@ export function useStampInvoiceFlow(refetch: () => void) {
       if (hydrated !== invoice) refetch();
       stampCfdi.mutate(invoice.id, {
         onError: (err) => {
+          if (isPacPending(err) || (err as { code?: unknown }).code === "STAMP_RECOVERY_REQUIRED") return;
           const raw = err instanceof Error ? err.message : String(err);
           if (isBenignStampError(raw)) return; // toast info ya cubierto
           const classified = classifyFacturapiError(raw);

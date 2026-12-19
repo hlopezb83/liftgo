@@ -73,6 +73,7 @@ export function useMaintenancePolicyOptions(today: string, editId: string | null
     isReady,
     isLoading,
     isError,
+    error: queries.map((query) => query.error).find(Boolean),
     refetch: () => Promise.all(queries.map((query) => query.refetch())),
   };
 }

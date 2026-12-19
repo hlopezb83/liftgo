@@ -161,11 +161,11 @@ function renderPaymentSection(args: PaymentSectionArgs) {
   return <ForeignCurrencyNotice moneda={args.moneda} balanceLabel={args.balanceLabel} />;
 }
 
-export function PaymentQueryError({ onRetry }: { onRetry: () => void }) {
+export function PaymentQueryError({ onRetry, error }: { onRetry: () => void; error?: unknown }) {
   return (
     <PageContainer maxWidth="wide">
       <PageHeader title="Pagar factura" />
-      <QueryErrorState entity="la información de pago" onRetry={onRetry} />
+      <QueryErrorState entity="la información de pago" error={error} onRetry={onRetry} />
     </PageContainer>
   );
 }

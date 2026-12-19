@@ -70,7 +70,7 @@ const LEADERBOARD_COLUMNS: ColumnDef<LeaderboardRow>[] = [
 ];
 
 function LeaderboardTable({ period }: { period: LeaderboardPeriod }) {
-  const { data, isLoading, isError, refetch } = useLeaderboard(period);
+  const { data, isLoading, isError, error, refetch } = useLeaderboard(period);
 
   const table = useLiftgoTable<LeaderboardRow>({
     data: data ?? EMPTY_LEADERBOARD,
@@ -80,7 +80,7 @@ function LeaderboardTable({ period }: { period: LeaderboardPeriod }) {
   });
 
   return isError ? (
-    <QueryErrorState entity="la tabla de honor" onRetry={() => { void refetch(); }} bare />
+    <QueryErrorState entity="la tabla de honor" error={error} onRetry={() => { void refetch(); }} bare />
   ) : (
     <DataTableV2
       table={table}

@@ -39,6 +39,36 @@ export interface InviteCustomerResult {
 type Guards = typeof import("@/lib/server/adminGuards.server");
 type Admin = Awaited<ReturnType<Guards["requireRole"]>>["admin"];
 
+function classifyCreateUserStatus(error: { status?: number } | null): 400 | 500 {
+  if (!error) return 500;
+  return typeof error.status === "number" && error.status >= 500 ? 500 : 400;
+}
+
+async function throwCreatePortalUserError(
+  g: Guards,
+  error: { message?: string; status?: number } | null,
+): Promise<never> {
+  console.error("[invite-customer] createUser:", error);
+  if (/already|registered|exists/i.test(error?.message ?? "")) {
+    throw new g.HttpError(409, "Ya existe un usuario con ese correo");
+  }
+  const status = classifyCreateUserStatus(error);
+  const isKnownClientStatus =
+    typeof error?.status === "number" && error.status >= 400 && error.status < 500;
+  if (!isKnownClientStatus) {
+    const { captureServerError } = await import("@/lib/observability/serverSentry.server");
+    captureServerError(error ?? new Error("createUser returned no user"), {
+      source: "invite-customer.createUser",
+      status,
+    });
+  }
+  throw new g.HttpError(
+    status,
+    "No se pudo procesar la solicitud",
+    status >= 500 && error ? { cause: error } : undefined,
+  );
+}
+
 async function createPortalUser(
   g: Guards,
   admin: Admin,
@@ -59,15 +89,7 @@ async function createPortalUser(
   });
 
   if (error || !newUser?.user) {
-    const msg = error?.message || "";
-    const status = /already|registered|exists/i.test(msg) ? 409 : 400;
-    console.error("[invite-customer] createUser:", error);
-    throw new g.HttpError(
-      status,
-      status === 409
-        ? "Ya existe un usuario con ese correo"
-        : "No se pudo procesar la solicitud",
-    );
+    return throwCreatePortalUserError(g, error);
   }
   return newUser.user.id;
 }

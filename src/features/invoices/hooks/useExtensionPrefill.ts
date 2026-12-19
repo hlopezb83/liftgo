@@ -146,7 +146,11 @@ export function useExtensionPrefill({
 
     if (ext.invoice_id) {
       prefilledRef.current = true;
-      notifyError({ title: "Esta extensión ya fue facturada" });
+      notifyError({
+        title: "Esta extensión ya fue facturada",
+        severity: "warning",
+        errorCode: "VALIDATION_FAILED",
+      });
       return;
     }
 

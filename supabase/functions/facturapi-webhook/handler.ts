@@ -32,6 +32,8 @@ export interface WebhookDependencies {
     token: string,
     status: "processed" | "failed",
   ) => Promise<void>;
+  capture?: (error: unknown, status?: number, stage?: string) => void;
+  suppressStatusCapture?: () => void;
 }
 
 class PayloadTooLarge extends Error {}
@@ -166,6 +168,7 @@ async function processVerifiedEvent(
   const claim = await deps.claim(event, binding);
   if (claim === "processed") return answer(200, "DUPLICATE");
   if (claim === "busy") {
+    deps.suppressStatusCapture?.();
     return answer(503, "EVENT_BUSY", { "Retry-After": "15" });
   }
   try {
@@ -201,7 +204,8 @@ export async function handleFacturapiWebhook(
     );
     if (!binding) return answer(401, "INVALID_SIGNATURE");
     return await processVerifiedEvent(deps, binding, input.envelope);
-  } catch {
+  } catch (err) {
+    deps.capture?.(err, 503, "facturapi_webhook_processing");
     return answer(503, "RETRY_EVENT", { "Retry-After": "15" });
   }
 }

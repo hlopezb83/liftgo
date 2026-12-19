@@ -49,10 +49,13 @@ const STALE_PROCESSING_MIN = 15;
 const QUEUE_COLUMNS =
   "id, organization_id, updated_at, operation, invoice_id, attempts, max_attempts, payload, status, deferrals, last_error";
 
+type RequestDiag = ReturnType<typeof createRequestDiagnostics>;
+
 async function fetchQueueBatch(
   admin: AdminClient,
   nowIso: string,
   staleCutoff: string,
+  diag: RequestDiag,
 ): Promise<{ ok: true; queue: QueueRow[] } | { ok: false }> {
   const [
     { data: pendingRows, error },
@@ -80,6 +83,7 @@ async function fetchQueueBatch(
   }
 
   if (staleErr) {
+    diag.capture(staleErr, 500, "retry_queue_stale_release");
     console.error(
       "[process-cfdi-retry-queue] stale processing fetch failed",
       staleErr,
@@ -204,19 +208,22 @@ async function processQueueRow(params: {
   projectRef: string;
   envGet: (key: string) => string | undefined;
   deps: HandleRequestDeps;
+  diag: RequestDiag;
 }): Promise<QueueResult> {
-  const { admin, row, nowIso, serviceKey, projectRef, envGet, deps } = params;
+  const { admin, row, nowIso, serviceKey, projectRef, envGet, deps, diag } =
+    params;
   let lease: QueueLease | null;
   try {
     lease = await claimQueueLease(admin, row, nowIso);
-  } catch {
+  } catch (err) {
+    diag.capture(err, 500, "retry_queue_claim");
     return { id: row.id, status: "claim_error" };
   }
   if (!lease) return { id: row.id, status: "claim_skipped" };
 
   const nextAttempts = row.attempts + 1;
   try {
-    return await executeOwnedRow({
+    const result = await executeOwnedRow({
       admin,
       lease,
       row,
@@ -228,6 +235,14 @@ async function processQueueRow(params: {
       envGet,
       deps,
     });
+    if (result.status === "exhausted") {
+      diag.capture(
+        new Error("Retry queue row exhausted"),
+        500,
+        "retry_queue_exhausted",
+      );
+    }
+    return result;
   } catch (err) {
     return await handleRowException({
       admin,
@@ -236,6 +251,7 @@ async function processQueueRow(params: {
       nextAttempts,
       nowIso,
       err,
+      diag,
     });
   }
 }
@@ -266,7 +282,7 @@ export async function handleRequest(
   const nowIso = new Date().toISOString();
   const staleCutoff = new Date(Date.now() - STALE_PROCESSING_MIN * 60_000)
     .toISOString();
-  const batch = await fetchQueueBatch(admin, nowIso, staleCutoff);
+  const batch = await fetchQueueBatch(admin, nowIso, staleCutoff, diag);
   if (!batch.ok) {
     diag.capture(new Error("Queue fetch failed"), 500, "retry_queue_fetch");
     return json({ error: "Queue fetch failed" }, 500);
@@ -287,6 +303,7 @@ export async function handleRequest(
       projectRef: envCfg.projectRef,
       envGet,
       deps,
+      diag,
     };
     results.push(
       await diag.withJob(

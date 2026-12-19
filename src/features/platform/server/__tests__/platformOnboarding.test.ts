@@ -1,3 +1,8 @@
+const mockCaptureServerError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/observability/serverSentry.server", () => ({
+  captureServerError: mockCaptureServerError,
+}));
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminClient } from "@/lib/server/guards/httpError";
 import {
@@ -206,6 +211,14 @@ describe("alta durable de plataforma", () => {
     expect(console.error).not.toHaveBeenCalledWith(
       expect.stringContaining("secret"),
     );
+    const linkErr = { message: "auth unavailable", status: 500 };
+    link.mockResolvedValue({ data: { user: null, properties: null }, error: linkErr });
+    mockCaptureServerError.mockClear();
+    expect(await runPlatformOnboarding(admin, actor, job)).toMatchObject({
+      success: true,
+      recovery_link: null,
+    });
+    expect(mockCaptureServerError).toHaveBeenCalledWith(linkErr, { source: "platform-onboarding.generateLink" });
   });
   it("proyecta datos públicos y rechaza estados malformados", () => {
     expect(

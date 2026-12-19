@@ -84,6 +84,7 @@ export default function PortalInvoiceDetail() {
     showPay,
     isLoading,
     isError,
+    error,
     refetchAll,
   } = usePortalInvoiceDetailData(id);
 
@@ -111,7 +112,7 @@ export default function PortalInvoiceDetail() {
   if (isError) {
     return (
       <PageContainer maxWidth="wide">
-        <QueryErrorState entity="la factura" onRetry={refetchAll} />
+        <QueryErrorState entity="la factura" error={error} onRetry={refetchAll} />
       </PageContainer>
     );
   }

@@ -26,11 +26,13 @@ interface QuoteDetailProps {
 function QuoteDetailFallback({
   isLoading,
   isError,
+  error,
   onRetry,
   onBack,
 }: {
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   onRetry: () => void;
   onBack: () => void;
 }) {
@@ -40,7 +42,7 @@ function QuoteDetailFallback({
   if (isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="la cotización" onRetry={onRetry} />
+        <QueryErrorState entity="la cotización" error={error} onRetry={onRetry} />
       </PageContainer>
     );
   }
@@ -66,7 +68,7 @@ export default function QuoteDetail({ LegacyReview }: QuoteDetailProps) {
     quote, isLoading, lineItems, customerMatch, quoteType, isSale,
     alreadyConverted, linkedBookingId, alreadyInvoiced, draftInvoiceId, isConverting,
     setStatus, handleDelete, handleConvertClick,
-    isError, refetchQuote,
+    isError, error, refetchQuote,
   } = logic;
 
   const assignmentStatus = useQuoteSaleAssignmentStatus(isSale ? quote?.id : undefined, lineItems);
@@ -76,6 +78,7 @@ export default function QuoteDetail({ LegacyReview }: QuoteDetailProps) {
       <QuoteDetailFallback
         isLoading={isLoading}
         isError={isError}
+        error={error}
         onRetry={() => { void refetchQuote(); }}
         onBack={() => navigate("/quotes")}
       />

@@ -142,7 +142,7 @@ export function useMonthlyData({ startDate, endDate, accountingBasis }: Props) {
   const startStr = toYMD(startDate);
   const endStr = toYMD(endDate);
 
-  const { data: rpc, isError, isFetching, isPending, dataUpdatedAt, refetch } = useQuery(
+  const { data: rpc, isError, error, isFetching, isPending, dataUpdatedAt, refetch } = useQuery(
     incomeStatementQueries.list({ startStr, endStr, accountingBasis }),
   );
 
@@ -152,7 +152,7 @@ export function useMonthlyData({ startDate, endDate, accountingBasis }: Props) {
   const fxMissingCount = (["invoices", "supplier_bills", "payments"] as const)
     .reduce((sum, source) => sum + Number(rpc?.fx_missing?.[source] ?? 0), 0);
 
-  return { data, rentedWithoutCost, soldWithoutCost, fxMissingCount, isError, isFetching, isPending, dataUpdatedAt, refetch };
+  return { data, rentedWithoutCost, soldWithoutCost, fxMissingCount, isError, error, isFetching, isPending, dataUpdatedAt, refetch };
 
 }
 

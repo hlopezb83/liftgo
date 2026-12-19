@@ -205,13 +205,14 @@ export default function PortalStatement() {
   const navigate = useNavigateTransition();
   const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const { page, onlyBalance } = parsePortalStatementSearch(rawSearch);
-  const { data: customer, isLoading: cl, isError: ce, refetch: rc } = usePortalCustomer();
-  const { data: invoicePage, isLoading: il, isError: ie, refetch: ri } =
+  const { data: customer, isLoading: cl, isError: ce, error: cErr, refetch: rc } = usePortalCustomer();
+  const { data: invoicePage, isLoading: il, isError: ie, error: iErr, refetch: ri } =
     usePortalInvoicesPage(page, PAGE_SIZE, onlyBalance);
   const {
     data: summary,
     isLoading: sl,
     isError: se,
+    error: sErr,
     refetch: rs,
   } = useCustomerSummary(customer?.id);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -244,6 +245,7 @@ export default function PortalStatement() {
         <PageHeader title="Estado de Cuenta" />
         <QueryErrorState
           entity="tu estado de cuenta"
+          error={cErr ?? iErr ?? sErr}
           onRetry={() => {
             void rc();
             void ri();

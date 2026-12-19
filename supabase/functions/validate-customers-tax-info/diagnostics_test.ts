@@ -93,3 +93,24 @@ Deno.test("cartera diagnóstico: error de guardado entrega objeto original y con
   assertStrictEquals(f.captures[0].error, error);
   assertEquals(f.captures[0].status, 500);
 });
+
+Deno.test("cartera diagnóstico: cada cliente corre dentro de withJob con actor/rol/org", async () => {
+  const f = taxDiagnosticsFixture();
+  const jobs: Array<Record<string, unknown>> = [];
+  const response = await handleValidateCustomers(taxRequest(), {
+    ...f.deps,
+    diagnostics: {
+      ...f.diagnostics,
+      withJob: (identity, work) => {
+        jobs.push({ ...identity });
+        return Promise.resolve().then(work);
+      },
+    },
+  });
+  assertEquals(response.status, 200);
+  assertEquals(jobs, [{
+    organizationId: ORG_A,
+    userId: ACTOR,
+    role: "administrativo",
+  }]);
+});

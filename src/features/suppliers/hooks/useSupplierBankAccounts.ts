@@ -40,12 +40,12 @@ function errorCode(error: unknown): string | undefined {
  * Mensaje claro ante conflictos inesperados del índice único de cuenta primaria.
  * La función de base de datos serializa los cambios normales por proveedor.
  */
-function bankAccountMutationErrorMessage(error: Error): string {
+function bankAccountMutationErrorMessage(error: Error): string | undefined {
   const message = error.message ?? "";
   if (errorCode(error) === "23505" && new RegExp(PRIMARY_UNIQUE_INDEX, "i").test(message)) {
     return "Ya existe una cuenta primaria para este proveedor. Actualiza la lista y desmarca la primaria actual antes de continuar.";
   }
-  return message;
+  return undefined;
 }
 
 export function maskClabe(clabe: string | null): string {

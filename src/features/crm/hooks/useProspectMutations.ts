@@ -51,6 +51,7 @@ export function useUpdateProspect() {
       return data;
     },
     invalidateKeys: [prospectKeys.all],
+    successMsg: "Prospecto actualizado",
     errorTitle: "Error al actualizar prospecto",
   });
 }

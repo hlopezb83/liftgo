@@ -14,6 +14,7 @@ export function useQuoteDetailLogic(id: string | undefined) {
     quote: data.quote,
     isLoading: data.isLoading,
     isError: data.isError,
+    error: data.error,
     refetchQuote: data.refetchQuote,
     lineItems: data.lineItems,
     customerMatch: data.customerMatch,

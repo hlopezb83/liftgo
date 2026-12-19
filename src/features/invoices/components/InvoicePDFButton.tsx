@@ -26,7 +26,7 @@ export function InvoicePDFButton({ invoiceId, mode, invoiceNumber }: InvoicePDFB
     try {
       await downloadCfdiBlob({ invoice_id: invoiceId }, "pdf", `${invoiceNumber || invoiceId}.pdf`);
     } catch (err: unknown) {
-      notifyError({ error: err, message: "Error al descargar PDF SAT" });
+      notifyError({ error: err, title: "Error al descargar PDF SAT" });
     } finally {
       setSatLoading(false);
     }

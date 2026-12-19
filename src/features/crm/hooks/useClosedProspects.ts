@@ -21,7 +21,7 @@ function filterProspectRows(rows: Prospect[], rawSearch: string): Prospect[] {
  * pre-cargados del prospecto ganado.
  */
 export function useClosedProspects() {
-  const { data: metrics, isLoading, isError, refetch } = useCRMMetrics();
+  const { data: metrics, isLoading, isError, error, refetch } = useCRMMetrics();
   const navigate = useNavigateTransition();
   const [search, setSearch] = useState("");
 
@@ -47,6 +47,7 @@ export function useClosedProspects() {
     metrics,
     isLoading,
     isError,
+    error,
     refetch,
     search,
     setSearch,

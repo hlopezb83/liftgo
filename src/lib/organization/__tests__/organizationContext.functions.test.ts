@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   resolveOrganizationContext: vi.fn(),
   captureServerError: vi.fn(),
+  setVerifiedServerIdentity: vi.fn(),
   serverSentryLoaded: false,
   resolveOrgLoaded: false,
 }));
@@ -28,6 +29,7 @@ vi.mock("@/lib/observability/serverSentry.server", () => {
   state.serverSentryLoaded = true;
   return {
     captureServerError: state.captureServerError,
+    setVerifiedServerIdentity: state.setVerifiedServerIdentity,
   };
 });
 
@@ -108,6 +110,11 @@ describe("organizationContext.functions", () => {
       CONTEXT.userId,
     );
     expect(payload).toEqual({ context: resolved, errorCode: null });
+    expect(state.setVerifiedServerIdentity).toHaveBeenCalledWith({
+      userId: CONTEXT.userId,
+      organizationId: "org-1",
+      workspace: "organization",
+    });
   });
 
   it("captures errors and returns OrganizationContextError code", async () => {

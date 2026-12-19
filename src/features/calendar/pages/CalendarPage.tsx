@@ -53,6 +53,7 @@ export default function CalendarPage() {
     data: rangeBookingsRaw = [],
     isLoading: bLoading,
     isError: bError,
+    error: bErrorValue,
     isFetching: bFetching,
     refetch: bRefetch,
   } = useBookingsRange(rangeStart, rangeEnd);
@@ -60,12 +61,13 @@ export default function CalendarPage() {
     data: currentBookings = [],
     isLoading: currentBookingsLoading,
     isError: currentBookingsError,
+    error: currentBookingsErrorValue,
     isFetching: currentBookingsFetching,
     refetch: currentBookingsRefetch,
   } = useBookingsRange(todayYmd, currentBookingsEnd);
   const {
     forkliftMap, forklifts, isLoading: fLoading,
-    isError: fError, isFetching: fFetching, refetch: fRefetch,
+    isError: fError, error: fErrorValue, isFetching: fFetching, refetch: fRefetch,
   } = useForkliftMap();
 
   const bookingsTruncated = rangeBookingsRaw.length > BOOKINGS_RANGE_LIMIT;
@@ -80,6 +82,7 @@ export default function CalendarPage() {
     data: maintenanceWindows = [],
     isLoading: mLoading,
     isError: mError,
+    error: mErrorValue,
     isFetching: mFetching,
     refetch: mRefetch,
   } = useMaintenanceWindows(rangeStart, rangeEnd);
@@ -156,6 +159,7 @@ export default function CalendarPage() {
       {hasQueryError && (
         <QueryErrorState
           entity="el calendario"
+          error={[bErrorValue, currentBookingsErrorValue, fErrorValue, mErrorValue].find(Boolean)}
           onRetry={() => { void bRefetch(); void currentBookingsRefetch(); void fRefetch(); void mRefetch(); }}
           isRetrying={[bFetching, currentBookingsFetching, fFetching, mFetching].some(Boolean)}
         />

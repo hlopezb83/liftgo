@@ -1,6 +1,10 @@
 // Pure handler for refresh-cancellation-status, deps-injected for testability.
 import { authenticateWithDeps } from "../_shared/authWithDeps.ts";
 import { handleCors } from "../_shared/cors.ts";
+import {
+  createRequestDiagnostics,
+  type EdgeDiagnostics,
+} from "../_shared/edgeDiagnostics.ts";
 import { loadDocumentRetryFacturapiConfig } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonError, jsonResponse } from "../_shared/http.ts";
 import { resolveDocumentOrganization } from "../_shared/orgContext.ts";
@@ -17,6 +21,7 @@ export interface RefreshCancellationDeps {
   createCallerClient: (authHeader: string) => SupabaseLike;
   createServiceClient: () => SupabaseLike;
   env: (key: string) => string | undefined;
+  diagnostics?: EdgeDiagnostics;
 }
 
 async function resolveCancellationConfig(
@@ -114,6 +119,7 @@ export async function handleRefreshCancellation(
   if (corsRes) return corsRes;
   const json = (body: unknown, status: number) =>
     jsonResponse(req, body, { status });
+  const diag = createRequestDiagnostics(deps.diagnostics);
 
   try {
     const auth = await authenticateWithDeps({
@@ -122,8 +128,18 @@ export async function handleRefreshCancellation(
       createServiceClient: () => deps.createServiceClient(),
       allowedRoles: ["admin", "administrativo"],
       logTag: "[refresh-cancellation-status]",
+      onAuthenticated: diag.authenticated,
     });
-    if (!auth.ok) return json({ error: auth.message }, auth.status);
+    if (!auth.ok) {
+      if (auth.status >= 500) {
+        diag.capture(
+          new Error("Refresh cancellation auth failed"),
+          auth.status,
+          "refresh_cancel_auth",
+        );
+      }
+      return json({ error: auth.message }, auth.status);
+    }
     const supabase = auth.supabase;
 
     const body = await req.json().catch(() => ({}));
@@ -145,13 +161,32 @@ export async function handleRefreshCancellation(
       target,
       body,
     );
-    if (!resolved.ok) return json(resolved.body, resolved.status);
+    if (!resolved.ok) {
+      if (resolved.status >= 500) {
+        diag.capture(
+          new Error("Refresh cancellation config failed"),
+          resolved.status,
+          "refresh_cancel_config",
+        );
+      }
+      return json(resolved.body, resolved.status);
+    }
+    diag.organization(resolved.organizationId);
 
     const pacOutcome = await fetchFacturapiCancellation(
       resolved.apiKey,
       resolved.facturapiId,
     );
-    if (!pacOutcome.ok) return json(pacOutcome.body, pacOutcome.status);
+    if (!pacOutcome.ok) {
+      if (pacOutcome.status >= 500) {
+        diag.capture(
+          new Error("Refresh cancellation PAC failed"),
+          pacOutcome.status,
+          "refresh_cancel_pac",
+        );
+      }
+      return json(pacOutcome.body, pacOutcome.status);
+    }
 
     const { statusColumn, observed, prior, satStatus } =
       resolveNextCancellationStatus(resolved.inv, target, pacOutcome.data);
@@ -168,8 +203,16 @@ export async function handleRefreshCancellation(
       observed,
       satStatus,
     });
+    if (persisted.status >= 500) {
+      diag.capture(
+        new Error("Refresh cancellation persist failed"),
+        persisted.status,
+        "refresh_cancel_persist",
+      );
+    }
     return json(persisted.body, persisted.status);
-  } catch (_err) {
+  } catch (err) {
+    diag.capture(err, 500, "refresh_cancel_unhandled");
     return jsonError(req, 500, "Internal server error");
   }
 }

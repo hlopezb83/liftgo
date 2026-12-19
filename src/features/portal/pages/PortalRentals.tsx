@@ -53,7 +53,7 @@ const PORTAL_RENTAL_COLUMNS: ColumnDef<Booking>[] = [
 
 export default function PortalRentals() {
   const [page, setPage] = useState(1);
-  const { data: result, isLoading, isError, refetch } = usePortalBookingsPage(page, PAGE_SIZE);
+  const { data: result, isLoading, isError, error, refetch } = usePortalBookingsPage(page, PAGE_SIZE);
   const bookings = result?.rows ?? EMPTY_BOOKINGS;
   const totalPages = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE));
   const isMobile = useIsMobile();
@@ -80,7 +80,7 @@ export default function PortalRentals() {
     return (
       <PageContainer maxWidth="wide">
         <PageHeader title="Mis Rentas" />
-        <QueryErrorState entity="tus rentas" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="tus rentas" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

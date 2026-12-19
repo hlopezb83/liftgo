@@ -22,6 +22,7 @@ export function MaintenancePoliciesTab() {
     policies,
     isLoading,
     isError,
+    error,
     refetch,
     options,
     open,
@@ -80,7 +81,7 @@ export function MaintenancePoliciesTab() {
       </div>
 
       {isError ? (
-        <QueryErrorState bare entity="las pólizas de mantenimiento" onRetry={() => { void refetch(); }} />
+        <QueryErrorState bare entity="las pólizas de mantenimiento" error={error} onRetry={() => { void refetch(); }} />
       ) : isLoading ? (
         <Card><CardContent className="py-14 text-center text-sm text-muted-foreground">Cargando…</CardContent></Card>
       ) : isMobile ? (
@@ -113,6 +114,7 @@ export function MaintenancePoliciesTab() {
         availableForklifts={isLoading || isError ? undefined : options.data}
         optionsLoading={options.isLoading || isLoading}
         optionsError={options.isError || isError}
+        optionsErrorValue={options.error ?? error}
         optionsLimitMessage={options.limitMessage}
         onRetryOptions={() => { void options.refetch(); void refetch(); }}
         canSave={canSave}

@@ -31,13 +31,26 @@ export const getOrganizationContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<OrganizationContextPayload> => {
     try {
-      const { resolveOrganizationContext } = await import(
-        "@/lib/organization/resolveOrganizationContext"
-      );
+      const [{ resolveOrganizationContext }, { setVerifiedServerIdentity }] =
+        await Promise.all([
+          import("@/lib/organization/resolveOrganizationContext"),
+          import("@/lib/observability/serverSentry.server"),
+        ]);
+      setVerifiedServerIdentity({
+        userId: context.userId,
+        workspace: "organization",
+      });
       const result = await resolveOrganizationContext(
         context.supabase as unknown as Parameters<typeof resolveOrganizationContext>[0],
         context.userId,
       );
+      if (result.status === "ready") {
+        setVerifiedServerIdentity({
+          userId: context.userId,
+          organizationId: result.organizationId,
+          workspace: "organization",
+        });
+      }
       return { context: result, errorCode: null };
     } catch (error) {
       const { captureServerError } = await import(

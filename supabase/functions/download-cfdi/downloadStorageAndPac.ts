@@ -1,3 +1,4 @@
+import type { createRequestDiagnostics } from "../_shared/edgeDiagnostics.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { retryOnFacturapi5xx } from "../_shared/facturapi/client.ts";
 import {
@@ -145,12 +146,16 @@ export function attachmentResponse(
   return new Response(body as BodyInit, { headers });
 }
 
+type DownloadDiag = ReturnType<typeof createRequestDiagnostics>;
+
 export async function tryStorageDownload(
   supabase: DownloadSupabaseLike,
   path: string | null,
+  diag?: DownloadDiag,
 ): Promise<Blob | null> {
   if (!path) return null;
-  const { data } = await supabase.storage.from(BUCKET).download(path);
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  if (error) diag?.capture(error, 500, "download_cfdi_storage");
   return data ?? null;
 }
 
@@ -163,6 +168,7 @@ export async function persistDownload(params: {
   updates: Record<string, unknown>;
   matchColumn: string;
   matchValue: string;
+  diag?: DownloadDiag;
 }): Promise<boolean> {
   const {
     supabase,
@@ -173,11 +179,13 @@ export async function persistDownload(params: {
     updates,
     matchColumn,
     matchValue,
+    diag,
   } = params;
   const { error: upErr } = await supabase.storage
     .from(BUCKET)
     .upload(newPath, bytes, { contentType, upsert: true });
   if (upErr) {
+    diag?.capture(upErr, 500, "download_cfdi_storage");
     console.error("Storage upload failed:", upErr);
     return false;
   }
@@ -186,6 +194,7 @@ export async function persistDownload(params: {
     .update(updates)
     .eq(matchColumn, matchValue);
   if (updErr) {
+    diag?.capture(updErr, 500, "download_cfdi_persist");
     console.error(
       "download-cfdi: update de metadatos falló tras el upload:",
       updErr,
@@ -198,12 +207,14 @@ export async function persistDownload(params: {
 export async function clearXmlPendingFlag(
   supabase: DownloadSupabaseLike,
   invoiceId: string,
+  diag?: DownloadDiag,
 ): Promise<void> {
   const { error } = await supabase
     .from("invoices")
     .update({ cfdi_xml_pending: false })
     .eq("id", invoiceId);
   if (error) {
+    diag?.capture(error, 500, "download_cfdi_persist");
     console.error("download-cfdi: no se pudo limpiar cfdi_xml_pending:", error);
   }
 }
@@ -212,12 +223,18 @@ export function facturapiErrorResponse(
   req: Request,
   res: Extract<FacturapiFetch, { ok: false }>,
   notFoundMsg?: string,
+  diag?: DownloadDiag,
 ): Response {
   const msg = res.status >= 500
     ? "Facturapi está experimentando problemas. Intenta de nuevo en unos segundos."
     : res.status === 404 && notFoundMsg
     ? notFoundMsg
     : `Facturapi error: ${res.status}`;
+  diag?.capture(
+    new Error("Facturapi download failed"),
+    502,
+    "download_cfdi_pac",
+  );
   console.error(
     "download-cfdi: facturapi error detail:",
     res.detail.slice(0, 500),

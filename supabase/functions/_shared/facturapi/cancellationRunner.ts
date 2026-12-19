@@ -58,7 +58,7 @@ export async function runCancellation(
     if (!auth.ok) return jsonError(req, auth.status, auth.message);
     diag.authenticated({
       userId: auth.userId,
-      role: auth.isServiceRole ? "service_role" : undefined,
+      role: auth.role ?? (auth.isServiceRole ? "service_role" : undefined),
     });
     supabaseRef = auth.supabase;
 
@@ -115,6 +115,7 @@ export async function runCancellation(
         onPacAttempted: () => {
           pacAttempted = true;
         },
+        diag,
       });
       if (!pacRes.ok) return pacRes.response;
       satStatus = pacRes.satStatus;
@@ -133,6 +134,7 @@ export async function runCancellation(
       onPersisted: () => {
         claimed = false;
       },
+      diag,
     });
   } catch (caught) {
     diag.capture(caught, 500, adapter.unhandledTag);

@@ -43,7 +43,7 @@ const MESSAGES = {
  * Encapsula queries, mutaciones, estado de formulario y manejo de foco para `MechanicsTab`.
  */
 export function useMechanicsTab(canWrite: boolean) {
-  const { data: mechanics, isLoading, isError, refetch } = useMechanics();
+  const { data: mechanics, isLoading, isError, error, refetch } = useMechanics();
   const create = useCreateMechanic();
   const update = useUpdateMechanic();
   const del = useDeleteMechanic();
@@ -77,6 +77,7 @@ export function useMechanicsTab(canWrite: boolean) {
     items: mechanics,
     isLoading,
     isError,
+    error,
     refetch,
     create,
     update,

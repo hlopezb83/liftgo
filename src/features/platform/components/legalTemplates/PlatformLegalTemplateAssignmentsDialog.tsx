@@ -59,6 +59,7 @@ export function PlatformLegalTemplateAssignmentsDialog({
         <QueryErrorState
           bare
           entity="las asignaciones legales"
+          error={assignments.error ?? versions.error}
           onRetry={() => { void assignments.refetch(); void versions.refetch(); }}
         />
       ) : isLoading ? (

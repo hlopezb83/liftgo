@@ -20,6 +20,7 @@ const captureOperationalErrorMock = vi.fn();
 
 vi.mock("@/lib/observability/captureOperationalError", () => ({
   captureOperationalError: (...args: unknown[]) => captureOperationalErrorMock(...args),
+  markOperationalErrorSuppressed: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({

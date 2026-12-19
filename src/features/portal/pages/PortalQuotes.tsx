@@ -37,7 +37,7 @@ const PORTAL_QUOTE_COLUMNS: ColumnDef<Quote>[] = [
 
 export default function PortalQuotes() {
   const [page, setPage] = useState(1);
-  const { data: result, isLoading, isError, refetch } = usePortalQuotesPage(page, PAGE_SIZE);
+  const { data: result, isLoading, isError, error, refetch } = usePortalQuotesPage(page, PAGE_SIZE);
   const data = result?.rows ?? EMPTY_QUOTES;
   const totalPages = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE));
   const navigate = useNavigateTransition();
@@ -65,7 +65,7 @@ export default function PortalQuotes() {
     return (
       <PageContainer maxWidth="wide">
         <PageHeader title="Mis Cotizaciones" />
-        <QueryErrorState entity="tus cotizaciones" onRetry={() => { void refetch(); }} />
+        <QueryErrorState entity="tus cotizaciones" error={error} onRetry={() => { void refetch(); }} />
       </PageContainer>
     );
   }

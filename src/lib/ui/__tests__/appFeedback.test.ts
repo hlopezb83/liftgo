@@ -174,4 +174,29 @@ describe("appFeedback", () => {
       }),
     );
   });
+
+  it("firmas técnicas en inglés con acentos citados caen al mensaje seguro en español", () => {
+    notifyError({
+      error: new Error('invalid input syntax for type uuid: "póliza"'),
+      title: "No se pudo guardar",
+    });
+    expect(sonner.error).toHaveBeenCalledWith(
+      "No se pudo guardar",
+      expect.objectContaining({
+        description: "No se confirmó la operación. Actualiza los datos para comprobar el estado del cambio.",
+      }),
+    );
+  });
+
+  it("notifyError respeta durationMs override y severidad traducida por translatePgError", () => {
+    notifyError({
+      error: { code: "23505", message: "duplicate key value violates unique constraint" },
+      title: "No se pudo guardar",
+      durationMs: 10_000,
+    });
+    expect(sonner.warning).toHaveBeenCalledWith(
+      "No se pudo guardar",
+      expect.objectContaining({ duration: 10_000 }),
+    );
+  });
 });

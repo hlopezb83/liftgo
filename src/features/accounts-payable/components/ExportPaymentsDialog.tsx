@@ -37,7 +37,7 @@ export function ExportPaymentsDialog({ open, onOpenChange, onCloseAutoFocus }: P
         </div>
       ) : form.isError ? (
         <div role="alert">
-          <QueryErrorState bare entity="las facturas disponibles para pago" onRetry={() => { void form.refetch(); }} isRetrying={form.isFetching} />
+          <QueryErrorState bare entity="las facturas disponibles para pago" error={form.error} onRetry={() => { void form.refetch(); }} isRetrying={form.isFetching} />
         </div>
       ) : <div className="overflow-auto rounded-md border">
         <PaymentsExportTable

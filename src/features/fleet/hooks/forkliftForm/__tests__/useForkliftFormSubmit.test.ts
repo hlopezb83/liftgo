@@ -5,6 +5,7 @@ import type { ForkliftFormData } from "../../../lib/forkliftFormSchema";
 const mockNavigate = vi.fn();
 const mockNotifyError = vi.fn();
 const mockNotifySuccess = vi.fn();
+const mockNotifyValidation = vi.fn();
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
 const mockValidateUniqueness = vi.fn();
@@ -22,6 +23,7 @@ vi.mock("@/hooks/useNavigateTransition", () => ({
 vi.mock("@/lib/ui/appFeedback", () => ({
   notifyError: (...args: unknown[]) => mockNotifyError(...args),
   notifySuccess: (...args: unknown[]) => mockNotifySuccess(...args),
+  notifyValidation: (...args: unknown[]) => mockNotifyValidation(...args),
 }));
 
 vi.mock("../../forklifts/useForklifts", () => ({
@@ -80,16 +82,14 @@ describe("useForkliftFormSubmit", () => {
       result.current.onSubmit(sampleValues);
     });
 
-    expect(mockNotifyError).toHaveBeenCalledWith({
-      error: expect.objectContaining({
-        message: "Espera a que cargue el equipo antes de guardar.",
-      }),
+    expect(mockNotifyValidation).toHaveBeenCalledWith({
+      message: "Espera a que cargue el equipo antes de guardar.",
     });
     expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 
   it("stops and notifies when uniqueness validation or model resolution fails", () => {
-    mockValidateUniqueness.mockReturnValueOnce(new Error("Código duplicado"));
+    mockValidateUniqueness.mockReturnValueOnce("Código duplicado");
     const onSaved = vi.fn();
     const { result } = renderHook(() =>
       useForkliftFormSubmit({ id: "fk-1", isEdit: false, onSaved }),
@@ -102,18 +102,16 @@ describe("useForkliftFormSubmit", () => {
       form: sampleValues,
       others: [{ id: "fk-2" }],
     });
-    expect(mockNotifyError).toHaveBeenCalledWith({
-      error: expect.objectContaining({ message: "Código duplicado" }),
+    expect(mockNotifyValidation).toHaveBeenCalledWith({
+      message: "Código duplicado",
     });
 
     mockResolveModel.mockReturnValueOnce({ ok: false });
     act(() => {
       result.current.onSubmit(sampleValues);
     });
-    expect(mockNotifyError).toHaveBeenLastCalledWith({
-      error: expect.objectContaining({
-        message: "Selecciona un modelo habilitado y vuelve a intentar",
-      }),
+    expect(mockNotifyValidation).toHaveBeenLastCalledWith({
+      message: "Selecciona un modelo habilitado y vuelve a intentar",
     });
   });
 

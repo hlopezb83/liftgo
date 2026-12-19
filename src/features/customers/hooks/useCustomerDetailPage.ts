@@ -60,7 +60,7 @@ export function useCustomerDetailPage(id: string | undefined) {
   const validId = isValidUuid(id) ? id : undefined;
   // E3: `isError`/`refetch` se exponen para que la página distinga "falló la
   // consulta" de "el cliente no existe" (antes ambos caían en el mismo vacío).
-  const { data: customer, isLoading, isError, refetch } = useCustomer(validId);
+  const { data: customer, isLoading, isError, error, refetch } = useCustomer(validId);
   const summaryQuery = useCustomerSummary(validId);
   // A failed background refresh may retain data; it is no longer a valid summary.
   const summary = summaryQuery.isSuccess && !summaryQuery.isError ? summaryQuery.data : undefined;
@@ -98,7 +98,7 @@ export function useCustomerDetailPage(id: string | undefined) {
   const hasPortalAccess = !!portalAccount;
 
   return {
-    isLoading, isError, refetch, customer: customer ?? undefined, summary, profitability, role,
+    isLoading, isError, error, refetch, customer: customer ?? undefined, summary, profitability, role,
     summaryReady, summaryLoading: summaryQuery.isPending,
     summaryIsError: summaryQuery.isError || (!summaryQuery.isPending && !summaryReady),
     summaryError: summaryQuery.error, summaryFetching: summaryQuery.isFetching,

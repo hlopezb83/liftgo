@@ -18,7 +18,7 @@ export function ContractPDFButton({ contract, triggerRef }: { contract: Contract
       const { buildContractPdf } = await import("../hooks/downloadContractPdf");
       await buildContractPdf(contract, mode);
     } catch (err: unknown) {
-      notifyError({ error: err, message: "Error al generar PDF" });
+      notifyError({ error: err, title: "Error al generar PDF" });
     } finally {
       setLoading(false);
     }

@@ -300,3 +300,86 @@ Deno.test("edge SDK real: 500 explícito conserva el punto original aunque el er
     await observer.close();
   }
 });
+
+Deno.test("edge SDK: waitUntil usa flush 2000ms y fallback sync usa 250ms", async () => {
+  const waitUntilTimeouts: number[] = [];
+  const pending: Promise<unknown>[] = [];
+  const asyncObserver = memoryObserver({
+    options: () => ({
+      dsn: "https://public@example.invalid/1",
+      transport: () => ({
+        send: () => Promise.resolve({ statusCode: 200 }),
+        flush: (timeout) => {
+          waitUntilTimeouts.push(timeout ?? -1);
+          return Promise.resolve(true);
+        },
+      }),
+    }),
+    waitUntil: (promise) => pending.push(promise),
+  });
+  try {
+    await asyncObserver.wrap(
+      "parse-csf",
+      () => new Response(null, { status: 500 }),
+    )(request());
+    await Promise.all(pending);
+    assert.deepEqual(waitUntilTimeouts, [2000]);
+  } finally {
+    await asyncObserver.close();
+  }
+
+  for (const throwingWaitUntil of [false, true]) {
+    const syncTimeouts: number[] = [];
+    const syncObserver = memoryObserver({
+      options: () => ({
+        dsn: "https://public@example.invalid/1",
+        transport: () => ({
+          send: () => Promise.resolve({ statusCode: 200 }),
+          flush: (timeout) => {
+            syncTimeouts.push(timeout ?? -1);
+            return Promise.resolve(true);
+          },
+        }),
+      }),
+      ...(throwingWaitUntil
+        ? {
+          waitUntil: () => {
+            throw new Error("no waitUntil");
+          },
+        }
+        : {}),
+    });
+    try {
+      await syncObserver.wrap(
+        "parse-csf",
+        () => new Response(null, { status: 500 }),
+      )(request());
+      assert.deepEqual(syncTimeouts, [250]);
+    } finally {
+      await syncObserver.close();
+    }
+  }
+});
+
+Deno.test("edge SDK real: suppressStatusCapture omite fallback 5xx pero permite capture explícito", async () => {
+  const observer = memoryObserver();
+  try {
+    const busy = await observer.wrap("facturapi-webhook", () => {
+      observer.suppressStatusCapture();
+      return new Response(null, { status: 503 });
+    })(request());
+    assert.equal(busy.status, 503);
+    assert.equal(observer.events.length, 0);
+
+    const explicit = await observer.wrap("facturapi-webhook", () => {
+      observer.suppressStatusCapture();
+      observer.capture(new Error("explicit-503"), 503, "webhook_err");
+      return new Response(null, { status: 503 });
+    })(request());
+    assert.equal(explicit.status, 503);
+    assert.equal(observer.events.length, 1);
+    assert.equal(observer.events[0].tags?.error_stage, "webhook_err");
+  } finally {
+    await observer.close();
+  }
+});

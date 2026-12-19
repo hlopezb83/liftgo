@@ -53,7 +53,7 @@ function buildKpis(summary: ReconciliationSummary | undefined): { label: string;
 export default function InvoicesReconciliation() {
   const [filters, setFilters] = useState<ReconciliationFilters>(defaultFilters);
   const [isExporting, setIsExporting] = useState(false);
-  const { data, isLoading, isError, refetch } = useReconciliationData(filters);
+  const { data, isLoading, isError, error, refetch } = useReconciliationData(filters);
 
   const rows = data?.rows ?? [];
   const summary = data?.summary;
@@ -95,6 +95,7 @@ export default function InvoicesReconciliation() {
       {isError ? (
         <QueryErrorState
           entity="la conciliación de facturas"
+          error={error}
           onRetry={() => { void refetch(); }}
         />
       ) : (

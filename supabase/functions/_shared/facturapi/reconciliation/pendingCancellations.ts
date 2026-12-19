@@ -1,3 +1,4 @@
+import type { EdgeDiagnostics } from "../../edgeDiagnostics.ts";
 import { readPacCancellationState } from "../cancellationResult.ts";
 import type { FacturapiClient } from "../client.ts";
 import { listStoredFacturapiWebhookScopes } from "../webhookBindings.ts";
@@ -45,12 +46,15 @@ async function selectCancellationBatch(
   return error ? null : data ?? [];
 }
 
+type CancellationDiag = Pick<EdgeDiagnostics, "capture" | "withJob">;
+
 async function refreshCancellationCandidate(
   admin: Admin,
   type: InvoiceType,
   scope: WebhookScope,
   raw: unknown,
   getClient: () => Promise<FacturapiClient>,
+  diag?: CancellationDiag,
 ): Promise<ReconciliationResult | null> {
   const target = documents[type];
   const row = object(raw);
@@ -79,7 +83,8 @@ async function refreshCancellationCandidate(
       return null;
     }
     return { ...resultScope, status: "cancel_status_reconciled" };
-  } catch {
+  } catch (err) {
+    diag?.capture(err, 500, "reconcile_cancellation_fallback");
     return { ...resultScope, status: "cancel_lookup_deferred" };
   }
 }
@@ -90,6 +95,7 @@ async function refreshCancellationScope(
   window: number,
   outOfBudget: () => boolean,
   getClient: () => Promise<FacturapiClient>,
+  diag?: CancellationDiag,
 ) {
   const results: ReconciliationResult[] = [];
   if (outOfBudget()) return results;
@@ -102,6 +108,11 @@ async function refreshCancellationScope(
     if (outOfBudget()) return results;
     const batch = batches[idx];
     if (!batch) {
+      diag?.capture(
+        new Error("Cancellation fallback selection error"),
+        500,
+        "reconcile_cancellation_fallback",
+      );
       results.push({
         invoice_id: "unknown",
         organization_id: scope.organizationId,
@@ -117,6 +128,7 @@ async function refreshCancellationScope(
         scope,
         row,
         getClient,
+        diag,
       );
       if (outcome) results.push(outcome);
     }
@@ -131,6 +143,7 @@ export async function refreshPendingFacturapiCancellations(
   boundScopes: readonly WebhookScope[],
   outOfBudget: () => boolean,
   loadClient = getWebhookClient,
+  diag?: CancellationDiag,
 ): Promise<ReconciliationResult[]> {
   const results: ReconciliationResult[] = [];
   if (!boundScopes.length) return results;
@@ -146,15 +159,22 @@ export async function refreshPendingFacturapiCancellations(
     let client: FacturapiClient | undefined;
     const getClient = async () =>
       client ??= await loadClient(admin, env, scope);
-    results.push(
-      ...await refreshCancellationScope(
+    const runScope = () =>
+      refreshCancellationScope(
         admin,
         scope,
         window,
         outOfBudget,
         getClient,
-      ),
-    );
+        diag,
+      );
+    const scopedResults = diag?.withJob
+      ? await diag.withJob(
+        { organizationId: scope.organizationId, role: "service_role" },
+        runScope,
+      )
+      : await runScope();
+    results.push(...scopedResults);
     if (outOfBudget()) return results;
   }
   return results;
@@ -165,6 +185,7 @@ export async function runCancellationFallback(
   environment: EnvReader,
   organizationId: string | null,
   runEndsAt: number,
+  diag?: CancellationDiag,
 ): Promise<{ results: ReconciliationResult[]; truncated: boolean }> {
   const idle = { results: [], truncated: false };
   const fallbackDeadline = Math.min(Date.now() + 6_000, runEndsAt - 8_000);
@@ -180,10 +201,13 @@ export async function runCancellationFallback(
       environment,
       scopes,
       outOfBudget,
+      getWebhookClient,
+      diag,
     );
     return { results, truncated: Date.now() > runEndsAt };
-  } catch {
+  } catch (err) {
     // Optional during rollout: a missing registry must never block timbrados.
+    diag?.capture(err, 500, "reconcile_cancellation_fallback");
     console.warn("[reconcile-stamping] cancellation fallback unavailable");
     return idle;
   }

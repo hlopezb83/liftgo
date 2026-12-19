@@ -118,8 +118,8 @@ export default function ForkliftForm() {
 }
 
 type ForkliftReadState = Pick<ReturnType<typeof useForkliftFormLogic>,
-  "recordLoading" | "recordMissing" | "recordError" | "recordRetrying" | "retryRecord" |
-  "modelsLoading" | "modelsError" | "modelsRetrying" | "retryModels">;
+  "recordLoading" | "recordMissing" | "recordError" | "recordErrorValue" | "recordRetrying" | "retryRecord" |
+  "modelsLoading" | "modelsError" | "modelsErrorValue" | "modelsRetrying" | "retryModels">;
 
 function renderForkliftReadState(state: ForkliftReadState, onBack: () => void) {
   if (state.recordLoading || state.modelsLoading) {
@@ -133,6 +133,7 @@ function renderForkliftReadState(state: ForkliftReadState, onBack: () => void) {
     return <>
       <QueryErrorState
         entity={state.recordError ? "el equipo" : "los modelos de equipo"}
+        error={state.recordError ? state.recordErrorValue : state.modelsErrorValue}
         isRetrying={state.recordError ? state.recordRetrying : state.modelsRetrying}
         onRetry={() => { void (state.recordError ? state.retryRecord() : state.retryModels()); }}
       />

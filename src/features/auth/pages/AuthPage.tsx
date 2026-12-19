@@ -23,6 +23,41 @@ function recoveryNoticeStatus(recovery: RecoveryStatus, sessionMatches: boolean)
   return null;
 }
 
+function AuthFooterAccess({
+  platform,
+  currentVersion,
+  onNavigate,
+}: {
+  platform: boolean;
+  currentVersion: string | null | undefined;
+  onNavigate: (to: string) => void;
+}) {
+  return (
+    <>
+      <div className="relative my-4">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-2 text-muted-foreground">o</span>
+        </div>
+      </div>
+      <Button
+        variant="outline"
+        className="w-full touch:min-h-11"
+        onClick={() => onNavigate(platform ? "/" : "/portal/login")}
+      >
+        <UsersIcon className="mr-2 h-4 w-4" /> {platform ? "Acceso al ERP" : "Portal de Clientes"}
+      </Button>
+      {currentVersion && (
+        <p className="mt-4 text-center text-3xs text-muted-foreground font-mono">
+          v{currentVersion}
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function AuthPage({ platform = false, destination = "/platform" }: { platform?: boolean; destination?: string }) {
   const { user, signIn, signOut, resetPassword, updatePassword } = useAuth();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -134,8 +169,13 @@ export default function AuthPage({ platform = false, destination = "/platform" }
   const handleSubmit = async (e: ReactFormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await runSubmit();
-    setLoading(false);
+    try {
+      await runSubmit();
+    } catch (error) {
+      notifyAuthError({ error });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -181,26 +221,11 @@ export default function AuthPage({ platform = false, destination = "/platform" }
               onCancelRecovery={() => void cancelRecovery()}
             />
 
-            <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">o</span>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              className="w-full touch:min-h-11"
-              onClick={() => navigate(platform ? "/" : "/portal/login")}
-            >
-              <UsersIcon className="mr-2 h-4 w-4" /> {platform ? "Acceso al ERP" : "Portal de Clientes"}
-            </Button>
-            {currentVersion && (
-              <p className="mt-4 text-center text-3xs text-muted-foreground font-mono">
-                v{currentVersion}
-              </p>
-            )}
+            <AuthFooterAccess
+              platform={platform}
+              currentVersion={currentVersion}
+              onNavigate={navigate}
+            />
           </CardContent>
         </Card>
       </div>

@@ -83,6 +83,36 @@ async function compensateCreditNoteCrash(params: {
   }
 }
 
+function verifiedRole(auth: {
+  role: string | null;
+  isServiceRole: boolean;
+}): string | undefined {
+  return auth.role ?? (auth.isServiceRole ? "service_role" : undefined);
+}
+
+function crashCaptureInfo(
+  pacAccepted: boolean,
+): { status: number; stage: string } {
+  return pacAccepted
+    ? { status: 502, stage: "credit_note_post_stamp_persistence" }
+    : { status: 500, stage: "stamp_credit_note_unhandled" };
+}
+
+function logCreditNoteCrash(
+  creditNoteId: unknown,
+  userId: string | undefined,
+  pacAccepted: boolean,
+  err: unknown,
+): void {
+  console.error("[stamp-credit-note] unhandled exception", {
+    credit_note_id: creditNoteId,
+    userId,
+    pacAccepted,
+    message: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+  });
+}
+
 export async function handleStampCreditNote(
   req: Request,
   deps: StampCreditNoteDeps,
@@ -110,10 +140,7 @@ export async function handleStampCreditNote(
       logTag: "[stamp-credit-note]",
     });
     if (!auth.ok) return json({ error: auth.message }, auth.status);
-    diag.authenticated({
-      userId: auth.userId,
-      role: auth.isServiceRole ? "service_role" : undefined,
-    });
+    diag.authenticated({ userId: auth.userId, role: verifiedRole(auth) });
     userId = auth.userId;
     const supabase = auth.supabase;
     supabaseRef = supabase;
@@ -176,6 +203,11 @@ export async function handleStampCreditNote(
         mode: fiscalCfg.mode,
       }))
     ) {
+      diag.capture(
+        new Error("Failed to pin credit note environment"),
+        503,
+        "stamp_cn_persist",
+      );
       return json({
         error:
           "No se pudo fijar el ambiente de la nota de crédito. Revisa su estado antes de timbrar.",
@@ -195,6 +227,7 @@ export async function handleStampCreditNote(
         emittedFacturapiId = fId;
         emittedCfdiUuid = uuid;
       },
+      diag,
     });
     if (!pacExec.ok) return pacExec.response;
 
@@ -205,22 +238,12 @@ export async function handleStampCreditNote(
       ncRow,
       hit: pacExec.hit,
       json,
+      diag,
     });
   } catch (err) {
-    diag.capture(
-      err,
-      pacAccepted ? 502 : 500,
-      pacAccepted
-        ? "credit_note_post_stamp_persistence"
-        : "stamp_credit_note_unhandled",
-    );
-    console.error("[stamp-credit-note] unhandled exception", {
-      credit_note_id: creditNoteId,
-      userId,
-      pacAccepted,
-      message: err instanceof Error ? err.message : String(err),
-      stack: err instanceof Error ? err.stack : undefined,
-    });
+    const info = crashCaptureInfo(pacAccepted);
+    diag.capture(err, info.status, info.stage);
+    logCreditNoteCrash(creditNoteId, userId, pacAccepted, err);
     await compensateCreditNoteCrash({
       claimed,
       supabase: supabaseRef,

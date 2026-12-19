@@ -23,6 +23,7 @@ interface PersonnelCatalogTabProps<TItem extends PersonnelCatalogItem, TForm ext
   items: TItem[] | undefined;
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   refetch: () => Promise<unknown>;
   panelRef: RefObject<HTMLDivElement | null>;
   addButtonRef: RefObject<HTMLButtonElement | null>;
@@ -63,6 +64,7 @@ export function PersonnelCatalogTab<TItem extends PersonnelCatalogItem, TForm ex
   items,
   isLoading,
   isError,
+  error,
   refetch,
   panelRef,
   addButtonRef,
@@ -133,7 +135,7 @@ export function PersonnelCatalogTab<TItem extends PersonnelCatalogItem, TForm ex
         )}
       </div>
       {isError ? (
-        <QueryErrorState bare entity={labels.errorEntity} onRetry={() => { void refetch(); }} />
+        <QueryErrorState bare entity={labels.errorEntity} error={error} onRetry={() => { void refetch(); }} />
       ) : isLoading ? (
         <Card><CardContent className="py-14 text-center text-sm text-muted-foreground">Cargando…</CardContent></Card>
       ) : isMobile ? (

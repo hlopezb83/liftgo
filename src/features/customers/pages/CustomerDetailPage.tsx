@@ -119,7 +119,7 @@ export default function CustomerDetailPage() {
       await exportCustomerStatementPdf({ customer: s.customer, summary: s.summary });
       notifySuccess("Estado de cuenta generado");
     } catch (err) {
-      notifyError({ error: err, message: "No se pudo generar el PDF" });
+      notifyError({ error: err, title: "No se pudo generar el PDF" });
     }
   };
 
@@ -128,7 +128,7 @@ export default function CustomerDetailPage() {
   if (s.isError) {
     return (
       <PageContainer>
-        <QueryErrorState entity="el cliente" onRetry={() => { void s.refetch(); }} />
+        <QueryErrorState entity="el cliente" error={s.error} onRetry={() => { void s.refetch(); }} />
       </PageContainer>
     );
   }

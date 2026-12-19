@@ -49,7 +49,7 @@ export default function CRMClosedPage() {
 
         {/* FIX B3: sin esto, un fallo de carga se veía como historial vacío. */}
         {s.isError ? (
-          <QueryErrorState entity="el historial de prospectos cerrados" onRetry={s.refetch} />
+          <QueryErrorState entity="el historial de prospectos cerrados" error={s.error} onRetry={s.refetch} />
         ) : (
           <Tabs defaultValue="won">
             <TabsList>

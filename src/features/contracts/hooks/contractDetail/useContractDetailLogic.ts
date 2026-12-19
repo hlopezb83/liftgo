@@ -9,7 +9,7 @@ import { useContract, useSetSentContractSigner, useUpdateContract } from "../use
  */
 export function useContractDetailLogic() {
   const { id } = useParams({ strict: false });
-  const { data: contract, isLoading, isError, refetch } = useContract(id);
+  const { data: contract, isLoading, isError, error, refetch } = useContract(id);
   const updateContract = useUpdateContract();
   const setSentSigner = useSetSentContractSigner();
 
@@ -27,5 +27,5 @@ export function useContractDetailLogic() {
     notifySuccess("Firmante registrado");
   };
 
-  return { id, contract, isLoading, isError, refetch, setStatus, setSigner, signerPending: setSentSigner.isPending, statusPending: updateContract.isPending };
+  return { id, contract, isLoading, isError, error, refetch, setStatus, setSigner, signerPending: setSentSigner.isPending, statusPending: updateContract.isPending };
 }
