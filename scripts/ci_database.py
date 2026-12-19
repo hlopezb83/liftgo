@@ -185,10 +185,19 @@ START_EXCLUDES = {
 # metadata only; it verifies all five 0165 functions exist, retain their
 # expected ACLs, and enforce terminal bill status and 'stamping' REP guards.
 # See docs/qa/migration-0166-ci-source-review.md.
+# 0167 scopes a transaction-local GUC (app.rep_prepare_payment_id) inside
+# prepare_payment_complement so prevent_payment_mutation_when_rep_stamped
+# allows updating only installment_number and prior_balance for that exact
+# payment while rep_cfdi_status = 'stamping'. All core fiscal fields remain
+# unconditionally blocked in 'stamping' and 'stamped'.
+# See docs/qa/migration-0167-ci-source-review.md.
+# Official activation appends portable assertion receipt 0168 and generated
+# metadata only; it verifies ACLs and the scoped GUC guard on both functions.
+# See docs/qa/migration-0168-ci-source-review.md.
 # Any subsequent history change requires explicit source review.
 SOURCE_TREES = {
     "supabase/migrations": "3e3575f5ff6d509ecdd624ae7fc1772508b5dce6",
-    "drizzle/migrations": "4f89c7fd1db46daf39c41999d23b536b778cd7cb",
+    "drizzle/migrations": "e5107d7b9aacb18d5987cb21641b4237e41720b9",
 }
 HTTP_SOURCES = {
     "20260721000000_retry_queue_cron.sql": "2aecccd0758961f41769d9fed522d03df14937650b9dde80fce47646a1fa6887",
