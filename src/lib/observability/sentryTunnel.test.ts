@@ -103,6 +103,32 @@ describe("handleSentryTunnel", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it.each([200, 429])("conserva las cabeceras de cuota de Sentry en una respuesta %i", async (status) => {
+    const fetchMock = vi.fn(async () => new Response("upstream response", {
+      status,
+      headers: {
+        "Retry-After": "120",
+        "X-Sentry-Rate-Limits": "120:error:project",
+        "Set-Cookie": "upstream=secret",
+        "X-Internal": "upstream-only",
+      },
+    }));
+    const res = await handleSentryTunnel(
+      new Request("https://app.liftgo.mx/api/sentry-tunnel", {
+        method: "POST",
+        body: makeEnvelope(ALLOWED_DSN),
+      }),
+      ALLOWED_DSN,
+      fetchMock,
+    );
+    expect(res.status).toBe(status);
+    expect(res.headers.get("Retry-After")).toBe("120");
+    expect(res.headers.get("X-Sentry-Rate-Limits")).toBe("120:error:project");
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+    expect(res.headers.get("X-Internal")).toBeNull();
+    expect(await res.text()).toBe("");
+  });
+
   it("rechaza con 413 un stream chunked > 256 KiB sin Content-Length y cancela el stream", async () => {
     const fetchMock = vi.fn();
     let chunksRead = 0;

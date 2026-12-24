@@ -3,6 +3,7 @@ import { resolveServerDsn } from "./serverSentry.server";
 export const SENTRY_TUNNEL_PATH = "/api/sentry-tunnel";
 export const SENTRY_TUNNEL_MAX_BYTES = 256 * 1024;
 const MAX_HEADER_BYTES = 8 * 1024;
+const SENTRY_RATE_LIMIT_HEADERS = ["retry-after", "x-sentry-rate-limits"] as const;
 
 interface ParsedDsn {
   origin: string;
@@ -113,7 +114,12 @@ export async function handleSentryTunnel(
       body: body as unknown as BodyInit,
       signal: AbortSignal.timeout(5_000),
     });
-    return new Response(null, { status: upstream.status });
+    const headers = new Headers();
+    for (const name of SENTRY_RATE_LIMIT_HEADERS) {
+      const value = upstream.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    }
+    return new Response(null, { status: upstream.status, headers });
   } catch {
     return new Response(null, { status: 502 });
   }

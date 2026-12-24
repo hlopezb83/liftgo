@@ -8,10 +8,10 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import babel from "@rolldown/plugin-babel";
-import { sentryVitePlugin } from "@sentry/bundler-plugins/vite";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import { prepareBuildIdentity } from "./scripts/gen-version.mjs";
+import { configureSentryBuild } from "./scripts/sentry-build.ts";
 import type { NitroConfig, RolldownConfig } from "nitro/types";
 import type { ConfigEnv, Plugin } from "vite";
 
@@ -164,6 +164,8 @@ const nitroConfig = {
   },
 } satisfies NitroConfig;
 
+const sentryBuild = configureSentryBuild(process.env, () => readCurrentAppVersion(process.cwd()));
+
 const lovableConfig = defineConfig({
   tanstackStart: {
     client: { entry: "client" },
@@ -183,10 +185,10 @@ const lovableConfig = defineConfig({
       rolldownOptions: { output: pdfOutput },
     },
     environments: {
-      client: { build: { rolldownOptions: { output: clientOutput } } },
+      client: { build: { sourcemap: sentryBuild.browserSourcemap, rolldownOptions: { output: clientOutput } } },
     },
     build: {
-      sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
+      sourcemap: sentryBuild.sourcemap,
       rolldownOptions: {
         onLog(level, log, report) {
           // Relative plugin timings are profiling information, independent of build correctness.
@@ -208,27 +210,7 @@ const lovableConfig = defineConfig({
           gzipSize: true,
           brotliSize: false,
         }),
-      // Sourcemaps para Sentry: sólo cuando el token está presente (CI/hosting).
-      process.env.SENTRY_AUTH_TOKEN &&
-        sentryVitePlugin({
-          org: process.env.SENTRY_ORG ?? "elogistix",
-          project: process.env.SENTRY_PROJECT ?? "liftgo",
-          authToken: process.env.SENTRY_AUTH_TOKEN,
-          release: {
-            name: `liftgo@${readCurrentAppVersion(process.cwd())}`,
-            setCommits: process.env.SENTRY_RELEASE_COMMIT
-              ? { repo: "hlopezb83/liftgo", commit: process.env.SENTRY_RELEASE_COMMIT, auto: false }
-              : { auto: true, ignoreMissing: true, ignoreEmpty: true },
-          },
-          sourcemaps: {
-            assets: "./dist/**",
-            delete: true,
-          },
-          errorHandler: (err) => {
-            console.warn("[sentry-vite-plugin]", err.message);
-          },
-          telemetry: false,
-        }),
+      ...sentryBuild.plugins,
     ].filter(Boolean) as import("vite").PluginOption[],
   },
 });

@@ -1,0 +1,8 @@
+{
+  "description": "Se ajusta el monitoreo de la vista previa de facturas recurrentes y la asociación de errores del navegador con los mapas de su compilación.",
+  "changes": [
+    "Cerrar la vista previa o cambiar su periodo cancela la consulta anterior sin generar una alerta de Sentry.",
+    "El navegador recibe los límites de envío de Sentry y puede respetar el tiempo indicado para cada categoría.",
+    "La compilación del navegador incluye identificadores de depuración para vincular sus trazas con los mapas correspondientes."
+  ]
+}

@@ -1,11 +1,34 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createQueryWrapper } from "@/test/helpers/queryClient";
+import { createElement, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAppQueryClient } from "@/lib/query/appQueryClient";
 import { usePreviewRecurringInvoices } from "../usePreviewRecurringInvoices";
 
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
+const { captureException, invoke, notifyError } = vi.hoisted(() => ({
+  captureException: vi.fn(),
+  invoke: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock("@/lib/supabase/invokeEdgeFunction", () => ({ invokeEdgeFunction: invoke }));
-vi.mock("@/lib/ui/appFeedback", () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+vi.mock("@/lib/ui/appFeedback", () => ({ notifyError, notifySuccess: vi.fn() }));
+vi.mock("@/lib/observability/sentry", () => ({
+  Sentry: {
+    getClient: () => ({}),
+    withScope: (work: (scope: { setTag: () => void; setContext: () => void }) => void) => {
+      work({ setTag: () => undefined, setContext: () => undefined });
+    },
+    captureException,
+  },
+}));
+
+function createPreviewWrapper() {
+  const client = createAppQueryClient();
+  function Wrapper({ children }: { children: ReactNode }) {
+    return createElement(QueryClientProvider, { client }, children);
+  }
+  return { client, Wrapper };
+}
 
 function deferred() {
   let resolve!: (value: unknown) => void;
@@ -14,14 +37,20 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-beforeEach(() => vi.clearAllMocks());
+const EDGE_FETCH_FAILED = "Failed to send a request to the Edge Function";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+});
+afterEach(() => vi.restoreAllMocks());
 
 describe("recurring preview request ownership", () => {
   it("ignores a late old horizon and keeps only the latest result", async () => {
     const old = deferred();
     const latest = deferred();
     invoke.mockReturnValueOnce(old.promise).mockReturnValueOnce(latest.promise);
-    const { Wrapper } = createQueryWrapper();
+    const { Wrapper } = createPreviewWrapper();
     const { result } = renderHook(() => usePreviewRecurringInvoices(), { wrapper: Wrapper });
     act(() => result.current.mutate());
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
@@ -41,9 +70,12 @@ describe("recurring preview request ownership", () => {
     });
   });
 
-  it("a fresh opening clears future data, and a failed latest preview cannot reuse it", async () => {
+  it.each([
+    [EDGE_FETCH_FAILED, "Error al calcular vista previa"],
+    ["Failed to fetch", "Sin conexión"],
+  ])("reports an active preview failure (%s) and clears previous data", async (message, title) => {
     invoke.mockResolvedValueOnce({ period: "2026-12", lines: [] });
-    const { Wrapper } = createQueryWrapper();
+    const { Wrapper } = createPreviewWrapper();
     const { result } = renderHook(() => usePreviewRecurringInvoices(), { wrapper: Wrapper });
     act(() => result.current.mutate({ includeFuturePeriods: true, futureThroughMonth: "2026-12" }));
     await waitFor(() => expect(result.current.data).toBeDefined());
@@ -53,23 +85,30 @@ describe("recurring preview request ownership", () => {
     expect(result.current.data).toBeUndefined();
     expect(result.current.isPending).toBe(true);
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2));
-    await act(async () => opening.reject(new Error("offline")));
+    const error = new Error(message);
+    await act(async () => opening.reject(error));
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
     expect(result.current.isPending).toBe(false);
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message }));
+    expect(notifyError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title, error }));
   });
 
-  it("deduplicates identical pending scopes and cancels when closing", async () => {
+  it("deduplicates identical pending scopes and keeps a canceled preview out of Sentry", async () => {
     const pending = deferred();
     invoke.mockReturnValueOnce(pending.promise);
-    const { Wrapper } = createQueryWrapper();
+    const { client, Wrapper } = createPreviewWrapper();
     const { result } = renderHook(() => usePreviewRecurringInvoices(), { wrapper: Wrapper });
     act(() => { result.current.mutate(); result.current.mutate(); });
     await waitFor(() => expect(invoke).toHaveBeenCalledOnce());
     act(() => result.current.cancel());
     expect(invoke.mock.calls[0][1].signal.aborted).toBe(true);
-    await act(async () => pending.reject(new Error("Cancelled")));
+    const error = new Error(EDGE_FETCH_FAILED);
+    await act(async () => pending.reject(error));
+    await waitFor(() => expect(client.getMutationCache().getAll()[0]?.state.error).toBe(error));
     expect(result.current.data).toBeUndefined();
     expect(result.current).toMatchObject({ isError: false, isPending: false });
+    expect(captureException).not.toHaveBeenCalled();
+    expect(notifyError).not.toHaveBeenCalled();
   });
 });

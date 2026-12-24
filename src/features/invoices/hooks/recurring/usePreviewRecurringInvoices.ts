@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEntityMutation } from "@/hooks/useEntityMutation";
+import { markOperationalErrorSuppressed } from "@/lib/observability/captureOperationalError";
 import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 
 type PreviewReason =
@@ -83,7 +84,11 @@ export function usePreviewRecurringInvoices() {
       const res = await invokeEdgeFunction<RecurringPreviewResponse>(
         "generate-recurring-invoices",
         { body: { preview: true, ...scope }, signal },
-      );
+      ).catch((error: unknown) => {
+        // MutationCache observes the rejection before the local onError runs.
+        if (signal.aborted) markOperationalErrorSuppressed(error);
+        throw error;
+      });
       return {
         scope,
         period: res.period ?? null,

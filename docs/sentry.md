@@ -80,7 +80,9 @@ para diagnósticos 5xx (siempre saneado por `scrubServerEvent`). Rechazos
 esperados 4xx quedan fuera.
 
 `/api/sentry-tunnel` lee el cuerpo en streaming con límite estricto de 256 KiB
-(incluso sin `Content-Length`) y aplica un timeout de 5 s al reenvío.
+(incluso sin `Content-Length`) y aplica un timeout de 5 s al reenvío. La respuesta
+conserva `Retry-After` y `X-Sentry-Rate-Limits` para que el SDK respete la pausa
+de cada categoría, incluso cuando Sentry devuelve HTTP 200.
 
 El servidor acepta `SENTRY_DSN` del runtime y conserva el fallback público
 del cliente; un DSN vacío lo desactiva. Usa `waitUntil` cuando existe y un
@@ -142,16 +144,19 @@ Los project secrets de Cloud son de runtime y no participan en el build.
 Lovable documenta Build secrets sólo para Enterprise: los configura manualmente
 el administrador del workspace y se comparten entre todos sus proyectos.
 
-`vite.config.ts` genera mapas ocultos y activa el plugin sólo si hay token
-de build. Si se habilita, verificar también la salida final Nitro y el orden
-de subida/borrado; CI verde por sí solo no demuestra mapas correctos.
-Un build independiente de GitHub no garantiza correspondencia con el publicado.
-Nunca poner el token privado en una variable `VITE_*` ni en Git.
+Los builds de producción incorporan Debug IDs en el JavaScript del navegador.
+El build sin token entrega los assets sin mapas. Para una comprobación local,
+ejecutar `SENTRY_LOCAL_SOURCEMAPS=1 bun run build` con los mismos inputs del
+build de hosting sin token. Este modo conserva los mapas ocultos del cliente
+y omite el envío de artefactos incluso si el proceso tiene token.
 
-Con el hosting actual se aceptan stacks compilados en el alcance básico.
-No cambiar de plan sólo por esta mejora. Cuando exista un flujo de build
-compatible, verificar un evento nuevo del release publicado con código fuente
-resuelto y que los mapas no se sirvan públicamente.
+Antes de subir mapas, cotejar el `sourceSha256` de `/version.json` y comparar
+los nombres, hashes SHA-256 y Debug IDs del JavaScript de `dist/client/assets`
+con los archivos servidos. Una coincidencia del número de versión por sí sola
+no identifica el build. Verificar los mapas con eventos reales que ya existan
+y confirmar que el hosting no exponga archivos `.map`.
+
+Nunca poner el token privado en una variable `VITE_*` ni en Git.
 
 ## Verificación
 
