@@ -17,7 +17,9 @@ Se ejecuta en cada `pull_request` hacia `main`, `push` a `main` y `workflow_disp
 - **Unitarias (`tests`, 8 shards)**:
   - `node node_modules/vitest/vitest.mjs run --shard="$SHARD/$SHARDS"` con `VITEST_CI_BALANCED=1` (sin cobertura).
 - **Build y smoke (`build-smoke`)**:
-  - `node scripts/browser-test-server.mjs --build-only`, `scripts/tests/browser-test-*.test.mjs`, `playwright.smoke.config.ts` y `pdf-download.spec.ts` (`playwright.invoice-ui.config.ts`).
+  - `node scripts/browser-test-server.mjs --build-only` compila una vez y `scripts/tests/browser-test-*.test.mjs` verifica el aislamiento.
+  - `SMOKE_INCLUDE_INVOICE_PDF=1` añade a `playwright.smoke.config.ts` el proyecto de escritorio para `pdf-download.spec.ts`. Los proyectos comparten el servidor local y mantienen contextos independientes.
+  - `tests/smoke/requiredSmokeReporter.ts` exige que pasen al menos dos casos de arranque, cuatro de recuperación y dos de descarga. Solo el caso del token rechazado adelanta el reloj del navegador tras verificar el rechazo y la pantalla de validación.
 
 > **Nota sobre pinning de actions:** `scripts/tests/quality-workflow.test.mjs` exige que cada `uses:` en `ci.yml` y `validaciones-manuales.yml` apunte a un commit SHA de 40 caracteres y prohíbe `uses: ./.github/actions/`. Por ello, el bloque de checkout/Node/Bun/caché/instalación congelada permanece inline en cada job.
 

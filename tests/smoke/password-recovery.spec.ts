@@ -177,7 +177,7 @@ for (const suffix of [
         // Cross the production 15 s pending deadline without changing the shipped bundle.
         await page.clock.fastForward(15_001);
       }
-      await expect(page.getByRole("alert").filter({ hasText: "inválido o ya expiró" })).toBeVisible({ timeout: 25_000 });
+      await expect(page.getByRole("alert").filter({ hasText: "inválido o ya expiró" })).toBeVisible({ timeout: expired ? 25_000 : 5_000 });
       await expect(page.getByLabel("Nueva contraseña", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Actualizar Contraseña", exact: true })).toHaveCount(0);
       expect(await storedUser(fixture.context)).toBe(ADMIN_ID);

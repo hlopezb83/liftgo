@@ -339,7 +339,9 @@ jobs:
       - name: Arranque, recuperación y descarga de PDF en navegador
         env:
           SMOKE_INCLUDE_INVOICE_PDF: "1"
-        run: node node_modules/@playwright/test/cli.js test --config playwright.smoke.config.ts
+        run: >-
+          node node_modules/@playwright/test/cli.js test --config playwright.smoke.config.ts
+          --reporter=list,github,./tests/smoke/requiredSmokeReporter.ts
       - name: Identidad del código probado
         run: |
           identity=$(node scripts/release-identity.mjs)
