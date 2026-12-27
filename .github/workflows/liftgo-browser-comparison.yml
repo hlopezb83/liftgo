@@ -1,0 +1,118 @@
+name: LiftGO browser comparison
+on:
+  push:
+    branches: [codex/liftgo-playwright-speed]
+permissions:
+  contents: read
+jobs:
+  build-smoke:
+    name: Playwright timings (same runner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      SMOKE_REUSE_BUILD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Excluir entorno local
+        run: rm -f -- .env .env.* .dev.vars .dev.vars.*
+      - name: Node del proyecto
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - name: Bun del proyecto
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Caché de paquetes
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-v2-${{ hashFiles('bun.lock', 'package.json', '.bun-version', '.node-version') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-v2-
+      - name: Instalación congelada
+        run: |
+          node scripts/verify-ci-runtime.mjs
+          lock_before=$(sha256sum bun.lock)
+          bun install --frozen-lockfile
+          test "$lock_before" = "$(sha256sum bun.lock)"
+      - name: Build real con backend ficticio
+        run: node scripts/browser-test-server.mjs --build-only
+      - name: Versión de Playwright
+        id: playwright-ver
+        run: printf 'version=%s\n' "$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Caché de Chromium
+        id: chromium-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-chromium-v3-${{ steps.playwright-ver.outputs.version }}
+      - name: Preparar Chromium
+        if: steps.chromium-cache.outputs.cache-hit != 'true'
+        # ubuntu-24.04 already supplies the browser's system libraries.
+        run: node node_modules/@playwright/test/cli.js install chromium
+      - name: Contrato de aislamiento de navegador y Worker
+        run: node --test scripts/tests/browser-test-*.test.mjs
+      - name: Measure eight offline browser tests with wall clock time
+        run: |
+          python3 -u - <<'PY'
+          from pathlib import Path
+          from statistics import median
+          import os, re, subprocess, time, json
+          base = "966817a822986cd2f589d5b01c53f6b1e67f8232"
+          files = [Path(p) for p in ['tests/smoke/password-recovery.spec.ts','playwright.smoke.config.ts','playwright.invoice-ui.config.ts']]
+          initial = [subprocess.check_output(['git','show',base+':'+str(p)]) for p in files]
+          updated = [p.read_bytes() for p in files]
+          cli = ['node','node_modules/@playwright/test/cli.js','test','--retries=0']
+          smoke = ['--config','playwright.smoke.config.ts']
+          pdf = ['pdf-download.spec.ts','--config','playwright.invoice-ui.config.ts','--project=desktop']
+          def one(case):
+              for i, f in enumerate(files):
+                  data = initial[i] if case=='before' or (case=='clock' and i>0) else updated[i]
+                  if f.read_bytes()!=data:
+                      f.write_bytes(data)
+              combined = case.startswith('ab')
+              workers = int(case[-1]) if combined else 2
+              options = {**os.environ, 'SMOKE_INCLUDE_INVOICE_PDF': '1' if combined else '0'}
+              commands = [(smoke,8)] if combined else [(smoke,6),(pdf,2)]
+              print('START',case)
+              start = time.monotonic()
+              for args, count in commands:
+                  res = subprocess.run(cli+args+[f'--workers={workers}'],env=options,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                  print(res.stdout,flush=True)
+                  res.check_returncode()
+                  assert f'Running {count} tests using {workers} workers' in res.stdout
+                  assert f'{count} passed' in res.stdout
+                  if combined:
+                      assert res.stdout.count('pdf-download.spec.ts:') == 2
+                      assert res.stdout.count('app-boot.spec.ts:') == 2
+                      assert res.stdout.count('password-recovery.spec.ts:') == 4
+              elapsed=round(time.monotonic()-start,3)
+              print('MEASUREMENT',case,elapsed,flush=True)
+              return elapsed
+          print('CPUs',len(os.sched_getaffinity(0)))
+          results = {}
+          orders = [
+              ['before','clock','ab2','ab3','ab4'],
+              ['ab3','ab4','ab2'],
+              ['ab4','ab2','ab3','clock','before'],
+              ['ab4','ab3','ab2'],
+              ['clock','before','ab3','ab2','ab4'],
+              ['ab2','ab4','ab3'],
+          ]
+          try:
+              for order in orders:
+                  for mode in order:
+                      results.setdefault(mode,[]).append(one(mode))
+                      print('SAMPLES',json.dumps(results))
+          finally:
+              for f, data in zip(files,updated): f.write_bytes(data)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              print('| Case | Samples (s) | Median (s) |',file=out)
+              print('|---|---|---|',file=out)
+              for case,values in results.items():
+                  print(f'| {case} | {values} | {median(values):.3f} |',file=out)
+          PY
