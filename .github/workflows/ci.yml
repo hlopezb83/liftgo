@@ -336,10 +336,10 @@ jobs:
         run: node node_modules/@playwright/test/cli.js install chromium
       - name: Contrato de aislamiento de navegador y Worker
         run: node --test scripts/tests/browser-test-*.test.mjs
-      - name: Arranque e interacción del Worker
+      - name: Arranque, recuperación y descarga de PDF en navegador
+        env:
+          SMOKE_INCLUDE_INVOICE_PDF: "1"
         run: node node_modules/@playwright/test/cli.js test --config playwright.smoke.config.ts
-      - name: Descarga local de PDF en navegador
-        run: node node_modules/@playwright/test/cli.js test pdf-download.spec.ts --config playwright.invoice-ui.config.ts --project=desktop
       - name: Identidad del código probado
         run: |
           identity=$(node scripts/release-identity.mjs)
