@@ -1,0 +1,96 @@
+name: Verify LiftGO release 653
+on:
+  push:
+    branches: [codex/verify-liftgo-653-39a9087]
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      version: ${{ steps.exact.outputs.version }}
+      source: ${{ steps.exact.outputs.source }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: 39a9087baf0893bc686e485e60ce9615509057d7
+          fetch-depth: 2
+      - name: Excluir entorno local
+        run: rm -f -- .env .env.* .dev.vars .dev.vars.*
+      - name: Node del proyecto
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - name: Verify exact checkout and public manifest before deployment
+        id: exact
+        run: |
+          test "$(git rev-parse HEAD)" = "39a9087baf0893bc686e485e60ce9615509057d7"
+          git rev-parse HEAD
+          node scripts/release-identity.mjs | tee "$RUNNER_TEMP/approved.json"
+          node -e "const m=require(process.argv[1]); console.log('source='+m.sourceSha256);console.log('version='+m.version)" "$RUNNER_TEMP/approved.json" >> "$GITHUB_OUTPUT"
+          git show HEAD^:scripts/tests/quality-workflow.test.mjs > scripts/tests/quality-workflow.test.mjs
+          echo "Prior release"
+          node scripts/release-identity.mjs
+          curl --fail --silent --show-error --max-time 15 -H 'Cache-Control: no-cache' https://liftgo.lovable.app/version.json | jq -c '{version,sourceSha256,generatedAt}'
+  published:
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIFTGO_EXPECTED_VERSION: ${{ needs.identity.outputs.version }}
+      LIFTGO_EXPECTED_SOURCE_ID: ${{ needs.identity.outputs.source }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: 39a9087baf0893bc686e485e60ce9615509057d7
+          fetch-depth: 2
+      - name: Excluir entorno local
+        run: rm -f -- .env .env.* .dev.vars .dev.vars.*
+      - name: Node del proyecto
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - name: Bun del proyecto
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Caché de paquetes
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-v2-${{ hashFiles('bun.lock', 'package.json', '.bun-version', '.node-version') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-v2-
+      - name: Instalación congelada
+        run: |
+          node scripts/verify-ci-runtime.mjs
+          lock_before=$(sha256sum bun.lock)
+          bun install --frozen-lockfile
+          test "$lock_before" = "$(sha256sum bun.lock)"
+      - name: Versión de Playwright
+        id: playwright-ver
+        run: printf 'version=%s\n' "$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Caché de Chromium
+        id: chromium-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-chromium-v3-${{ steps.playwright-ver.outputs.version }}
+      - name: Preparar Chromium
+        if: steps.chromium-cache.outputs.cache-hit != 'true'
+        # ubuntu-24.04 already supplies the browser's system libraries.
+        run: node node_modules/@playwright/test/cli.js install chromium
+      - name: Wait for the exact deployed source
+        run: |
+          for n in $(seq 1 45); do
+            if curl --fail --silent --show-error --max-time 10 -H 'Cache-Control: no-cache' https://liftgo.lovable.app/version.json | jq -ec 'select(.sourceSha256 == env.LIFTGO_EXPECTED_SOURCE_ID and .version == env.LIFTGO_EXPECTED_VERSION) | {version,sourceSha256,generatedAt}'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - name: Verify public logins and served bundle with no credentials or writes
+        run: node node_modules/@playwright/test/cli.js test --config playwright.prod-smoke.config.ts
