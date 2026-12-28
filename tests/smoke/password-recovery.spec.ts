@@ -154,12 +154,30 @@ for (const suffix of [
   "#error=access_denied&error_code=otp_expired&error_description=Link+expired",
   "#access_token=synthetic-invalid-token&refresh_token=synthetic-invalid-refresh&expires_in=3600&token_type=bearer&type=recovery",
 ]) {
-  test(`compiled invalid recovery never changes prior administrator: ${suffix.includes("otp_expired") ? "expired" : "rejected token"}`, async ({ browser, baseURL }) => {
+  const expired = suffix.includes("otp_expired");
+  test(`compiled invalid recovery never changes prior administrator: ${expired ? "expired" : "rejected token"}`, async ({ browser, baseURL }) => {
     const fixture = await recoveryBrowser(browser, new URL(baseURL!).origin);
     try {
       const page = await fixture.context.newPage();
-      await page.goto(new URL(`/auth?type=recovery${suffix}`, baseURL).href);
-      await expect(page.getByRole("alert").filter({ hasText: "inválido o ya expiró" })).toBeVisible({ timeout: 25_000 });
+      const url = new URL(`/auth?type=recovery${suffix}`, baseURL).href;
+      if (expired) {
+        await page.goto(url);
+      } else {
+        // Exercise the real SDK and pending UI before advancing only this context's clock.
+        await page.clock.install();
+        const [rejection] = await Promise.all([
+          page.waitForResponse((response) =>
+            response.url() === `${BACKEND}/auth/v1/user` && response.request().method() === "GET"),
+          page.goto(url),
+        ]);
+        expect(rejection.status()).toBe(403);
+        await expect(page.getByRole("status").filter({ hasText: "Validando tu enlace de recuperación" })).toBeVisible();
+        await expect(page.getByLabel("Nueva contraseña", { exact: true })).toHaveCount(0);
+        expect(await storedUser(fixture.context)).toBe(ADMIN_ID);
+        // Cross the production 15 s pending deadline without changing the shipped bundle.
+        await page.clock.fastForward(15_001);
+      }
+      await expect(page.getByRole("alert").filter({ hasText: "inválido o ya expiró" })).toBeVisible({ timeout: expired ? 25_000 : 5_000 });
       await expect(page.getByLabel("Nueva contraseña", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Actualizar Contraseña", exact: true })).toHaveCount(0);
       expect(await storedUser(fixture.context)).toBe(ADMIN_ID);

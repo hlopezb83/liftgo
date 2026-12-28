@@ -29,6 +29,8 @@ test('CI uses no production secrets and keeps its real isolated Worker smoke', (
   assert.ok(ci.includes('node scripts/browser-test-server.mjs --build-only'));
   assert.ok(ci.includes('playwright.smoke.config.ts'));
   assert.ok(ci.includes('SMOKE_REUSE_BUILD: "1"'));
+  assert.ok(ci.includes('SMOKE_INCLUDE_INVOICE_PDF: "1"'));
+  assert.ok(ci.includes('./tests/smoke/requiredSmokeReporter.ts'));
   for (const source of [ci, manual]) {
     assert.doesNotMatch(source, /uses: \.\/\.github\/actions\//);
     for (const use of source.matchAll(/uses: (\S+)/g)) assert.match(use[1], /@[0-9a-f]{40}$/);

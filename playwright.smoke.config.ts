@@ -8,6 +8,12 @@ const proxyURL = process.env.SMOKE_PROXY_URL ?? "http://127.0.0.1:4174";
 assertLocalBaseURL(baseURL);
 assertLocalBaseURL(proxyURL);
 if (process.env.SMOKE_REUSE_BUILD === "1") assertBuildUsesFakeBackend(process.cwd(), PRODUCTION_PROJECT_REFS);
+
+export const invoiceDesktop = {
+  name: "desktop",
+  use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } },
+};
+
 export default defineConfig({
   testDir: "./tests/smoke",
   timeout: 60_000,
@@ -44,5 +50,12 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
       },
     },
+    // The push/PR job runs both suites on one isolated server. Other smoke runs stay unchanged.
+    ...(process.env.SMOKE_INCLUDE_INVOICE_PDF === "1" ? [{
+      ...invoiceDesktop,
+      testDir: "./tests/invoice-ui",
+      testMatch: "**/pdf-download.spec.ts",
+      outputDir: "test-results/invoice-ui",
+    }] : []),
   ],
 });
