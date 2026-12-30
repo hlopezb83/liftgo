@@ -61,7 +61,7 @@ test('all repository literal CommonJS postgres imports use the shared normalizer
 
 test('dependency CI gate covers every scanned source root and runs both postgres contracts', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
-  const quality = workflow.split('  quality:\n')[1]?.split('  tests:\n')[0];
+  const quality = workflow.replaceAll('\r\n', '\n').split('  quality:\n')[1]?.split(/^  [\w-]+:/m)[0];
   assert.ok(quality?.includes('bun run test:dependencies'), 'dependency contracts run for every source change');
   assert.doesNotMatch(quality.split('    steps:\n')[0], /^    if:/m);
   const command = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).scripts['test:dependencies'];

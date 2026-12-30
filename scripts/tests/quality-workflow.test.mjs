@@ -1,10 +1,42 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
-const manual = fs.readFileSync('.github/workflows/validaciones-manuales.yml', 'utf8');
+const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll('\r\n', '\n');
+const manual = fs.readFileSync('.github/workflows/validaciones-manuales.yml', 'utf8').replaceAll('\r\n', '\n');
+function job(name) {
+  const body = ci.split(`\n  ${name}:\n`)[1]?.split(/^  [\w-]+:/m)[0];
+  assert.ok(body, `missing job ${name}`);
+  return body;
+}
+
+test('quality checks start independently and keep their own validation steps', () => {
+  for (const name of ['quality', 'postgres', 'deno']) {
+    assert.doesNotMatch(job(name), /^    (needs|if):/m);
+  }
+  assert.match(job('quality'), /bun run test:dependencies/);
+  assert.match(job('postgres'), /python3 -m unittest discover -s scripts\/tests/);
+  assert.match(job('postgres'), /steps\.changes\.outputs\.migrations_files/);
+  assert.match(job('postgres'), /node scripts\/tests\/quotes\/run-local-postgres\.mjs/);
+  assert.match(job('deno'), /functions:\n\s+- supabase\/functions\/\*\*/);
+  assert.match(job('deno'), /bash scripts\/deno-tests-offline\.sh/);
+});
+
+test('required CI fails closed for every parallel job', () => {
+  const required = job('required');
+  assert.match(required, /name: CI requerida\n/);
+  assert.match(required, /if: \$\{\{ always\(\) \}\}/);
+  const needs = required.match(/needs: \[([^\]]+)\]/)[1].split(', ');
+  assert.deepEqual(needs.sort(), ['build-smoke', 'deno', 'postgres', 'quality', 'tests']);
+  for (const name of needs) {
+    const variable = name.toUpperCase().replaceAll('-', '_') + '_RESULT';
+    assert.ok(required.includes(`${variable}: \${{ needs.${name}.result }}`), name);
+    assert.ok(required.includes(`[ "$${variable}" != success ]`), name);
+  }
+  assert.match(required, /exit 1/);
+});
+
 test('overdue transport changes run the PostgreSQL contract before required CI passes', () => {
-  const filters = ci.split('            sql_contracts:\n')[1].split('            quote_paging:')[0];
+  const filters = job('postgres').split('            sql_contracts:\n')[1].split('            quote_paging:')[0];
   for (const path of ['scripts/tests/overdue-deliveries.postgres.mjs', 'src/features/deliveries/lib/overdueDeliveriesPageRpc.ts',
     'src/features/deliveries/hooks/useOverdueDeliveriesPage.ts', 'src/features/deliveries/pages/OverdueDeliveriesPage.tsx',
     'src/features/deliveries/pages/DeliveriesPage.tsx', 'src/features/dashboard/components/AlertsRow.tsx', '.github/workflows/ci.yml']) {

@@ -4,13 +4,15 @@
 
 Corre en cada PR hacia main, push a main y ejecución manual. No hay cron ni filtros que omitan cambios de documentación. El objetivo operativo es menos de cinco minutos de pared; los límites de cada job sirven para cortar procesos atascados y no acreditan rendimiento.
 
-- Calidad: ESLint sin advertencias, tipos de aplicación y navegador, arquitectura, contratos de dependencias, Gitleaks, actionlint y contratos rápidos del aislamiento. Dependency Review corre en PR. Las funciones Deno y las migraciones modificadas conservan sus controles rápidos por área.
+- **Calidad** ejecuta ESLint sin advertencias, tipos de aplicación y navegador, arquitectura, contratos de dependencias, Gitleaks, actionlint y contratos rápidos del aislamiento. Dependency Review corre en PR.
+- **Calidad · PostgreSQL** ejecuta siempre las pruebas de Python en una base efímera. Las rutas modificadas determinan el lint de migraciones y los contratos SQL y de cotizaciones en PostgreSQL 17.
+- **Calidad · Deno** comprueba los cambios de funciones y sus herramientas. Cuando corresponden, ejecuta formato, lint y pruebas offline con el lock congelado. El mapa de importaciones usa Node y la biblioteca estándar.
 - Unitarias: toda la suite Vitest, sin cobertura ni selección por archivos cambiados, en ocho shards con `VITEST_CI_BALANCED=1`. Las particiones son independientes, sin transferencias ni merge de artifacts. Las mediciones históricas con cuatro particiones no acreditan el rendimiento de esta matriz.
 - Build y smoke: una compilación real con backend ficticio y el smoke Chromium existente. Comprueba hidratación e interacción del Worker. Conserva proxy restringido, bloqueo de red externa y validación de bindings.
 
-Calidad, Unitarias y Build y smoke comienzan independientemente. El job `CI requerida` espera a los tres bloques y falla si alguno no termina en `success`, incluidos los omitidos o cancelados. Cada job conserva su estado real. Una nueva corrida de la misma rama cancela la anterior, salvo en `main`.
+Los tres trabajos de Calidad, Unitarias y Build y smoke empiezan en paralelo. PostgreSQL y Deno evalúan sus filtros por separado. El filtro condiciona pasos dentro del trabajo. En una ejecución manual se fuerzan los contratos SQL, cotizaciones y Deno. El job `CI requerida` exige `success` en los cinco trabajos y falla si alguno falla, se omite o se cancela. Una nueva corrida de la misma rama cancela la anterior, salvo en `main`.
 
-Node y Bun se toman de los pins del repositorio y se verifican antes de instalar. Bun instala con frozen-lockfile y se comprueba que el lock no cambió. Las actions externas están fijadas por SHA. El token tiene contenidos de sólo lectura; Calidad añade lectura de PR. Se excluyen archivos de entorno locales antes de instalar. CI no recibe secretos productivos, publica, migra entornos compartidos ni escribe datos reales.
+Node y Bun se toman de los pins del repositorio y se verifican antes de instalar. Los trabajos que usan paquetes de Bun instalan con frozen-lockfile y comprueban que el lock no cambió. Las actions externas están fijadas por SHA. El token tiene contenidos de sólo lectura. Los tres trabajos de Calidad añaden lectura de PR. Se excluyen archivos de entorno locales antes de instalar. CI no recibe secretos productivos, publica, migra entornos compartidos ni escribe datos reales.
 
 Las cachés contienen paquetes descargados y Chromium, con claves por SO, arquitectura y lock/pins. Nunca sustituyen instalación, compilación ni pruebas. Se guardan reportes de fallos durante tres días.
 

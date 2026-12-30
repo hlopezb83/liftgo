@@ -552,7 +552,7 @@ Documentar aquí cualquier regla que NO sea evidente del código y que, si se vi
 
 ### 15.6 Workflows de CI
 
-Workflows vigentes en `.github/workflows/`: `ci.yml` ejecuta Calidad (ESLint, tipos, `arch-check`, Knip, contratos y controles por área de Deno y migraciones), Vitest completo sin cobertura en ocho shards, Build con **smoke de arranque** (`playwright.smoke.config.ts`, no la suite E2E completa) y el agregador `CI requerida`. `validaciones-manuales.yml` ejecuta por selección explícita navegador, cobertura en seis shards con merge, RLS, multiempresa y CodeQL. La suite E2E completa (`playwright.config.ts`) corre fuera de `ci.yml`. No hay workflow de Lighthouse ni smoke productivo programado. Detalle en `docs/ci.md`.
+En `.github/workflows/ci.yml` corren en paralelo Calidad (ESLint, tipos, `arch-check`, Knip y contratos), Calidad · PostgreSQL (Python, migraciones y SQL), Calidad · Deno (funciones offline), Vitest completo sin cobertura en ocho shards y Build con **smoke de arranque** (`playwright.smoke.config.ts`). El agregador `CI requerida` exige el éxito de los cinco trabajos. `validaciones-manuales.yml` ejecuta por selección explícita navegador, cobertura en seis shards con merge, RLS, multiempresa y CodeQL. La suite E2E completa (`playwright.config.ts`) corre fuera de `ci.yml`. No hay workflow de Lighthouse ni smoke productivo programado. Detalle en `docs/ci.md`.
 
 
 
