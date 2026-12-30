@@ -199,6 +199,7 @@ const lovableConfig = defineConfig({
     plugins: [
       releaseIdentityPlugin,
       babel({
+        parallel: process.env.LIFTGO_PARALLEL_BABEL === "1",
         presets: [reactCompilerPreset({ target: "19" })],
       }),
       pdfQueueEvents(),

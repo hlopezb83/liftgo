@@ -320,8 +320,6 @@ jobs:
       - *setup-bun
       - *cache-bun
       - *frozen-install
-      - name: Build real con backend ficticio
-        run: node scripts/browser-test-server.mjs --build-only
       - name: Versión de Playwright
         id: playwright-ver
         run: printf 'version=%s\n' "$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -331,12 +329,23 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-chromium-v3-${{ steps.playwright-ver.outputs.version }}
-      - name: Preparar Chromium
-        if: steps.chromium-cache.outputs.cache-hit != 'true'
-        # ubuntu-24.04 already supplies the browser's system libraries.
-        run: node node_modules/@playwright/test/cli.js install chromium
-      - name: Contrato de aislamiento de navegador y Worker
-        run: node --test scripts/tests/browser-test-*.test.mjs
+      - name: Build real con backend ficticio y aislamiento de navegador y Worker
+        env:
+          CHROMIUM_CACHE_HIT: ${{ steps.chromium-cache.outputs.cache-hit }}
+          LIFTGO_PARALLEL_BABEL: "1"
+        run: |
+          # Los contratos usan sus propios fixtures y no consumen el build de Vite.
+          (
+            if [ "$CHROMIUM_CACHE_HIT" != true ]; then
+              node node_modules/@playwright/test/cli.js install chromium || exit 1
+            fi
+            node --test scripts/tests/browser-test-*.test.mjs
+          ) &
+          isolation_pid=$!
+          status=0
+          node scripts/browser-test-server.mjs --build-only || status=$?
+          wait "$isolation_pid" || status=$?
+          exit "$status"
       - name: Arranque, recuperación y descarga de PDF en navegador
         env:
           SMOKE_INCLUDE_INVOICE_PDF: "1"

@@ -13,6 +13,7 @@ const SKIP_NAMES = new Set(['node_modules', '__pycache__', '.git', '.state', '.a
 const ARTIFACT_PATHS = new Set(['dist', 'reports', 'test-results']);
 const MAX_FILES = 30_000;
 const MAX_BYTES = 512 * 1024 * 1024;
+const HASH_BATCH_SIZE = 8;
 
 export async function sourceIdentity(root) {
   const files = [];
@@ -33,10 +34,15 @@ export async function sourceIdentity(root) {
   }
   for (const input of [...SOURCE_DIRECTORIES, ...SOURCE_FILES]) await visit(input);
   const hash = createHash('sha256').update('liftgo-source-v1\n');
-  for (const relative of files.sort()) {
-    const content = createHash('sha256');
-    for await (const chunk of createReadStream(path.join(root, relative))) content.update(chunk);
-    hash.update(`${relative}\0${content.digest('hex')}\n`);
+  // Promise.all preserves input order, even when the streams finish out of order.
+  files.sort();
+  for (let i = 0; i < files.length; i += HASH_BATCH_SIZE) {
+    const lines = await Promise.all(files.slice(i, i + HASH_BATCH_SIZE).map(async (relative) => {
+      const content = createHash('sha256');
+      for await (const chunk of createReadStream(path.join(root, relative))) content.update(chunk);
+      return `${relative}\0${content.digest('hex')}\n`;
+    }));
+    hash.update(lines.join(''));
   }
   return hash.digest('hex');
 }

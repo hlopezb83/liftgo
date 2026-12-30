@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   mkdtemp,
   mkdir,
@@ -29,6 +30,23 @@ async function fixture(t) {
     await writeFile(path.join(root, file), "source");
   return root;
 }
+
+test("parallel reads preserve the sequential v1 identity across batches", async (t) => {
+  const root = await fixture(t);
+  const paths = [...SOURCE_FILES];
+  for (let i = 10; i >= 0; i--) {
+    const file = `src/file-${i}.ts`;
+    await writeFile(path.join(root, file), Buffer.alloc(i * 8192, i));
+    paths.push(file);
+  }
+  const expected = createHash("sha256").update("liftgo-source-v1\n");
+  for (const file of paths.sort()) {
+    const bytes = await readFile(path.join(root, file));
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    expected.update(`${file}\0${digest}\n`);
+  }
+  assert.equal(await sourceIdentity(root), expected.digest("hex"));
+});
 
 test("deterministic without .git; ignores timestamps, secrets and caches", async (t) => {
   const root = await fixture(t);
