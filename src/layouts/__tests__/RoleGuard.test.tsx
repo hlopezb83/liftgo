@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { lazy } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ role: "dispatcher", access: "none", hasPermissions: true }));
@@ -17,6 +18,9 @@ vi.mock("@/layouts/NoAccess", () => ({
   NoAccess: () => <div data-testid="no-access">No Access</div>,
 }));
 
+vi.mock("@/app-routes/RouteSkeletons", () => ({ PageFallback: () => <p>Cargando página</p> }));
+
+import { GuardedPage } from "@/app-routes/GuardedPage";
 import { RoleGuard } from "@/layouts/RoleGuard";
 
 beforeEach(() => {
@@ -100,4 +104,19 @@ describe("RoleGuard financial-only route", () => {
     render(<RoleGuard financial module="Reportes"><div>Financial data</div></RoleGuard>);
     expect(screen.getByText("Financial data")).toBeInTheDocument();
   });
+});
+
+it("carga la página diferida solo al obtener el nivel de acceso requerido", async () => {
+  const load = vi.fn(async () => ({ default: () => <p>Contenido autorizado</p> }));
+  const Page = lazy(load);
+  const page = () => <GuardedPage module="Clientes" minAccess="full"><Page /></GuardedPage>;
+  state.access = "read";
+  const view = render(page());
+  expect(screen.getByTestId("no-access")).toBeInTheDocument();
+  expect(load).not.toHaveBeenCalled();
+  state.access = "full";
+  view.rerender(page());
+  expect(screen.getByText("Cargando página")).toBeInTheDocument();
+  expect(await screen.findByText("Contenido autorizado")).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(1);
 });

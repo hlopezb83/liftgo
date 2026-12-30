@@ -1,20 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { RoleGuard } from "@/layouts/RoleGuard";
+import { lazy } from "react";
+import { GuardedPage } from "@/app-routes/GuardedPage";
 
 const CashFlowPage = lazy(() => import("@/features/cash-flow/pages/CashFlowPage"));
 
-function GuardedRoute() {
-  return (
-    <RoleGuard module="Flujo de Caja">
-      <Suspense fallback={<PageFallback />}>
-        <CashFlowPage />
-      </Suspense>
-    </RoleGuard>
-  );
-}
-
 export const Route = createFileRoute("/_main/flujo-de-caja")({
-  component: GuardedRoute,
+  component: () => <GuardedPage module="Flujo de Caja"><CashFlowPage /></GuardedPage>,
 });

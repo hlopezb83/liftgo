@@ -1,20 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { RoleGuard } from "@/layouts/RoleGuard";
+import { lazy } from "react";
+import { GuardedPage } from "@/app-routes/GuardedPage";
 
 const InvoiceForm = lazy(() => import("@/features/invoices/pages/InvoiceForm"));
 
-function GuardedRoute() {
-  return (
-    <RoleGuard module="Facturas" minAccess="full">
-      <Suspense fallback={<PageFallback />}>
-        <InvoiceForm />
-      </Suspense>
-    </RoleGuard>
-  );
-}
-
 export const Route = createFileRoute("/_main/invoices/$id/edit")({
-  component: GuardedRoute,
+  component: () => <GuardedPage module="Facturas" minAccess="full"><InvoiceForm /></GuardedPage>,
 });

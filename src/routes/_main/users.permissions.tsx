@@ -1,20 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { RoleGuard } from "@/layouts/RoleGuard";
+import { lazy } from "react";
+import { GuardedPage } from "@/app-routes/GuardedPage";
 
 const RolePermissionsPage = lazy(() => import("@/features/users/pages/RolePermissionsPage"));
 
-function GuardedRoute() {
-  return (
-    <RoleGuard module="Gestión de Usuarios">
-      <Suspense fallback={<PageFallback />}>
-        <RolePermissionsPage />
-      </Suspense>
-    </RoleGuard>
-  );
-}
-
 export const Route = createFileRoute("/_main/users/permissions")({
-  component: GuardedRoute,
+  component: () => <GuardedPage module="Gestión de Usuarios"><RolePermissionsPage /></GuardedPage>,
 });

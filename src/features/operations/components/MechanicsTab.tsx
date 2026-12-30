@@ -27,25 +27,7 @@ export function MechanicsTab() {
   return (
     <PersonnelCatalogTab
       canWrite={canWrite}
-      items={tab.mechanics}
-      isLoading={tab.isLoading}
-      isError={tab.isError}
-      error={tab.error}
-      refetch={tab.refetch}
-      panelRef={tab.panelRef}
-      addButtonRef={tab.addButtonRef}
-      openerRef={tab.openerRef}
-      open={tab.open}
-      setOpen={tab.setOpen}
-      editId={tab.editId}
-      form={tab.form}
-      isDirty={tab.isDirty}
-      isPending={tab.isPending}
-      setField={tab.setField}
-      openNew={tab.openNew}
-      openEdit={tab.openEdit}
-      handleDelete={tab.handleDelete}
-      handleSubmit={tab.handleSubmit}
+      {...tab}
       labels={MECHANIC_LABELS}
       renderMobileExtra={(m) =>
         m.specialization ? (

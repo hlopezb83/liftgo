@@ -5,12 +5,14 @@ import { cn } from "@/lib/utils";
 import { DataTableRowCells } from "./DataTableRowCells";
 import { buildRowHandlers } from "./rowInteraction";
 import { useRowHoverIntent } from "./useRowHoverIntent";
+import { VirtualBody } from "./VirtualBody";
 import type { LiftgoRow } from "./types";
 import type { RowData } from "@tanstack/react-table";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject, RefCallback } from "react";
 
 interface Props<T extends RowData> {
   rows: LiftgoRow<T>[];
+  virtualScrollRef?: RefObject<HTMLDivElement | null>;
   columnCount: number;
   emptyMessage: string;
   showSelection: boolean;
@@ -29,6 +31,7 @@ interface Props<T extends RowData> {
 
 export function DataTableBodyV2<T extends RowData>({
   rows,
+  virtualScrollRef,
   columnCount,
   emptyMessage,
   showSelection,
@@ -41,43 +44,45 @@ export function DataTableBodyV2<T extends RowData>({
   const { arm: armHover, disarm: disarmHover } = useRowHoverIntent(onRowHover);
   const selectedIds = new Set(selectionKey ? selectionKey.split(",") : []);
 
+  const totalCols = columnCount + (showSelection ? 1 : 0);
   if (rows.length === 0) {
     return (
       <TableBody>
-        <EmptyRow colSpan={columnCount + (showSelection ? 1 : 0)} message={emptyMessage} />
+        <EmptyRow colSpan={totalCols} message={emptyMessage} />
       </TableBody>
     );
   }
 
-  return (
-    <TableBody>
-      {rows.map((row, rowIndex) => {
-        const item = row.original;
-        const isSelected = selectedIds.has(row.id);
+  function renderRow(index: number, measure?: RefCallback<HTMLTableRowElement>) {
+    const row = rows[index];
+    const item = row.original;
+    const isSelected = selectedIds.has(row.id);
+    return (
+      <TableRow
+        key={row.id}
+        ref={measure}
+        data-index={measure ? index : undefined}
+        data-state={isSelected ? "selected" : undefined}
+        className={cn(
+          index % 2 === 1 && "bg-muted/40",
+          onRowClick && "cursor-pointer",
+          rowClassName?.(item),
+        )}
+        {...buildRowHandlers(item, { onRowClick, onRowHover, armHover, disarmHover })}
+      >
+        <DataTableRowCells
+          row={row}
+          showSelection={showSelection}
+          isSelected={isSelected}
+          rowAction={rowAction}
+          onRowClick={onRowClick}
+        />
+      </TableRow>
+    );
+  }
 
-        return (
-          <TableRow
-            key={row.id}
-            data-state={isSelected ? "selected" : undefined}
-            className={cn(
-              // Oleada 1 (A-8): zebra uniforme en todas las tablas
-              rowIndex % 2 === 1 && "bg-muted/40",
-              onRowClick && "cursor-pointer",
-              rowClassName?.(item),
-            )}
-            {...buildRowHandlers(item, { onRowClick, onRowHover, armHover, disarmHover })}
-          >
-            <DataTableRowCells
-              row={row}
-              showSelection={showSelection}
-              isSelected={isSelected}
-              rowAction={rowAction}
-              onRowClick={onRowClick}
-            />
-          </TableRow>
-        );
-      })}
-    </TableBody>
-  );
+  if (virtualScrollRef) {
+    return <VirtualBody count={rows.length} totalCols={totalCols} scrollRef={virtualScrollRef} renderRow={renderRow} />;
+  }
+  return <TableBody>{rows.map((_, index) => renderRow(index))}</TableBody>;
 }
-

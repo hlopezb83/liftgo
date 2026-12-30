@@ -1,20 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { RoleGuard } from "@/layouts/RoleGuard";
+import { lazy } from "react";
+import { GuardedPage } from "@/app-routes/GuardedPage";
 
 const DamageTrackingPage = lazy(() => import("@/features/damage/pages/DamageTrackingPage"));
 
-function GuardedRoute() {
-  return (
-    <RoleGuard module="Daños">
-      <Suspense fallback={<PageFallback />}>
-        <DamageTrackingPage />
-      </Suspense>
-    </RoleGuard>
-  );
-}
-
 export const Route = createFileRoute("/_main/damage")({
-  component: GuardedRoute,
+  component: () => <GuardedPage module="Daños"><DamageTrackingPage /></GuardedPage>,
 });

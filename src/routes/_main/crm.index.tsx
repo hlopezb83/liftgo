@@ -1,20 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { RoleGuard } from "@/layouts/RoleGuard";
+import { lazy } from "react";
+import { GuardedPage } from "@/app-routes/GuardedPage";
 
 const CRMPage = lazy(() => import("@/features/crm/pages/CRMPage"));
 
-function GuardedRoute() {
-  return (
-    <RoleGuard module="CRM / Prospectos">
-      <Suspense fallback={<PageFallback />}>
-        <CRMPage />
-      </Suspense>
-    </RoleGuard>
-  );
-}
-
 export const Route = createFileRoute("/_main/crm/")({
-  component: GuardedRoute,
+  component: () => <GuardedPage module="CRM / Prospectos"><CRMPage /></GuardedPage>,
 });
