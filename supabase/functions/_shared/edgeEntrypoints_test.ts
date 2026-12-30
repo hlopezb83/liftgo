@@ -19,6 +19,7 @@ const DATABASE = "https://edge-contract.invalid";
 const AI = "https://ai-contract.invalid/completions";
 const USER = "11111111-1111-4111-8111-111111111111";
 const ORGANIZATION = "22222222-2222-4222-8222-222222222222";
+const OTHER_ORGANIZATION = "33333333-3333-4333-8333-333333333333";
 const SECTIONS = [{ title: "Manual", icon: "Book", content: "Contenido" }];
 
 function jwt(): string {
@@ -120,6 +121,13 @@ function syntheticFetch(
           );
         case "/rest/v1/organizations":
           return reply([{ is_active: true }]);
+        case "/rest/v1/invoices":
+        case "/rest/v1/credit_notes":
+        case "/rest/v1/payments":
+          return reply({
+            organization_id: OTHER_ORGANIZATION,
+            facturapi_invoice_id: "synthetic-invoice",
+          });
         case "/rest/v1/user_manual":
           return method === "POST"
             ? reply({ id: "synthetic-manual", ...body })
@@ -177,13 +185,24 @@ Deno.test("entrypoints: registro Deno.serve y contratos sin sockets ni backend",
     );
     await import("../parse-csf/index.ts");
     assertEquals(handlers.length, 2, "parse-csf registra un solo handler");
+    await import("../cancel-cfdi/index.ts");
+    await import("../cancel-credit-note/index.ts");
+    await import("../cancel-payment-complement/index.ts");
+    await import("../refresh-cancellation-status/index.ts");
+    const endpoints = [
+      ["generate-manual"],
+      ["parse-csf"],
+      ["cancel-cfdi", "invoice_id"],
+      ["cancel-credit-note", "credit_note_id"],
+      ["cancel-payment-complement", "payment_id"],
+      ["refresh-cancellation-status", "invoice_id"],
+    ] as const;
+    assertEquals(handlers.length, endpoints.length);
     assertEquals(calls.length, 0, "el arranque no consume Auth, DB ni AI");
     // El registro vuelve al runtime incluso mientras ejercitamos los callbacks.
     Object.defineProperty(Deno, "serve", originalServe);
 
-    for (
-      const [index, endpoint] of ["generate-manual", "parse-csf"].entries()
-    ) {
+    for (const [index, [endpoint, idField]] of endpoints.entries()) {
       const handler = handlers[index];
       await t.step(`${endpoint}: CORS precede a autenticación`, async () => {
         useScenario();
@@ -232,8 +251,33 @@ Deno.test("entrypoints: registro Deno.serve y contratos sin sockets ni backend",
         },
       );
 
+      if (idField) {
+        await t.step(
+          `${endpoint}: rechaza documentos de otra empresa`,
+          async () => {
+            useScenario();
+            const response = await handler(
+              request(endpoint, "POST", undefined, {
+                [idField]: "44444444-4444-4444-8444-444444444444",
+                organization_id: OTHER_ORGANIZATION,
+                motive: "02",
+              }),
+            );
+            assertEquals(response.status, 403);
+            assertEquals(await response.json(), {
+              error: "El documento pertenece a otra empresa.",
+            });
+            assertEquals(
+              calls.at(-1)?.url.searchParams.get("id"),
+              `eq.${ORGANIZATION}`,
+            );
+            assert(calls.every((call) => call.method === "GET"));
+          },
+        );
+      }
+
       await t.step(
-        `${endpoint}: cuenta, rol y rate limit fallan cerrados`,
+        `${endpoint}: comprueba cuenta, rol y límites aplicables`,
         async () => {
           for (
             const [scenario, status, lastPath] of [
@@ -252,6 +296,7 @@ Deno.test("entrypoints: registro Deno.serve y contratos sin sockets ni backend",
               ],
             ] as const
           ) {
+            if (idField && scenario.rate !== undefined) continue;
             useScenario(scenario);
             const response = await handler(request(endpoint));
             assertEquals(response.status, status);
@@ -299,7 +344,9 @@ Deno.test("entrypoints: registro Deno.serve y contratos sin sockets ni backend",
           const response = await handler(req);
           assertEquals(response.status, 500);
           assertEquals(await response.json(), {
-            error: "Error interno del servidor",
+            error: idField
+              ? "Internal server error"
+              : "Error interno del servidor",
           });
           assertEquals(
             response.headers.get("access-control-allow-origin"),

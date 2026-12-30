@@ -21,9 +21,7 @@ import {
   validateAndClaimInvoice,
 } from "./preStampValidation.ts";
 
-// Re-exports usados por las pruebas y por cancel-payment-complement.
 export { computeStampVariance };
-export type { SupabaseLike };
 
 export interface StampCfdiDeps {
   createCallerClient: (authHeader: string) => SupabaseLike;

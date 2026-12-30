@@ -8,7 +8,6 @@ import {
 } from "../_shared/edgeDiagnostics.ts";
 import { pinFacturapiAttemptMode } from "../_shared/facturapi/documentEnvironment.ts";
 import { jsonError } from "../_shared/http.ts";
-import type { SupabaseLike } from "../_shared/types.ts";
 import {
   requireRoleDI,
   type StampPaymentComplementDeps as BaseStampPaymentComplementDeps,
@@ -20,7 +19,6 @@ import { claimAndPrepareRep } from "./repPreparation.ts";
 export type StampPaymentComplementDeps = BaseStampPaymentComplementDeps & {
   diagnostics?: EdgeDiagnostics;
 };
-export type { SupabaseLike };
 
 export async function handleStampPaymentComplement(
   req: Request,
