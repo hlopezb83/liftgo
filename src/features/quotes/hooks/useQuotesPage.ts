@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
+import { normalizePage } from "@/lib/query/normalizePage";
 import { callQuotesPageRpc, parseQuotesPage } from "../lib/quotesPageRpc";
 import { quoteKeys } from "./useQuotes";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -14,18 +15,10 @@ const SORT_COLUMNS = new Set(["quote_number", "customer_name", "total", "status"
 const STATUSES = new Set(["draft", "sent", "accepted", "converted", "rejected", "expired", "cancelled"]);
 
 function normalizeFilters(filters: QuotesPageFilters): QuotesPageFilters {
-  const seenSortIds = new Set<string>();
-  const sorting = filters.sorting.filter(({ id }) => {
-    if (!SORT_COLUMNS.has(id) || seenSortIds.has(id)) return false;
-    seenSortIds.add(id);
-    return true;
-  }).slice(0, 5);
   return {
     search: filters.search.trim(),
     status: STATUSES.has(filters.status) ? filters.status : "all",
-    pageIndex: Number.isSafeInteger(filters.pageIndex) ? Math.min(100000, Math.max(0, filters.pageIndex)) : 0,
-    pageSize: Number.isSafeInteger(filters.pageSize) ? Math.min(100, Math.max(1, filters.pageSize)) : 25,
-    sorting,
+    ...normalizePage(filters, SORT_COLUMNS),
   };
 }
 

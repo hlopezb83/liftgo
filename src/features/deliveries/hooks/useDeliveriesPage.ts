@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { useHasModuleAccess } from "@/hooks/rbac";
+import { normalizePage } from "@/lib/query/normalizePage";
 import { callDeliveriesPageRpc, parseDeliveriesPage, type DeliveriesPageRpcArgs } from "../lib/deliveriesPageRpc";
 import { deliveryKeys } from "./useDeliveries";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -16,20 +17,16 @@ export interface DeliveriesFilters extends PaginationState {
 const SORT_COLUMNS = new Set(["delivery_number", "type", "scheduled_date", "forklift_name", "driver_name", "status"]);
 
 export function deliveriesPageOptions(organizationId: string | undefined, userId: string | undefined, input: DeliveriesFilters, allowed: boolean) {
-  const seen = new Set<string>();
+  const { pageIndex, pageSize, sorting } = normalizePage(input, SORT_COLUMNS);
   const args: DeliveriesPageRpcArgs = {
     p_expected_organization_id: organizationId ?? "",
     p_search: input.search.trim() || null,
     p_type: ["delivery", "pickup", "return"].includes(input.type) ? input.type : "all",
     p_status: ["scheduled", "in_transit", "completed", "cancelled"].includes(input.status) ? input.status : "all",
     p_history: ["history", "reconciled"].includes(input.history) ? input.history : "all",
-    p_page: Number.isSafeInteger(input.pageIndex) ? Math.min(100000, Math.max(0, input.pageIndex)) : 0,
-    p_page_size: Number.isSafeInteger(input.pageSize) ? Math.min(100, Math.max(1, input.pageSize)) : 25,
-    p_sort: input.sorting.filter(({ id }) => {
-      if (!SORT_COLUMNS.has(id) || seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    }).slice(0, 5),
+    p_page: pageIndex,
+    p_page_size: pageSize,
+    p_sort: sorting,
   };
   return queryOptions({
     // Existing delivery mutations invalidate both these pages and dashboardStats.

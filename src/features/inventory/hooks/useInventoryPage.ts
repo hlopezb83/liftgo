@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useOrganizationContext } from "@/contexts/OrganizationContext";
+import { normalizePage } from "@/lib/query/normalizePage";
 import { callInventoryPageRpc, parseInventoryPage } from "../lib/inventoryPageRpc";
 import { partInventoryKeys } from "../lib/queryKeys";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -17,20 +18,12 @@ const SORT_COLUMNS = new Set(["sku", "name", "category", "unit_cost", "stock_qua
 
 
 function normalizeFilters(filters: InventoryPageFilters): InventoryPageFilters {
-  const seenSortIds = new Set<string>();
-  const sorting = filters.sorting.filter(({ id }) => {
-    if (!SORT_COLUMNS.has(id) || seenSortIds.has(id)) return false;
-    seenSortIds.add(id);
-    return true;
-  }).slice(0, 5);
   return {
     search: filters.search.trim(),
     category: filters.category || "all",
     lowStockOnly: filters.lowStockOnly === true,
     maintenanceStockOnly: filters.maintenanceStockOnly === true,
-    pageIndex: Number.isSafeInteger(filters.pageIndex) ? Math.min(100000, Math.max(0, filters.pageIndex)) : 0,
-    pageSize: Number.isSafeInteger(filters.pageSize) ? Math.min(100, Math.max(1, filters.pageSize)) : 25,
-    sorting,
+    ...normalizePage(filters, SORT_COLUMNS),
   };
 }
 
