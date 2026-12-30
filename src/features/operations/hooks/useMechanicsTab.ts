@@ -72,7 +72,7 @@ export function useMechanicsTab(canWrite: boolean) {
     [],
   );
 
-  const tab = usePersonnelCatalogTab({
+  return usePersonnelCatalogTab({
     canWrite,
     items: mechanics,
     isLoading,
@@ -90,6 +90,4 @@ export function useMechanicsTab(canWrite: boolean) {
     firstError: (errors) => errors.name?.message,
     messages: MESSAGES,
   });
-
-  return { ...tab, mechanics: tab.items };
 }

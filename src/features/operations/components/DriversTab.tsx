@@ -27,25 +27,7 @@ export function DriversTab() {
   return (
     <PersonnelCatalogTab
       canWrite={canWrite}
-      items={tab.drivers}
-      isLoading={tab.isLoading}
-      isError={tab.isError}
-      error={tab.error}
-      refetch={tab.refetch}
-      panelRef={tab.panelRef}
-      addButtonRef={tab.addButtonRef}
-      openerRef={tab.openerRef}
-      open={tab.open}
-      setOpen={tab.setOpen}
-      editId={tab.editId}
-      form={tab.form}
-      isDirty={tab.isDirty}
-      isPending={tab.isPending}
-      setField={tab.setField}
-      openNew={tab.openNew}
-      openEdit={tab.openEdit}
-      handleDelete={tab.handleDelete}
-      handleSubmit={tab.handleSubmit}
+      {...tab}
       labels={DRIVER_LABELS}
       renderMobileExtra={(d) =>
         d.license_number ? (

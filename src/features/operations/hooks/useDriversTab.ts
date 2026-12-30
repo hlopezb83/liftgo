@@ -80,7 +80,7 @@ export function useDriversTab(canWrite: boolean) {
     [],
   );
 
-  const tab = usePersonnelCatalogTab({
+  return usePersonnelCatalogTab({
     canWrite,
     items: drivers,
     isLoading,
@@ -98,6 +98,4 @@ export function useDriversTab(canWrite: boolean) {
     firstError: (errors) => (errors.name ?? errors.email)?.message,
     messages: MESSAGES,
   });
-
-  return { ...tab, drivers: tab.items };
 }
