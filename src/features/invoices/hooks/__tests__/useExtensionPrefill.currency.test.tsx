@@ -1,4 +1,5 @@
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { waitForHook } from "@/test/helpers/waitForHook";
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper } from "@/test/helpers/queryClient";
@@ -123,7 +124,7 @@ function renderPrefill(loaded = true, edit = false) {
 }
 
 async function waitUntilPrefilled(result: ReturnType<typeof renderPrefill>["result"]) {
-  await waitFor(() => {
+  await waitForHook(() => {
     expect(result.current.form.getValues("lineItems")).toHaveLength(1);
     // RHF updates its store before the subscribed useWatch render updates totals.
     expect(result.current.totals).toMatchObject({ subtotal: 200, total: 200 });
@@ -207,7 +208,7 @@ describe("extension invoice currency through the actual query and prefill", () =
 
   it("waits for customer detail, then inherits currency once without overwriting later edits", async () => {
     const { result, rerender } = renderPrefill(false);
-    await waitFor(() => expect(result.current.prefill.extension).not.toBeNull());
+    await waitForHook(() => expect(result.current.prefill.extension).not.toBeNull());
     expect(result.current.form.getValues("lineItems")).toEqual([]);
     expect(result.current.form.getValues("cfdi.moneda")).toBe("EUR");
     rerender({ loaded: true, edit: false });
@@ -228,7 +229,7 @@ describe("extension invoice currency through the actual query and prefill", () =
   it("keeps the already-invoiced guard ahead of all prefill fields", async () => {
     state.source.invoice_id = "synthetic-issued-invoice";
     const { result } = renderPrefill();
-    await waitFor(() => expect(state.notifyError).toHaveBeenCalled());
+    await waitForHook(() => expect(state.notifyError).toHaveBeenCalled());
     expect(result.current.form.getValues("lineItems")).toEqual([]);
     expect(result.current.form.getValues("bookingIds")).toEqual([]);
     expect(result.current.form.getValues("cfdi")).toMatchObject({ moneda: "EUR", tipoCambio: 22 });
@@ -237,15 +238,15 @@ describe("extension invoice currency through the actual query and prefill", () =
   it("keeps the no-billable-days guard ahead of all prefill fields", async () => {
     state.source.new_end_date = "2026-10-20";
     const { result } = renderPrefill();
-    await waitFor(() => expect(state.notifyWarning).toHaveBeenCalled());
+    await waitForHook(() => expect(state.notifyWarning).toHaveBeenCalled());
     expect(result.current.form.getValues("lineItems")).toEqual([]);
     expect(result.current.form.getValues("cfdi")).toMatchObject({ moneda: "EUR", tipoCambio: 22 });
   });
   it.each([0, 8, 16, null, undefined])("matches extension preview to the real draft prefill and totals for customer VAT %s", async (rate) => {
     customer.tax_rate = rate;
     const { result } = renderPrefill();
-    await waitFor(() => expect(result.current.form.getValues("lineItems")).toHaveLength(1));
-    await waitFor(() => expect(result.current.totals.subtotal).toBe(200));
+    await waitForHook(() => expect(result.current.form.getValues("lineItems")).toHaveLength(1));
+    await waitForHook(() => expect(result.current.totals.subtotal).toBe(200));
     expect(result.current.form.getValues("taxRate")).toBe(rate ?? 16);
     expect(result.current.preview).toMatchObject({
       ...result.current.totals, taxRate: result.current.form.getValues("taxRate"),
@@ -259,7 +260,7 @@ describe("extension invoice currency through the actual query and prefill", () =
   it("does not change the booking-selection policy for a missing customer rate", async () => {
     customer.tax_rate = null;
     const { result } = renderPrefill();
-    await waitFor(() => expect(result.current.form.getValues("lineItems")).toHaveLength(1));
+    await waitForHook(() => expect(result.current.form.getValues("lineItems")).toHaveLength(1));
     act(() => result.current.form.setValue("taxRate", 8));
     await act(async () => result.current.handlers.handleBookingsChange([booking.id]));
     // Existing booking prefill only overrides tax when the customer supplies it.
@@ -273,7 +274,7 @@ describe("extension invoice currency through the actual query and prefill", () =
     customer.tax_rate = rate;
     state.listIncludesCustomer = false;
     const { result } = renderPrefill();
-    await waitFor(() => expect(result.current.totals.subtotal).toBe(200));
+    await waitForHook(() => expect(result.current.totals.subtotal).toBe(200));
     expect(result.current.form.getValues()).toMatchObject({ customerId: customer.id, taxRate: rate ?? 16 });
     expect(result.current.preview).toMatchObject(result.current.totals);
     expect(result.current.prefill.prefillBlock).toBeNull();
@@ -283,7 +284,7 @@ describe("extension invoice currency through the actual query and prefill", () =
     state.customerUnavailable = mode === "missing";
     state.customerError = mode === "error";
     const { result } = renderPrefill();
-    await waitFor(() => expect(result.current.prefill.extension).not.toBeNull());
+    await waitForHook(() => expect(result.current.prefill.extension).not.toBeNull());
     expect(result.current.prefill.prefillBlock).toMatch(/No se pudo verificar el cliente/);
     expect(result.current.form.getValues("customerId")).toBe("");
     expect(result.current.form.getValues("lineItems")).toEqual([]);
@@ -292,7 +293,7 @@ describe("extension invoice currency through the actual query and prefill", () =
 
   it.each(["customer", "clear", "reset", "tax"])("never overwrites a newer %s action while detail is pending", async (action) => {
     const { result, rerender } = renderPrefill(false);
-    await waitFor(() => expect(result.current.prefill.extension).not.toBeNull());
+    await waitForHook(() => expect(result.current.prefill.extension).not.toBeNull());
     expect(result.current.prefill.prefillBlock).toMatch(/Verificando/);
     act(() => {
       if (action === "customer") result.current.handlers.handleCustomerSelect("other", { id: "other", name: "Other", tax_rate: 8 });
@@ -307,7 +308,7 @@ describe("extension invoice currency through the actual query and prefill", () =
     });
     const before = result.current.form.getValues();
     rerender({ loaded: true, edit: false });
-    await waitFor(() => expect(result.current.prefill.prefillBlock).toMatch(/Cambiaste el formulario/));
+    await waitForHook(() => expect(result.current.prefill.prefillBlock).toMatch(/Cambiaste el formulario/));
     expect(result.current.form.getValues()).toEqual(before);
     expect(result.current.form.getValues("lineItems")).toEqual([]);
   });

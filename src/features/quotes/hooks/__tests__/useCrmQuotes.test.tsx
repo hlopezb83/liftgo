@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { waitForHook } from "@/test/helpers/waitForHook";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crmQuoteSearchFilter } from "../../lib/crmQuoteSearchFilter";
@@ -68,7 +69,7 @@ afterEach(() => { cleanup(); for (const client of clients) client.clear(); clien
 describe("CRM quote reads independent of list caps", () => {
   it("fetches the selected quote beyond 1000 without loading the quote list", async () => {
     const { result } = renderHook(() => useCrmQuote("quote-1102"), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toMatchObject({ id: "quote-1102", tipo_cambio: 18.25 });
     expect(db.requests).toHaveLength(1);
     expect(db.requests[0]).toMatchObject({ eq: { id: "quote-1102", organization_id: "org-a" }, single: true });
@@ -77,14 +78,14 @@ describe("CRM quote reads independent of list caps", () => {
 
   it("paginates options in deterministic 50-row requests and finds an older company server-side", async () => {
     const { result, rerender } = renderHook(({ search }) => useCrmQuoteOptions(search), { initialProps: { search: "" }, wrapper: wrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.pages[0]).toHaveLength(CRM_QUOTE_PAGE_SIZE);
     await act(async () => { await result.current.fetchNextPage(); });
-    await waitFor(() => expect(result.current.data?.pages.flat()).toHaveLength(100));
+    await waitForHook(() => expect(result.current.data?.pages.flat()).toHaveLength(100));
     expect(db.requests[0]).toMatchObject({ range: [0, 49], orders: ["created_at", "id"] });
     expect(db.requests[1].range).toEqual([50, 99]);
     rerender({ search: "Customer 1102" });
-    await waitFor(() => expect(result.current.data?.pages.flat()).toHaveLength(1));
+    await waitForHook(() => expect(result.current.data?.pages.flat()).toHaveLength(1));
     expect(result.current.data?.pages[0][0].id).toBe("quote-1102");
     expect(db.requests[2].filters).toContain(crmQuoteSearchFilter("Customer 1102"));
     expect(result.current.hasNextPage).toBe(false);
@@ -94,7 +95,7 @@ describe("CRM quote reads independent of list caps", () => {
     db.rows.push(row(9000, "org-b"), { ...row(9001), is_e2e: true });
     const ids = [...db.rows.map((quote) => quote.id), "quote-1"];
     const { result } = renderHook(() => useCrmQuoteNumbers(ids), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1103);
     expect(result.current.data?.some((quote) => quote.id === "quote-1102")).toBe(true);
     expect(result.current.data?.some((quote) => ["quote-9000", "quote-9001"].includes(quote.id))).toBe(false);
@@ -110,7 +111,7 @@ describe("CRM quote reads independent of list caps", () => {
   it("does not expose partial map results when a later batch fails", async () => {
     db.failBatch = 2;
     const { result } = renderHook(() => useCrmQuoteNumbers(db.rows.map((quote) => quote.id)), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitForHook(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
     expect(db.requests).toHaveLength(2);
   });
@@ -122,7 +123,7 @@ describe("CRM quote reads independent of list caps", () => {
     expect(result.current.selected.isError).toBe(false);
     await act(async () => { await result.current.selected.refetch(); await result.current.options.refetch(); await result.current.numbers.refetch(); });
     expect(db.requests).toHaveLength(0);
-    await waitFor(() => expect(result.current.selected.isError).toBe(true));
+    await waitForHook(() => expect(result.current.selected.isError).toBe(true));
   });
 
   it("does not read options/detail for a closed form or an empty map", () => {
@@ -137,42 +138,42 @@ describe("CRM quote reads independent of list caps", () => {
   it("returns unavailable for a foreign/E2E reference instead of reusing the unrestricted ID", async () => {
     db.rows = [row(1, "org-b"), { ...row(2), is_e2e: true }];
     const { result, rerender } = renderHook(({ id }) => useCrmQuote(id), { initialProps: { id: "quote-1" }, wrapper: wrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeNull();
     rerender({ id: "quote-2" });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeNull();
   });
 
   it("switches identity without showing cached or late previous-tenant data", async () => {
     db.rows = [row(1), { ...row(1, "org-b"), customer_name: "Only B" }];
     const { result, rerender } = renderHook(() => useCrmQuote("quote-1"), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.data?.customer_name).toBe("Customer 1"));
+    await waitForHook(() => expect(result.current.data?.customer_name).toBe("Customer 1"));
     db.hold = true;
     act(() => { void result.current.refetch(); });
-    await waitFor(() => expect(db.pending).toHaveLength(1));
+    await waitForHook(() => expect(db.pending).toHaveLength(1));
     db.identity = "user-b:org-b:internal"; db.organizationId = "org-b";
     rerender();
     expect(result.current.data).toBeUndefined();
-    await waitFor(() => expect(db.pending).toHaveLength(2));
+    await waitForHook(() => expect(db.pending).toHaveLength(2));
     expect(db.requests[1].signal?.aborted).toBe(true);
     await act(async () => { db.pending.shift()!(); });
     expect(result.current.data).toBeUndefined();
     await act(async () => { db.pending.shift()!(); });
-    await waitFor(() => expect(result.current.data?.customer_name).toBe("Only B"));
+    await waitForHook(() => expect(result.current.data?.customer_name).toBe("Only B"));
   });
 
   it("keys same-organization users separately and never validates a new selected ID with old data", async () => {
     const { result, rerender } = renderHook(({ id }) => useCrmQuote(id), { initialProps: { id: "quote-1" as string | null }, wrapper: wrapper() });
-    await waitFor(() => expect(result.current.data?.id).toBe("quote-1"));
+    await waitForHook(() => expect(result.current.data?.id).toBe("quote-1"));
     db.hold = true;
     db.identity = "user-b:org-a:internal";
     rerender({ id: "quote-1" });
     expect(result.current.data).toBeUndefined();
-    await waitFor(() => expect(db.pending).toHaveLength(1));
+    await waitForHook(() => expect(db.pending).toHaveLength(1));
     rerender({ id: "quote-2" });
     expect(result.current.data).toBeUndefined();
-    await waitFor(() => expect(db.pending).toHaveLength(2));
+    await waitForHook(() => expect(db.pending).toHaveLength(2));
     await act(async () => { db.pending.shift()!(); });
     expect(result.current.data).toBeUndefined();
     rerender({ id: null });

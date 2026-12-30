@@ -30,7 +30,8 @@ vi.mock("@/contexts/AuthContext", () => ({
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // El hook conserva sus dos reintentos, sin las pausas de 1 y 2 segundos.
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
   return createElement(QueryClientProvider, { client: qc }, children);
 }
 
@@ -65,11 +66,11 @@ describe("useUserRole — RLS visibility of own role", () => {
   it("propagates errors instead of defaulting to dispatcher", async () => {
     selectMock.mockResolvedValue({ data: null, error: { message: "RLS denied" } });
     const { result } = renderHook(() => useUserRole(), { wrapper });
-    // useUserRole usa retry: 2 con backoff; esperamos hasta que se asiente.
-    await waitUntil(() => result.current.isError === true, 10000);
+    await waitUntil(() => result.current.isError);
+    expect(selectMock).toHaveBeenCalledTimes(3);
     expect(result.current.isError).toBe(true);
     expect(result.current.data).not.toBe("dispatcher");
-  }, 15000);
+  });
 });
 
 describe("RoleGuard access enforcement via getAccessLevel", () => {

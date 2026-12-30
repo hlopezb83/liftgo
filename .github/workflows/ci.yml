@@ -295,6 +295,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: "8"
           VITEST_CI_BALANCED: "1"
+          # Reutiliza bytecode entre procesos aislados de este runner. La cobertura V8 queda aparte.
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/vitest-compile
           NODE_OPTIONS: --max-old-space-size=6144
         run: node node_modules/vitest/vitest.mjs run --shard="$SHARD/$SHARDS"
       - name: Diagnóstico de fallo
