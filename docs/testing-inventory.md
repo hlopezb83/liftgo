@@ -20,7 +20,7 @@ Se ejecuta en cada `pull_request` hacia `main`, `push` a `main` y `workflow_disp
 - **Unitarias (`tests`, 8 shards)**:
   - `node node_modules/vitest/vitest.mjs run --shard="$SHARD/$SHARDS"` con `VITEST_CI_BALANCED=1` (sin cobertura).
 - **Build y smoke (`build-smoke`)**:
-  - `node scripts/browser-test-server.mjs --build-only` compila una vez y `scripts/tests/browser-test-*.test.mjs` verifica el aislamiento.
+  - `node scripts/browser-test-server.mjs --build-only` compila una vez mientras se prepara Chromium y se ejecuta `node --test scripts/tests/browser-test-*.test.mjs`. Un error en cualquiera de las dos tareas bloquea Playwright y falla el trabajo.
   - `SMOKE_INCLUDE_INVOICE_PDF=1` añade a `playwright.smoke.config.ts` el proyecto de escritorio para `pdf-download.spec.ts`. Los proyectos comparten el servidor local y mantienen contextos independientes.
   - `tests/smoke/requiredSmokeReporter.ts` exige que pasen al menos dos casos de arranque, cuatro de recuperación y dos de descarga. Solo el caso del token rechazado adelanta el reloj del navegador tras verificar el rechazo y la pantalla de validación.
 

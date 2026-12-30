@@ -160,6 +160,10 @@ test("portal de clientes: carga y navega entre modos del formulario", async ({
   expect(response?.status(), "status de /portal/login").toBeLessThan(400);
   await expectBooted(page, "/portal/login", published);
 
+  // Durante la hidratación pueden coexistir el título SSR oculto y el del formulario activo.
+  const controls = page.getByRole("group", { name: "Controles de acceso", exact: true });
+  await expect(controls).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByText("Portal de clientes")).toHaveCount(1);
   await expect(page.getByText("Portal de clientes")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#auth-password")).toBeVisible();
 
@@ -174,6 +178,7 @@ test("portal de clientes: carga y navega entre modos del formulario", async ({
   // Recarga: el portal debe volver a hidratar y aceptar interacción.
   await page.reload({ waitUntil: "domcontentloaded" });
   await expectBooted(page, "/portal/login (recarga)", published);
+  await expect(controls).toHaveAttribute("aria-busy", "false");
   const reloaded = page.locator("#auth-password");
   await expect(reloaded).toBeVisible({ timeout: 30_000 });
   await reloaded.fill("clave-de-prueba");
@@ -185,6 +190,7 @@ test("portal de clientes: carga y navega entre modos del formulario", async ({
   await expect(page.getByRole("button", { name: "Mostrar contraseña", exact: true })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(`${origin}/portal/login`);
+  await expect(controls).toHaveAttribute("aria-busy", "false");
   await expect(page.getByText("Portal de clientes", { exact: true })).toBeVisible();
   await expect(page.locator("#auth-password")).toBeVisible();
 

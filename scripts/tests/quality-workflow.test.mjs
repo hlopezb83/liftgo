@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import test from 'node:test';
 const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8').replaceAll('\r\n', '\n');
@@ -58,16 +59,50 @@ test('manual validations cannot run on a repository event or select databases by
 });
 test('CI uses no production secrets and keeps its real isolated Worker smoke', () => {
   assert.doesNotMatch(ci, /secrets\.(?!GITHUB_TOKEN)|pull_request_target|contents: write/);
-  assert.ok(ci.includes('node scripts/browser-test-server.mjs --build-only'));
-  assert.ok(ci.includes('playwright.smoke.config.ts'));
-  assert.ok(ci.includes('SMOKE_REUSE_BUILD: "1"'));
-  assert.ok(ci.includes('SMOKE_INCLUDE_INVOICE_PDF: "1"'));
-  assert.ok(ci.includes('./tests/smoke/requiredSmokeReporter.ts'));
+  const smoke = job('build-smoke');
+  assert.ok(smoke.includes('node node_modules/@playwright/test/cli.js install chromium'));
+  assert.ok(smoke.includes('node --test scripts/tests/browser-test-*.test.mjs'));
+  assert.ok(smoke.includes('node scripts/browser-test-server.mjs --build-only'));
+  assert.ok(smoke.includes('playwright.smoke.config.ts'));
+  assert.ok(smoke.includes('SMOKE_REUSE_BUILD: "1"'));
+  assert.ok(smoke.includes('SMOKE_INCLUDE_INVOICE_PDF: "1"'));
+  assert.ok(smoke.includes('./tests/smoke/requiredSmokeReporter.ts'));
   for (const source of [ci, manual]) {
     assert.doesNotMatch(source, /uses: \.\/\.github\/actions\//);
     for (const use of source.matchAll(/uses: (\S+)/g)) assert.match(use[1], /@[0-9a-f]{40}$/);
   }
 });
+test('build and browser isolation must both succeed before Playwright', () => {
+  const smoke = job('build-smoke').split('SMOKE_INCLUDE_INVOICE_PDF:')[0];
+  const step = smoke.match(/^        run: \|\n((?:          .*\n)+)/m)?.[1];
+  assert.ok(step, 'missing parallel build step');
+  const stub = `
+    node() {
+      case "$1" in
+        scripts/browser-test-server.mjs) task=build ;;
+        --test) task=isolation ;;
+        node_modules/@playwright/test/cli.js) task=install ;;
+        *) exit 99 ;;
+      esac
+      echo "$task"
+      [ "$task" != "$FAIL" ]
+    }
+  `;
+  for (const hit of ['true', '']) {
+    for (const fail of ['', 'install', 'build', 'isolation']) {
+      const result = spawnSync('sh', ['-ec', stub + step], {
+        env: { ...process.env, CHROMIUM_CACHE_HIT: hit, FAIL: fail }, encoding: 'utf8',
+      });
+      assert.ifError(result.error);
+      const needsInstall = hit !== 'true';
+      assert.equal(result.stdout.includes('install'), needsInstall);
+      assert.equal(result.stdout.includes('isolation'), !(needsInstall && fail === 'install'));
+      assert.ok(result.stdout.includes('build'));
+      assert.equal(result.status === 0, !fail || (!needsInstall && fail === 'install'), `cache=${hit} fail=${fail}`);
+    }
+  }
+});
+
 test('CI preserves main runs, enforces knip/changelog, uses resilient caches, and balances manual coverage', () => {
   assert.match(ci, /cancel-in-progress:\s*\$\{\{\s*github\.ref != 'refs\/heads\/main'\s*\}\}/);
   assert.match(ci, /--concurrency auto/);
