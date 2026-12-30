@@ -6,7 +6,6 @@ import { Table } from "@/components/ui/table";
 import { useIsTabletOrBelow } from "@/hooks/use-mobile";
 import { DataTableBodyV2 } from "./DataTableBodyV2";
 import { DataTableHeaderV2 } from "./DataTableHeaderV2";
-import { VirtualBody } from "./VirtualBody";
 import type { DataTableSelectionContext, LiftgoTable } from "./types";
 import type { RowData } from "@tanstack/react-table";
 
@@ -108,7 +107,7 @@ export function DataTableV2<T extends RowData>({
       {toolbar}
       <Table className={className} wrapperClassName="max-h-[75dvh]" wrapperRef={scrollContainerRef}>
         <DataTableHeaderV2 table={table} showSelection={enableRowSelection} />
-        {useVirtual ? <VirtualBody {...bodyProps} scrollRef={scrollContainerRef} /> : <DataTableBodyV2 {...bodyProps} />}
+        <DataTableBodyV2 key={useVirtual ? "virtual" : "normal"} {...bodyProps} virtualScrollRef={useVirtual ? scrollContainerRef : undefined} />
         {footer}
       </Table>
     </div>
