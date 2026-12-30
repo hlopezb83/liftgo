@@ -25,24 +25,29 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Excluir entorno local
+      - &exclude-env
+        name: Excluir entorno local
         run: rm -f -- .env .env.* .dev.vars .dev.vars.*
-      - name: Node del proyecto
+      - &setup-node
+        name: Node del proyecto
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
-      - name: Bun del proyecto
+      - &setup-bun
+        name: Bun del proyecto
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
-      - name: Caché de paquetes
+      - &cache-bun
+        name: Caché de paquetes
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.bun/install/cache
           key: ${{ runner.os }}-${{ runner.arch }}-bun-v2-${{ hashFiles('bun.lock', 'package.json', '.bun-version', '.node-version') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-bun-v2-
-      - name: Instalación congelada
+      - &frozen-install
+        name: Instalación congelada
         run: |
           node scripts/verify-ci-runtime.mjs
           lock_before=$(sha256sum bun.lock)
@@ -248,29 +253,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Excluir entorno local
-        run: rm -f -- .env .env.* .dev.vars .dev.vars.*
-      - name: Node del proyecto
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .node-version
-      - name: Bun del proyecto
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - name: Caché de paquetes
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-bun-v2-${{ hashFiles('bun.lock', 'package.json', '.bun-version', '.node-version') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-bun-v2-
-      - name: Instalación congelada
-        run: |
-          node scripts/verify-ci-runtime.mjs
-          lock_before=$(sha256sum bun.lock)
-          bun install --frozen-lockfile
-          test "$lock_before" = "$(sha256sum bun.lock)"
+      - *exclude-env
+      - *setup-node
+      - *setup-bun
+      - *cache-bun
+      - *frozen-install
       - name: Vitest completo sin cobertura
         env:
           SHARD: ${{ matrix.shard }}
@@ -296,29 +283,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Excluir entorno local
-        run: rm -f -- .env .env.* .dev.vars .dev.vars.*
-      - name: Node del proyecto
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .node-version
-      - name: Bun del proyecto
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - name: Caché de paquetes
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-bun-v2-${{ hashFiles('bun.lock', 'package.json', '.bun-version', '.node-version') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-bun-v2-
-      - name: Instalación congelada
-        run: |
-          node scripts/verify-ci-runtime.mjs
-          lock_before=$(sha256sum bun.lock)
-          bun install --frozen-lockfile
-          test "$lock_before" = "$(sha256sum bun.lock)"
+      - *exclude-env
+      - *setup-node
+      - *setup-bun
+      - *cache-bun
+      - *frozen-install
       - name: Build real con backend ficticio
         run: node scripts/browser-test-server.mjs --build-only
       - name: Versión de Playwright
