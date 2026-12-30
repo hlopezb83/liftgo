@@ -35,7 +35,9 @@ reemplaces la URL local por Lovable Cloud u otra base compartida.
 
 ## Escribir una suite
 
-- Crea un archivo autocontenido con roles, claims y fixtures explícitos.
+- Mantén cada suite independiente, con roles, claims y datos de prueba explícitos.
+- Usa `\ir fixtures/nombre.inc` para incluir la preparación común desde el archivo
+  de la suite. El ejecutor de psql solo descubre archivos `.sql`.
 - Comprueba accesos permitidos y denegados para cada tenant relevante; incluye
   lecturas y escrituras cuando aplique.
 - Aísla cada caso en una transacción y revierte sus datos.
