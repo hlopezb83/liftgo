@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { waitForHook } from "@/test/helpers/waitForHook";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { AppRole, PermissionsMap } from "@/lib/rbac";
@@ -84,7 +85,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
     const { result, rerender } = mount(() => term, true, () => debounced);
     expect(state.requests).toHaveLength(0);
     debounced = term; rerender();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     term = "other"; rerender();
     expect(result.current.data).toBeUndefined();
     expect(state.requests).toHaveLength(1);
@@ -102,7 +103,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   ] as const)("requests only authorized %s sections in one explicitly scoped RPC", async (module, expected) => {
     permit(module);
     const { result } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(tables()).toEqual(["get_global_search"]);
     expect(state.payloads).toEqual([{ p_expected_organization_id: "org-a", p_query: "445", p_sections: expected }]);
     expect(result.current.data?.errors).toBeUndefined();
@@ -111,7 +112,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("requires invoice module access in addition to the financial exclusion", async () => {
     permit("Clientes");
     const { result } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(tables()).toEqual(["get_global_search"]);
     expect(state.payloads[0].p_sections).toEqual(["customers"]);
     expect(result.current.data?.invoices).toEqual([]);
@@ -120,7 +121,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("keeps dispatcher financial exclusion with stale/custom invoice permission", async () => {
     permit("Facturas", "Clientes"); state.role = "dispatcher";
     const { result } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(tables()).toEqual(["get_global_search"]);
     expect(state.payloads[0].p_sections).toEqual(["customers"]);
   });
@@ -172,18 +173,18 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("isolates tenant, identity, effective role and every changed permission mask", async () => {
     permit("Clientes");
     const { result, rerender, client } = mount();
-    await waitFor(() => expect(result.current.data?.customers[0]?.id).toBe("user-a-org-a-organization_customers"));
+    await waitForHook(() => expect(result.current.data?.customers[0]?.id).toBe("user-a-org-a-organization_customers"));
     state.organizationId = "org-b"; rerender();
     expect(result.current.data).toBeUndefined();
-    await waitFor(() => expect(result.current.data?.customers[0]?.id).toBe("user-a-org-b-organization_customers"));
+    await waitForHook(() => expect(result.current.data?.customers[0]?.id).toBe("user-a-org-b-organization_customers"));
     state.userId = "user-b"; rerender();
     expect(result.current.data).toBeUndefined();
-    await waitFor(() => expect(result.current.data?.customers[0]?.id).toBe("user-b-org-b-organization_customers"));
+    await waitForHook(() => expect(result.current.data?.customers[0]?.id).toBe("user-b-org-b-organization_customers"));
     state.role = "ventas"; rerender();
-    await waitFor(() => expect(state.requests).toHaveLength(4));
+    await waitForHook(() => expect(state.requests).toHaveLength(4));
     permit("Reservas"); rerender();
     expect(result.current.data).toBeUndefined();
-    await waitFor(() => expect(result.current.data?.bookings[0]?.id).toBe("user-b-org-b-bookings"));
+    await waitForHook(() => expect(result.current.data?.bookings[0]?.id).toBe("user-b-org-b-bookings"));
     expect(result.current.data?.customers).toEqual([]);
     const key = client.getQueryCache().getAll().at(-1)!.queryKey;
     expect(key).toContain("org-b"); expect(key).toContain("user-b"); expect(key).toContain("ventas");
@@ -194,9 +195,9 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
     let release!: () => void;
     state.holdCustomers = new Promise(resolve => { release = resolve; }); permit("Clientes");
     const { result, rerender } = mount();
-    await waitFor(() => expect(tables()).toEqual(["get_global_search"]));
+    await waitForHook(() => expect(tables()).toEqual(["get_global_search"]));
     permit("Reservas"); rerender();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(state.signals[0]?.aborted).toBe(true);
     await act(async () => { release(); await new Promise(resolve => setTimeout(resolve, 0)); });
     expect(result.current.data?.customers).toEqual([]);
@@ -209,12 +210,12 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
     state.holdCustomers = new Promise(resolve => { release = resolve; });
     permit("Clientes");
     const { result, rerender } = mount(() => term);
-    await waitFor(() => expect(state.payloads.map(({ p_query }) => p_query)).toEqual(["acme"]));
+    await waitForHook(() => expect(state.payloads.map(({ p_query }) => p_query)).toEqual(["acme"]));
     term = "acme"; rerender();
     expect(state.signals[0]?.aborted).toBe(false);
     expect(state.payloads).toHaveLength(1);
     term = "nuevo"; state.holdCustomers = undefined; rerender();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(state.signals[0]?.aborted).toBe(true);
     expect(state.payloads.map(({ p_query }) => p_query)).toEqual(["acme", "nuevo"]);
     await act(async () => { release(); });
@@ -223,7 +224,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it.each(modules)("revoking %s immediately hides its cached hits without issuing new requests", async module => {
     permit(module);
     const { result, rerender } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     const count = state.requests.length;
     permit(); rerender();
     expect(result.current.canSearchEntities).toBe(false);
@@ -235,7 +236,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("hides a previously cached result while authentication resolves", async () => {
     permit("Clientes");
     const { result, rerender } = mount();
-    await waitFor(() => expect(result.current.data?.customers).toHaveLength(1));
+    await waitForHook(() => expect(result.current.data?.customers).toHaveLength(1));
     state.authLoading = true; rerender();
     expect(result.current.canSearchEntities).toBe(false);
     expect(result.current.isResolvingAccess).toBe(true);
@@ -246,7 +247,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("a sole authorized failure is total, not hidden by skipped sections; revocation removes it", async () => {
     permit("Clientes"); state.failed.add("organization_customers");
     const { result, rerender } = mount();
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitForHook(() => expect(result.current.isError).toBe(true));
     expect(tables()).toEqual(["get_global_search"]);
     permit(); rerender();
     expect(result.current.canSearchEntities).toBe(false);
@@ -257,12 +258,12 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("an authorized empty response is success, even when another authorized section fails", async () => {
     permit("Clientes"); state.empty.add("organization_customers");
     const { result, rerender } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.customers).toEqual([]);
     expect(result.current.data?.errors).toBeUndefined();
     expect(tables()).toEqual(["get_global_search"]);
     permit("Clientes", "Reservas"); state.failed.add("bookings"); rerender();
-    await waitFor(() => expect(result.current.data?.errors).toEqual({ bookings: "No se pudo completar la búsqueda." }));
+    await waitForHook(() => expect(result.current.data?.errors).toEqual({ bookings: "No se pudo completar la búsqueda." }));
     expect(result.current.isSuccess).toBe(true);
     expect(result.current.data?.customers).toEqual([]);
   });
@@ -270,7 +271,7 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("partial errors name only issued sections and retain authorized success", async () => {
     permit("Clientes", "Reservas"); state.failed.add("organization_customers");
     const { result } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.errors).toEqual({ customers: "No se pudo completar la búsqueda." });
     expect(result.current.data?.bookings).toHaveLength(1);
     expect(tables()).toEqual(["get_global_search"]);
@@ -279,11 +280,11 @@ describe("useEntitySearch: real QueryClient and SDK, simulated HTTP only", () =>
   it("quote-only partial lookup failure is partial and both failures are total", async () => {
     permit("Cotizaciones"); state.failed.add("quote-exact");
     const { result } = mount();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitForHook(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.errors).toEqual({ quotes: expect.any(String) });
     state.failed.add("quote-broad");
     await act(async () => { await result.current.refetch(); });
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitForHook(() => expect(result.current.isError).toBe(true));
     expect(new Set(tables())).toEqual(new Set(["get_global_search"]));
   });
 });

@@ -48,8 +48,9 @@ beforeEach(() => {
 async function search(term: string) {
   fireEvent.click(screen.getByRole("button", { name: "Navegación rápida" }));
   const input = await screen.findByRole("combobox");
-  fireEvent.change(input, { target: { value: term } });
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+  await act(async () => {
+    fireEvent.change(input, { target: { value: term } });
+  });
   return input;
 }
 

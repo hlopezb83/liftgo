@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DatePickerField } from "../DatePickerField";
 
 function Field({ initialDate = new Date(2026, 9, 28) }: { initialDate?: Date }) {
@@ -17,24 +17,31 @@ function OptionalField() {
   </>;
 }
 
+async function openCalendar() {
+  fireEvent.click(screen.getByRole("button", { name: "Abrir calendario de Nueva fecha de fin" }));
+  const dialog = await screen.findByRole("dialog");
+  // El diálogo puede estar visible mientras Suspense todavía carga el calendario.
+  await act(() => vi.dynamicImportSettled());
+  return within(dialog);
+}
+
 describe("DatePickerField: mes de la fecha vigente", () => {
   it("abre el mes seleccionado, deja navegar y vuelve a la selección al reabrir", async () => {
     render(<Field />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir calendario de Nueva fecha de fin" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByRole("grid", { name: "octubre 2026" })).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Ir al mes siguiente" }));
-    expect(await within(dialog).findByRole("grid", { name: "noviembre 2026" })).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Abrir calendario de Nueva fecha de fin" }));
-    expect(await within(await screen.findByRole("dialog")).findByRole("grid", { name: "octubre 2026" })).toBeInTheDocument();
+    const dialog = await openCalendar();
+    expect(await dialog.findByRole("grid", { name: "octubre 2026" })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Ir al mes siguiente" }));
+    expect(await dialog.findByRole("grid", { name: "noviembre 2026" })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Cancelar" }));
+    const reopened = await openCalendar();
+    expect(await reopened.findByRole("grid", { name: "octubre 2026" })).toBeInTheDocument();
   });
 
   it("usa el mes de una fecha capturada por teclado al abrir", async () => {
     render(<Field />);
     fireEvent.change(screen.getByLabelText("Nueva fecha de fin"), { target: { value: "14022027" } });
-    fireEvent.click(screen.getByRole("button", { name: "Abrir calendario de Nueva fecha de fin" }));
-    expect(await within(await screen.findByRole("dialog")).findByRole("grid", { name: "febrero 2027" })).toBeInTheDocument();
+    const dialog = await openCalendar();
+    expect(await dialog.findByRole("grid", { name: "febrero 2027" })).toBeInTheDocument();
   });
 
   it("permite vaciar fechas opcionales y restablecerlas desde el formulario", () => {

@@ -46,7 +46,10 @@ test('overdue transport changes run the PostgreSQL contract before required CI p
   assert.match(ci, /node scripts\/tests\/dashboard-search.postgres.mjs\n\s+node scripts\/tests\/overdue-deliveries.postgres.mjs/);
 });
 test('automatic CI cannot silently skip unit tests or accept their failures', () => {
-  assert.match(ci, /node node_modules\/vitest\/vitest.mjs run --shard=/);
+  const unit = job('tests');
+  assert.match(unit, /node node_modules\/vitest\/vitest.mjs run --shard=/);
+  assert.ok(unit.includes('NODE_COMPILE_CACHE: ${{ runner.temp }}/vitest-compile'));
+  assert.doesNotMatch(manual, /NODE_COMPILE_CACHE/);
   assert.doesNotMatch(ci, /--changed|--passWithNoTests|continue-on-error: true|paths-ignore:/);
   assert.doesNotMatch(ci, /VITEST_SHARD_BLOB|--coverage/);
 });

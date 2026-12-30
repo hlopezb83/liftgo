@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { waitForHook } from "@/test/helpers/waitForHook";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -85,11 +86,11 @@ it("loads the quote receiver outside the first 501 customers before fixing its f
   state.readCustomer.mockReturnValue(customer.promise);
   const { result } = setup("quote-a");
   expect(result.current.customers).toHaveLength(501);
-  await waitFor(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
+  await waitForHook(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
   expect(result.current.sourceQuoteVersion).toBeNull();
   expect(result.current.chargeBlock).toBeTruthy();
   await act(async () => { customer.resolve(customerA); });
-  await waitFor(() => expect(result.current.sourceQuoteVersion).toBe(4));
+  await waitForHook(() => expect(result.current.sourceQuoteVersion).toBe(4));
   expect(result.current.form.getValues()).toMatchObject({ customerId: customerA.id, taxRate: 16,
     cfdi: { receptorRfc: customerA.rfc, receptorRazonSocial: "Razón A", receptorRegimenFiscal: "601", receptorDomicilioFiscalCp: "64000", usoCfdi: "S01" },
   });
@@ -115,7 +116,7 @@ it.each(["manual", ""])("keeps an explicit quote fiscal edit '%s' when its custo
     result.current.form.setValue("cfdi.receptorRfc", value, { shouldDirty: true });
   });
   await act(async () => { customer.resolve(customerA); });
-  await waitFor(() => expect(result.current.chargeBlock).toMatch(/Cambiaste el receptor/));
+  await waitForHook(() => expect(result.current.chargeBlock).toMatch(/Cambiaste el receptor/));
   expect(result.current.form.getValues("cfdi.receptorRfc")).toBe(value);
   expect(result.current.sourceQuoteVersion).toBeNull();
 });
@@ -126,7 +127,7 @@ it("ignores a late customer from the prior quote after changing source", async (
   const { result, rerender } = setup("quote-a");
   rerender({ quoteId: "quote-b" });
   await act(async () => { second.resolve(customerB); });
-  await waitFor(() => expect(result.current.sourceQuoteVersion).toBe(6));
+  await waitForHook(() => expect(result.current.sourceQuoteVersion).toBe(6));
   await act(async () => { first.resolve(customerA); });
   expect(result.current.form.getValues()).toMatchObject({ customerId: customerB.id, taxRate: 0, cfdi: { receptorRfc: customerB.rfc } });
   expect(result.current.sourceQuoteVersion).toBe(6);
@@ -136,7 +137,7 @@ it("preserves a fiscal field cleared back to its initial value during the bookin
   const customer = deferred<typeof customerA>(); state.readCustomer.mockReturnValue(customer.promise);
   const { result } = setup(); let selection!: Promise<void>;
   act(() => { selection = result.current.handleBookingsChange(["booking-0"]); });
-  await waitFor(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
+  await waitForHook(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
   act(() => {
     result.current.form.setValue("cfdi.receptorRfc", "manual", { shouldDirty: true });
     result.current.form.setValue("cfdi.receptorRfc", "", { shouldDirty: true });
@@ -151,7 +152,7 @@ it("does not reapply a booking receiver after an explicit customer choice", asyn
   const customer = deferred<typeof customerA>(); state.readCustomer.mockReturnValue(customer.promise);
   const { result } = setup(); let selection!: Promise<void>;
   act(() => { selection = result.current.handleBookingsChange(["booking-0"]); });
-  await waitFor(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
+  await waitForHook(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
   act(() => result.current.handleCustomerSelect(customerB.id, customerB));
   await act(async () => { customer.resolve(customerA); await selection; });
   expect(result.current.form.getValues()).toMatchObject({ customerId: customerB.id, bookingIds: [], cfdi: { receptorRfc: customerB.rfc } });
@@ -163,9 +164,9 @@ it("keeps the newer booking selection when customer lookups complete out of orde
   state.readCustomer.mockImplementation((id: string) => id === customerA.id ? first.promise : second.promise);
   const { result } = setup(); let firstSelection!: Promise<void>; let secondSelection!: Promise<void>;
   act(() => { firstSelection = result.current.handleBookingsChange(["booking-0"]); });
-  await waitFor(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
+  await waitForHook(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
   act(() => { secondSelection = result.current.handleBookingsChange(["booking-1"]); });
-  await waitFor(() => expect(state.readCustomer).toHaveBeenCalledWith(customerB.id));
+  await waitForHook(() => expect(state.readCustomer).toHaveBeenCalledWith(customerB.id));
   await act(async () => { second.resolve(customerB); await secondSelection; });
   await act(async () => { first.resolve(customerA); await firstSelection; });
   expect(result.current.form.getValues()).toMatchObject({ customerId: customerB.id, bookingIds: ["booking-1"], cfdi: { receptorRfc: customerB.rfc } });
@@ -175,7 +176,7 @@ it("does not change an unmounted form when its booking customer lookup completes
   const customer = deferred<typeof customerA>(); state.readCustomer.mockReturnValue(customer.promise);
   const { result, unmount } = setup(); let selection!: Promise<void>;
   act(() => { selection = result.current.handleBookingsChange(["booking-0"]); });
-  await waitFor(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
+  await waitForHook(() => expect(state.readCustomer).toHaveBeenCalledWith(customerA.id));
   const form = result.current.form; const before = structuredClone(form.getValues());
   unmount();
   await act(async () => { customer.resolve(customerA); await selection; });
@@ -204,10 +205,10 @@ it("retries a missing booking customer instead of reusing the cached missing res
 it("keeps a missing quote customer blocked and completes prefill after a successful retry", async () => {
   state.readCustomer.mockResolvedValueOnce(null).mockResolvedValueOnce(customerA);
   const { result } = setup("quote-a");
-  await waitFor(() => expect(result.current.chargeBlock).toMatch(/No se pudieron cargar/));
+  await waitForHook(() => expect(result.current.chargeBlock).toMatch(/No se pudieron cargar/));
   expect(result.current.sourceQuoteVersion).toBeNull();
   await act(async () => { await result.current.retryChargeAvailability(); });
-  await waitFor(() => expect(result.current.sourceQuoteVersion).toBe(4));
+  await waitForHook(() => expect(result.current.sourceQuoteVersion).toBe(4));
   expect(result.current.form.getValues("cfdi.receptorRfc")).toBe(customerA.rfc);
   expect(result.current.chargeBlock).toBeNull();
 });
