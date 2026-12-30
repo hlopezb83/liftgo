@@ -5,9 +5,7 @@ import {
   runCancellation,
 } from "../_shared/facturapi/cancellationRunner.ts";
 import { jsonError } from "../_shared/http.ts";
-import type { SupabaseLike } from "../_shared/types.ts";
 
-export type { SupabaseLike };
 export type CancelRepDeps = CancellationDeps;
 
 const CANCELLATION_WARNINGS: Record<string, string> = {

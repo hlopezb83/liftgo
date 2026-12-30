@@ -29,8 +29,6 @@ import {
   type EdgeDiagnostics,
 } from "../_shared/edgeDiagnostics.ts";
 
-export type { SupabaseLike };
-
 export interface ValidateReceptorDeps {
   createCallerClient: (authHeader: string) => CallerLike;
   createServiceClient: () => SupabaseLike;

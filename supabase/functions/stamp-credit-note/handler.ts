@@ -21,8 +21,6 @@ import {
   resolveCreditNoteFiscalConfig,
 } from "./creditNotePayload.ts";
 
-export type { SupabaseLike };
-
 export interface StampCreditNoteDeps {
   createCallerClient: (authHeader: string) => SupabaseLike;
   createServiceClient: () => SupabaseLike;

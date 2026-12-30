@@ -25,8 +25,6 @@ import {
   validateCustomerWithPac,
 } from "./customerFields.ts";
 
-export type { SupabaseLike };
-
 const DEFAULT_LIMIT = 40;
 const MAX_LIMIT = 150;
 
