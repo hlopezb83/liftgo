@@ -154,6 +154,7 @@ jobs:
               - supabase/migrations/**/*.sql
               - drizzle/migrations/**/*.sql
             sql_contracts:
+              - src/lib/query/normalizePage.ts
               - drizzle/migrations/meta/_journal.json
               - scripts/tests/invoice-booking-reads.*
               - scripts/tests/dashboard-search.*
@@ -169,6 +170,7 @@ jobs:
               - supabase/functions/generate-recurring-invoices/**
               - scripts/ci/setup-postgres-17.sh
             quote_paging:
+              - src/lib/query/normalizePage.ts
               - scripts/tests/quotes/**
               - drizzle/migrations/**/*quote*.sql
               - drizzle/migrations/0031_multi_org_audit_hardening.sql

@@ -54,6 +54,16 @@ describe("booking pages", () => {
     ]);
   });
 
+  it("uses only allowed columns and keeps the first direction before the id tie-breaker", async () => {
+    const sorting = [{ id: "toString", desc: false }, { id: "forklift_name", desc: true }, { id: "forklift_name", desc: false }];
+    await new QueryClient().fetchQuery(query({ sorting, pageIndex: Number.NaN, pageSize: -1 }));
+    expect(requests[0].filter(call => call.method === "order" || call.method === "range")).toEqual([
+      { method: "order", args: ["forklifts(name)", { ascending: false, nullsFirst: false }] },
+      { method: "order", args: ["id", { ascending: true }] },
+      { method: "range", args: [0, 0] },
+    ]);
+  });
+
   it("recovers a deleted last page only after a successful exact count", async () => {
     responses = [
       { data: null, count: null, error: { code: "PGRST103", message: "Out of range" } },

@@ -22,94 +22,68 @@ export function LogisticsCard({ form, includeLogistics, includeInsurance }: Prop
   return (
     <Card>
       <CardContent className="pt-6 space-y-4">
-        <FormField
-          control={form.control}
-          name="includeLogistics"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center gap-2 space-y-0">
-              <FormControl>
-                <Checkbox
-                  id="include-logistics"
-                  checked={field.value}
-                  onCheckedChange={(checked) => {
-                    const on = !!checked;
-                    field.onChange(on);
-                    if (!on) form.setValue("logisticsCost", 0, { shouldDirty: true });
-                  }}
-                />
-              </FormControl>
-              <Label htmlFor="include-logistics" className="cursor-pointer">Incluir Servicio de Logística</Label>
-            </FormItem>
-          )}
-        />
-        {includeLogistics && (
-          <FormField
-            control={form.control}
-            name="logisticsCost"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5 max-w-xs">
-                <FormLabel>Monto del Servicio</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
-                    placeholder="0.00"
-                    value={field.value || ""}
-                    onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-
-        <FormField
-          control={form.control}
-          name="includeInsurance"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center gap-2 space-y-0">
-              <FormControl>
-                <Checkbox
-                  id="include-insurance"
-                  checked={field.value}
-                  onCheckedChange={(checked) => {
-                    const on = !!checked;
-                    field.onChange(on);
-                    if (!on) form.setValue("insuranceCost", 0, { shouldDirty: true });
-                  }}
-                />
-              </FormControl>
-              <Label htmlFor="include-insurance" className="cursor-pointer">Incluir Seguro</Label>
-            </FormItem>
-          )}
-        />
-        {includeInsurance && (
-          <FormField
-            control={form.control}
-            name="insuranceCost"
-            render={({ field }) => (
-              <FormItem className="space-y-1.5 max-w-xs">
-                <FormLabel>Monto del Seguro</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
-                    placeholder="0.00"
-                    value={field.value || ""}
-                    onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
+        <ServiceCharge form={form} active={includeLogistics} name="includeLogistics" cost="logisticsCost"
+          id="include-logistics" label="Incluir Servicio de Logística" amountLabel="Monto del Servicio" />
+        <ServiceCharge form={form} active={includeInsurance} name="includeInsurance" cost="insuranceCost"
+          id="include-insurance" label="Incluir Seguro" amountLabel="Monto del Seguro" />
       </CardContent>
     </Card>
+  );
+}
+
+function ServiceCharge({ form, active, name, cost, id, label, amountLabel }: {
+  form: QuoteForm;
+  active: boolean;
+  name: "includeLogistics" | "includeInsurance";
+  cost: "logisticsCost" | "insuranceCost";
+  id: string;
+  label: string;
+  amountLabel: string;
+}) {
+  return (
+    <>
+      <FormField
+        control={form.control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="flex flex-row items-center gap-2 space-y-0">
+            <FormControl>
+              <Checkbox
+                id={id}
+                checked={field.value}
+                onCheckedChange={(checked) => {
+                  field.onChange(!!checked);
+                  if (!checked) form.setValue(cost, 0, { shouldDirty: true });
+                }}
+              />
+            </FormControl>
+            <Label htmlFor={id} className="cursor-pointer">{label}</Label>
+          </FormItem>
+        )}
+      />
+      {active && (
+        <FormField
+          control={form.control}
+          name={cost}
+          render={({ field }) => (
+            <FormItem className="space-y-1.5 max-w-xs">
+              <FormLabel>{amountLabel}</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  placeholder="0.00"
+                  value={field.value || ""}
+                  onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
+    </>
   );
 }

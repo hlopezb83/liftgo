@@ -5,17 +5,26 @@ import { useLocation } from "@tanstack/react-router";
 import { TestRouter } from "@/test/router";
 import PortalInvoices from "./PortalInvoices";
 import PortalQuotes from "./PortalQuotes";
+import PortalRentals from "./PortalRentals";
 
-const viewport = vi.hoisted(() => ({ mobile: true }));
+const viewport = vi.hoisted(() => ({ mobile: true, totalCount: 1 }));
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => viewport.mobile,
   useIsTabletOrBelow: () => viewport.mobile,
 }));
 vi.mock("../hooks/useCustomerPortal", () => ({
+  usePortalBookingsPage: () => ({
+    data: {
+      rows: [{ id: "rent-1", forklifts: { name: "Equipo 1" }, start_date: "2026-10-01", end_date: "2026-10-31", status: "active" }],
+      totalCount: viewport.totalCount,
+    },
+    isLoading: false,
+    isError: false,
+  }),
   usePortalInvoicesPage: () => ({
     data: {
       rows: [{ id: "inv-1", invoice_number: "FAC-0001", issued_at: "2026-10-01", due_date: "2026-10-31", total: "12000.00", moneda: "MXN", status: "sent" }],
-      totalCount: 1,
+      totalCount: viewport.totalCount,
     },
     isLoading: false,
     isError: false,
@@ -25,7 +34,7 @@ vi.mock("../hooks/usePortalExtras", () => ({
   usePortalQuotesPage: () => ({
     data: {
       rows: [{ id: "quote-1", quote_number: "COT-0001", created_at: "2026-10-01", valid_until: "2026-10-31", total: "12000.00", currency: "MXN", status: "sent" }],
-      totalCount: 1,
+      totalCount: viewport.totalCount,
     },
     isLoading: false,
     isError: false,
@@ -42,7 +51,7 @@ const cases = [
 ];
 
 describe.each(cases)("Portal $label detail navigation", ({ Component, number, list, detail }) => {
-  beforeEach(() => { viewport.mobile = true; });
+  beforeEach(() => { viewport.mobile = true; viewport.totalCount = 1; });
 
   function renderList() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -94,5 +103,23 @@ describe.each(cases)("Portal $label detail navigation", ({ Component, number, li
     // Native Enter activation is covered against the built app by Playwright.
     fireEvent.click(activation === "row" ? row : link);
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(detail));
+  });
+});
+
+describe.each([...cases, { label: "rentals", Component: PortalRentals, number: "Equipo 1" }])("Portal $label pagination", ({ Component, label, number }) => {
+  it.each([[true, 25], [false, 25], [true, 26], [false, 26]] as const)("mobile=%s, total=%s", async (mobile, totalCount) => {
+    Object.assign(viewport, { mobile, totalCount });
+    const { container } = render(<TestRouter><Component /></TestRouter>);
+    await screen.findByText(new RegExp(number));
+    if (label === "rentals") expect(screen.queryByRole("link")).toBeNull();
+    const pager = screen.queryByRole("navigation", { name: "Paginación" });
+    if (totalCount === 25) {
+      expect(pager).toBeNull();
+      expect(container.querySelector(".border-t.px-4")).toBeNull();
+      return;
+    }
+    expect(pager?.parentElement).toHaveClass("border-t", "px-4");
+    fireEvent.click(screen.getByRole("button", { name: "Ir a la página siguiente" }));
+    expect(screen.getByText("2 de 2")).toBeInTheDocument();
   });
 });

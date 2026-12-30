@@ -3,6 +3,7 @@ import { useOrganizationContext } from "@/contexts/OrganizationContext";
 import { supabase } from "@/integrations/supabase/client";
 import { BOOKING_STATUSES } from "@/lib/constants";
 import { todayKeyMty } from "@/lib/format/dateFormats";
+import { normalizePage } from "@/lib/query/normalizePage";
 import { fetchSupabaseServerPage } from "@/lib/query/serverPage";
 import { e2eVisibilityFilter } from "@/lib/supabase/constants";
 import { bookingSearchFilter } from "../lib/bookingSearchFilter";
@@ -21,20 +22,14 @@ const sortColumns: Record<string, string> = {
   booking_number: "booking_number", forklift_name: "forklifts(name)", customer_name: "customer_name",
   start_date: "start_date", end_date: "end_date", status: "status",
 };
+const allowedSorts = new Set(Object.keys(sortColumns));
 
 export function bookingPageQueryOptions(organizationId: string | undefined, input: BookingPageFilters, today = todayKeyMty()) {
-  const seen = new Set<string>();
   const filters = {
     ...input,
     q: input.q.trim(),
     status: BOOKING_STATUSES.some(status => status === input.status) ? input.status : "all",
-    pageIndex: Number.isSafeInteger(input.pageIndex) ? Math.max(0, Math.min(100000, input.pageIndex)) : 0,
-    pageSize: Number.isSafeInteger(input.pageSize) ? Math.max(1, Math.min(100, input.pageSize)) : 25,
-    sorting: input.sorting.filter(({ id }) => {
-      if (!Object.hasOwn(sortColumns, id) || seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    }).slice(0, 5),
+    ...normalizePage(input, allowedSorts),
   };
   if (filters.upcoming && filters.status !== "confirmed") filters.status = "all";
   const visibility = e2eVisibilityFilter();

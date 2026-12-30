@@ -3,7 +3,6 @@ import { useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
-import { TablePagination } from "@/components/feedback/TablePagination";
 import { TableSkeleton } from "@/components/feedback/TableSkeleton";
 import { MobileCardList } from "@/components/layout/MobileCardList";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -13,6 +12,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useNavigateTransition } from "@/hooks/useNavigateTransition";
 import { formatDateMty } from "@/lib/format/dateFormats";
 import { formatCurrencyWithCode } from "@/lib/format/formatCurrency";
+import { PortalPagination } from "../components/PortalPagination";
 import { usePortalInvoicesPage, type PortalInvoiceRow } from "../hooks/useCustomerPortal";
 
 type Invoice = PortalInvoiceRow;
@@ -127,11 +127,7 @@ export default function PortalInvoices() {
               </Link>
             )}
           />
-          {totalPages > 1 && (
-            <div className="border-t px-4">
-              <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-            </div>
-          )}
+          <PortalPagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </div>
       ) : (
         <Card>
@@ -143,11 +139,7 @@ export default function PortalInvoices() {
               rowAction={{ columnId: "invoice_number", label: (inv) => `Ver factura ${inv.invoice_number}`, to: (inv) => `/portal/invoices/${inv.id}` }}
               onRowClick={(inv) => navigate(`/portal/invoices/${inv.id}`)}
             />
-            {totalPages > 1 && (
-              <div className="border-t px-4">
-                <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-              </div>
-            )}
+            <PortalPagination page={page} totalPages={totalPages} onPageChange={setPage} />
           </CardContent>
         </Card>
       )}

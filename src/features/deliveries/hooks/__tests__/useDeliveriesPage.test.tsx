@@ -41,6 +41,20 @@ it("uses one bounded RPC with tenant assertion and forwards cancellation", async
   client.clear();
 });
 
+it.each([
+  [-1, 0, 0, 1],
+  [100001, 101, 100000, 100],
+  [0.5, Number.MAX_SAFE_INTEGER + 1, 0, 25],
+])("normalizes page %s and size %s consistently in the cache and RPC", async (pageIndex, pageSize, p_page, p_page_size) => {
+  const sorting = ["unknown", "type", "type", "status", "driver_name", "scheduled_date", "delivery_number", "forklift_name"]
+    .map((id, index) => ({ id, desc: index === 1 }));
+  const options = deliveriesPageOptions(state.org, state.user, { ...filters, pageIndex, pageSize, sorting }, true);
+  const expected = { ...args, p_page, p_page_size, p_sort: [sorting[1], ...sorting.slice(3, 7)] };
+  expect(options.queryKey.at(-1)).toMatchObject(expected);
+  await new QueryClient().fetchQuery(options);
+  expect(state.rpc).toHaveBeenCalledExactlyOnceWith("get_deliveries_page", expected);
+});
+
 it("isolates cache by user, company and permission, under existing delivery invalidations", () => {
   const baseline = deliveriesPageOptions(state.org, state.user, filters, true);
   expect(baseline.queryKey.slice(0, 2)).toEqual(["deliveries", "list"]);

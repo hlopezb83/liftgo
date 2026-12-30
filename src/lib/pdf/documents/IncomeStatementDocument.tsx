@@ -46,8 +46,8 @@ function fmtDelta(d: number | null, isPct?: boolean): string {
   return isPct ? `${sign}${d.toFixed(1)} pp` : `${sign}${formatCurrency(d)}`;
 }
 
-function isCost(_label: string, isCost: boolean | undefined, value: number | null): boolean {
-  return value !== null && (Boolean(isCost) || value < 0);
+function isCost(row: StatementRow | ComparisonRow, value: number | null): boolean {
+  return value !== null && (Boolean(row.isCost) || value < 0);
 }
 
 interface RowProps {
@@ -80,22 +80,24 @@ function StatementRowView({ row, i, isComparison, cellWidth }: RowProps) {
   );
 }
 
+function amountCells(row: StatementRow | ComparisonRow, values: (number | null)[], cellWidth: number) {
+  const color = row.isSubtotal ? COLORS.gray900 : COLORS.gray700;
+  return values.map((value, i) => (
+    <Text key={i} style={{
+      width: cellWidth, textAlign: "right", fontSize: FONT_SIZES.xs,
+      color: isCost(row, value) ? COLORS.costRed : color,
+      fontFamily: row.isSubtotal ? "Helvetica-Bold" : "Helvetica",
+    }}>{fmtVal(value, row.isPercent)}</Text>
+  ));
+}
+
 function StatementValues({ row, cellWidth }: { row: StatementRow; cellWidth: number }) {
   return (
     <>
-      {row.values.map((v, i) => {
-        const cost = isCost(row.label, row.isCost, v);
-        return (
-          <Text key={i} style={{
-            width: cellWidth, textAlign: "right", fontSize: FONT_SIZES.xs,
-            color: cost ? COLORS.costRed : (row.isSubtotal ? COLORS.gray900 : COLORS.gray700),
-            fontFamily: row.isSubtotal ? "Helvetica-Bold" : "Helvetica",
-          }}>{fmtVal(v, row.isPercent)}</Text>
-        );
-      })}
+      {amountCells(row, row.values, cellWidth)}
       <Text style={{
         width: cellWidth, textAlign: "right", fontSize: FONT_SIZES.xs, fontFamily: "Helvetica-Bold",
-        color: isCost(row.label, row.isCost, row.total) ? COLORS.costRed : COLORS.gray900,
+        color: isCost(row, row.total) ? COLORS.costRed : COLORS.gray900,
       }}>{fmtVal(row.total, row.isPercent)}</Text>
     </>
   );
@@ -104,16 +106,7 @@ function StatementValues({ row, cellWidth }: { row: StatementRow; cellWidth: num
 function ComparisonValues({ row, cellWidth }: { row: ComparisonRow; cellWidth: number }) {
   return (
     <>
-      {row.yearValues.map((v, i) => {
-        const cost = isCost(row.label, row.isCost, v);
-        return (
-          <Text key={i} style={{
-            width: cellWidth, textAlign: "right", fontSize: FONT_SIZES.xs,
-            color: cost ? COLORS.costRed : (row.isSubtotal ? COLORS.gray900 : COLORS.gray700),
-            fontFamily: row.isSubtotal ? "Helvetica-Bold" : "Helvetica",
-          }}>{fmtVal(v, row.isPercent)}</Text>
-        );
-      })}
+      {amountCells(row, row.yearValues, cellWidth)}
       <Text style={{
         width: cellWidth, textAlign: "right", fontSize: FONT_SIZES.xs, fontFamily: "Helvetica-Bold",
         color: row.delta === null ? COLORS.gray500 : isFavorableStatementDelta(row.delta, row.isCost) ? COLORS.positiveGreen : COLORS.costRed,

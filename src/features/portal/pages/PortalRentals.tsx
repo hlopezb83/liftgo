@@ -2,7 +2,6 @@ import { useState } from "react";
 import { DataTableV2, useLiftgoTable, type ColumnDef } from "@/components/dataTable/v2";
 import { QueryErrorState } from "@/components/feedback/QueryErrorState";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
-import { TablePagination } from "@/components/feedback/TablePagination";
 import { TableSkeleton } from "@/components/feedback/TableSkeleton";
 import { MobileCardList } from "@/components/layout/MobileCardList";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -10,6 +9,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatDateMty } from "@/lib/format/dateFormats";
+import { PortalPagination } from "../components/PortalPagination";
 import { usePortalBookingsPage, type PortalBookingRow } from "../hooks/useCustomerPortal";
 
 type Booking = PortalBookingRow;
@@ -111,22 +111,14 @@ export default function PortalRentals() {
               </Card>
             )}
           />
-          {totalPages > 1 && (
-            <div className="border-t px-4">
-              <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-            </div>
-          )}
+          <PortalPagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </div>
       ) : (
         <Card>
           <CardHeader><CardTitle className="text-base">Historial de Reservas</CardTitle></CardHeader>
           <CardContent className="p-0">
             <DataTableV2 table={table} emptyMessage="Aún no tienes rentas. Cuando tengas una renta activa aparecerá aquí. ¿Necesitas un montacargas? Solicita una cotización con tu ejecutivo de cuenta." />
-            {totalPages > 1 && (
-              <div className="border-t px-4">
-                <TablePagination page={page} totalPages={totalPages} onPageChange={setPage} />
-              </div>
-            )}
+            <PortalPagination page={page} totalPages={totalPages} onPageChange={setPage} />
           </CardContent>
         </Card>
       )}
