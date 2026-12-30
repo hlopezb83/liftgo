@@ -1,20 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
-import { PageFallback } from "@/app-routes/RouteSkeletons";
-import { RoleGuard } from "@/layouts/RoleGuard";
+import { lazy } from "react";
+import { GuardedPage } from "@/app-routes/GuardedPage";
 
 const QuoteForm = lazy(() => import("@/features/quotes/pages/QuoteForm"));
 
-function GuardedRoute() {
-  return (
-    <RoleGuard module="Cotizaciones" minAccess="full">
-      <Suspense fallback={<PageFallback />}>
-        <QuoteForm />
-      </Suspense>
-    </RoleGuard>
-  );
-}
-
 export const Route = createFileRoute("/_main/quotes/new")({
-  component: GuardedRoute,
+  component: () => <GuardedPage module="Cotizaciones" minAccess="full"><QuoteForm /></GuardedPage>,
 });
