@@ -10,10 +10,13 @@ Se ejecuta en cada `pull_request` hacia `main`, `push` a `main` y `workflow_disp
   - Secretos (`gitleaks`), ESLint (`--max-warnings=0`, incluyendo `eslint.group-c-design.config.mjs`), TypeScript (`tsc --noEmit` app + `tsconfig.browser-tests.json`).
   - Arquitectura y dependencias: `scripts/arch-check.sh`, `bun run test:dependencies`, `bun run knip`, `bun run changelog:check`.
   - Contratos de calidad (`node --test`): `release-identity.test.mjs`, `eslint-guardrails.test.mjs`, `feature-imports.test.mjs`, `browser-typecheck.test.mjs`, `lint-migrations.test.mjs`, `quality-workflow.test.mjs`, `recurring-quote-charges.test.mjs`, `tests/offlineTeardown.test.mjs`, `tests/design-group-c/artifactGuard.test.mjs`, `deno-ci-import-map.test.mjs`.
-  - Contratos Python con PostgreSQL efímero: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`.
   - Validación de workflows: `reviewdog/action-actionlint`.
+- **Calidad · PostgreSQL (`postgres`)**:
+  - En cada ejecución se usa PostgreSQL efímero para `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`.
+  - Lint de las migraciones modificadas con `scripts/lint-migrations.ts`.
   - Contratos SQL PG17 por rutas modificadas (`migrations` / `sql_contracts` / `quote_paging`): `bun run migrations:check`, `invoice-booking-reads.postgres.mjs`, `dashboard-search.postgres.mjs`, `overdue-deliveries.postgres.mjs`, `recurring-future-coverage.test.cjs`, `quotes/run-local-postgres.mjs`.
-  - Funciones Deno offline (`functions`): `deno fmt --check`, `deno lint`, `scripts/deno-tests-offline.sh`.
+- **Calidad · Deno (`deno`)**:
+  - El filtro `functions` o la ejecución manual activan `deno fmt --check`, `deno lint` y `scripts/deno-tests-offline.sh`.
 - **Unitarias (`tests`, 8 shards)**:
   - `node node_modules/vitest/vitest.mjs run --shard="$SHARD/$SHARDS"` con `VITEST_CI_BALANCED=1` (sin cobertura).
 - **Build y smoke (`build-smoke`)**:
@@ -21,7 +24,7 @@ Se ejecuta en cada `pull_request` hacia `main`, `push` a `main` y `workflow_disp
   - `SMOKE_INCLUDE_INVOICE_PDF=1` añade a `playwright.smoke.config.ts` el proyecto de escritorio para `pdf-download.spec.ts`. Los proyectos comparten el servidor local y mantienen contextos independientes.
   - `tests/smoke/requiredSmokeReporter.ts` exige que pasen al menos dos casos de arranque, cuatro de recuperación y dos de descarga. Solo el caso del token rechazado adelanta el reloj del navegador tras verificar el rechazo y la pantalla de validación.
 
-> **Nota sobre pinning de actions:** `scripts/tests/quality-workflow.test.mjs` exige que cada `uses:` en `ci.yml` y `validaciones-manuales.yml` apunte a un commit SHA de 40 caracteres y prohíbe `uses: ./.github/actions/`. Por ello, el bloque de checkout/Node/Bun/caché/instalación congelada permanece inline en cada job.
+Los cinco trabajos arrancan en paralelo y deben aprobarse para que pase `CI requerida`. Los pasos compartidos usan anclas YAML. `scripts/tests/quality-workflow.test.mjs` exige que cada `uses:` en ambos flujos apunte a un commit SHA de 40 caracteres y prohíbe `uses: ./.github/actions/`.
 
 ## 2. Validación Nocturna y Manual (`.github/workflows/validaciones-manuales.yml`)
 

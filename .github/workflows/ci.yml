@@ -17,11 +17,12 @@ jobs:
     name: Calidad
     runs-on: ubuntu-24.04
     timeout-minutes: 6
-    permissions:
+    permissions: &quality-permissions
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - &checkout-history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -120,6 +121,25 @@ jobs:
           node --test scripts/tests/release-identity.test.mjs scripts/tests/eslint-guardrails.test.mjs scripts/tests/feature-imports.test.mjs scripts/tests/browser-typecheck.test.mjs scripts/tests/lint-migrations.test.mjs scripts/tests/quality-workflow.test.mjs scripts/tests/recurring-quote-charges.test.mjs
           node --test tests/offlineTeardown.test.mjs tests/design-group-c/artifactGuard.test.mjs
           node --test scripts/tests/deno-ci-import-map.test.mjs
+      - name: Validar workflows
+        uses: reviewdog/action-actionlint@21b0d2b49e827194ccb5d015624c00b5a84c093b # v1.85.0
+        with:
+          fail_level: error
+          filter_mode: nofilter
+          reporter: local
+
+  postgres:
+    name: Calidad · PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: *quality-permissions
+    steps:
+      - *checkout-history
+      - *exclude-env
+      - *setup-node
+      - *setup-bun
+      - *cache-bun
+      - *frozen-install
       - name: Contratos Python con PostgreSQL efímero
         env:
           RUN_LOCAL_SUMMARY_TESTS: "1"
@@ -136,25 +156,12 @@ jobs:
             -o "-h $PGHOST -p $PGPORT -k $data_dir" -w start
           trap 'pg_ctl -D "$data_dir" -m fast -w stop' EXIT
           python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-      - name: Validar workflows
-        uses: reviewdog/action-actionlint@21b0d2b49e827194ccb5d015624c00b5a84c093b # v1.85.0
-        with:
-          fail_level: error
-          filter_mode: nofilter
-          reporter: local
       - name: Áreas modificadas
         id: changes
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           list-files: json
           filters: |
-            functions:
-              - supabase/functions/**
-              - scripts/deno-test-selection.sh
-              - scripts/deno-tests-offline.sh
-              - scripts/ci/deno-import-map.mjs
-              - scripts/ci/vendor/**
-              - .github/workflows/ci.yml
             migrations:
               - supabase/migrations/**/*.sql
               - drizzle/migrations/**/*.sql
@@ -215,6 +222,28 @@ jobs:
           LD_LIBRARY_PATH: ${{ steps.postgres17.outputs.lib }}
           RUN_LOCAL_QUOTES_TESTS: '1'
         run: node scripts/tests/quotes/run-local-postgres.mjs
+
+  deno:
+    name: Calidad · Deno
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: *quality-permissions
+    steps:
+      - *checkout-history
+      - *exclude-env
+      - *setup-node
+      - name: Áreas modificadas
+        id: changes
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            functions:
+              - supabase/functions/**
+              - scripts/deno-test-selection.sh
+              - scripts/deno-tests-offline.sh
+              - scripts/ci/deno-import-map.mjs
+              - scripts/ci/vendor/**
+              - .github/workflows/ci.yml
       - name: Deno
         if: steps.changes.outputs.functions == 'true' || github.event_name == 'workflow_dispatch'
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
@@ -332,7 +361,7 @@ jobs:
   required:
     name: CI requerida
     runs-on: ubuntu-24.04
-    needs: [quality, tests, build-smoke]
+    needs: [quality, postgres, deno, tests, build-smoke]
     if: ${{ always() }}
     permissions: {}
     timeout-minutes: 2
@@ -340,12 +369,16 @@ jobs:
       - name: Verificar las comprobaciones de CI
         env:
           QUALITY_RESULT: ${{ needs.quality.result }}
+          POSTGRES_RESULT: ${{ needs.postgres.result }}
+          DENO_RESULT: ${{ needs.deno.result }}
           TESTS_RESULT: ${{ needs.tests.result }}
           BUILD_SMOKE_RESULT: ${{ needs.build-smoke.result }}
         run: |
-          printf 'Calidad: %s\nUnitarias: %s\nBuild y smoke: %s\n' \
-            "$QUALITY_RESULT" "$TESTS_RESULT" "$BUILD_SMOKE_RESULT"
+          printf 'Calidad: %s\nPostgreSQL: %s\nDeno: %s\nUnitarias: %s\nBuild y smoke: %s\n' \
+            "$QUALITY_RESULT" "$POSTGRES_RESULT" "$DENO_RESULT" "$TESTS_RESULT" "$BUILD_SMOKE_RESULT"
           if [ "$QUALITY_RESULT" != success ] ||
+             [ "$POSTGRES_RESULT" != success ] ||
+             [ "$DENO_RESULT" != success ] ||
              [ "$TESTS_RESULT" != success ] ||
              [ "$BUILD_SMOKE_RESULT" != success ]; then
             echo '::error::CI requiere que todas las comprobaciones finalicen correctamente.'
