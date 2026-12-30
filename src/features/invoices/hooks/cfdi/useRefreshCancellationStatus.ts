@@ -5,6 +5,14 @@ import { invokeEdgeFunction } from "@/lib/supabase/invokeEdgeFunction";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/ui/appFeedback";
 import { creditNoteKeys, invoiceKeys, paymentKeys } from "../../lib/queryKeys";
 
+function notifyCancellationStatus(status: string | undefined, acceptedMessage: string) {
+  if (status === "accepted") notifySuccess(acceptedMessage);
+  else if (status === "rejected")
+    notifyWarning({ title: "Cancelación rechazada", description: "El receptor no aceptó la cancelación." });
+  else if (status === "expired") notifyWarning("Cancelación expirada");
+  else notifyInfo(satStatusLabel(status));
+}
+
 export function useRefreshCancellationStatus() {
   return useEntityMutation({
     mutationFn: async (invoiceId: string) => {
@@ -16,14 +24,7 @@ export function useRefreshCancellationStatus() {
     invalidateKeys: [invoiceKeys.all],
     invalidateKeysFn: (_data, invoiceId) => [invoiceKeys.detail(invoiceId)],
     errorTitle: "Error al consultar estado SAT",
-    onSuccess: (data) => {
-      const status = data?.cancellation_status;
-      if (status === "accepted") notifySuccess("Cancelación aceptada por el SAT");
-      else if (status === "rejected")
-        notifyWarning({ title: "Cancelación rechazada", description: "El receptor no aceptó la cancelación." });
-      else if (status === "expired") notifyWarning("Cancelación expirada");
-      else notifyInfo(satStatusLabel(status));
-    },
+    onSuccess: (data) => notifyCancellationStatus(data?.cancellation_status, "Cancelación aceptada por el SAT"),
   });
 }
 
@@ -40,14 +41,7 @@ export function useRefreshCreditNoteCancellationStatus() {
     },
     invalidateKeys: [creditNoteKeys.all, invoiceKeys.all, incomeStatementKeys.all],
     errorTitle: "Error al consultar estado SAT",
-    onSuccess: (data) => {
-      const status = data?.cancellation_status;
-      if (status === "accepted") notifySuccess("Cancelación de NC aceptada por el SAT");
-      else if (status === "rejected")
-        notifyWarning({ title: "Cancelación rechazada", description: "El receptor no aceptó la cancelación." });
-      else if (status === "expired") notifyWarning("Cancelación expirada");
-      else notifyInfo(satStatusLabel(status));
-    },
+    onSuccess: (data) => notifyCancellationStatus(data?.cancellation_status, "Cancelación de NC aceptada por el SAT"),
   });
 }
 
@@ -66,13 +60,6 @@ export function useRefreshRepCancellationStatus() {
     },
     invalidateKeys: [paymentKeys.all, invoiceKeys.all],
     errorTitle: "Error al consultar estado SAT",
-    onSuccess: (data) => {
-      const status = data?.cancellation_status;
-      if (status === "accepted") notifySuccess("Cancelación de REP aceptada por el SAT");
-      else if (status === "rejected")
-        notifyWarning({ title: "Cancelación rechazada", description: "El receptor no aceptó la cancelación." });
-      else if (status === "expired") notifyWarning("Cancelación expirada");
-      else notifyInfo(satStatusLabel(status));
-    },
+    onSuccess: (data) => notifyCancellationStatus(data?.cancellation_status, "Cancelación de REP aceptada por el SAT"),
   });
 }
