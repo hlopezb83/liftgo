@@ -1,21 +1,9 @@
-import {
-  captureEdgeError,
-  setVerifiedEdgeIdentity,
-  wrapEdgeFunction,
-} from "../_shared/edgeSentry.ts";
-import { getAdminClient, getCallerClient } from "../_shared/supabaseClients.ts";
-import { handleCancelPaymentComplement, type SupabaseLike } from "./handler.ts";
+import { createEdgeClientDeps } from "../_shared/edgeClientDeps.ts";
+import { wrapEdgeFunction } from "../_shared/edgeSentry.ts";
+import { handleCancelPaymentComplement } from "./handler.ts";
 
 function handle(req: Request): Promise<Response> {
-  return handleCancelPaymentComplement(req, {
-    createCallerClient: () => getCallerClient(req) as unknown as SupabaseLike,
-    createServiceClient: () => getAdminClient() as unknown as SupabaseLike,
-    env: (k) => Deno.env.get(k),
-    diagnostics: {
-      identify: setVerifiedEdgeIdentity,
-      capture: captureEdgeError,
-    },
-  });
+  return handleCancelPaymentComplement(req, createEdgeClientDeps(req));
 }
 
 Deno.serve(wrapEdgeFunction("cancel-payment-complement", handle));
