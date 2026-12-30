@@ -167,6 +167,7 @@ jobs:
               - .github/workflows/ci.yml
               - scripts/tests/quotes/atomic-conversion.*
               - scripts/tests/recurring-future-coverage.test.cjs
+              - scripts/tests/recurring-locking-scenarios.cjs
               - supabase/functions/generate-recurring-invoices/**
               - scripts/ci/setup-postgres-17.sh
             quote_paging:

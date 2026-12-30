@@ -99,10 +99,19 @@ function requireDirectory(directory) {
 }
 
 function readRegularFile(file) {
-  const fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  const message = `Expected a regular, non-symlink file: ${file}`;
+  if (!constants.O_NOFOLLOW && lstatSync(file).isSymbolicLink()) throw new Error(message);
+  let fd;
+  try {
+    fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  } catch (cause) {
+    // O_NOFOLLOW rejects a symlink before there is a descriptor to inspect.
+    if (cause.code === "ELOOP") throw new Error(message, { cause });
+    throw cause;
+  }
   try {
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`Expected a regular, non-symlink file: ${file}`);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(message);
     return readFileSync(fd);
   } finally {
     closeSync(fd);
