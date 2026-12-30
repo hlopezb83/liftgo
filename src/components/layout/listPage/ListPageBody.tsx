@@ -11,6 +11,11 @@ interface Props<T extends { id?: string }> extends TableContentProps<T> {
   loadMore?: LoadMoreProps;
 }
 
+// A local filter can hide every row on the first page. Keep older pages reachable.
+function loadMoreAction(ready: boolean, loadMore?: LoadMoreProps) {
+  return ready && loadMore?.hasMore ? <LoadMoreButton {...loadMore} /> : undefined;
+}
+
 export function ListPageBody<T extends { id?: string }>({
   customContent, hasMoreRows = false, rowCount, loadMore, ...content
 }: Props<T>) {
@@ -20,8 +25,7 @@ export function ListPageBody<T extends { id?: string }>({
   if (customContent && hasContent) return <>{customContent}</>;
 
   const hasPagination = ready && items.length > 0 && !!table;
-  // A local filter can hide every row on the first page. Keep older pages reachable.
-  const moreButton = ready && loadMore?.hasMore ? <LoadMoreButton {...loadMore} /> : undefined;
+  const moreButton = loadMoreAction(ready, loadMore);
   const mobileCardsReady = showMobileCards && hasContent;
 
   const body = (
