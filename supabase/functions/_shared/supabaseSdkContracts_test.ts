@@ -34,7 +34,7 @@ async function withoutNetwork<T>(run: () => Promise<T>): Promise<T> {
 
 // Los guards también cubren cualquier inicialización del módulo.
 const { createClient } = await withoutNetwork(() =>
-  import("https://esm.sh/@supabase/supabase-js@2.118.0")
+  import("https://esm.sh/@supabase/supabase-js@2.121.0")
 );
 
 interface CapturedRequest {

@@ -1,6 +1,6 @@
 // Real SDK + in-memory HTTP transport. No database, credentials or network.
 import { deepStrictEqual as equal, rejects } from "node:assert/strict";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import {
   loadRecurringPlanningData,
   MAX_PLANNING_PAGES,

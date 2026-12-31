@@ -66,9 +66,9 @@ function assertHeaders(request) {
   assert.equal(request.headers.get("authorization"), `Bearer ${token}`);
 }
 
-test("Supabase and its five installed consumers stay aligned with stable 2.120.1 and Node 26", () => {
+test("Supabase and its five installed consumers stay aligned with stable 2.121.0 and Node 26", () => {
   const sdk = installedManifest(require, "@supabase/supabase-js");
-  assert.equal(sdk.version, "2.120.1");
+  assert.equal(sdk.version, "2.121.0");
   const sdkRequire = createRequire(require.resolve("@supabase/supabase-js"));
   const pinnedNode = readFileSync(path.join(root, ".node-version"), "utf8").trim();
   assert.match(pinnedNode, /^26\.\d+\.\d+$/);
@@ -77,8 +77,8 @@ test("Supabase and its five installed consumers stay aligned with stable 2.120.1
   for (const name of ["auth-js", "functions-js", "postgrest-js", "realtime-js", "storage-js"]) {
     const dependency = `@supabase/${name}`;
     const installed = installedManifest(sdkRequire, dependency);
-    assert.equal(sdk.dependencies[dependency], "2.120.1", dependency);
-    assert.equal(installed.version, "2.120.1", dependency);
+    assert.equal(sdk.dependencies[dependency], "2.121.0", dependency);
+    assert.equal(installed.version, "2.121.0", dependency);
     assert.equal(installed.engines.node, ">=22.0.0", dependency);
   }
 });

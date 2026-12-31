@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { requireServiceOrRole } from "../_shared/auth.ts";
 import type { authenticateCronRequest } from "../_shared/cronAuth.ts";
 import { nowInMonterrey } from "../_shared/dateMty.ts";
