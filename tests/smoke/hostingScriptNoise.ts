@@ -14,6 +14,9 @@ const HOSTING_SCRIPT_URLS = new Set([
   // Verified 2026-11-23: Lovable serves byte-identical analytics at this URL
   // and the two preceding /__l5e/ hashes (SHA256 89368bc12cf7846d9e34c710f6c03e0736fb677b26f07d879a75aea1b05d569c).
   `${PUBLISHED_APP_ORIGIN}/__l5e/events.9f6b1a5f4b7ae01b.js`,
+  // Verified 2026-12-31 against the previous three URLs on the published origin.
+  // 34,695 bytes, SHA256 4de7740d418517f576a5b83ad10b87968e0079625964e5e812a3407c8942b515.
+  `${PUBLISHED_APP_ORIGIN}/__l5e/events.1aaeb38f4bee2c20.js`,
 ]);
 
 /** Exact URLs only; fragments never travel to the server. No other rewriting. */
