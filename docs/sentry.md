@@ -4,7 +4,7 @@
 
 LiftGo usa Sentry para registrar errores del navegador y del servidor
 TanStack Start/Nitro. Los SDK de React, Cloudflare, Deno y los plugins de build
-están fijados en 11.27.0.
+están fijados en 11.30.0.
 
 El perfil no instala la integración de rendimiento del router, no envía trazas
 y no activa Replay. La variable antigua `VITE_SENTRY_REPLAY` no tiene efecto.
@@ -92,8 +92,8 @@ esfuerzo; un fallo del transporte no debe bloquear la operación.
 ## Edge Functions de Cloud (22/22 instrumentadas)
 
 Las 22/22 Edge Functions activas usan `wrapEdgeFunction` y `@sentry/deno`, declarado como
-`npm:@sentry/deno@11.27.0` en `supabase/functions/deno.json`; `deno.lock` fija
-las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.9, pero
+`npm:@sentry/deno@11.30.0` en `supabase/functions/deno.json`; `deno.lock` fija
+las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.10, pero
 eso no acredita la versión del runtime de Cloud (la observación histórica fue
 Deno 2.1.4 y no se ha vuelto a verificar). Dependabot sigue excluyendo
 actualizaciones automáticas de SDK Deno >=11. Véase
@@ -115,7 +115,7 @@ Un rechazo esperado 4xx no genera incidente; un 500 explícito prevalece sobre
 un 4xx adjunto, y las respuestas 503 transitorias intencionales (como
 `EVENT_BUSY`) pueden omitir la captura automática con `suppressStatusCapture()`.
 
-El repositorio ya declara SDK Deno 11.27.0; antes de desplegar cambios en
+El repositorio ya declara SDK Deno 11.30.0; antes de desplegar cambios en
 funciones Cloud, verificar que el runtime sea compatible.
 Si falla la importación, restaurar la entrada anterior y desplegarla.
 `SENTRY_ENABLED=0` desactiva capturas tras importar, pero no corrige una
@@ -163,7 +163,7 @@ Nunca poner el token privado en una variable `VITE_*` ni en Git.
 Las pruebas usan SDK real con transporte en memoria: incidentes saneados,
 deduplicación, cambios A/B, logout, ausencia de spans/Replay y resiliencia.
 SSR cubre concurrencia, plataforma, identidad anónima, streaming y transporte
-fallido o detenido. Las pruebas Deno corren en CI con CLI 2.9.9 y aislamiento; no acreditan el runtime desplegado.
+fallido o detenido. Las pruebas Deno corren en CI con CLI 2.9.10 y aislamiento; no acreditan el runtime desplegado.
 
 El smoke de producción usa DSN de loopback, bloquea red externa y comprueba
 SDK activo, Replay apagado, hidratación e interacción del ERP/portal.

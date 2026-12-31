@@ -15,7 +15,7 @@ import {
 } from "../_shared/edgeDiagnostics.ts";
 import { jsonError, jsonResponse } from "../_shared/http.ts";
 import { getAdminClient } from "../_shared/supabaseClients.ts";
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import type { FuturePeriodOptions } from "./futurePeriods.ts";
 import { groupPlanItems } from "./grouping.ts";
 import { selectTargetItems } from "./selection.ts";

@@ -5,7 +5,7 @@
 import {
   createClient,
   type SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.118.0";
+} from "https://esm.sh/@supabase/supabase-js@2.121.0";
 
 function requireEnv(name: string): string {
   const value = Deno.env.get(name);

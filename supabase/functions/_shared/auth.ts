@@ -1,7 +1,7 @@
 // Helpers compartidos de autenticación / autorización para Edge Functions admin.
 // Delegan la validación de JWT, perfil activo y rol a `authenticateWithDeps`
 // (`authWithDeps.ts`) para mantener una sola implementación fail-closed.
-import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { authenticateWithDeps } from "./authWithDeps.ts";
 import { getCorsHeaders } from "./cors.ts";
 import { jsonError } from "./http.ts";

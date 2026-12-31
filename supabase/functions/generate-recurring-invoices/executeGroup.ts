@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { assertNoLegacyVat } from "../_shared/legacyVat.ts";
 import {
   fromCents,
