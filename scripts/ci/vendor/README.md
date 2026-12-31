@@ -11,7 +11,8 @@ SHA-256: `0929993220938091ede542d688b0fdb87dad99a7e77678e1983c32d18a503339`.
 The CDN alternated two compiled representations at the same versioned URL.
 The offline test harness maps only that exact URL to this reviewed local ES
 module. It derives every other alias from the current Deno manifest and keeps
-the existing frozen lock. Production imports and configuration are unchanged.
+the frozen lock. Native Edge maps the same URL to the upstream commit above.
+The contract test checks the local bytes against the production lock.
 The generator refuses modified vendor bytes. Do not format this upstream file.
 
 See `docs/qa/ci-tslib-integrity-2026-11-09.json` for verification details.

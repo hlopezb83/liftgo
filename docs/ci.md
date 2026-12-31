@@ -40,7 +40,7 @@ Dependabot mantiene su configuración de actualizaciones. Los registros dinámic
 
 Validación final: dos corridas calientes sobre el commit 993677d6607b4a99f452250f7daa6b3189f377b6, ambas correctas en **234 s (3:54)** y **225 s (3:45)**. Los logs confirman hits de paquetes y Chromium en ambas. El tiempo incluye colas, preparación y cierre de jobs. Las quince validaciones manuales también pasaron (313 s de pared) en entornos efímeros. La evidencia por corrida y los hashes de workflows están en [ci-benchmark-2026-11-09.json](qa/ci-benchmark-2026-11-09.json).
 
-La validación fría detectó dos representaciones CDN alternantes de tslib@2.8.1 bajo la misma URL. Las pruebas Deno generan un import map temporal que usa una copia local de la fuente oficial, verificada contra un commit fijo de Microsoft y por SHA-256. Conservan todos los aliases del manifiesto actual y --frozen/--cached-only para el resto del grafo. El manifiesto y lock productivos permanecen originales. La procedencia y comparación de estructura están en [ci-tslib-integrity-2026-11-09.json](qa/ci-tslib-integrity-2026-11-09.json).
+El CDN alternó dos representaciones de tslib@2.8.1 bajo la misma URL. Para esa URL específica, `supabase/functions/deno.json` apunta a la fuente oficial de Microsoft en un commit fijo. El lock verifica su SHA-256. Las pruebas offline usan una copia local de esos mismos bytes y conservan `--frozen` y `--cached-only`. El contrato compara la copia con el hash del lock. La procedencia y comparación de estructura están en [ci-tslib-integrity-2026-11-09.json](qa/ci-tslib-integrity-2026-11-09.json).
 
 ## Dependencias de funciones Cloud
 

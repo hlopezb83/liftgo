@@ -91,9 +91,12 @@ esfuerzo; un fallo del transporte no debe bloquear la operación.
 
 ## Edge Functions de Cloud (22/22 instrumentadas)
 
-Las 22/22 Edge Functions activas usan `wrapEdgeFunction` y `@sentry/deno`, declarado como
-`npm:@sentry/deno@11.30.0` en `supabase/functions/deno.json`; `deno.lock` fija
-las versiones resueltas. SDK 11 requiere Deno >=2.8.3: CI usa Deno 2.9.10, pero
+Las 22/22 Edge Functions activas usan `wrapEdgeFunction` y `@sentry/deno`, declarado
+como módulo ESM de `@sentry/deno@11.30.0` en `supabase/functions/deno.json`.
+La opción `target=denonext&bundle` evita incluir las herramientas de compilación
+de Sentry dentro de cada función. `deno.lock` fija por SHA-256 tanto el punto
+de entrada como el módulo empaquetado. El SDK 11 requiere Deno >=2.8.3.
+CI usa Deno 2.9.10, pero
 eso no acredita la versión del runtime de Cloud (la observación histórica fue
 Deno 2.1.4 y no se ha vuelto a verificar). Dependabot sigue excluyendo
 actualizaciones automáticas de SDK Deno >=11. Véase
